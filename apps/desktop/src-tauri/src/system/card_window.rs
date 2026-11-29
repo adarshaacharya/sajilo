@@ -20,10 +20,12 @@ pub const WIDTH: f64 = 380.0;
 /// The height a card opens at, before its page fits it.
 #[cfg(not(target_os = "linux"))]
 const HEIGHT: f64 = 114.0;
-/// On Linux a card keeps the height it opened at: GTK ignores every later
-/// resize on some desktops (issue #10, Ubuntu 26.04, X11 and Wayland alike),
-/// however it is asked. So it opens tall enough for the tallest card, the page
-/// fills it, and anything longer scrolls inside it rather than being cut off.
+/// On Linux a card on screen keeps its height: GTK ignores every later resize
+/// on some desktops (issue #10, Ubuntu 26.04, X11 and Wayland alike), however
+/// it is asked. So a card opens hidden, its page measures itself, and the
+/// window takes that height before it is first shown (see `fit`). This is
+/// only the fallback, for a page that never reports: tall enough for the
+/// tallest card, with anything longer scrolling inside.
 #[cfg(target_os = "linux")]
 const HEIGHT: f64 = 260.0;
 /// Space between the card and the screen edge it sits against.
@@ -72,12 +74,16 @@ pub fn open(app: &AppHandle<Wry>, label: &str, surface: &str, title: &str) {
     // back (on first draw) doesn't happen for this borderless, transparent
     // window on GNOME Wayland: every click then goes to focusing it, and no
     // button ever responds. There the card takes focus like any window.
-    .focused(cfg!(target_os = "linux"));
+    .focused(cfg!(target_os = "linux"))
+    // Shown by `fit` once sized; see `HEIGHT`.
+    .visible(!cfg!(target_os = "linux"));
     if let Some(place) = remembered_place(app).or_else(|| default_place(app)) {
         builder = builder.position(place.x, place.y);
     }
     match builder.build() {
         Ok(window) => {
+            #[cfg(target_os = "linux")]
+            show_unfitted(&window);
             let _ = window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
             #[cfg(target_os = "macos")]
             crate::window::polish_macos_chrome(&window);
@@ -141,12 +147,16 @@ fn take_lift(place: Place) -> bool {
 /// screen — on Windows it opens just above the taskbar — moves up by as much
 /// instead of slipping under the taskbar.
 pub fn fit(window: &tauri::WebviewWindow<Wry>, height: f64) {
-    // Linux keeps the opening height; see `HEIGHT`.
-    if cfg!(target_os = "linux") {
+    // On Linux only a card not yet shown can be sized; see `HEIGHT`.
+    let first_show = cfg!(target_os = "linux") && !window.is_visible().unwrap_or(true);
+    if cfg!(target_os = "linux") && !first_show {
         return;
     }
     let Ok(Some(monitor)) = window.current_monitor() else {
         resize(window, height);
+        if first_show {
+            let _ = window.show();
+        }
         return;
     };
     let scale = monitor.scale_factor();
@@ -170,6 +180,23 @@ pub fn fit(window: &tauri::WebviewWindow<Wry>, height: f64) {
         }
         let _ = window.set_position(tauri::LogicalPosition::new(place.x, place.y));
     }
+    if first_show {
+        let _ = window.show();
+    }
+}
+
+/// Shows a Linux card that is still hidden after a moment, at its opening
+/// height, so a page that never fits itself can't leave a card nobody sees
+/// holding back every card after it.
+#[cfg(target_os = "linux")]
+fn show_unfitted(window: &tauri::WebviewWindow<Wry>) {
+    let window = window.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        if !window.is_visible().unwrap_or(true) {
+            let _ = window.show();
+        }
+    });
 }
 
 /// Sets a card's height. On Linux the card is resizable from the start and

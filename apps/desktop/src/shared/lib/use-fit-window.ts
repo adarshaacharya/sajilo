@@ -8,19 +8,23 @@ import { isLinux } from "./platform";
 export function useFitWindow(element: HTMLElement | null) {
   useLayoutEffect(() => {
     if (!element) return;
-    // Linux won't resize a card's window once open (see `card_window::HEIGHT`),
-    // so the card fills the window it opened in and scrolls if it runs longer.
-    if (isLinux) {
-      element.style.minHeight = "100vh";
+    // Linux sizes a card's window once, before showing it, and won't resize
+    // it after (see `card_window::HEIGHT`): anything that grows later scrolls.
+    // Capped only once fitted, so the first measure sees the full height.
+    const cap = () => {
+      if (!isLinux) return;
       element.style.maxHeight = "100vh";
       element.style.overflowY = "auto";
-      return;
-    }
+    };
     // The window opens before it knows the card's height, so the card stays
     // out of sight until its window fits it, rather than showing cut off and
     // then jumping. Hidden, it still lays out and can be measured.
     element.style.visibility = "hidden";
-    const reveal = () => requestAnimationFrame(() => element.style.removeProperty("visibility"));
+    const reveal = () =>
+      requestAnimationFrame(() => {
+        cap();
+        element.style.removeProperty("visibility");
+      });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const fit = (tries = 0) => {
       clearTimeout(timer);
