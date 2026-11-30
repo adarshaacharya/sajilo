@@ -1,5 +1,57 @@
 [
   {
+    "version": "v0.1.45",
+    "name": "Sajilo v0.1.45",
+    "publishedAt": "2026-11-30T00:36:53Z",
+    "body": "## Fixes\n\n- **Linux: cards fit their content.** Break and question cards no longer open with a band of empty space below the buttons. Each card is now sized to its real height before it appears, tip line included. Checked on Ubuntu 26.04 (GNOME 50), Wayland and X11.\n- **Linux: no stray scrollbar on cards.** A grey bar no longer shows down the right edge of a card.\n",
+    "prerelease": false,
+    "htmlUrl": "https://github.com/adarshaacharya/sajilo/releases/tag/v0.1.45",
+    "assets": [
+      {
+        "platform": "macos-arm64",
+        "label": "macOS (Apple Silicon)",
+        "filename": "Sajilo-macos-arm64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.45/Sajilo-macos-arm64.dmg",
+        "size": 12832207
+      },
+      {
+        "platform": "macos-x64",
+        "label": "macOS (Intel)",
+        "filename": "Sajilo-macos-x64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.45/Sajilo-macos-x64.dmg",
+        "size": 13609652
+      },
+      {
+        "platform": "windows",
+        "label": "Windows",
+        "filename": "Sajilo-windows-x64.exe",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.45/Sajilo-windows-x64.exe",
+        "size": 9437491
+      },
+      {
+        "platform": "linux-deb",
+        "label": "Linux (.deb)",
+        "filename": "Sajilo-linux-amd64.deb",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.45/Sajilo-linux-amd64.deb",
+        "size": 16893078
+      },
+      {
+        "platform": "linux-appimage",
+        "label": "Linux (AppImage)",
+        "filename": "Sajilo-linux-x86_64.AppImage",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.45/Sajilo-linux-x86_64.AppImage",
+        "size": 162040312
+      },
+      {
+        "platform": "linux-rpm",
+        "label": "Linux (.rpm)",
+        "filename": "Sajilo-linux-x86_64.rpm",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.45/Sajilo-linux-x86_64.rpm",
+        "size": 16895179
+      }
+    ]
+  },
+  {
     "version": "v0.1.44",
     "name": "Sajilo v0.1.44",
     "publishedAt": "2026-11-20T09:14:28Z",
