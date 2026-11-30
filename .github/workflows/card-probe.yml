@@ -1,0 +1,84 @@
+name: Linux card probe
+
+# Opens example break cards on a real GNOME compositor (mutter), headless,
+# and prints what size each card's page asked for and what size the window
+# really took. Card sizing on Linux depends on the desktop, and nobody is
+# sitting at a CI machine to look, so the app measures itself
+# (SAJILO_CARD_PROBE, see apps/desktop/src-tauri/src/system/card_probe.rs).
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: ${{ matrix.image }} · ${{ matrix.session }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "ubuntu:26.04"]
+        session: [wayland, x11]
+    steps:
+      - name: Install build and desktop packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git unzip build-essential pkg-config \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev \
+            mutter dbus dbus-x11 xvfb imagemagick x11-apps \
+            fonts-noto-core gsettings-desktop-schemas
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Install Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+      - name: Build (debug, no bundle)
+        working-directory: apps/desktop
+        run: |
+          bun install --frozen-lockfile
+          bun run tauri build --debug --no-bundle
+      - name: Run the probe
+        shell: bash
+        env:
+          SAJILO_CARD_PROBE: "1"
+          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SESSION: ${{ matrix.session }}
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          mkdir -p shots
+          app="$PWD/target/debug/sajilo-desktop"
+          dbus-run-session -- bash -c '
+            set -x
+            mutter --version
+            if [ "$SESSION" = wayland ]; then
+              mutter --headless --wayland --no-x11 --virtual-monitor 1280x800 &
+              sleep 6
+              export WAYLAND_DISPLAY=wayland-0 GDK_BACKEND=wayland
+            else
+              Xvfb :99 -screen 0 1280x800x24 &
+              sleep 2
+              export DISPLAY=:99 GDK_BACKEND=x11
+              mutter --x11 --replace &
+              sleep 4
+              ( for i in $(seq 1 25); do import -window root "shots/x11-$i.png" 2>/dev/null; sleep 2; done ) &
+            fi
+            timeout 90 "'"$app"'" 2>&1 | tee probe.log
+          '
+          echo "---- probe ----"
+          grep "card-probe:" probe.log || { echo "no probe output"; exit 1; }
+          grep -q "card-probe: done" probe.log
+      - name: Upload log and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ strategy.job-index }}-${{ matrix.session }}
+          path: |
+            probe.log
+            shots/

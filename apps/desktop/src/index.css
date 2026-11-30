@@ -638,6 +638,15 @@ html {
   background: transparent;
 }
 
+/* A Linux card capped to its window (use-fit-window): still scrolls if it
+ * grows, but never shows a bar for the pixel of rounding it overflows by. */
+.fit-card-capped {
+  scrollbar-width: none;
+}
+.fit-card-capped::-webkit-scrollbar {
+  display: none;
+}
+
 /*
  * Focus, in two voices.
  *

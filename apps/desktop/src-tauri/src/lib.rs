@@ -179,6 +179,9 @@ pub fn run() {
             app.manage(commands::reminder_card::ReminderQueue::default());
             system::dock::set_hidden(app.handle(), true);
             tray::build(app.handle())?;
+            if system::card_probe::enabled() {
+                system::card_probe::start(app.handle());
+            }
             // Clear chrome + popover vibrancy so the web UI sits on frosted glass
             // (Swift Patro) and CSS border-radius isn't painted on a square plate.
             if let Some(main) = app.get_webview_window(window::MAIN) {

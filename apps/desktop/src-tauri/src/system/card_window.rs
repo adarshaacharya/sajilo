@@ -149,6 +149,9 @@ fn take_lift(place: Place) -> bool {
 pub fn fit(window: &tauri::WebviewWindow<Wry>, height: f64) {
     // On Linux only a card not yet shown can be sized; see `HEIGHT`.
     let first_show = cfg!(target_os = "linux") && !window.is_visible().unwrap_or(true);
+    if crate::system::card_probe::enabled() {
+        crate::system::card_probe::log(&format!("fit height={height} first_show={first_show}"));
+    }
     if cfg!(target_os = "linux") && !first_show {
         return;
     }
@@ -192,7 +195,7 @@ pub fn fit(window: &tauri::WebviewWindow<Wry>, height: f64) {
 fn show_unfitted(window: &tauri::WebviewWindow<Wry>) {
     let window = window.clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        tokio::time::sleep(std::time::Duration::from_millis(8000)).await;
         if !window.is_visible().unwrap_or(true) {
             let _ = window.show();
         }
