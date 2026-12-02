@@ -1220,7 +1220,7 @@ pub fn tick(state: &mut FocusState, settings: &FocusSettings, tick: Tick) -> Vec
 
     // A card already up keeps what came due waiting rather than marking it
     // reminded behind the card's back, where it would never be seen.
-    let mut due = count_towards_breaks(state, settings, date, active);
+    let due = count_towards_breaks(state, settings, date, active);
     if held || due.is_empty() || card_showing(state, settings) {
         state.due_since = None;
         return Vec::new();
@@ -1236,16 +1236,10 @@ pub fn tick(state: &mut FocusState, settings: &FocusSettings, tick: Tick) -> Vec
     }
     state.due_since = None;
 
-    // Standing up rests the eyes too: when both come due together, the
-    // movement break is the one asked for and the eye timer starts over.
-    if due.contains(&BreakKind::Move) && due.contains(&BreakKind::Eyes) {
-        due.retain(|kind| *kind != BreakKind::Eyes);
-        state.since_break[0] = 0;
-    }
     // One card, not two in a row: whatever else is due, or would be within
     // a few minutes, rides along on it and its timer starts over. A stand-up
     // takes the eyes along without a word.
-    let kind = due[0];
+    let kind = longer_break(state, settings, date, due[0]);
     let also = ride_along(state, settings, date, kind);
     mark_reminded(state, date, tick.now, kind);
 
@@ -1276,6 +1270,56 @@ fn mark_reminded(state: &mut FocusState, date: NaiveDate, now: DateTime<Utc>, ki
     }
 }
 
+/// Which card a look away and a stand-up that come close together share:
+/// the longer break, so a two-minute stand-up isn't cut to the twenty seconds
+/// of a look away that happened to come due first (issue #10). Standing up
+/// rests the eyes too, so on a tie the stand-up wins. Any other `kind` is
+/// kept as it is.
+fn longer_break(
+    state: &mut FocusState,
+    settings: &FocusSettings,
+    date: NaiveDate,
+    kind: BreakKind,
+) -> BreakKind {
+    let other = match kind {
+        BreakKind::Eyes => BreakKind::Move,
+        BreakKind::Move => BreakKind::Eyes,
+        _ => return kind,
+    };
+    if !joins(state, settings, date, other) {
+        return kind;
+    }
+    match settings
+        .break_seconds(other)
+        .cmp(&settings.break_seconds(kind))
+    {
+        std::cmp::Ordering::Greater => other,
+        std::cmp::Ordering::Equal if other == BreakKind::Move => other,
+        _ => kind,
+    }
+}
+
+/// Whether `other` is due now or within [`COMBINE_MINUTES`] of use, so it
+/// would ride along on a card that opens now rather than come on its own.
+fn joins(
+    state: &mut FocusState,
+    settings: &FocusSettings,
+    date: NaiveDate,
+    other: BreakKind,
+) -> bool {
+    let Some(index) = other.slot() else {
+        return false;
+    };
+    let rule = settings.rule(other);
+    let day_off = state.day_off(settings, date).is_some();
+    let goal_met = state.day_mut(date).water_ml >= settings.water_goal_ml;
+    rule.enabled
+        && settings.runs_today(other, day_off)
+        && state.awaiting[index].is_none()
+        && !(other == BreakKind::Water && goal_met)
+        && state.since_break[index] + COMBINE_MINUTES * 60 >= rule.every_seconds()
+}
+
 /// The other interval breaks due now or within [`COMBINE_MINUTES`] of use,
 /// folded into `kind`'s card: their timers start over, and the card names
 /// them. The eyes go along with a stand-up unnamed, since standing up rests
@@ -1286,21 +1330,12 @@ fn ride_along(
     date: NaiveDate,
     kind: BreakKind,
 ) -> Vec<BreakKind> {
-    let day_off = state.day_off(settings, date).is_some();
-    let goal_met = state.day_mut(date).water_ml >= settings.water_goal_ml;
     let mut also = Vec::new();
     for other in BreakKind::ALL {
         let Some(index) = other.slot() else {
             continue;
         };
-        let rule = settings.rule(other);
-        if other == kind
-            || !rule.enabled
-            || !settings.runs_today(other, day_off)
-            || state.awaiting[index].is_some()
-            || (other == BreakKind::Water && goal_met)
-            || state.since_break[index] + COMBINE_MINUTES * 60 < rule.every_seconds()
-        {
+        if other == kind || !joins(state, settings, date, other) {
             continue;
         }
         state.since_break[index] = 0;

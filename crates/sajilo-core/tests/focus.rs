@@ -1032,6 +1032,52 @@ fn breaks_due_together_share_one_card() {
     );
 }
 
+/// A look away due a few minutes before a stand-up shares its card, and the
+/// card is the stand-up's: the longer break, not twenty seconds (issue #10).
+#[test]
+fn a_look_away_just_before_a_stand_up_becomes_the_stand_up() {
+    let mut settings = classic();
+    settings.eyes.enabled = true;
+    settings.eyes.every_minutes = 55;
+    settings.move_break.enabled = true;
+    settings.move_break.every_minutes = 60;
+    let mut state = FocusState::default();
+    let start = monday_at(9);
+    let due = run(&mut state, &settings, start, 56, busy);
+    assert_eq!(due, [(start + Duration::minutes(55), BreakKind::Move)]);
+    let card = state.active_break.as_ref().unwrap();
+    assert!(card.also.is_empty(), "the eyes go along unnamed");
+
+    // Neither comes again on its own just after.
+    let later = run(
+        &mut state,
+        &settings,
+        start + Duration::minutes(57),
+        10,
+        busy,
+    );
+    assert!(later.is_empty(), "{later:?}");
+}
+
+/// Set longer than the stand-up, the look away is the card, and the stand-up
+/// rides along on it by name.
+#[test]
+fn a_longer_look_away_keeps_its_card() {
+    let mut settings = classic();
+    settings.eyes.enabled = true;
+    settings.eyes.every_minutes = 55;
+    settings.eyes_seconds = 120;
+    settings.move_break.enabled = true;
+    settings.move_break.every_minutes = 60;
+    settings.move_seconds = 60;
+    let mut state = FocusState::default();
+    let start = monday_at(9);
+    let due = run(&mut state, &settings, start, 56, busy);
+    assert_eq!(due, [(start + Duration::minutes(55), BreakKind::Eyes)]);
+    let card = state.active_break.as_ref().unwrap();
+    assert_eq!(card.also, [BreakKind::Move]);
+}
+
 /// A notification never comes with a second one stacked on it.
 #[test]
 fn one_notification_at_a_time() {

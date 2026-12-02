@@ -58,7 +58,9 @@ So the reminder with the shortest interval, usually look away, is the one you se
 
 ### Standing up rests your eyes too
 
-When stand up and look away are due together, you get only **Stand up**, and the look-away timer starts over without a mention.
+When stand up and look away fall within 10 minutes of each other, you get only **Stand up**, with its full 2 minutes, even if look away came due first. The look-away timer starts over without a mention.
+
+If you've set look away to last longer than stand up, it works the other way round: the card is **Look away**, *also stand up*. The longer break always wins.
 
 ### Stepping away is a break
 
@@ -104,7 +106,7 @@ A small card appears at the top of your screen (at the bottom on Windows), with 
 
 A card you leave alone goes away by itself 2 minutes after its countdown ends. A meal or bedtime card still comes if you sit down up to an hour late; **Remind in 15 min** puts those off.
 
-Drag the card anywhere; it opens there next time. If eyes and standing are both due, you get just the stand-up card, since standing rests your eyes too.
+Drag the card anywhere; it opens there next time. If look away and stand up are both due, you get one card, the one with the longer break: [usually stand up](#standing-up-rests-your-eyes-too).
 
 ## Routine settings
 
