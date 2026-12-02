@@ -20,12 +20,10 @@ pub const WIDTH: f64 = 380.0;
 /// The height a card opens at, before its page fits it.
 #[cfg(not(target_os = "linux"))]
 const HEIGHT: f64 = 114.0;
-/// On Linux a card on screen keeps its height: GTK ignores every later resize
-/// on some desktops (issue #10, Ubuntu 26.04, X11 and Wayland alike), however
-/// it is asked. So a card opens hidden, its page measures itself, and the
-/// window takes that height before it is first shown (see `fit`). This is
-/// only the fallback, for a page that never reports: tall enough for the
-/// tallest card, with anything longer scrolling inside.
+/// On Linux a card opens hidden, its page measures itself, and the window
+/// takes that height before it is first shown (see `fit`), so it doesn't
+/// appear at the wrong size and then jump (issue #10). This is only the
+/// fallback, for a page that never reports: tall enough for the tallest card.
 #[cfg(target_os = "linux")]
 const HEIGHT: f64 = 260.0;
 /// Space between the card and the screen edge it sits against.
@@ -146,15 +144,21 @@ fn take_lift(place: Place) -> bool {
 /// grows downwards, so a card that would then run past the bottom of the
 /// screen — on Windows it opens just above the taskbar — moves up by as much
 /// instead of slipping under the taskbar.
+///
+/// A Linux card is sized while still hidden and shown only then (see
+/// `HEIGHT`); after that it is resized like anywhere else, so a part that
+/// loads late or a line that wraps differently on one desktop still fits.
 pub fn fit(window: &tauri::WebviewWindow<Wry>, height: f64) {
-    // On Linux only a card not yet shown can be sized; see `HEIGHT`.
     let first_show = cfg!(target_os = "linux") && !window.is_visible().unwrap_or(true);
     if crate::system::card_probe::enabled() {
         crate::system::card_probe::log(&format!("fit height={height} first_show={first_show}"));
     }
-    if cfg!(target_os = "linux") && !first_show {
-        return;
-    }
+    // The probe's check that a card sized wrong at first corrects itself.
+    let height = if first_show && crate::system::card_probe::short() {
+        (height - 60.0).max(1.0)
+    } else {
+        height
+    };
     let Ok(Some(monitor)) = window.current_monitor() else {
         resize(window, height);
         if first_show {
@@ -168,20 +172,19 @@ pub fn fit(window: &tauri::WebviewWindow<Wry>, height: f64) {
     let bottom = top + f64::from(area.size.height) / scale;
     let height = height.min(bottom - top - 2.0 * MARGIN).max(1.0);
     resize(window, height);
-    let Ok(position) = window.outer_position() else {
-        return;
-    };
-    let x = f64::from(position.x) / scale;
-    let y = f64::from(position.y) / scale;
-    if y + height > bottom - MARGIN {
-        let place = Place {
-            x,
-            y: (bottom - MARGIN - height).max(top + MARGIN),
-        };
-        if let Ok(mut lifted) = LIFTED_TO.lock() {
-            *lifted = Some(place);
+    if let Ok(position) = window.outer_position() {
+        let x = f64::from(position.x) / scale;
+        let y = f64::from(position.y) / scale;
+        if y + height > bottom - MARGIN {
+            let place = Place {
+                x,
+                y: (bottom - MARGIN - height).max(top + MARGIN),
+            };
+            if let Ok(mut lifted) = LIFTED_TO.lock() {
+                *lifted = Some(place);
+            }
+            let _ = window.set_position(tauri::LogicalPosition::new(place.x, place.y));
         }
-        let _ = window.set_position(tauri::LogicalPosition::new(place.x, place.y));
     }
     if first_show {
         let _ = window.show();

@@ -638,15 +638,6 @@ html {
   background: transparent;
 }
 
-/* A Linux card capped to its window (use-fit-window): still scrolls if it
- * grows, but never shows a bar for the pixel of rounding it overflows by. */
-.fit-card-capped {
-  scrollbar-width: none;
-}
-.fit-card-capped::-webkit-scrollbar {
-  display: none;
-}
-
 /*
  * Focus, in two voices.
  *
@@ -1518,8 +1509,8 @@ button.rashi-pin:hover {
 .break-card__actions {
   gap: 8px;
   /* Linux fonts run wider than the Mac's: past the card's width the
-     buttons go to a second row rather than each wrapping its own label. The
-     card's window grows to fit. */
+     choices go to a second row as one block rather than each wrapping its
+     own label. The card's window grows to fit. */
   flex-wrap: wrap;
 }
 .break-card__actions button {
@@ -1527,6 +1518,25 @@ button.rashi-pin:hover {
   padding: 5px 14px;
   font-size: 12px;
   white-space: nowrap;
+}
+.break-card__choices {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+/* A narrow card (large text on Linux zooms the page, so the same window holds
+   fewer pixels) tightens its buttons before it wraps them. */
+.break-card {
+  container-type: inline-size;
+}
+@container (max-width: 330px) {
+  .break-card__actions,
+  .break-card__choices {
+    gap: 6px;
+  }
+  .break-card__actions button {
+    padding: 5px 9px;
+  }
 }
 /* Tinted, not solid or outlined: the main action carries a gilt wash behind
    gilt text, the same voice as the header's update button, so it stands out
@@ -1561,7 +1571,7 @@ button.rashi-pin:hover {
 .update-window {
   box-sizing: border-box;
   position: relative;
-  height: 100%;
+  /* Its own height, which the window is fitted to (update-prompt.tsx). */
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2xl);

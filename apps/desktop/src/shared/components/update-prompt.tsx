@@ -4,9 +4,13 @@ import { useSettings } from "../context/settings-context";
 import { DOWNLOAD_URL, STALLED, useUpdater } from "../context/updater-context";
 import { openExternalLink } from "../lib/external-link";
 import { api } from "../lib/ipc";
+import { pageZoom } from "../lib/page-zoom";
+import { isLinux } from "../lib/platform";
 import { progressLabel, progressPercent } from "../lib/update-progress";
 import { Icon } from "./icon";
 
+/** The update window's width; `window::UPDATE_WIDTH` in the shell. */
+const UPDATE_WIDTH = 430;
 const SNOOZE_KEY = "sajilo.updater.windowSnooze.v1";
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
 /** "Couldn't update itself" is said once a version, not daily. */
@@ -60,20 +64,54 @@ export function UpdateWindow() {
       (installKind !== "auto" &&
         ["available", "downloading", "installed", "failed"].includes(state)));
 
+  const [element, setElement] = useState<HTMLElement | null>(null);
   useEffect(() => {
+    // Shown only once its notice is on the page to be measured.
+    if (visible && !element) return;
+    let cancelled = false;
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    let observer: ResizeObserver | undefined;
+    const root = document.documentElement;
     void import("@tauri-apps/api/window")
       .then(async ({ getCurrentWindow }) => {
         const current = getCurrentWindow();
-        if (!visible) {
+        if (!visible || !element) {
           // An install that went through after all takes the notice away.
           await current.hide();
           return;
         }
+        // Sized to what it says before it shows: the same notice runs a line
+        // longer on Linux, in Nepali, or at a larger text size, and a fixed
+        // height cut its buttons off. A hidden WebKitGTK page lays out at the
+        // wrong width, so it is laid out at the window's until shown.
+        // Measured in the page's pixels, sized in the window's; see `pageZoom`.
+        const zoom = await pageZoom();
+        if (isLinux) root.style.width = `${UPDATE_WIDTH / zoom}px`;
+        const fit = () => {
+          const height = Math.ceil(element.getBoundingClientRect().height) + (isLinux ? 2 : 0);
+          return api.fitUpdateWindow(Math.ceil(height * zoom)).catch(() => {});
+        };
+        await fit();
+        if (cancelled) return;
+        root.style.removeProperty("width");
         await current.show();
         await current.setFocus();
+        // Progress, an error, a restart button: the notice changes height
+        // as an install goes on. Fitted again once it settles.
+        observer = new ResizeObserver(() => {
+          clearTimeout(settle);
+          settle = setTimeout(() => void fit(), 150);
+        });
+        observer.observe(element);
       })
       .catch(() => {});
-  }, [visible]);
+    return () => {
+      cancelled = true;
+      clearTimeout(settle);
+      observer?.disconnect();
+      root.style.removeProperty("width");
+    };
+  }, [visible, element]);
 
   // The tray menu is where a menu-bar app is looked at most, so an installed
   // update waiting on a restart is offered there too — past "Later" and after
@@ -120,6 +158,7 @@ export function UpdateWindow() {
     <section
       aria-labelledby="update-prompt-title"
       aria-describedby="update-prompt-description"
+      ref={setElement}
       className="update-window"
       data-tauri-drag-region
     >

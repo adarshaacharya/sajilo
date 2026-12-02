@@ -1170,6 +1170,8 @@ export const api = {
   configDirectory: () => invoke<DirectoryResponse>("config_directory"),
   /** An update is installed; the shell restarts into it at a quiet moment. */
   updateInstalled: () => invoke<void>("update_installed"),
+  /** Fits the update window to its page's height, in logical pixels. */
+  fitUpdateWindow: (height: number) => invoke<void>("fit_update_window", { height }),
   /** Windows: an update is downloaded; the shell asks for the install at a quiet moment. */
   updateDownloaded: () => invoke<void>("update_downloaded"),
   /** So an automatic restart never cuts off the radio. */

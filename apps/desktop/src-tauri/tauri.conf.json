@@ -33,7 +33,7 @@
         "title": "Sajilo Update",
         "url": "index.html?surface=update",
         "width": 430,
-        "height": 235,
+        "height": 160,
         "resizable": false,
         "maximizable": false,
         "minimizable": false,

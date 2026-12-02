@@ -476,6 +476,35 @@ pub fn set_pointer_over(over: bool) {
 pub const MAIN: &str = "main";
 pub const UPDATE: &str = "update";
 
+/// The update window's width, in logical pixels (`tauri.conf.json`).
+const UPDATE_WIDTH: f64 = 430.0;
+
+/// See `update_restart::fit_update_window`. GTK won't shrink a window below
+/// the height it was created at, so `tauri.conf.json` opens it shorter than
+/// any notice and the page grows it to fit.
+pub fn fit_update(window: &WebviewWindow, height: f64) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    // Never taller than the screen it is on, less a margin.
+    let height = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .map_or(height, |monitor| {
+            let screen = f64::from(monitor.work_area().size.height) / monitor.scale_factor();
+            height.min(screen - 56.0)
+        })
+        .max(1.0);
+    let now = window
+        .inner_size()
+        .ok()
+        .map(|size| f64::from(size.height) / scale);
+    if now.is_some_and(|now| (now - height).abs() <= 1.0) {
+        return;
+    }
+    let _ = window.set_size(tauri::LogicalSize::new(UPDATE_WIDTH, height));
+    let _ = window.center();
+}
+
 pub fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(MAIN)
 }

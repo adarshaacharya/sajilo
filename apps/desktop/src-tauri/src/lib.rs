@@ -195,6 +195,10 @@ pub fn run() {
             }
             if let Some(update) = app.get_webview_window(window::UPDATE) {
                 let _ = update.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
+                // GTK won't resize a fixed-size window, and the page fits it
+                // to what it says; see `window::fit_update`.
+                #[cfg(target_os = "linux")]
+                let _ = update.set_resizable(true);
                 #[cfg(target_os = "macos")]
                 window::polish_macos_chrome(&update);
                 #[cfg(target_os = "windows")]
@@ -502,6 +506,7 @@ pub fn run() {
             updater_enabled,
             update_kind::update_install_kind,
             system::update_restart::update_installed,
+            system::update_restart::fit_update_window,
             system::update_restart::update_downloaded,
             system::update_restart::set_audio_playing,
         ])

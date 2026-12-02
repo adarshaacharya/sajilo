@@ -178,6 +178,13 @@ pub fn update_downloaded(app: AppHandle<Wry>) {
     watch(app, Finish::Install);
 }
 
+/// Fits the update window to its page's `height`, in logical pixels, kept
+/// centred.
+#[tauri::command]
+pub fn fit_update_window(window: tauri::WebviewWindow<Wry>, height: f64) {
+    crate::window::fit_update(&window, height);
+}
+
 /// Called by the radio as it starts and stops.
 #[tauri::command]
 pub fn set_audio_playing(playing: bool) {

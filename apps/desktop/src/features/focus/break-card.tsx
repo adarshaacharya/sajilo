@@ -399,42 +399,46 @@ export function BreakCard() {
         <button type="button" onClick={() => finish("skip")} className="btn-ghost mr-auto">
           {t("break.skip")}
         </button>
-        {card.canSnooze && (
-          <button
-            type="button"
-            onClick={() => finish("snooze")}
-            className="break-card__button break-card__button--quiet"
-          >
-            {later}
-          </button>
-        )}
-        {main === "drank" && (
-          <>
+        {/* One block: on a narrow card it wraps whole, never leaving one
+            button alone on a row of its own. */}
+        <span className="break-card__choices">
+          {card.canSnooze && (
             <button
               type="button"
-              onClick={() => finish("drank")}
-              className="break-card__button break-card__button--main"
+              onClick={() => finish("snooze")}
+              className="break-card__button break-card__button--quiet"
             >
-              {t("break.drank").replace("{n}", digits(glassMl, numerals))}
+              {later}
             </button>
+          )}
+          {main === "drank" && (
+            <>
+              <button
+                type="button"
+                onClick={() => finish("drank")}
+                className="break-card__button break-card__button--main"
+              >
+                {t("break.drank").replace("{n}", digits(glassMl, numerals))}
+              </button>
+              <button
+                type="button"
+                onClick={() => finish("drankBottle")}
+                className="break-card__button break-card__button--main"
+              >
+                {t("break.drank").replace("{n}", digits(bottleMl, numerals))}
+              </button>
+            </>
+          )}
+          {main === "done" && (
             <button
               type="button"
-              onClick={() => finish("drankBottle")}
+              onClick={() => finish("done")}
               className="break-card__button break-card__button--main"
             >
-              {t("break.drank").replace("{n}", digits(bottleMl, numerals))}
+              {t(DONE_LABELS[card.kind] ?? "break.done")}
             </button>
-          </>
-        )}
-        {main === "done" && (
-          <button
-            type="button"
-            onClick={() => finish("done")}
-            className="break-card__button break-card__button--main"
-          >
-            {t(DONE_LABELS[card.kind] ?? "break.done")}
-          </button>
-        )}
+          )}
+        </span>
       </div>
 
       {tip && !taken && !options && <CardTip tip={tip} />}
