@@ -1518,6 +1518,8 @@
   "customize.bar-limit": "भरियो · आज + {n}",
   "customize.none": "छैन",
   "customize.pick": "छान्नुहोस्",
+  "tabmenu.arrange": "ट्याबहरू मिलाउनुहोस्…",
+  "tabmenu.hidden": "{tab} लुकाइयो",
   "reminder.options": "विकल्प",
   "reminder.settings": "सूचना सेटिङ…",
   "reminder.off.plan": "दिनको योजनाको सूचना बन्द",

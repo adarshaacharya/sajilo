@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router";
 import { Icon } from "../../shared/components/icon";
 import { TABS } from "../../shared/components/tab-bar";
 import { DROP_MORE, useTabDrag, useTabDropZone } from "../../shared/components/tab-drag";
+import { useTabMenu } from "../../shared/components/tab-menu";
 import { useSettings } from "../../shared/context/settings-context";
 import { tabLayout } from "../../shared/lib/tab-layout";
 
@@ -10,7 +11,8 @@ type Tab = (typeof TABS)[number];
 /**
  * The tabs that don't fit on the tab bar, one tap away, and the way to choose
  * which ones do. Each row drags onto the tab bar, and a tab from the bar drops
- * into this list (see `TabDragProvider`).
+ * into this list (see `TabDragProvider`); a right-click moves or hides it
+ * (see `TabMenuProvider`).
  */
 export function More() {
   const { t, modules } = useSettings();
@@ -38,6 +40,7 @@ export function More() {
 
 function MoreRow({ tab, label }: { tab: Tab; label: string }) {
   const { ref, handlers, isDragging, isOver } = useTabDrag(tab.to, `${DROP_MORE}${tab.to}`);
+  const menu = useTabMenu();
   return (
     <li
       ref={ref}
@@ -45,7 +48,13 @@ function MoreRow({ tab, label }: { tab: Tab; label: string }) {
         isOver ? " is-drop" : ""
       }`}
     >
-      <Link to={tab.to} className="more-row" draggable={false} {...handlers}>
+      <Link
+        to={tab.to}
+        className="more-row"
+        draggable={false}
+        {...handlers}
+        onContextMenu={menu(tab.to)}
+      >
         <span className="more-row__icon">
           <Icon name={tab.icon} className="size-4" />
         </span>

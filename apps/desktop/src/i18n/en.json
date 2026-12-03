@@ -1518,6 +1518,8 @@
   "customize.bar-limit": "Full · Today + {n}",
   "customize.none": "none",
   "customize.pick": "Pick",
+  "tabmenu.arrange": "Arrange tabs…",
+  "tabmenu.hidden": "{tab} hidden",
   "reminder.options": "Options",
   "reminder.settings": "Notification settings…",
   "reminder.off.plan": "Turn off day plan reminders",

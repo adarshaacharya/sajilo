@@ -66,6 +66,8 @@ Along the bottom of the window:
 
 **Today** and **Tools** are always there. The others can be switched off in **Settings › Modules** if you don't use them; a switched-off tab disappears and stops sending reminders.
 
+To move a tab, **right-click** it on the tab bar or under **More**: **Put on tab bar**, **Move to More** or **Hide** (with **Undo** for a few seconds). The bar holds Today and five more; putting a sixth there sends the last one to More. **Arrange tabs…** opens every tab at once, in Settings.
+
 ## Settings and quitting
 
 On the **Today** screen, the icons at the top right are **Keep open** (the pin), **Settings** (the gear) and **Quit** (the power button). Other screens have the pin and the gear at the top right too. Quit closes Sajilo completely, until you open it again or restart the computer.

@@ -3141,6 +3141,15 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--color-divider);
 }
 
+/* A tab's right-click menu: placed by the tab, above it on the bar. */
+.tab-menu {
+  position: fixed;
+  z-index: 45;
+}
+.tab-menu > .notes-menu {
+  position: static;
+}
+
 .app-toast {
   position: fixed;
   z-index: 40;

@@ -33,6 +33,7 @@ import { HeaderSlotProvider } from "./shared/components/header-slot";
 import { ResizeEdges } from "./shared/components/resize-edges";
 import { TabBar } from "./shared/components/tab-bar";
 import { TabDragProvider } from "./shared/components/tab-drag";
+import { TabMenuProvider } from "./shared/components/tab-menu";
 import { UpdateWindow } from "./shared/components/update-prompt";
 import { SettingsProvider, useSettings } from "./shared/context/settings-context";
 import { UpdaterProvider } from "./shared/context/updater-context";
@@ -170,30 +171,32 @@ function Shell() {
           the radio keeps playing and every screen is as it was left. */}
       <div className="flex min-h-0 flex-1 flex-col" hidden={mini}>
         <TabDragProvider>
-          <Routes location={location}>
-            {ROUTES.map((route) => (
-              <Route
-                key={route.path}
-                path={route.path}
-                element={
-                  // Keyed so each screen gets its own scroll box: otherwise React
-                  // reuses one, and a tab opens as far down as the last was left.
-                  <div key={route.path} className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    {route.path !== "/" && <Header title={t(route.titleKey)} />}
-                    <main
-                      className={`min-w-0 flex-1 overflow-x-hidden overflow-y-auto ${
-                        route.path === "/" ? "p-3" : "p-2.5"
-                      }`}
-                    >
-                      <ErrorBoundary key={route.path}>{route.element}</ErrorBoundary>
-                    </main>
-                  </div>
-                }
-              />
-            ))}
-          </Routes>
-          <RadioMiniPlayer />
-          <TabBar />
+          <TabMenuProvider>
+            <Routes location={location}>
+              {ROUTES.map((route) => (
+                <Route
+                  key={route.path}
+                  path={route.path}
+                  element={
+                    // Keyed so each screen gets its own scroll box: otherwise React
+                    // reuses one, and a tab opens as far down as the last was left.
+                    <div key={route.path} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                      {route.path !== "/" && <Header title={t(route.titleKey)} />}
+                      <main
+                        className={`min-w-0 flex-1 overflow-x-hidden overflow-y-auto ${
+                          route.path === "/" ? "p-3" : "p-2.5"
+                        }`}
+                      >
+                        <ErrorBoundary key={route.path}>{route.element}</ErrorBoundary>
+                      </main>
+                    </div>
+                  }
+                />
+              ))}
+            </Routes>
+            <RadioMiniPlayer />
+            <TabBar />
+          </TabMenuProvider>
         </TabDragProvider>
       </div>
     </div>

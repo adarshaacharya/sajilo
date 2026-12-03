@@ -75,3 +75,23 @@ export function withTabGroups(
   }
   return next;
 }
+
+/**
+ * The settings with `to` moved to the end of `group`, or null if it is there
+ * already or wouldn't stay: a tab sent to a More that would hold only it is
+ * drawn back on the bar. On a full bar it takes the last place, pushing that
+ * tab to the top of More.
+ */
+export function placeTab(
+  modules: ModulePrefs,
+  tabs: readonly TabLike[],
+  to: string,
+  group: TabGroup,
+): ModulePrefs | null {
+  const groups = tabGroups(tabs, modules);
+  if (groupOf(groups, to) === group) return null;
+  const full = group === "bar" && groups.bar.length >= MAX_BAR_TABS;
+  const before = full ? groups.bar[MAX_BAR_TABS - 1] : undefined;
+  const next = withTabGroups(modules, tabs, moveTab(groups, to, group, before));
+  return groupOf(tabGroups(tabs, next), to) === group ? next : null;
+}

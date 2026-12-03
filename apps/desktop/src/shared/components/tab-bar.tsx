@@ -8,6 +8,7 @@ import { tabLayout } from "../lib/tab-layout";
 import { Equalizer } from "./equalizer";
 import { Icon, type IconName } from "./icon";
 import { DROP_BAR, DROP_MORE, useTabDrag } from "./tab-drag";
+import { useTabMenu } from "./tab-menu";
 
 type LabelKey = Parameters<ReturnType<typeof useSettings>["t"]>[0];
 
@@ -130,6 +131,7 @@ export function TabBar() {
 /**
  * A tab on the bar: a link that can also be dragged to another place on the
  * bar or under More, and that takes a tab dropped on it (see `TabDragProvider`).
+ * A right-click opens its menu (see `TabMenuProvider`).
  */
 function DragTab({
   to,
@@ -143,6 +145,7 @@ function DragTab({
   children: (state: { isActive: boolean }) => ReactNode;
 }) {
   const { ref, handlers, isDragging, isOver } = useTabDrag(to, drop, drag);
+  const menu = useTabMenu();
   return (
     <NavLink
       ref={ref}
@@ -151,6 +154,7 @@ function DragTab({
       // The browser's own link drag would take the gesture first.
       draggable={false}
       {...handlers}
+      onContextMenu={menu(to)}
       className={`tab-link flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1${
         to === "/more" ? " is-more" : ""
       }${isDragging ? " is-dragging" : ""}${isOver ? " is-drop" : ""}`}
