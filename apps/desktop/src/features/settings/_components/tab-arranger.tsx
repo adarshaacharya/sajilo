@@ -1,4 +1,5 @@
 import {
+  type CollisionDetection,
   closestCorners,
   DndContext,
   type DragEndEvent,
@@ -6,7 +7,9 @@ import {
   DragOverlay,
   type DragStartEvent,
   KeyboardSensor,
+  MeasuringStrategy,
   PointerSensor,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
@@ -41,6 +44,16 @@ const GROUP_ID = "group:";
 function tabAt(to: string): Tab | undefined {
   return TABS.find((tab) => tab.to === to);
 }
+
+/**
+ * Whatever is under the pointer, else the nearest by corners. Corners alone
+ * miss an empty list: its drop box spans the card, so its corners are far
+ * from the chip being carried and the chips of the list above always win.
+ */
+const collide: CollisionDetection = (args) => {
+  const under = pointerWithin(args);
+  return under.length > 0 ? under : closestCorners(args);
+};
 
 function groupOf(groups: Groups, id: string): Group | undefined {
   if (id.startsWith(GROUP_ID)) return id.slice(GROUP_ID.length) as Group;
@@ -136,7 +149,11 @@ export function TabArranger() {
 
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={collide}
+        // An empty list is folded to its title when the drag starts and opens
+        // to a drop box only once it has; measured just the once, it would
+        // stay a flat line nothing can be dropped on.
+        measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
         onDragStart={onDragStart}
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}
