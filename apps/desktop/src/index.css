@@ -2470,9 +2470,13 @@ button.rashi-pin:hover {
   pointer-events: none;
 }
 
+/* As wide as a tab at most: with only a few tabs, each spread across a
+   wide slot, the highlight stays round the icon instead of filling it. */
 .tab-indicator {
   position: absolute;
-  inset: 0;
+  inset-block: 0;
+  left: max(0px, calc(50% - 34px));
+  right: max(0px, calc(50% - 34px));
   border-radius: 6px;
   background: var(--color-surface-hover);
 }

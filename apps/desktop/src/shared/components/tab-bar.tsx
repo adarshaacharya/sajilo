@@ -92,7 +92,7 @@ export function TabBar() {
   );
 
   return (
-    <nav className="tab-bar flex shrink-0 justify-center gap-0.5 px-1 py-1">
+    <nav className="tab-bar flex shrink-0 gap-0.5 px-1 py-1">
       {bar.map((tab) => (
         <DragTab key={tab.to} to={tab.to} drop={`${DROP_BAR}${tab.to}`} drag={tab.to !== "/"}>
           {({ isActive }) =>
@@ -158,9 +158,7 @@ function DragTab({
       draggable={false}
       {...handlers}
       onContextMenu={menu(to)}
-      // Capped, so a bar of two or three tabs stays a row of tabs, centred,
-      // rather than stretching each into a slab.
-      className={`tab-link flex max-w-[76px] flex-1 flex-col items-center gap-0.5 rounded-lg py-1${
+      className={`tab-link flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1${
         to === "/more" ? " is-more" : ""
       }${isDragging ? " is-dragging" : ""}${isOver ? " is-drop" : ""}`}
     >
