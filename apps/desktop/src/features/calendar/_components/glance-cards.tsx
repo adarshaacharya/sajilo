@@ -1,24 +1,46 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import useSWR from "swr";
 import { Icon } from "../../../shared/components/icon";
 import { Pressable } from "../../../shared/components/motion";
 import { SkeletonBlock } from "../../../shared/components/skeleton";
 import { useSettings } from "../../../shared/context/settings-context";
 import { relativeFreshness } from "../../../shared/lib/freshness";
-import { api } from "../../../shared/lib/ipc";
+import { api, type Bazar } from "../../../shared/lib/ipc";
 import { loadedValue } from "../../../shared/lib/load-state";
 import { placeLabel, usePlaces } from "../../../shared/lib/places";
 import type { ForexSnapshot } from "../../../types/api/ForexSnapshot";
 import type { LoadState } from "../../../types/api/LoadState";
+import type { Metal } from "../../../types/api/Metal";
 import type { StockMarketSnapshot } from "../../../types/api/StockMarketSnapshot";
 import type { WeatherSnapshot } from "../../../types/api/WeatherSnapshot";
-import { money } from "../../bazar/_lib/format";
+import { changePercent, money } from "../../bazar/_lib/format";
 import { LIVE_REFRESH_MS } from "../../bazar/_lib/live";
 import { changeTone } from "../../bazar/_lib/stock-tone";
 import { conditionTitle, formatCelsius } from "../../weather/_lib/format";
 
 /** Rates that fit one line of the popover beside their codes. */
 const FOREX_ON_TODAY = 3;
+
+/** The two prices people in Nepal ask after, per tola as the Federation
+ * quotes them, each switched on its own. Tejabi is on the Bazar screen. */
+const METALS_ON_TODAY: {
+  metal: Metal;
+  label: "metals.chart-gold" | "metals.chart-silver";
+  pref: "goldCardEnabled" | "silverCardEnabled";
+}[] = [
+  { metal: "fineGold", label: "metals.chart-gold", pref: "goldCardEnabled" },
+  { metal: "silver", label: "metals.chart-silver", pref: "silverCardEnabled" },
+];
+
+/** As the Bazar screen fetches them, under the same key, so either screen
+ * (and the background refresh) fills the other's cache. */
+function fetchFeeds(): Promise<Bazar> {
+  return api.getBazar(false).catch((error: unknown): Bazar => {
+    const failed = { status: "failed", value: String(error) } as const;
+    return { metals: failed, fuel: failed, vegetables: failed };
+  });
+}
 
 export function GlanceCards() {
   const { language, modules, setModules, t } = useSettings();
@@ -28,6 +50,11 @@ export function GlanceCards() {
   const [stocks, setStocks] = useState<LoadState<StockMarketSnapshot>>();
   const [forex, setForex] = useState<LoadState<ForexSnapshot>>();
   const showNepse = modules.bazarEnabled && modules.nepseCardEnabled;
+  const metalsShown = modules.bazarEnabled
+    ? METALS_ON_TODAY.filter(({ pref }) => modules[pref])
+    : [];
+  const showMetals = metalsShown.length > 0;
+  const { data: feeds } = useSWR(showMetals ? "bazar-feeds" : null, fetchFeeds);
 
   useEffect(() => {
     if (!modules.forexEnabled) return;
@@ -94,7 +121,12 @@ export function GlanceCards() {
     )
     .slice(0, FOREX_ON_TODAY);
 
-  if (!modules.weatherEnabled && !showNepse && rates.length === 0) return null;
+  const metals = feeds?.metals;
+  const metalsSnap = loadedValue(metals);
+  // Failed or unavailable: said so, rather than a skeleton that never fills.
+  const metalsDown = metals !== undefined && metalsSnap === undefined;
+
+  if (!modules.weatherEnabled && !showNepse && !showMetals && rates.length === 0) return null;
 
   return (
     <div className="space-y-1.5">
@@ -157,6 +189,63 @@ export function GlanceCards() {
           </Pressable>
         )}
       </div>
+      {showMetals && (
+        // Forex's slim card, for gold and silver: each cell opens Gold &
+        // Silver on Bazar. Alone, one takes a card's width, as a currency does.
+        <div
+          className={`surface-card grid divide-x divide-divider py-2 ${
+            metalsShown.length === 1 ? "w-[calc(50%-4px)] grid-cols-1" : "w-full grid-cols-2"
+          }`}
+        >
+          {metalsShown.map(({ metal, label }) => {
+            const rate = metalsSnap?.rates.find(
+              (item) => item.metal === metal && item.unit === "tola",
+            );
+            const change = rate ? rate.price - rate.previousPrice : 0;
+            const flat = Math.abs(change) < 0.005;
+            return (
+              <button
+                key={metal}
+                type="button"
+                onClick={() => navigate("/bazar?tab=metals")}
+                className="block w-full min-w-0 px-2.5 text-left"
+              >
+                <span className="block truncate text-[10px] text-text-muted">
+                  {t("metals.chart-label").replace("{metal}", t(label))}
+                </span>
+                <span className="mt-0.5 block truncate text-[13px] font-semibold leading-tight tabular-nums">
+                  {rate ? (
+                    money.format(rate.price)
+                  ) : metalsDown || metalsSnap ? (
+                    "—"
+                  ) : (
+                    <SkeletonBlock className="my-px h-[13px] w-16" />
+                  )}
+                </span>
+                <span
+                  className={`block truncate text-[10px] tabular-nums ${
+                    rate && metals?.status === "fresh" && rate.previousPrice > 0 && !flat
+                      ? changeTone(change)
+                      : "text-text-muted"
+                  }`}
+                >
+                  {metals?.status === "stale"
+                    ? t("state.stale")
+                    : !rate
+                      ? metalsDown || metalsSnap
+                        ? t("state.unavailable")
+                        : "\u00a0"
+                      : rate.previousPrice <= 0 || flat
+                        ? t("dashboard.nepse-no-change")
+                        : `${change > 0 ? "↑" : "↓"} ${money.format(Math.abs(change))} · ${Math.abs(
+                            changePercent(change, rate.previousPrice),
+                          ).toFixed(2)}%`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {rates.length > 0 && (
         // One slim card of equal cells, in the cards' own type: the code as
         // their label, the rate as their figure. Each opens Forex; pointed

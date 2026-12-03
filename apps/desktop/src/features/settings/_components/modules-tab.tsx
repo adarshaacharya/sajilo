@@ -9,7 +9,13 @@ import { cityFor, flagFor } from "../../../shared/lib/world-clock";
 import { CurrencyPicker } from "./currency-picker";
 import { TabArranger } from "./tab-arranger";
 
-type CardKey = "weatherEnabled" | "nepseCardEnabled" | "forexEnabled" | "clocksEnabled";
+type CardKey =
+  | "weatherEnabled"
+  | "nepseCardEnabled"
+  | "goldCardEnabled"
+  | "silverCardEnabled"
+  | "forexEnabled"
+  | "clocksEnabled";
 
 /**
  * Settings › Customize: what Sajilo shows, and where.
@@ -18,7 +24,7 @@ type CardKey = "weatherEnabled" | "nepseCardEnabled" | "forexEnabled" | "clocksE
  * hidden — and dragged between them (see `TabArranger`). The cards on the
  * Today screen, which aren't tabs, get a line each below: a switch, and what
  * the card shows in a word or two. Tapping that opens the choices behind it,
- * so the section stays four lines until something is being changed.
+ * so the section stays one line a card until something is being changed.
  */
 export function ModulesTab() {
   const { t, language, modules, setModules } = useSettings();
@@ -104,6 +110,8 @@ export function ModulesTab() {
             />,
           )}
           {card("nepseCardEnabled", t("dashboard.nepse"), "interest")}
+          {card("goldCardEnabled", t("metals.chart-gold"), "gold")}
+          {card("silverCardEnabled", t("metals.chart-silver"), "gold")}
           {card(
             "forexEnabled",
             t("feature.forex"),

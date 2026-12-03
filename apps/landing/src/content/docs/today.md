@@ -44,5 +44,6 @@ Anything urgent, like an IPO closing today or a payment due, moves to the top in
 - **Routine**: when your next break is, and how much water you've had, if you use [Routine](/docs/routine.html).
 - **Weather**: your home place's temperature, high and low. Click for the [full forecast](/docs/weather.html).
 - **NEPSE index**: today's value and change. Click for [Bazar › Stocks](/docs/bazar.html). It updates live while the market is open.
+- **Gold and silver**: today's price per tola and the change since the last published price. Click for [Bazar › Gold & Silver](/docs/bazar.html). Gold and silver each have their own switch in **Settings › Customize › On the Today screen**.
 
 Under the cards, **Updated … ago** tells you how fresh the weather and market figures are.
