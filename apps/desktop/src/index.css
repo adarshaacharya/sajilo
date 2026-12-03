@@ -3168,6 +3168,10 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-text);
   animation: notes-pop 160ms ease-out;
 }
+/* With no tab bar (Today is the only tab), there is nothing to clear. */
+.app-window:not(:has(.tab-bar)) .app-toast {
+  bottom: 12px;
+}
 .app-toast__action {
   flex-shrink: 0;
   font-weight: 600;

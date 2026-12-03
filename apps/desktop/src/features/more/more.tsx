@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { Icon } from "../../shared/components/icon";
 import { TABS } from "../../shared/components/tab-bar";
 import { DROP_MORE, useTabDrag, useTabDropZone } from "../../shared/components/tab-drag";
@@ -19,6 +19,9 @@ export function More() {
   const navigate = useNavigate();
   const { more } = tabLayout(TABS, modules);
   const zone = useTabDropZone(`${DROP_MORE}list`);
+  // Its last tab moved or hidden from here: More is gone from the bar, so
+  // this screen is too.
+  if (more.length === 0) return <Navigate to="/" replace />;
 
   return (
     <div className="space-y-2.5">

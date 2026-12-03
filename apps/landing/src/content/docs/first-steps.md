@@ -64,7 +64,7 @@ Along the bottom of the window:
 | **Routine** | Break reminders and your screen time |
 | **Keeper** | Documents and renewals, like a passport, licence or insurance |
 
-**Today** and **Tools** are always there. The others can be switched off in **Settings › Modules** if you don't use them; a switched-off tab disappears and stops sending reminders.
+**Today** is always there. The others can be hidden in **Settings › Customize** if you don't use them; a hidden tab disappears and stops sending reminders. Hide them all and the tab bar goes too, leaving just Today; the **gear** brings them back.
 
 To move a tab, **right-click** it on the tab bar or under **More**: **Put on tab bar**, **Move to More** or **Hide** (with **Undo** for a few seconds). The bar holds Today and five more; putting a sixth there sends the last one to More. **Arrange tabs…** opens every tab at once, in Settings.
 

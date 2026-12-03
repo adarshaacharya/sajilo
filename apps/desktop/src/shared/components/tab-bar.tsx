@@ -63,6 +63,9 @@ export function TabBar() {
   );
 
   const { bar, more } = tabLayout(TABS, modules);
+  // Today alone is nowhere to go: no bar at all. Settings › Customize, from
+  // the gear, brings tabs back.
+  if (bar.length === 1 && more.length === 0) return null;
   // More is lit while one of the tabs it holds is open.
   const inMore = pathname === "/more" || more.some((tab) => pathname.startsWith(tab.to));
   // Radio playing from under More still shows its equalizer, on More.
@@ -89,7 +92,7 @@ export function TabBar() {
   );
 
   return (
-    <nav className="tab-bar flex shrink-0 gap-0.5 px-1 py-1">
+    <nav className="tab-bar flex shrink-0 justify-center gap-0.5 px-1 py-1">
       {bar.map((tab) => (
         <DragTab key={tab.to} to={tab.to} drop={`${DROP_BAR}${tab.to}`} drag={tab.to !== "/"}>
           {({ isActive }) =>
@@ -155,7 +158,9 @@ function DragTab({
       draggable={false}
       {...handlers}
       onContextMenu={menu(to)}
-      className={`tab-link flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1${
+      // Capped, so a bar of two or three tabs stays a row of tabs, centred,
+      // rather than stretching each into a slab.
+      className={`tab-link flex max-w-[76px] flex-1 flex-col items-center gap-0.5 rounded-lg py-1${
         to === "/more" ? " is-more" : ""
       }${isDragging ? " is-dragging" : ""}${isOver ? " is-drop" : ""}`}
     >
