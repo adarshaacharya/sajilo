@@ -67,7 +67,14 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
         </details>
       </div>
 
-      <p class="hero-meta">Free and open source. No account. macOS, Windows and Linux.</p>
+      <!-- The install guide for whatever the big button offers; the script
+           points it at Windows or Linux, and follows a pick from the menu. -->
+      <p class="hero-meta">
+        Free and open source. No account.
+        <a id="install-guide" class="hero-guide" href="/docs/install-macos.html"
+          >How to install on <span id="install-guide-os">macOS</span> →</a
+        >
+      </p>
 
       <!-- After a Linux download starts: the one-line install as an alternative,
            since the script picks the right package itself. -->
@@ -244,6 +251,17 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     margin-top: 18px;
     font-size: 14px;
     color: var(--paper-3);
+  }
+  .hero-guide {
+    color: var(--paper-2);
+    text-decoration: underline;
+    text-decoration-color: var(--line-2);
+    text-underline-offset: 3px;
+    transition: color 0.2s, text-decoration-color 0.2s;
+  }
+  .hero-guide:hover {
+    color: var(--accent);
+    text-decoration-color: rgb(212 168 74 / 0.4);
   }
 
   .linux-cmd {
@@ -510,12 +528,24 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     a.hidden = a.dataset.platform === detected.platform;
   });
 
+  // The install guide under the buttons is for the system being downloaded
+  // for: the detected one, then whichever is picked from the menu.
+  const guide = document.getElementById("install-guide") as HTMLAnchorElement | null;
+  const guideOs = document.getElementById("install-guide-os");
+  const guideFor = (platform: string) => {
+    const os = platform.startsWith("windows") ? "windows" : platform.startsWith("linux") ? "linux" : "macos";
+    if (guide) guide.href = `/docs/install-${os}.html`;
+    if (guideOs) guideOs.textContent = { macos: "macOS", windows: "Windows", linux: "Linux" }[os];
+  };
+  guideFor(detected.platform);
+
   // Next steps appear under the buttons only once a download has started, so
   // the first screen stays clean: on a Mac, how to get past the unsigned-app
   // warning; on Linux, the one-line install as an alternative.
   const linuxCmd = document.getElementById("linux-cmd");
   const macNote = document.getElementById("mac-note");
   const started = (href: string) => {
+    guideFor(href.replace("/dl/", ""));
     if (/\/dl\/macos-/.test(href) && macNote) macNote.hidden = false;
     if (/\/dl\/linux-/.test(href) && linuxCmd) linuxCmd.hidden = false;
   };
