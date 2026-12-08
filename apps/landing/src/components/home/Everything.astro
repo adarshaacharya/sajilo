@@ -1,0 +1,408 @@
+---
+// Every feature in the app on one screen, so "does it do X?" is answered at a
+// glance. Pointing at a feature opens it in the real app beside the list (the
+// showcase build, on that feature's own route), and the list walks through
+// them by itself until the visitor takes over. The sections above show a few
+// features at length; this is the whole of it.
+import AppFrame from "../AppFrame.astro";
+
+interface Feature {
+  name: string;
+  copy: string;
+  /** The app's own route for this feature, opened in the frame. */
+  route: string;
+  /** Its docs page, when it has one. */
+  href?: string;
+}
+
+const groups: { label: string; ne: string; items: Feature[] }[] = [
+  {
+    label: "Calendar",
+    ne: "पात्रो",
+    items: [
+      { name: "Bikram Sambat calendar", copy: "Tithi, panchang and Rahu Kaal, offline", route: "/", href: "/docs/calendar" },
+      { name: "Festivals and holidays", copy: "What's coming, and which days are off", route: "/events", href: "/docs/events" },
+      { name: "Date converter", copy: "BS ↔ AD, copied in one click", route: "/converter", href: "/docs/date-converter" },
+      { name: "Reminders", copy: "Festivals, renewals and breaks, on time", route: "/settings?tab=system", href: "/docs/reminders" },
+    ],
+  },
+  {
+    label: "Bazar",
+    ne: "बजार",
+    items: [
+      { name: "NEPSE", copy: "Index, IPOs, dividends and your shares", route: "/bazar?tab=stocks&view=nepse", href: "/docs/bazar" },
+      { name: "Mutual funds", copy: "NAV and a reminder for each SIP", route: "/bazar?tab=stocks&view=funds", href: "/docs/bazar" },
+      { name: "Gold and silver", copy: "Today's FENEGOSIDA prices", route: "/bazar?tab=metals", href: "/docs/bazar" },
+      { name: "Fuel", copy: "Nepal Oil Corporation's prices", route: "/bazar?tab=fuel", href: "/docs/bazar" },
+      { name: "Kalimati", copy: "Vegetable and fruit prices, every morning", route: "/bazar?tab=vegetables", href: "/docs/bazar" },
+      { name: "Exchange rates", copy: "Nepal Rastra Bank rates and a converter", route: "/bazar?tab=forex", href: "/docs/forex" },
+    ],
+  },
+  {
+    label: "Every day",
+    ne: "दैनिक",
+    items: [
+      { name: "Weather and air quality", copy: "Any district headquarters or town", route: "/weather", href: "/docs/weather" },
+      { name: "News", copy: "Ten newsrooms and government notices", route: "/news", href: "/docs/news" },
+      { name: "Rashifal", copy: "Today's horoscope for your rashi", route: "/rashifal", href: "/docs/rashifal" },
+      { name: "FM radio", copy: "Nepali stations that play while you work", route: "/radio", href: "/docs/radio" },
+      { name: "Jobs", copy: "Lok Sewa, TSC, provincial and security-force vacancies", route: "/jobs" },
+    ],
+  },
+  {
+    label: "Work day",
+    ne: "काम",
+    items: [
+      { name: "Routine", copy: "Breaks for your eyes, water and a walk", route: "/focus", href: "/docs/routine" },
+      { name: "Notes", copy: "A note for every day, typed in Nepali if you like", route: "/notes?open=welcome" },
+      { name: "Documents", copy: "Passport, licence and bluebook, reminded before they lapse", route: "/keeper", href: "/docs/keeper" },
+      { name: "Bills", copy: "NEA electricity and internet due dates", route: "/bills" },
+      { name: "Games", copy: "Bagh-Chal, Sudoku and a quiz about Nepal", route: "/games" },
+    ],
+  },
+  {
+    label: "Tools",
+    ne: "औजार",
+    items: [
+      { name: "Land, gold and VAT", copy: "Ropani, bigha, tola and the sums", route: "/tools", href: "/docs/tools" },
+      { name: "World clocks", copy: "Home time next to Doha, Seoul or Sydney", route: "/tools", href: "/docs/tools" },
+      { name: "Emergency numbers", copy: "Police, ambulance and more, one click away", route: "/tools?tab=emergency", href: "/docs/tools" },
+      { name: "Make it yours", copy: "Light or dark, nine colours, Nepali numerals", route: "/settings?tab=display", href: "/docs/make-it-yours" },
+    ],
+  },
+];
+
+const all = groups.flatMap((g) => g.items);
+const first = all[0];
+---
+
+<section class="chapter" id="everything" aria-labelledby="everything-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="everything-title">
+        Everything in Sajilo, <em>{all.length} things one click from the clock.</em>
+      </h2>
+    </div>
+
+    <div class="ev" data-everything>
+      <div class="ev-groups">
+        {groups.map((g) => (
+          <section class="ev-group" aria-labelledby={`ev-${g.label}`}>
+            <h3 class="ev-label" id={`ev-${g.label}`}>
+              {g.label} <span lang="ne">{g.ne}</span>
+            </h3>
+            <ul>
+              {g.items.map((f) => (
+                <li class:list={["ev-item", { "is-on": f === first }]}>
+                  <button type="button" class="ev-pick" data-route={f.route} aria-pressed={f === first ? "true" : "false"}>
+                    <span class="ev-name">{f.name}</span>
+                    <span class="ev-copy">{f.copy}</span>
+                  </button>
+                  {f.href && (
+                    <a class="ev-doc" href={f.href} aria-label={`How ${f.name} works`}>
+                      Guide →
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      <!-- Two frames, so the next screen loads behind the one on show and
+           fades in only once it has drawn. -->
+      <div class="ev-stage" aria-hidden="true">
+        <div class="ev-screen is-on" data-screen>
+          <AppFrame route={first.route} title="Sajilo, showing the feature picked in the list" />
+        </div>
+        <div class="ev-screen" data-screen>
+          <AppFrame route={first.route} title="Sajilo, showing the feature picked in the list" />
+        </div>
+        <span class="ev-caption" data-caption>{first.name}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .chapter {
+    padding-block: clamp(120px, 13vw, 200px) 0;
+    overflow-x: clip;
+  }
+  .ev {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: clamp(40px, 6vw, 96px);
+    align-items: start;
+  }
+
+  /* ---------- The list ---------- */
+  .ev-groups {
+    columns: 2;
+    column-gap: clamp(28px, 4vw, 56px);
+  }
+  .ev-group {
+    break-inside: avoid;
+    margin-bottom: 40px;
+  }
+  .ev-label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--paper-3);
+  }
+  .ev-label span {
+    font-family: var(--deva);
+    color: var(--accent);
+  }
+  .ev-item {
+    position: relative;
+    display: flex;
+    align-items: start;
+    gap: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ev-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 0.35s var(--ease);
+  }
+  .ev-item.is-on::before {
+    transform: scaleY(1);
+  }
+  .ev-pick {
+    flex: 1;
+    display: grid;
+    gap: 0;
+    padding: 12px 0;
+    text-align: left;
+    transition: padding 0.35s var(--ease);
+  }
+  .ev-item.is-on .ev-pick {
+    padding-left: 14px;
+  }
+  .ev-name {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--paper-2);
+    transition: color 0.2s;
+  }
+  .ev-pick:hover .ev-name,
+  .ev-item.is-on .ev-name {
+    color: var(--paper);
+  }
+  /* Only the feature on show says more. */
+  .ev-copy {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--paper-3);
+    transition:
+      max-height 0.4s var(--ease),
+      opacity 0.3s,
+      margin 0.4s var(--ease);
+  }
+  .ev-item.is-on .ev-copy {
+    max-height: 4em;
+    margin-top: 4px;
+    opacity: 1;
+  }
+  .ev-doc {
+    padding: 14px 0;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--paper-4);
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      color 0.2s;
+  }
+  .ev-item.is-on .ev-doc,
+  .ev-doc:focus-visible {
+    opacity: 1;
+  }
+  .ev-doc:hover {
+    color: var(--accent);
+  }
+
+  /* ---------- The screen ---------- */
+  .ev-stage {
+    position: sticky;
+    top: 96px;
+    display: grid;
+  }
+  .ev-stage::before {
+    content: "";
+    position: absolute;
+    inset: -15% -25%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(212 168 74 / 0.12), transparent);
+    pointer-events: none;
+  }
+  .ev-screen {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    transition:
+      opacity 0.4s var(--ease),
+      transform 0.45s var(--ease);
+  }
+  .ev-screen.is-on {
+    opacity: 1;
+    transform: none;
+  }
+  .ev-caption {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+
+  @media (max-width: 1000px) {
+    .ev {
+      grid-template-columns: minmax(0, 1fr) 280px;
+    }
+    .ev-groups {
+      columns: 1;
+    }
+  }
+  /* Phones: no room for the screen beside the list, so every line says it all. */
+  @media (max-width: 760px) {
+    .ev {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ev-stage {
+      display: none;
+    }
+    .ev-groups {
+      columns: 2;
+    }
+    .ev-item::before {
+      display: none;
+    }
+    .ev-item.is-on .ev-pick {
+      padding-left: 0;
+    }
+    .ev-copy {
+      max-height: none;
+      margin-top: 4px;
+      opacity: 1;
+    }
+    .ev-doc {
+      display: none;
+    }
+  }
+  @media (max-width: 520px) {
+    .ev-groups {
+      columns: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ev-screen,
+    .ev-copy,
+    .ev-item::before {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Picks a feature and opens it in the frame. Two frames take turns: the
+  // hidden one loads the next route and fades in once the app has drawn, so a
+  // switch never flashes a blank panel. Until the visitor points at the list,
+  // it walks through every feature on its own while it is on screen.
+  const AUTO_MS = 3200;
+  const DRAW_MS = 260;
+
+  document.querySelectorAll<HTMLElement>("[data-everything]").forEach((root) => {
+    const items = [...root.querySelectorAll<HTMLElement>(".ev-item")];
+    const picks = items.map((item) => item.querySelector<HTMLButtonElement>(".ev-pick")!);
+    const screens = [...root.querySelectorAll<HTMLElement>("[data-screen]")];
+    const caption = root.querySelector<HTMLElement>("[data-caption]");
+    let current = 0;
+    let shown = 0;
+    let token = 0;
+
+    const iframeOf = (screen: HTMLElement) => screen.querySelector("iframe")!;
+
+    const show = (index: number) => {
+      if (index === current) return;
+      current = index;
+      items.forEach((item, i) => item.classList.toggle("is-on", i === index));
+      picks.forEach((pick, i) => pick.setAttribute("aria-pressed", String(i === index)));
+      if (caption) caption.textContent = picks[index].querySelector(".ev-name")?.textContent ?? "";
+
+      // Only on screens wide enough to show the frame.
+      if (getComputedStyle(root.querySelector(".ev-stage")!).display === "none") return;
+      const mine = ++token;
+      const next = screens[1 - shown];
+      const frame = iframeOf(next);
+      const url = new URL(iframeOf(screens[shown]).src, location.href);
+      url.searchParams.set("route", picks[index].dataset.route!);
+      frame.addEventListener(
+        "load",
+        () =>
+          setTimeout(() => {
+            if (mine !== token) return;
+            next.classList.add("is-on");
+            screens[shown].classList.remove("is-on");
+            shown = 1 - shown;
+          }, DRAW_MS),
+        { once: true },
+      );
+      frame.loading = "eager";
+      frame.src = url.pathname + url.search;
+    };
+
+    // The walk: every few seconds while the section is on screen, until the
+    // visitor picks something. Never for people who asked for less motion.
+    let timer: number | undefined;
+    let touched = false;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stop = () => {
+      clearInterval(timer);
+      timer = undefined;
+    };
+    const start = () => {
+      if (touched || still || timer) return;
+      timer = window.setInterval(() => show((current + 1) % picks.length), AUTO_MS);
+    };
+    new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()), {
+      threshold: 0.35,
+    }).observe(root);
+
+    const take = (i: number) => {
+      touched = true;
+      stop();
+      show(i);
+    };
+    picks.forEach((pick, i) => {
+      pick.addEventListener("click", () => take(i));
+      pick.addEventListener("focus", () => take(i));
+      // Hover follows the pointer, with a short wait so sweeping across the
+      // list on the way somewhere else doesn't reload the app each time.
+      let hover: number | undefined;
+      pick.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "mouse") return;
+        hover = window.setTimeout(() => take(i), 140);
+      });
+      pick.addEventListener("pointerleave", () => clearTimeout(hover));
+    });
+  });
+</script>
