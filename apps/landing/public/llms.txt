@@ -33,6 +33,9 @@
 - [Weather and air quality](https://sajilo.fyi/docs/weather): every district headquarters
 - [News](https://sajilo.fyi/docs/news), [Rashifal](https://sajilo.fyi/docs/rashifal), [FM radio](https://sajilo.fyi/docs/radio)
 - [Reminders](https://sajilo.fyi/docs/reminders), [Day plans](https://sajilo.fyi/docs/day-plans), [Routine breaks](https://sajilo.fyi/docs/routine), [Keeper](https://sajilo.fyi/docs/keeper)
+- [Government jobs](https://sajilo.fyi/docs/jobs): Lok Sewa, TSC, provincial commissions, police and public-bank vacancies
+- [Bills](https://sajilo.fyi/docs/bills): NEA electricity and WorldLink tracking, reminders for any bill
+- [Notes](https://sajilo.fyi/docs/notes), [Games](https://sajilo.fyi/docs/games): Bagh-Chal, Sudoku, a Nepali word puzzle and a quiz
 - [Tools](https://sajilo.fyi/docs/tools): ropani and tola units, VAT, world clocks
 
 ## Optional
