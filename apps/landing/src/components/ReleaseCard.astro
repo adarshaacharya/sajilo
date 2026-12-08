@@ -16,7 +16,7 @@ const { release: r, full = false, isLatest = false } = Astro.props;
     {full ? (
       <h1 class="release-version num">{r.version}</h1>
     ) : (
-      <a class="release-version num" href={`/releases/${r.version}.html`}>{r.version}</a>
+      <a class="release-version num" href={`/releases/${r.version}`}>{r.version}</a>
     )}
     <p class="release-date">{r.date}</p>
     {r.prerelease && <span class="release-tag">Pre-release</span>}
@@ -61,7 +61,7 @@ const { release: r, full = false, isLatest = false } = Astro.props;
   )}
 
   <div class="release-links">
-    {!full && <a class="release-more" href={`/releases/${r.version}.html`}>Full release notes →</a>}
+    {!full && <a class="release-more" href={`/releases/${r.version}`}>Full release notes →</a>}
     <a class="release-gh" href={r.htmlUrl} target="_blank" rel="noopener">View {r.version} on GitHub</a>
   </div>
 </li>

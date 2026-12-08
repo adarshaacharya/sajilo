@@ -37,7 +37,7 @@ Give it a name, an optional **Due date**, and a **Repeat**: one-time, every Nepa
 
 ## Photos
 
-Add photos of the document itself, up to 10 each: click **Add photos**, drag them in, or paste. Photos stay on your computer, inside Sajilo's data, so they're included in your [backups](/docs/settings.html#backup). Click a photo to open it larger, where you can zoom, rotate, save a copy or delete it.
+Add photos of the document itself, up to 10 each: click **Add photos**, drag them in, or paste. Photos stay on your computer, inside Sajilo's data, so they're included in your [backups](/docs/settings#backup). Click a photo to open it larger, where you can zoom, rotate, save a copy or delete it.
 
 ## When something is due
 
@@ -50,8 +50,8 @@ Keeper also warns you about a bluebook with no linked vehicle insurance, or insu
 
 ## Reminders
 
-Keeper reminds you at **9 am** on each day you chose, and once more the day after something becomes overdue, as a card or a notification. See [Reminders](/docs/reminders.html).
+Keeper reminds you at **9 am** on each day you chose, and once more the day after something becomes overdue, as a card or a notification. See [Reminders](/docs/reminders).
 
-SIP payments set up in [Bazar](/docs/bazar.html#sip-reminders) also appear here.
+SIP payments set up in [Bazar](/docs/bazar#sip-reminders) also appear here.
 
 Keeper can be switched off in **Settings › Modules › Keeper**, which also stops its reminders.

@@ -1,5 +1,5 @@
 ---
-title: Radio
+title: Nepali FM radio
 description: Listen to Nepali FM stations, pin your favourites, and keep listening while you work.
 section: features
 order: 12

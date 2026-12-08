@@ -1,0 +1,156 @@
+/* The calendar pages (/calendar, a year, a month): the header, the "About"
+   paragraph, the list of festival days and the year links they share. Each
+   page keeps only what is its own: the month grid, the twelve months, the
+   list of years. */
+
+.cal {
+  padding-top: clamp(32px, 5vw, 64px);
+  padding-bottom: 40px;
+}
+
+.cal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 28px;
+  margin-bottom: clamp(36px, 4.5vw, 56px);
+}
+.cal-h1 {
+  font-size: clamp(44px, 7vw, 84px);
+}
+.cal-h1-ne {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--deva);
+  font-size: 0.42em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.cal-sub {
+  margin-top: 18px;
+  font-size: 17px;
+  color: var(--paper-2);
+}
+.cal-sub span {
+  margin-inline: 6px;
+  color: var(--paper-4);
+}
+.cal-pager {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- About ---------- */
+.cal-about {
+  display: grid;
+  gap: 18px;
+  margin-top: clamp(64px, 8vw, 104px);
+}
+.cal-about .lede {
+  max-width: 68ch;
+}
+.cal-about-alt {
+  font-size: 15px;
+  color: var(--paper-3);
+}
+
+/* ---------- Festival and holiday lists ---------- */
+.cal-list {
+  margin-top: clamp(64px, 8vw, 104px);
+}
+.cal-list .h2 {
+  margin-bottom: clamp(28px, 3vw, 40px);
+}
+.cal-days {
+  border-top: 1px solid var(--line);
+}
+.cal-day {
+  display: grid;
+  grid-template-columns: 130px 200px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cal-day-bs {
+  font-family: var(--deva);
+  font-size: 18px;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+.cal-day.is-holiday .cal-day-bs {
+  color: var(--sindoor);
+}
+a.cal-day-bs:hover {
+  color: var(--paper);
+}
+.cal-day.is-today .cal-day-bs {
+  color: var(--accent);
+}
+.cal-day-ad {
+  display: grid;
+  gap: 2px;
+  font-size: 15px;
+}
+.cal-day-wd {
+  font-size: 13px;
+  color: var(--paper-3);
+}
+.cal-day-names {
+  display: grid;
+  gap: 4px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--paper-2);
+}
+.cal-day-names span:first-child {
+  color: var(--paper);
+}
+.cal-day-tag {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--sindoor);
+}
+
+/* ---------- Links to the other months or years ---------- */
+.cal-links {
+  margin-top: clamp(64px, 8vw, 104px);
+}
+.cal-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 16px;
+  font-size: 17px;
+}
+.cal-links a {
+  color: var(--paper-2);
+  transition: color 0.2s;
+}
+.cal-links a:hover,
+.cal-links a[aria-current] {
+  color: var(--paper);
+}
+.cal-links a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 860px) {
+  .cal-day {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .cal-day-names,
+  .cal-day-tag {
+    grid-column: 1 / -1;
+  }
+  .cal-day-tag:empty {
+    display: none;
+  }
+}

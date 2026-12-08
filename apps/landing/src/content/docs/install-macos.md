@@ -39,4 +39,4 @@ Sajilo lives in the **menu bar** at the top of the screen, showing today's Nepal
 
 It starts with your Mac from now on; you can turn that off in **Settings › Display › Startup › Launch at login**. Sajilo has no Dock icon by default, because it's a menu-bar app; you can show one with **Settings › Display › Startup › Show Dock icon**.
 
-Next: [what's where in Sajilo](/docs/first-steps.html).
+Next: [what's where in Sajilo](/docs/first-steps).

@@ -37,4 +37,4 @@ Repeats follow the **Nepali calendar**. *Every BS year* suits birthdays and anni
 
 ## When the reminder arrives
 
-The reminder arrives at the time you chose, as a card at the top of your screen or a system notification, depending on **Settings › System › Reminders**. It says when the plan is, like *In 10 min, at 16:20* or *Tomorrow at 16:00*, followed by your note. See [Reminders](/docs/reminders.html). Sajilo needs to be running (it can be closed to the tray) for reminders to arrive.
+The reminder arrives at the time you chose, as a card at the top of your screen or a system notification, depending on **Settings › System › Reminders**. It says when the plan is, like *In 10 min, at 16:20* or *Tomorrow at 16:00*, followed by your note. See [Reminders](/docs/reminders). Sajilo needs to be running (it can be closed to the tray) for reminders to arrive.

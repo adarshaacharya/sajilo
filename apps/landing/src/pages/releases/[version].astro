@@ -9,8 +9,11 @@ export function getStaticPaths() {
 
 const { version } = Astro.params;
 const release = findRelease(version!);
-if (!release) return Astro.redirect("/releases.html", 302);
+if (!release) return Astro.redirect("/releases", 302);
 const { newer, older } = neighborsOf(version!);
+// Beta notes are history, not something anyone searches for: kept reachable,
+// left out of the index so they don't thin out the pages that matter.
+const isBeta = release.prerelease || release.version.includes("-");
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -18,7 +21,7 @@ const jsonLd = {
   headline: `Sajilo ${release.version} release notes`,
   datePublished: release.publishedAt,
   dateModified: release.publishedAt,
-  url: `https://sajilo.fyi/releases/${release.version}.html`,
+  url: `https://sajilo.fyi/releases/${release.version}`,
   author: { "@type": "Person", name: "Adarsha Acharya", url: "https://adarsha.dev" },
   about: { "@type": "SoftwareApplication", name: "Sajilo", applicationCategory: "UtilitiesApplication" },
   isPartOf: { "@type": "WebSite", name: "Sajilo", url: "https://sajilo.fyi/" },
@@ -28,11 +31,12 @@ const jsonLd = {
 <Base
   title={`${release.version}: Sajilo release notes`}
   description={release.excerpt}
-  path={`/releases/${release.version}.html`}
+  path={`/releases/${release.version}`}
+  noindex={isBeta}
 >
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
   <main class="wrap release-page" id="main">
-    <a class="back-link" href="/releases.html">← All release notes</a>
+    <a class="back-link" href="/releases">← All release notes</a>
 
     <ol class="release-list">
       <ReleaseCard release={release} full isLatest={release.version === latestVersion()} />
@@ -40,12 +44,12 @@ const jsonLd = {
 
     <nav class="release-nav" aria-label="Adjacent releases">
       {older ? (
-        <a class="release-nav-link" href={`/releases/${older.version}.html`}>← {older.version}</a>
+        <a class="release-nav-link" href={`/releases/${older.version}`}>← {older.version}</a>
       ) : (
         <span class="release-nav-link release-nav-link--disabled">← Older</span>
       )}
       {newer ? (
-        <a class="release-nav-link" href={`/releases/${newer.version}.html`}>{newer.version} →</a>
+        <a class="release-nav-link" href={`/releases/${newer.version}`}>{newer.version} →</a>
       ) : (
         <span class="release-nav-link release-nav-link--disabled">Newer →</span>
       )}

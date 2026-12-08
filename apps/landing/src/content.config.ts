@@ -3,7 +3,7 @@ import { glob } from "astro/loaders";
 
 /**
  * The docs: one Markdown file per page in `src/content/docs/`. The file name is
- * the URL (`install-windows.md` → `/docs/install-windows.html`).
+ * the URL (`install-windows.md` → `/docs/install-windows`).
  */
 const docs = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/docs" }),

@@ -35,18 +35,24 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   <div class="wrap hero-grid">
     <div class="hero-copy">
       {version && (
-        <a class="hero-release" href={`/releases/${version}.html`}>
+        <a class="hero-release" href={`/releases/${version}`}>
           <span class="hero-release-tag">New</span>
           <span>Sajilo {version} is out</span>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z"/></svg>
         </a>
       )}
 
-      <h1 class="hero-h1">Nepal, in your menu bar.</h1>
+      <!-- The kicker says what Sajilo is in the words people search for, in
+           English and Nepali; the line under it says it the Sajilo way. -->
+      <h1 class="hero-h1">
+        <span class="hero-kicker">Nepali calendar app <span aria-hidden="true">·</span> <span lang="ne">नेपाली पात्रो</span></span>
+        Nepal, in your menu bar.
+      </h1>
 
       <p class="hero-lead">
-        Today's Bikram Sambat date beside your clock. One click for festivals, NEPSE, gold and fuel
-        prices, Kalimati, weather, news, rashifal and FM radio.
+        A Nepali calendar for Mac, Windows and Linux: today's Bikram Sambat date beside your clock.
+        One click for festivals, NEPSE, gold and fuel prices, Kalimati, weather, news, rashifal and
+        FM radio.
       </p>
 
       <div class="cta" id="download">
@@ -71,7 +77,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
            points it at Windows or Linux, and follows a pick from the menu. -->
       <p class="hero-meta">
         Free and open source. No account.
-        <a id="install-guide" class="hero-guide" href="/docs/install-macos.html"
+        <a id="install-guide" class="hero-guide" href="/docs/install-macos"
           >How to install on <span id="install-guide-os">macOS</span> →</a
         >
       </p>
@@ -86,7 +92,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
            the first open; the next step is said where people clicked. -->
       <p class="hero-note" id="mac-note" hidden aria-live="polite">
         Downloading. Drag Sajilo to Applications, open it, then choose <b>Open Anyway</b> in System
-        Settings → Privacy &amp; Security. <a href="/docs/install-macos.html">Screenshots</a>
+        Settings → Privacy &amp; Security. <a href="/docs/install-macos">Screenshots</a>
       </p>
     </div>
 
@@ -179,6 +185,16 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     line-height: 1.02;
     letter-spacing: -0.045em;
     text-wrap: balance;
+  }
+  .hero-kicker {
+    display: block;
+    margin-bottom: 18px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: var(--paper-3);
   }
   .hero-lead {
     margin-top: 24px;
@@ -534,7 +550,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   const guideOs = document.getElementById("install-guide-os");
   const guideFor = (platform: string) => {
     const os = platform.startsWith("windows") ? "windows" : platform.startsWith("linux") ? "linux" : "macos";
-    if (guide) guide.href = `/docs/install-${os}.html`;
+    if (guide) guide.href = `/docs/install-${os}`;
     if (guideOs) guideOs.textContent = { macos: "macOS", windows: "Windows", linux: "Linux" }[os];
   };
   guideFor(detected.platform);

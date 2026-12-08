@@ -9,15 +9,15 @@ import Base from "../layouts/Base.astro";
 <Base
   title="Settings guide: Sajilo"
   description="Every Sajilo setting, explained."
-  path="/guide.html"
+  path="/guide"
   noindex
 >
   <script is:inline slot="head">
-    location.replace("/docs/settings.html" + location.hash);
+    location.replace("/docs/settings" + location.hash);
   </script>
   <main class="wrap moved" id="main">
     <h1>The settings guide has moved to the docs</h1>
-    <p><a href="/docs/settings.html">Go to Settings in the docs</a></p>
+    <p><a href="/docs/settings">Go to Settings in the docs</a></p>
   </main>
 </Base>
 

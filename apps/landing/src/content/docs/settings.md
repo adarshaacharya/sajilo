@@ -13,7 +13,7 @@ Open **Settings** with the **gear** at the top right of Sajilo, or from the tray
 ### Appearance
 
 - **Theme:** System, Light or Dark.
-- **Accent colour:** the colour of buttons, today's date and highlights across Sajilo ([all nine](/docs/make-it-yours.html#accent-colour)). Marigold (सयपत्री, the gold it starts with), Himalayan blue, Chandi (चाँदी, silver, for no colour at all), Phewa, Ilam tea, Makhamali (मखमली), Kamal (कमल, lotus pink), Dhaka red or Rudraksha. Each works in light and dark.
+- **Accent colour:** the colour of buttons, today's date and highlights across Sajilo ([all nine](/docs/make-it-yours#accent-colour)). Marigold (सयपत्री, the gold it starts with), Himalayan blue, Chandi (चाँदी, silver, for no colour at all), Phewa, Ilam tea, Makhamali (मखमली), Kamal (कमल, lotus pink), Dhaka red or Rudraksha. Each works in light and dark.
 - **Text size:** Small, Default or Large.
 - **Language:** नेपाली or English.
 - **Numerals:** Devanagari (२०८३) or Latin (2083).
@@ -30,7 +30,7 @@ On Windows the tray shows only the icon, and the date appears when you hover ove
 
 ### Mini view
 
-**Second line shows** picks what the [mini view](/docs/make-it-yours.html#mini-view) strip shows under the date: the next festival or holiday, weather, the NEPSE index, the dollar rate, or the radio while it plays. You can also click that line on the strip to change it.
+**Second line shows** picks what the [mini view](/docs/make-it-yours#mini-view) strip shows under the date: the next festival or holiday, weather, the NEPSE index, the dollar rate, or the radio while it plays. You can also click that line on the strip to change it.
 
 ### Startup
 
@@ -50,15 +50,15 @@ Some modules have their own options here:
 
 ### Updates
 
-**Check for updates**, and install one when it's ready. See [Updating Sajilo](/docs/updating.html).
+**Check for updates**, and install one when it's ready. See [Updating Sajilo](/docs/updating).
 
 ### Reminders
 
-How reminders appear (**Card** or **Notification**), and switches for **Public holiday tomorrow**, **Festival tomorrow**, **IPO closing day** and **SIP payment due**. See [Reminders](/docs/reminders.html).
+How reminders appear (**Card** or **Notification**), and switches for **Public holiday tomorrow**, **Festival tomorrow**, **IPO closing day** and **SIP payment due**. See [Reminders](/docs/reminders).
 
 ### Privacy
 
-**Help improve Sajilo** sends one anonymous count a day: the app version (and the one before it), your operating system and processor type, a random number that isn't tied to you, how many times each screen and a few features were used, and your language, digits and which modules are on. It never includes anything you type, search, read, play or save. Turn it off here, and nothing is counted at all. The [privacy policy](/privacy.html) lists exactly what's sent.
+**Help improve Sajilo** sends one anonymous count a day: the app version (and the one before it), your operating system and processor type, a random number that isn't tied to you, how many times each screen and a few features were used, and your language, digits and which modules are on. It never includes anything you type, search, read, play or save. Turn it off here, and nothing is counted at all. The [privacy policy](/privacy) lists exactly what's sent.
 
 ### Backup
 
@@ -69,4 +69,4 @@ How reminders appear (**Card** or **Notification**), and switches for **Public h
 
 ## About
 
-Your **version** of Sajilo, links to report a problem or get in touch, **Buy me a momo** if you'd like to [support Sajilo](/support.html), and the privacy policy. On Windows, **Can't find the tray icon?** shows the tip for pinning the flag to the taskbar again.
+Your **version** of Sajilo, links to report a problem or get in touch, **Buy me a momo** if you'd like to [support Sajilo](/support), and the privacy policy. On Windows, **Can't find the tray icon?** shows the tip for pinning the flag to the taskbar again.

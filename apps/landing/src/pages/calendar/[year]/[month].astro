@@ -1,0 +1,354 @@
+---
+// One Bikram Sambat month: the grid as a wall patro prints it, every festival
+// and holiday in a list, and the month described in a sentence or two. Every
+// date, tithi and festival is the app's bundled calendar, recorded by
+// apps/showcase-data; this page only lays it out.
+import Base from "../../../layouts/Base.astro";
+import Crumbs from "../../../components/calendar/Crumbs.astro";
+import CalendarCta from "../../../components/calendar/CalendarCta.astro";
+import {
+  ALL_MONTHS,
+  WEEKDAYS_EN,
+  WEEKDAYS_NE_SHORT,
+  WEEKDAYS_SHORT,
+  adDay,
+  adFull,
+  adLong,
+  adMonths,
+  adMonthsShort,
+  adRange,
+  adShort,
+  eventParts,
+  festivalDays,
+  firstAd,
+  holidayCountLine,
+  holidayCount,
+  isPublicHoliday,
+  lastAd,
+  monthHref,
+  monthsOf,
+  neighbours,
+  publicHolidays,
+  shortEvent,
+  slugOf,
+  spellingsOf,
+  yearHref,
+  type ArchiveMonth,
+} from "../../../lib/bs-calendar";
+import { ne } from "../../../lib/format";
+import "../../../styles/calendar.css";
+
+export function getStaticPaths() {
+  return ALL_MONTHS.map((m) => ({ params: { year: String(m.year), month: slugOf(m) }, props: { m } }));
+}
+
+const { m } = Astro.props as { m: ArchiveMonth };
+const { prev, next } = neighbours(m);
+
+const label = `${m.nameEn} ${m.year}`;
+const labelNe = `${m.nameNe} ${ne(m.year)}`;
+const from = firstAd(m);
+const to = lastAd(m);
+const holidays = publicHolidays(m);
+const festivals = festivalDays(m);
+const spellings = spellingsOf(m);
+const ordinal = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"][m.month - 1];
+
+// Blank cells before day 1, so it lands under its weekday, and after the
+// last day, so the final week closes.
+const lead = m.days[0].weekday;
+const trail = (7 - ((lead + m.days.length) % 7)) % 7;
+
+const holidayNames = holidays.map((d) => `${shortEvent(d.events!)} (${adShort(d.ad)})`);
+const summary =
+  `${label} (${labelNe}) is the ${ordinal} month of the Bikram Sambat year ${m.year}. ` +
+  `It begins on ${adFull(from)} and ends on ${adFull(to)}: ${m.days.length} days.` +
+  (holidays.length
+    ? ` It has ${holidays.length} public ${holidays.length === 1 ? "holiday" : "holidays"}: ${holidayNames.join(", ")}.`
+    : " It has no public holidays besides Saturdays.");
+
+const title = `${label} Nepali Calendar (${adMonthsShort(from, to)}) | Sajilo`;
+const description =
+  `${label} (${labelNe}) day by day: English dates, tithi, ${festivals.length} festival days and ` +
+  `${holidayCount(holidays.length)}, ${adRange(from, to)}.`;
+---
+
+<Base title={title} ogTitle={`${label} Nepali calendar`} description={description} path={monthHref(m)}>
+  <main class="wrap cal" id="main">
+    <Crumbs
+      trail={[
+        { label: "Nepali calendar", href: "/calendar" },
+        { label: String(m.year), href: yearHref(m.year) },
+        { label: m.nameEn, href: monthHref(m) },
+      ]}
+    />
+
+    <header class="cal-head">
+      <div>
+        <h1 class="display cal-h1">
+          {label} <span class="cal-h1-ne" lang="ne">{labelNe}</span>
+        </h1>
+        <p class="cal-sub">
+          {adRange(from, to)}
+          <span aria-hidden="true">·</span>
+          {m.days.length} days
+          <span aria-hidden="true">·</span>
+          {holidayCountLine(holidays.length)}
+        </p>
+      </div>
+      <nav class="cal-pager" aria-label="Other months">
+        {prev && (
+          <a class="btn btn--ghost btn--sm" href={monthHref(prev)} rel="prev">
+            ← {prev.nameEn}{prev.year !== m.year && ` ${prev.year}`}
+          </a>
+        )}
+        {next && (
+          <a class="btn btn--ghost btn--sm" href={monthHref(next)} rel="next">
+            {next.nameEn}{next.year !== m.year && ` ${next.year}`} →
+          </a>
+        )}
+      </nav>
+    </header>
+
+    <!-- The month, Sunday first, as a Nepali wall calendar lays it out. -->
+    <div class="grid">
+      <div class="grid-week" aria-hidden="true">
+        {WEEKDAYS_SHORT.map((w, i) => (
+          <span class:list={["wk", { sat: i === 6 }]}>
+            <span lang="ne">{WEEKDAYS_NE_SHORT[i]}</span>
+            <abbr title={WEEKDAYS_EN[i]}>{w}</abbr>
+          </span>
+        ))}
+      </div>
+      <ol class="grid-days" aria-label={`${label}, day by day`}>
+        {Array.from({ length: lead }, () => <li class="cell cell--blank" aria-hidden="true" />)}
+        {m.days.map((d) => {
+          const red = d.weekly === "saturday" || isPublicHoliday(d);
+          return (
+            <li class:list={["cell", { red, festive: !!d.events }]} data-ad={d.ad}>
+              <span class="cell-top">
+                <span class="cell-bs" lang="ne">{ne(d.day)}</span>
+                <span class="cell-ad mono" aria-hidden="true">{adDay(d.ad)}</span>
+              </span>
+              <span class="sr-only">{m.nameEn}, {adFull(d.ad)}</span>
+              {d.tithi && <span class="cell-tithi" lang="ne">{d.tithi}</span>}
+              {d.events && <span class="cell-event" lang="ne">{shortEvent(d.events)}</span>}
+            </li>
+          );
+        })}
+        {Array.from({ length: trail }, () => <li class="cell cell--blank" aria-hidden="true" />)}
+      </ol>
+    </div>
+    <p class="grid-key">
+      <span><i class="key key--red"></i>Saturdays and public holidays</span>
+      <span><i class="key key--today"></i>Today</span>
+    </p>
+
+    <section class="cal-about" aria-labelledby="about-title">
+      <h2 class="h2" id="about-title">About {label}</h2>
+      <p class="lede">{summary}</p>
+      {spellings.length > 0 && (
+        <p class="cal-about-alt">
+          Also written {spellings.join(", ")} or <span lang="ne">{m.nameNe}</span>. In English months it
+          covers {adMonths(from, to)}.
+        </p>
+      )}
+    </section>
+
+    {festivals.length > 0 && (
+      <section class="cal-list" aria-labelledby="list-title">
+        <h2 class="h2" id="list-title">
+          Festivals and holidays in {label}
+        </h2>
+        <ol class="cal-days">
+          {festivals.map((d) => (
+            <li class:list={["cal-day", { "is-holiday": isPublicHoliday(d) }]} data-ad={d.ad}>
+              <span class="cal-day-bs" lang="ne">{ne(d.day)} {m.nameNe}</span>
+              <span class="cal-day-ad">
+                {adLong(d.ad)}
+                <span class="cal-day-wd">{WEEKDAYS_EN[d.weekday]}</span>
+              </span>
+              <span class="cal-day-names" lang="ne">
+                {eventParts(d.events!).map((p) => <span>{p}</span>)}
+              </span>
+              <span class="cal-day-tag">{isPublicHoliday(d) ? "Public holiday" : ""}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    <nav class="cal-links" aria-labelledby="year-nav-title">
+      <h2 class="eyebrow" id="year-nav-title">
+        Every month of <a href={yearHref(m.year)}>{m.year}</a>
+      </h2>
+      <ul>
+        {monthsOf(m.year).map((o) => (
+          <li>
+            <a href={monthHref(o)} aria-current={o === m ? "page" : undefined}>
+              {o.nameEn}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <CalendarCta subject={label} />
+  </main>
+</Base>
+
+<script>
+  import { markToday } from "../../../scripts/calendar-today";
+  markToday();
+</script>
+
+<style>
+  /* ---------- The grid ---------- */
+  .grid {
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  .grid-week,
+  .grid-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .wk {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--paper-3);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .wk abbr {
+    text-decoration: none;
+  }
+  .wk.sat {
+    color: var(--sindoor);
+  }
+  .cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 118px;
+    padding: 10px 12px 12px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .cell--blank {
+    background: var(--ink-2);
+  }
+  .cell-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .cell-bs {
+    font-family: var(--deva);
+    font-size: 26px;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+  .cell-ad {
+    font-size: 12px;
+    color: var(--paper-3);
+  }
+  .cell-tithi {
+    font-size: 12px;
+    color: var(--paper-3);
+  }
+  .cell-event {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--paper-2);
+  }
+  .cell.red .cell-bs,
+  .cell.red .cell-event {
+    color: var(--sindoor);
+  }
+  .cell:global(.is-today) {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .cell:global(.is-today) .cell-bs {
+    color: var(--accent);
+  }
+
+  .grid-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+  .grid-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .key {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .key--red {
+    background: var(--sindoor);
+  }
+  .key--today {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  @media (max-width: 720px) {
+    .wk {
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 2px;
+      font-size: 11px;
+    }
+    .wk abbr {
+      display: none;
+    }
+    .cell {
+      min-height: 62px;
+      align-items: center;
+      padding: 8px 2px;
+      gap: 2px;
+    }
+    .cell-top {
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .cell-bs {
+      font-size: 19px;
+    }
+    .cell-ad {
+      font-size: 10px;
+    }
+    .cell-tithi,
+    .cell-event {
+      display: none;
+    }
+    .cell.festive::after {
+      content: "";
+      position: absolute;
+      bottom: 6px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--paper-3);
+    }
+    .cell.festive.red::after {
+      background: var(--sindoor);
+    }
+  }
+</style>

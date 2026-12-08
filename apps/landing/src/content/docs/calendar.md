@@ -15,7 +15,7 @@ The calendar is on the **Today** tab. It works completely **offline**: every dat
 - Use **‹** and **›** to go to the previous or next month. Click the **Today** tab to come back to this month.
 - Each day shows the **Nepali date** large and the **English date** small underneath. Today is highlighted.
 - **Red days are holidays**: every Saturday, Sundays under the government's Sunday holiday rule, and public holidays.
-- A **small dot** means you've added a [day plan](/docs/day-plans.html) there.
+- A **small dot** means you've added a [day plan](/docs/day-plans) there.
 - **Hover** over a day to see its festival, or its tithi.
 
 Digits follow your setting in **Settings › Display › Numerals** (Devanagari or Latin).
@@ -37,7 +37,7 @@ Click any day to open its page. Use **‹** and **›** at the top to step to th
 
 **Panchang** lists the **tithi**, **nakshatra**, **yoga**, **karana**, the **moon** and its rashi, **moonrise and moonset**, the **season** and the **Nepal Sambat** date, each with the time it ends.
 
-At the bottom is your **Day plan** for that day; see [Day plans](/docs/day-plans.html).
+At the bottom is your **Day plan** for that day; see [Day plans](/docs/day-plans).
 
 > Sun, Rahu Kaal and panchang times are worked out on your computer **for Kathmandu**, and shown in Nepal time.
 

@@ -7,7 +7,7 @@ order: 10
 screen: /bazar
 ---
 
-The **Bazar** tab has several sections along the top: **Stocks**, **Forex**, **Gold & Silver**, **Fuel** and **Vegetables**. Stocks opens first. Forex has [its own page](/docs/forex.html).
+The **Bazar** tab has several sections along the top: **Stocks**, **Forex**, **Gold & Silver**, **Fuel** and **Vegetables**. Stocks opens first. Forex has [its own page](/docs/forex).
 
 ## Gold & Silver
 
@@ -60,7 +60,7 @@ The **IPOs** card shows issues that are **open** or opening soon: when each clos
 Open an issue to see the details, then:
 
 - **Apply on MeroShare** opens MeroShare in your browser.
-- **I've applied** marks it, so Sajilo doesn't [remind you](/docs/reminders.html) on its closing day. Click **Undo** if you marked it by mistake.
+- **I've applied** marks it, so Sajilo doesn't [remind you](/docs/reminders) on its closing day. Click **Undo** if you marked it by mistake.
 
 ## Upcoming dividends
 
@@ -80,7 +80,7 @@ For an open-ended fund you pay into monthly:
 1. Open the fund and turn on **SIP payment reminder**.
 2. Choose the day it **Pays on**, an optional **Amount**, and when to **Remind me**: 7, 3 or 1 day before, and on the day.
 
-When a payment is due, **Your funds** shows it with **Paid** and **Remind tomorrow**. SIPs also appear in [Keeper](/docs/keeper.html).
+When a payment is due, **Your funds** shows it with **Paid** and **Remind tomorrow**. SIPs also appear in [Keeper](/docs/keeper).
 
 ## Crypto
 

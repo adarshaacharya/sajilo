@@ -16,6 +16,13 @@ import {
   upcoming,
 } from "../../data/showcase";
 import { daysAway, longDate, ne, nepalClock, weekdayNe } from "../../lib/format";
+import { FIRST_YEAR, LAST_YEAR, monthHref, monthsOf } from "../../lib/bs-calendar";
+
+/** The month's own calendar page, where the site has one. */
+const pageOf = (year: number, month: number) => {
+  const m = monthsOf(year).find((o) => o.month === month);
+  return m && monthHref(m);
+};
 
 const clean = (name: string) => name.replace(/\(.*?\)/g, "").trim();
 const short = (name: string) => clean(name).split(",")[0].trim();
@@ -100,30 +107,36 @@ const countdowns = [
       <div class="months" role="list" aria-label="The months ahead, with public holidays marked">
         {holidayYear.map((month) => {
           const byDay = new Map(month.holidays.map((h) => [h.day, h]));
+          const href = pageOf(month.year, month.month);
           return (
-            <div class="month" role="listitem">
-              <p class="month-name">
-                <span lang="ne">{month.name}</span>
-                {month.holidays.length > 0 && <span class="month-n mono">{month.holidays.length}</span>}
-              </p>
-              <div class="cells" aria-hidden="true">
-                {Array.from({ length: month.days }, (_, i) => {
-                  const day = i + 1;
-                  const h = byDay.get(day);
-                  const saturday = (month.firstWeekday + i) % 7 === 6;
-                  return (
-                    <span
-                      class:list={["cell", { saturday, holiday: h && h.daysAway >= 0, past: h && h.daysAway < 0 }]}
-                      title={h ? `${ne(day)} ${month.name}: ${short(h.name)}` : undefined}
-                      style={day === 1 ? `grid-column-start:${month.firstWeekday + 1}` : undefined}
-                    />
-                  );
-                })}
-              </div>
+            <div role="listitem">
+              <a class="month" href={href} aria-label={`${month.name} ${month.year}: full calendar`}>
+                <p class="month-name">
+                  <span lang="ne">{month.name}</span>
+                  {month.holidays.length > 0 && <span class="month-n mono">{month.holidays.length}</span>}
+                </p>
+                <div class="cells" aria-hidden="true">
+                  {Array.from({ length: month.days }, (_, i) => {
+                    const day = i + 1;
+                    const h = byDay.get(day);
+                    const saturday = (month.firstWeekday + i) % 7 === 6;
+                    return (
+                      <span
+                        class:list={["cell", { saturday, holiday: h && h.daysAway >= 0, past: h && h.daysAway < 0 }]}
+                        title={h ? `${ne(day)} ${month.name}: ${short(h.name)}` : undefined}
+                        style={day === 1 ? `grid-column-start:${month.firstWeekday + 1}` : undefined}
+                      />
+                    );
+                  })}
+                </div>
+              </a>
             </div>
           );
         })}
       </div>
+      <p class="year-more">
+        <a href="/calendar">Every month from {FIRST_YEAR} to {LAST_YEAR} BS, day by day →</a>
+      </p>
     </div>
   </div>
 </section>
@@ -283,6 +296,29 @@ const countdowns = [
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
     gap: 28px 24px;
     margin-top: 44px;
+  }
+  .month {
+    display: block;
+    border-radius: 8px;
+    transition: opacity 0.2s;
+  }
+  .months:hover .month:not(:hover) {
+    opacity: 0.55;
+  }
+  .year-more {
+    margin-top: 40px;
+    font-size: 16px;
+  }
+  .year-more a {
+    color: var(--paper-2);
+    text-decoration: underline;
+    text-decoration-color: var(--line-2);
+    text-underline-offset: 5px;
+    transition: color 0.2s, text-decoration-color 0.2s;
+  }
+  .year-more a:hover {
+    color: var(--paper);
+    text-decoration-color: var(--accent);
   }
   .month-name {
     display: flex;

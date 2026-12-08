@@ -1,0 +1,53 @@
+---
+// The trail above a calendar page, and the same trail as BreadcrumbList
+// structured data so search can show it under the result.
+interface Props {
+  trail: { label: string; href: string }[];
+}
+const { trail } = Astro.props;
+const ld = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: trail.map((t, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: t.label,
+    item: new URL(t.href, Astro.site).href,
+  })),
+};
+---
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol>
+    {trail.map((t, i) => (
+      <li>
+        {i < trail.length - 1 ? <a href={t.href}>{t.label}</a> : <span aria-current="page">{t.label}</span>}
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--paper-3);
+  }
+  .crumbs li + li::before {
+    content: "/";
+    margin-right: 6px;
+    color: var(--paper-4);
+  }
+  .crumbs a {
+    transition: color 0.2s;
+  }
+  .crumbs a:hover {
+    color: var(--paper);
+  }
+  .crumbs [aria-current] {
+    color: var(--paper-2);
+  }
+</style>

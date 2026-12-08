@@ -5,7 +5,7 @@ interface Props {
 }
 const { page, pageCount } = Astro.props;
 
-const hrefFor = (p: number) => (p === 1 ? "/releases.html" : `/releases/page/${p}.html`);
+const hrefFor = (p: number) => (p === 1 ? "/releases" : `/releases/page/${p}`);
 ---
 
 {pageCount > 1 && (

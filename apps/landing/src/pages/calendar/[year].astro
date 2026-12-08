@@ -1,0 +1,236 @@
+---
+// One Bikram Sambat year: its twelve months at a glance, each a link to its
+// own page, and every public holiday of the year in one list. All of it from
+// the app's bundled calendar, recorded by apps/showcase-data.
+import Base from "../../layouts/Base.astro";
+import Crumbs from "../../components/calendar/Crumbs.astro";
+import CalendarCta from "../../components/calendar/CalendarCta.astro";
+import {
+  WEEKDAYS_EN,
+  YEARS,
+  adLong,
+  adMonths,
+  adRange,
+  adYears,
+  eventParts,
+  firstAd,
+  holidayCountLine,
+  isPublicHoliday,
+  lastAd,
+  monthHref,
+  monthsOf,
+  publicHolidays,
+  shortEvent,
+  yearHref,
+} from "../../lib/bs-calendar";
+import { ne } from "../../lib/format";
+import "../../styles/calendar.css";
+
+export function getStaticPaths() {
+  return YEARS.map((year) => ({ params: { year: String(year) }, props: { year } }));
+}
+
+const { year } = Astro.props as { year: number };
+const months = monthsOf(year);
+const from = firstAd(months[0]);
+const to = lastAd(months[months.length - 1]);
+const days = months.reduce((n, m) => n + m.days.length, 0);
+const holidays = months.flatMap((m) => publicHolidays(m).map((d) => ({ m, d })));
+const i = YEARS.indexOf(year);
+const prev = YEARS[i - 1];
+const next = YEARS[i + 1];
+
+const title = `Nepali Calendar ${year} (${adYears(year)}): Holidays & Festivals | Sajilo`;
+const description =
+  `Bikram Sambat ${year} (${ne(year)} साल) month by month: ${holidays.length} public holidays, ` +
+  `festivals and tithi, with English dates from ${adRange(from, to)}.`;
+---
+
+<Base title={title} ogTitle={`Nepali calendar ${year}`} description={description} path={yearHref(year)}>
+  <main class="wrap cal" id="main">
+    <Crumbs
+      trail={[
+        { label: "Nepali calendar", href: "/calendar" },
+        { label: String(year), href: yearHref(year) },
+      ]}
+    />
+
+    <header class="cal-head">
+      <div>
+        <h1 class="display cal-h1">
+          Nepali calendar {year} <span class="cal-h1-ne" lang="ne">{ne(year)} साल</span>
+        </h1>
+        <p class="cal-sub">
+          {adRange(from, to)}
+          <span aria-hidden="true">·</span>
+          {days} days
+          <span aria-hidden="true">·</span>
+          {holidays.length} public holidays
+        </p>
+      </div>
+      <nav class="cal-pager" aria-label="Other years">
+        {prev && <a class="btn btn--ghost btn--sm" href={yearHref(prev)} rel="prev">← {prev}</a>}
+        {next && <a class="btn btn--ghost btn--sm" href={yearHref(next)} rel="next">{next} →</a>}
+      </nav>
+    </header>
+
+    <!-- The twelve months, each drawn as a strip of days with its holidays lit. -->
+    <ol class="months">
+      {months.map((m) => {
+        const n = publicHolidays(m).length;
+        return (
+          <li>
+            <a class="month" href={monthHref(m)}>
+              <span class="month-head">
+                <span class="month-name">
+                  {m.nameEn} <span lang="ne">{m.nameNe}</span>
+                </span>
+                <span class="month-ad">{adMonths(firstAd(m), lastAd(m))}</span>
+              </span>
+              <span class="cells" aria-hidden="true">
+                {m.days.map((d, k) => (
+                  <span
+                    class:list={["c", { sat: d.weekly === "saturday", hol: isPublicHoliday(d) }]}
+                    style={k === 0 ? `grid-column-start:${d.weekday + 1}` : undefined}
+                    data-ad={d.ad}
+                  />
+                ))}
+              </span>
+              <span class="month-n">
+                {holidayCountLine(n)}
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+
+    <section class="cal-about" aria-labelledby="about-title">
+      <h2 class="h2" id="about-title">About Bikram Sambat {year}</h2>
+      <p class="lede">
+        The year {year} BS (<span lang="ne">{ne(year)} साल</span>) begins with {months[0].nameEn} on
+        {" "}{adLong(from)} and ends with {months[11].nameEn} on {adLong(to)}. It has {days} days and
+        {" "}{holidays.length} public holidays, from{" "}
+        <span lang="ne">{shortEvent(holidays[0]?.d.events ?? "")}</span> to{" "}
+        <span lang="ne">{shortEvent(holidays[holidays.length - 1]?.d.events ?? "")}</span>.
+      </p>
+    </section>
+
+    {holidays.length > 0 && (
+      <section class="cal-list" aria-labelledby="list-title">
+        <h2 class="h2" id="list-title">Public holidays in {year}</h2>
+        <ol class="cal-days">
+          {holidays.map(({ m, d }) => (
+            <li class="cal-day is-holiday" data-ad={d.ad}>
+              <a class="cal-day-bs" lang="ne" href={monthHref(m)}>
+                {ne(d.day)} {m.nameNe}
+              </a>
+              <span class="cal-day-ad">
+                {adLong(d.ad)}
+                <span class="cal-day-wd">{WEEKDAYS_EN[d.weekday]}</span>
+              </span>
+              <span class="cal-day-names" lang="ne">
+                {eventParts(d.events!).map((p) => <span>{p}</span>)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    <nav class="cal-links" aria-labelledby="years-title">
+      <h2 class="eyebrow" id="years-title">Other years</h2>
+      <ul>
+        {YEARS.map((y) => (
+          <li>
+            <a href={yearHref(y)} aria-current={y === year ? "page" : undefined}>{y}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <CalendarCta subject={`the ${year} calendar`} />
+  </main>
+</Base>
+
+<script>
+  import { markToday } from "../../scripts/calendar-today";
+  markToday();
+</script>
+
+<style>
+  /* ---------- Twelve months ---------- */
+  .months {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  .month {
+    display: grid;
+    gap: 16px;
+    height: 100%;
+    padding: 20px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    transition: background 0.2s;
+  }
+  .month:hover {
+    background: var(--ink-2);
+  }
+  .month-head {
+    display: grid;
+    gap: 4px;
+  }
+  .month-name {
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .month-name span {
+    margin-left: 4px;
+    font-family: var(--deva);
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .month-ad {
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .c {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: var(--ink-4);
+  }
+  .c.sat {
+    background: color-mix(in srgb, var(--sindoor) 28%, var(--ink-4));
+  }
+  .c.hol {
+    background: var(--sindoor);
+  }
+  .c:global(.is-today) {
+    background: var(--accent);
+  }
+  .month-n {
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+
+  @media (max-width: 1000px) {
+    .months {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 720px) {
+    .months {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .month {
+      padding: 14px;
+    }
+  }
+</style>

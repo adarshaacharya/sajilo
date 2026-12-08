@@ -1,0 +1,42 @@
+# Sajilo
+
+> Sajilo is a free, open-source Nepali calendar (patro) app for macOS, Windows and Linux. It lives in the menu bar or system tray, shows today's Bikram Sambat (BS) date beside the clock, and opens with one click to festivals, NEPSE, gold, fuel and Kalimati prices, weather, exchange rates, rashifal, Nepali news and FM radio.
+
+- Price: free. MIT licensed. No account, no ads.
+- Platforms: macOS (Apple Silicon and Intel), Windows 10 and 11, Linux (.deb, .rpm, AppImage).
+- The calendar works offline: Bikram Sambat months, tithi, festivals and public holidays from BS 2066 to 2083, plus a BS ↔ AD date converter.
+- Live data comes from public sources: NEPSE, Nepal Rastra Bank forex, FENEGOSIDA gold and silver, Nepal Oil Corporation fuel, Kalimati market, and ten Nepali and English newsrooms. When a source can't be reached, Sajilo shows the last figures with their age.
+- Data you enter (day plans, reminders, documents) stays on your computer.
+- Source code: https://github.com/adarshaacharya/sajilo
+- Made by Adarsha Acharya.
+
+## Get it
+
+- [Download](https://sajilo.fyi/download): every installer on one page
+- [Install on macOS](https://sajilo.fyi/docs/install-macos)
+- [Install on Windows](https://sajilo.fyi/docs/install-windows)
+- [Install on Linux](https://sajilo.fyi/docs/install-linux)
+- [Release notes](https://sajilo.fyi/releases)
+
+## Nepali calendar online
+
+- [Nepali calendar, 2067–2083 BS](https://sajilo.fyi/calendar): every Bikram Sambat month with English dates, tithi, festivals and public holidays
+- One page per year (e.g. [2083](https://sajilo.fyi/calendar/2083)) with all its public holidays, and per month (e.g. [Baishakh 2083](https://sajilo.fyi/calendar/2083/baishakh))
+
+## Features
+
+- [The Nepali calendar](https://sajilo.fyi/docs/calendar): BS months, tithi, panchang, holidays
+- [Nepali date converter](https://sajilo.fyi/docs/date-converter): Bikram Sambat ↔ Gregorian
+- [Festivals and holidays](https://sajilo.fyi/docs/events)
+- [Bazar](https://sajilo.fyi/docs/bazar): NEPSE, IPOs, mutual funds, gold, fuel, Kalimati vegetables
+- [Exchange rates](https://sajilo.fyi/docs/forex): Nepal Rastra Bank rates and converter
+- [Weather and air quality](https://sajilo.fyi/docs/weather): every district headquarters
+- [News](https://sajilo.fyi/docs/news), [Rashifal](https://sajilo.fyi/docs/rashifal), [FM radio](https://sajilo.fyi/docs/radio)
+- [Reminders](https://sajilo.fyi/docs/reminders), [Day plans](https://sajilo.fyi/docs/day-plans), [Routine breaks](https://sajilo.fyi/docs/routine), [Keeper](https://sajilo.fyi/docs/keeper)
+- [Tools](https://sajilo.fyi/docs/tools): ropani and tola units, VAT, world clocks
+
+## Optional
+
+- [All docs](https://sajilo.fyi/docs)
+- [Troubleshooting](https://sajilo.fyi/docs/troubleshooting)
+- [Privacy policy](https://sajilo.fyi/privacy)

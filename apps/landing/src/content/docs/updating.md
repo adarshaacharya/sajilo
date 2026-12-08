@@ -16,7 +16,7 @@ Sajilo **updates itself**. It checks when it starts and every half hour, and by 
 
 If you don't, Sajilo finishes the update by itself: it restarts when you've been away from the computer for a while, with its window closed and the radio off, so it never interrupts you. Nothing is lost when it restarts.
 
-**See what's new** in the update window shows what changed; so does the [releases page](/releases.html).
+**See what's new** in the update window shows what changed; so does the [releases page](/releases).
 
 ## Choose to be asked first
 
@@ -31,7 +31,7 @@ In the update window, untick **Automatically download and install future updates
 | System | How it updates |
 |---|---|
 | **Windows** | The new installer runs in the background. |
-| **macOS** | Sajilo replaces itself. Because beta builds aren't signed by Apple yet, macOS may ask you to confirm it again, as the first time; see [Install on macOS](/docs/install-macos.html#allow-it-the-first-time). |
+| **macOS** | Sajilo replaces itself. Because beta builds aren't signed by Apple yet, macOS may ask you to confirm it again, as the first time; see [Install on macOS](/docs/install-macos#allow-it-the-first-time). |
 | **Linux, AppImage** | The AppImage file replaces itself. |
 | **Linux, .deb** | Sajilo installs the new package, which asks for your **password**, like any system update. |
 | **Linux, .rpm** | The same as the .deb: Sajilo installs the new package and asks for your **password**. |
@@ -42,4 +42,4 @@ You can always install the latest version over the one you have: your dates, pla
 
 [Download the latest Sajilo](/dl/auto)
 
-> **Stuck on an old version?** If Sajilo never starts on your computer, it can't update itself either. Install the latest version by hand. On Linux, see [it installs, but never opens](/docs/troubleshooting.html#linux-it-installs-but-never-opens).
+> **Stuck on an old version?** If Sajilo never starts on your computer, it can't update itself either. Install the latest version by hand. On Linux, see [it installs, but never opens](/docs/troubleshooting#linux-it-installs-but-never-opens).

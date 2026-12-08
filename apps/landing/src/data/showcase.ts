@@ -7,6 +7,7 @@
  * typed in by hand — refresh with `cd apps/showcase && bun run data`.
  */
 import scenes from "../../../showcase/src/data/scenes.json";
+import calendarArchive from "../../../showcase/src/data/calendar.json";
 import { SIGNS } from "../../../desktop/src/features/rashifal/_lib/signs";
 
 type Commands = typeof scenes.commands;
@@ -311,3 +312,31 @@ export const focus = {
   /** When the stop-work card comes on a work day. */
   stopWorkAt: focusSettings.stopWorkAt,
 };
+
+// ---------- Calendar pages ----------
+
+/** One day of a BS month, as the engine and the bundled events describe it. */
+export interface ArchiveDay {
+  day: number;
+  /** The English date, `YYYY-MM-DD`. */
+  ad: string;
+  /** Sunday = 0. */
+  weekday: number;
+  tithi: string | null;
+  /** The day's festivals, as the source lists them, comma-separated. */
+  events: string | null;
+  holiday: boolean;
+  weekly: "saturday" | "sunday" | null;
+}
+
+export interface ArchiveMonth {
+  year: number;
+  month: number;
+  nameNe: string;
+  nameEn: string;
+  days: ArchiveDay[];
+}
+
+/** Every BS month the bundled events cover, recorded by
+ * `apps/showcase-data` into `calendar.json`. The calendar pages read only this. */
+export const calendarMonths = calendarArchive.months as ArchiveMonth[];

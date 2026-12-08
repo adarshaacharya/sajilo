@@ -41,7 +41,7 @@ Linux.
 | `apps/desktop/src/` | The web UI — React 19 + TypeScript + Tailwind, feature-based (`features/<name>/`, `shared/` for cross-cutting). |
 | `apps/landing/` | The marketing site: an Astro project (`src/`) plus a Cloudflare Worker (`worker/`) that counts download clicks. Every number on the page is imported from the showcase recording at build time. |
 | `apps/showcase/` | The landing page's carousel. Mounts `apps/desktop/src` in a browser with the Tauri IPC layer stubbed, so the site embeds the real app rather than screenshots of it. |
-| `apps/showcase-data/` | Records what that stub answers, by running the real engine and parsers over `fixtures/`. Regenerate with `cargo run -p sajilo-showcase-data`. |
+| `apps/showcase-data/` | Records what that stub answers, by running the real engine and parsers over `fixtures/`, plus `calendar.json`, every BS month the landing site's `/calendar` pages show. Regenerate with `cargo run -p sajilo-showcase-data`. |
 | `data/calendar-events/` | Bundled BS calendar events (2066–2083), embedded into `sajilo-core` at build time. |
 | `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, announcements): bundled defaults and the live override. See its README. |
 | `apps/config/` | Static-assets-only Cloudflare Worker serving the signed packs at `config.sajilo.fyi` (free plan, no script). |

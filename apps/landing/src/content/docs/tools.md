@@ -36,11 +36,11 @@ Tap the **dial** to start, and tap it again to pause. The gold arc goes round on
 - **Reset** winds it back to zero.
 - On a keyboard: **Space** starts and pauses, **L** laps, **R** resets.
 - It keeps running when Sajilo is closed, and after a restart. The Stopwatch card on the Tools page shows the time and has its own play/pause button.
-- In the [mini view](/docs/first-steps.html#mini-view), a stopwatch with time on it takes the second line; click it to pause or carry on. Reset it and the strip goes back to what you chose.
+- In the [mini view](/docs/first-steps#mini-view), a stopwatch with time on it takes the second line; click it to pause or carry on. Reset it and the strip goes back to what you chose.
 
 ### Date Converter
 
-Nepali ↔ English dates. See [Date converter](/docs/date-converter.html).
+Nepali ↔ English dates. See [Date converter](/docs/date-converter).
 
 ## Calculators
 

@@ -92,10 +92,11 @@ jobs:
         run: bun run data
       - name: Check for drift
         run: |
-          if ! git diff --quiet -- src/data/scenes.json; then
-            echo "apps/showcase/src/data/scenes.json is stale. Run:"
+          # calendar.json feeds the landing site's calendar pages.
+          if ! git diff --quiet -- src/data/scenes.json src/data/calendar.json; then
+            echo "The recording in apps/showcase/src/data is stale. Run:"
             echo "  cd apps/showcase && bun run data && bun run build"
-            git diff --stat -- src/data/scenes.json
+            git diff --stat -- src/data/scenes.json src/data/calendar.json
             exit 1
           fi
         working-directory: apps/showcase

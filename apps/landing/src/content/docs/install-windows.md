@@ -43,4 +43,4 @@ Sajilo opens by itself the first time, and from then on starts with Windows. You
 
 If you open Sajilo from the Start menu while it's already running, the running copy simply comes to the front.
 
-Next: [what's where in Sajilo](/docs/first-steps.html).
+Next: [what's where in Sajilo](/docs/first-steps).

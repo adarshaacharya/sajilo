@@ -23,7 +23,7 @@ On every system, **Esc** closes it too, unless it's pinned. Closing only hides t
 
 > **Opening it from the Start menu, Launchpad or your applications menu** also works, any time. If Sajilo is already running, its window just comes to the front.
 
-On Linux you can also bind a key to `sajilo-desktop --toggle`, which opens and closes Sajilo; see [tiling window managers](/docs/install-linux.html#on-a-tiling-window-manager).
+On Linux you can also bind a key to `sajilo-desktop --toggle`, which opens and closes Sajilo; see [tiling window managers](/docs/install-linux#on-a-tiling-window-manager).
 
 ## Keeping it open
 
@@ -47,7 +47,7 @@ Want the date on your desktop without the whole window? Press **Mini view** (the
 - Unpin, and it's back to the normal popover.
 - It remembers mini or full, and where you put it, after a restart.
 
-> The pin is in **Sajilo 0.1.30** and newer. See [updating](/docs/updating.html).
+> The pin is in **Sajilo 0.1.30** and newer. See [updating](/docs/updating).
 
 ## The tabs
 

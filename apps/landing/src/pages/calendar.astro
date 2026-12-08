@@ -1,0 +1,156 @@
+---
+// The calendar's front door: what Bikram Sambat is, a way straight to the
+// month a visitor is in, and every year the app's bundled calendar covers.
+import Base from "../layouts/Base.astro";
+import Crumbs from "../components/calendar/Crumbs.astro";
+import CalendarCta from "../components/calendar/CalendarCta.astro";
+import {
+  FIRST_YEAR,
+  LAST_YEAR,
+  YEARS,
+  adYears,
+  monthHref,
+  monthSpans,
+  monthsOf,
+  publicHolidays,
+  yearHref,
+} from "../lib/bs-calendar";
+import { today } from "../data/showcase";
+import { ne } from "../lib/format";
+import "../styles/calendar.css";
+
+// Newest first: the years people look up are this one and the next.
+const years = [...YEARS].reverse();
+
+// Until the script finds the visitor's own month, point at the recording's.
+const fallback = monthsOf(today.nepali.year).find((m) => m.month === today.nepali.month);
+
+const title = `Nepali Calendar (Bikram Sambat) ${FIRST_YEAR}–${LAST_YEAR} | Sajilo`;
+const description =
+  `The Nepali calendar month by month, from ${FIRST_YEAR} to ${LAST_YEAR} BS: English dates, tithi, ` +
+  `festivals and every public holiday. Free, from the Sajilo app's offline calendar.`;
+---
+
+<Base title={title} ogTitle="Nepali calendar, month by month" description={description} path="/calendar">
+  <script is:inline id="month-spans" type="application/json" slot="head" set:html={JSON.stringify(monthSpans())} />
+  <main class="wrap cal" id="main">
+    <Crumbs trail={[{ label: "Nepali calendar", href: "/calendar" }]} />
+
+    <header class="cal-head">
+      <div>
+        <h1 class="display cal-h1">
+          Nepali calendar <span class="cal-h1-ne" lang="ne">नेपाली पात्रो</span>
+        </h1>
+        <p class="lede cal-lede">
+          Bikram Sambat (BS) is Nepal's official calendar. It runs about 56 years and 8 months ahead of
+          the English calendar, and its year begins with Baishakh in mid-April. Every month from
+          {" "}{FIRST_YEAR} to {LAST_YEAR} BS is here, with English dates, tithi, festivals and public holidays.
+        </p>
+      </div>
+      {fallback && (
+        <a class="btn btn--accent" href={monthHref(fallback)} data-this-month>
+          This month's calendar →
+        </a>
+      )}
+    </header>
+
+    <ol class="years">
+      {years.map((year) => {
+        const months = monthsOf(year);
+        const holidays = months.reduce((n, m) => n + publicHolidays(m).length, 0);
+        return (
+          <li class="year">
+            <div class="year-head">
+              <a class="year-link" href={yearHref(year)}>
+                {year} <span lang="ne">{ne(year)}</span>
+              </a>
+              <span class="year-meta">
+                {adYears(year)} <span aria-hidden="true">·</span> {holidays} public holidays
+              </span>
+            </div>
+            <ul class="year-months" aria-label={`Months of ${year}`}>
+              {months.map((m) => (
+                <li><a href={monthHref(m)}>{m.nameEn}</a></li>
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+
+    <CalendarCta subject="the Nepali calendar" />
+  </main>
+</Base>
+
+<script>
+  import { linkThisMonth } from "../scripts/calendar-today";
+  linkThisMonth();
+</script>
+
+<style>
+  .cal-lede {
+    margin-top: 22px;
+    max-width: 62ch;
+  }
+
+  .years {
+    border-top: 1px solid var(--line);
+  }
+  .year {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 12px 32px;
+    padding: 22px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .year-head {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .year-link {
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    transition: color 0.2s;
+  }
+  .year-link span {
+    margin-left: 6px;
+    font-family: var(--deva);
+    font-size: 0.7em;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--accent);
+  }
+  .year-link:hover {
+    color: var(--accent);
+  }
+  .year-meta {
+    font-size: 14px;
+    color: var(--paper-3);
+  }
+  .year-meta span {
+    margin-inline: 4px;
+  }
+  .year-months {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 8px 20px;
+    font-size: 16px;
+  }
+  .year-months a {
+    color: var(--paper-2);
+    transition: color 0.2s;
+  }
+  .year-months a:hover {
+    color: var(--paper);
+  }
+
+  @media (max-width: 720px) {
+    .year {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

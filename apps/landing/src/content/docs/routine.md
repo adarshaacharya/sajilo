@@ -114,7 +114,7 @@ Click **Routine settings** at the bottom of the Routine screen:
 
 - **Don't interrupt me when:** you're in a call, an app is fullscreen, or Do Not Disturb is on. Each can be switched off.
 - **Days off:** your **work days** (Sunday to Friday to start), and what happens on days off and public holidays; see [the table above](#days-off-and-holidays).
-- **How reminders appear:** a **card** or a system **notification**. This applies to all of Sajilo's [reminders](/docs/reminders.html), not only breaks.
+- **How reminders appear:** a **card** or a system **notification**. This applies to all of Sajilo's [reminders](/docs/reminders), not only breaks.
 - **Funny lines** and **Play a soft chime**.
 - **Turn off break reminders** switches everything off, keeping your settings for next time.
 

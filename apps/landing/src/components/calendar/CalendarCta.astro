@@ -1,0 +1,44 @@
+---
+// The close of every calendar page: the same calendar, without a browser.
+interface Props {
+  /** What the visitor was just reading, e.g. "Baishakh 2082". */
+  subject: string;
+}
+const { subject } = Astro.props;
+---
+
+<section class="cta-band" aria-labelledby="cta-title">
+  <div class="cta-copy">
+    <h2 class="h2" id="cta-title">
+      Keep {subject} in your menu bar. <em>Sajilo shows today's Nepali date beside your clock, with
+      tithi, festivals and holidays a click away, even offline.</em>
+    </h2>
+  </div>
+  <div class="cta-actions">
+    <a class="btn btn--accent" href="/download">Download Sajilo, free</a>
+    <a class="btn btn--ghost" href="/docs/calendar">How the calendar works</a>
+  </div>
+  <p class="cta-meta">macOS, Windows and Linux. Open source, no account.</p>
+</section>
+
+<style>
+  .cta-band {
+    display: grid;
+    gap: 28px;
+    margin-top: clamp(72px, 9vw, 120px);
+    padding-top: clamp(48px, 6vw, 72px);
+    border-top: 1px solid var(--line);
+  }
+  .cta-band .h2 {
+    max-width: 30ch;
+  }
+  .cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .cta-meta {
+    font-size: 14px;
+    color: var(--paper-3);
+  }
+</style>

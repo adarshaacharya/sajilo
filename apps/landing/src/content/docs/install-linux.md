@@ -83,7 +83,7 @@ Sajilo puts a **Nepal flag** in your panel, in the area where other apps put the
 - **Ubuntu, KDE, Cinnamon, Xfce, MATE and Budgie** show it straight away.
 - **Other GNOME desktops** (Fedora, Debian, plain GNOME) need the **AppIndicator and KStatusNotifierItem Support** extension. Install it from GNOME Extensions, then log out and back in.
 
-**Click the flag** to open Sajilo, and click it again to close it. **Right-click** it for a menu with **Open Sajilo** and **Quit Sajilo**. On Ubuntu and other GNOME desktops a single click opens that menu instead, so choose **Open Sajilo** there, or **double-click** the flag to open Sajilo straight away. To close it, you can also click anywhere else or press **Esc**. To keep it on screen and move it around, use the [pin](/docs/first-steps.html#keeping-it-open).
+**Click the flag** to open Sajilo, and click it again to close it. **Right-click** it for a menu with **Open Sajilo** and **Quit Sajilo**. On Ubuntu and other GNOME desktops a single click opens that menu instead, so choose **Open Sajilo** there, or **double-click** the flag to open Sajilo straight away. To close it, you can also click anywhere else or press **Esc**. To keep it on screen and move it around, use the [pin](/docs/first-steps#keeping-it-open).
 
 > **No top bar icon at all?** Sajilo still works: opening it from your applications menu always brings up its window.
 
@@ -110,7 +110,7 @@ Waybar, swaybar, i3bar and polybar show Sajilo's flag in their tray, if your bar
 
 ### Keep it floating, under your bar
 
-On Wayland (sway, Hyprland, niri), the compositor decides where every window opens, and apps can't choose. So Sajilo can't put itself under its icon there, and a pinned Sajilo opens where the compositor says, not where you left it. A window rule fixes both. Sajilo's title is `Sajilo`, and `Sajilo Mini` while the [mini view](/docs/make-it-yours.html) is on.
+On Wayland (sway, Hyprland, niri), the compositor decides where every window opens, and apps can't choose. So Sajilo can't put itself under its icon there, and a pinned Sajilo opens where the compositor says, not where you left it. A window rule fixes both. Sajilo's title is `Sajilo`, and `Sajilo Mini` while the [mini view](/docs/make-it-yours) is on.
 
 **sway** (`~/.config/sway/config`) or **i3**:
 
@@ -188,4 +188,4 @@ Full desktops like GNOME and KDE have all of this built in. A bare window manage
 
 Sajilo opens by itself the first time and then starts when you log in. You can turn that off in **Settings › Display › Startup › Launch at login**.
 
-Next: [what's where in Sajilo](/docs/first-steps.html).
+Next: [what's where in Sajilo](/docs/first-steps).

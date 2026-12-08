@@ -17,5 +17,5 @@ export async function orderedDocs(): Promise<Doc[]> {
 }
 
 export function docHref(doc: Doc): string {
-  return `/docs/${doc.id}.html`;
+  return `/docs/${doc.id}`;
 }

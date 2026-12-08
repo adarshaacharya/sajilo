@@ -80,6 +80,73 @@ fn main() {
         commands.len(),
         destination.display()
     );
+
+    let archive = root.join("apps/showcase/src/data/calendar.json");
+    let months = calendar_archive(&archive);
+    println!("wrote {months} calendar months to {}", archive.display());
+}
+
+// ---------------------------------------------------------- calendar archive
+
+/// The landing site's calendar pages: every Bikram Sambat month the bundled
+/// events cover, day by day — the English date, the weekday, the tithi, the
+/// festivals, and whether it is a holiday. Not an app command, and not part of
+/// `scenes.json`, so the embedded app never loads it.
+///
+/// Written one month per line: a compact file (the site reads it at build time
+/// only) that still diffs month by month when the calendar data is corrected.
+/// Returns how many months were written.
+fn calendar_archive(destination: &Path) -> usize {
+    let mut lines = Vec::new();
+    for year in FIRST_EVENT_YEAR..=LAST_EVENT_YEAR {
+        for month in 1..=12 {
+            lines.push(archive_month(year, month).to_string());
+        }
+    }
+    let count = lines.len();
+    let text = format!(
+        "{{\"firstYear\":{FIRST_EVENT_YEAR},\"lastYear\":{LAST_EVENT_YEAR},\"months\":[\n{}\n]}}\n",
+        lines.join(",\n")
+    );
+    std::fs::write(destination, text).expect("the showcase data directory exists");
+    count
+}
+
+/// One BS month, as the engine and the bundled events describe it.
+fn archive_month(year: i32, month: u32) -> Value {
+    let first = NepaliDate::new(year, month, 1);
+    let length = bs::days_in_month(year, month).expect("event years are inside the BS table");
+    let length = u32::try_from(length).expect("a month has a positive length");
+    let mut events = events(year, month);
+
+    let days: Vec<Value> = (1..=length)
+        .map(|day| {
+            let ad = bs::gregorian_date_from(NepaliDate::new(year, month, day))
+                .expect("every day of a month in the table converts");
+            let event = events.remove(&day);
+            let weekly = weekly_holiday(ad).map(|holiday| match holiday {
+                sajilo_core::calendar::weekly_holiday::WeeklyHoliday::Saturday => "saturday",
+                sajilo_core::calendar::weekly_holiday::WeeklyHoliday::Sunday => "sunday",
+            });
+            json!({
+                "day": day,
+                "ad": ad.to_string(),
+                "weekday": ad.weekday().num_days_from_sunday(),
+                "tithi": event.as_ref().and_then(|e| e.tithi.clone()),
+                "events": event.as_ref().and_then(|e| e.name.clone()),
+                "holiday": event.as_ref().is_some_and(|e| e.is_public_holiday),
+                "weekly": weekly,
+            })
+        })
+        .collect();
+
+    json!({
+        "year": year,
+        "month": month,
+        "nameNe": first.nepali_month_name(),
+        "nameEn": first.english_month_name(),
+        "days": days,
+    })
 }
 
 /// Drops the precision that makes the almanac unreproducible across machines.

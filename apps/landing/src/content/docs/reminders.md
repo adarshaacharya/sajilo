@@ -35,14 +35,14 @@ The first four are **on by default**. The IPO and SIP reminders need the **Bazar
 
 ### IPO reminders
 
-You won't be reminded about an issue you've marked **I've applied** in Bazar, or one that isn't open to the general public. See [Bazar](/docs/bazar.html#ipos).
+You won't be reminded about an issue you've marked **I've applied** in Bazar, or one that isn't open to the general public. See [Bazar](/docs/bazar#ipos).
 
 ### SIP reminders
 
-Set these up per fund in **Bazar › Mutual Funds**: open a fund, turn on **SIP payment reminder**, then set **Pays on**, **Amount** (optional) and **Remind me**. See [Bazar](/docs/bazar.html#mutual-funds-and-sip).
+Set these up per fund in **Bazar › Mutual Funds**: open a fund, turn on **SIP payment reminder**, then set **Pays on**, **Amount** (optional) and **Remind me**. See [Bazar](/docs/bazar#mutual-funds-and-sip).
 
 ## Notifications not showing?
 
-If you chose **Notification** and nothing appears, notifications may be turned off for Sajilo in your system settings (on a Mac: System Settings › Notifications). **Do Not Disturb** and **Focus** modes also hide them. The **Card** style isn't affected by either. More in [Troubleshooting](/docs/troubleshooting.html#reminders-dont-arrive).
+If you chose **Notification** and nothing appears, notifications may be turned off for Sajilo in your system settings (on a Mac: System Settings › Notifications). **Do Not Disturb** and **Focus** modes also hide them. The **Card** style isn't affected by either. More in [Troubleshooting](/docs/troubleshooting#reminders-dont-arrive).
 
-Break reminders from **Routine** have their own settings; see [Routine](/docs/routine.html).
+Break reminders from **Routine** have their own settings; see [Routine](/docs/routine).

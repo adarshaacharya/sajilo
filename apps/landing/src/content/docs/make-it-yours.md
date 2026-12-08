@@ -42,14 +42,14 @@ Want the date on your desktop without the whole window? Press **Mini view** (the
 
 - **First line:** today in BS, the date in AD, and the time in Nepal.
 - **Second line:** your choice. **Click it** to switch between the next festival or holiday, the weather, the NEPSE index, the dollar rate, and the radio station while one is playing. The same choice is in **Settings › Display › Mini view**.
-- A running [stopwatch](/docs/tools.html#stopwatch) takes the second line while it has time on it; click to pause.
+- A running [stopwatch](/docs/tools#stopwatch) takes the second line while it has time on it; click to pause.
 
 The strip stays open when you click elsewhere and can be **dragged anywhere**. It's remembered, strip and position, after a restart. Press the **outward arrows** on the strip to open the full view again; unpin it and Sajilo is the normal popover once more.
 
 ## Keep it open
 
-Press the **pin** at the top right and Sajilo stays open while you work, drags by its top bar, and reopens where you left it. The tray icon still puts it away; **Esc** doesn't while it's pinned. See [First steps](/docs/first-steps.html#keeping-it-open).
+Press the **pin** at the top right and Sajilo stays open while you work, drags by its top bar, and reopens where you left it. The tray icon still puts it away; **Esc** doesn't while it's pinned. See [First steps](/docs/first-steps#keeping-it-open).
 
 ## The menu bar date
 
-How the date looks in your menu bar or tray (short, full, with the flag, with the time, or your own mix) is under **Settings › Display › Menu bar**. See [Settings](/docs/settings.html#menu-bar).
+How the date looks in your menu bar or tray (short, full, with the flag, with the time, or your own mix) is under **Settings › Display › Menu bar**. See [Settings](/docs/settings#menu-bar).

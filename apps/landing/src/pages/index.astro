@@ -9,23 +9,56 @@ import Workday from "../components/home/Workday.astro";
 import Tools from "../components/home/Tools.astro";
 import Themes from "../components/home/Themes.astro";
 import Close from "../components/home/Close.astro";
+import { latestVersion } from "../lib/releases";
 
 const description =
-  "Bikram Sambat calendar, festivals, NEPSE, gold, fuel, Kalimati prices, weather, exchange rates, rashifal, radio, Nepali news and break reminders in a menu bar app. Free and open source. macOS, Windows, Linux.";
+  "Free Nepali calendar (patro) for Mac, Windows and Linux. Bikram Sambat dates and holidays offline, plus NEPSE, gold, fuel, Kalimati, forex, weather and FM radio.";
+
+const author = { "@type": "Person", name: "Adarsha Acharya", url: "https://adarsha.dev" };
+const version = latestVersion();
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Sajilo",
+  alternateName: ["Sajilo Patro", "Sajilo Nepali Calendar", "सजिलो"],
   url: "https://sajilo.fyi/",
   description,
   applicationCategory: "UtilitiesApplication",
+  applicationSubCategory: "Calendar",
   operatingSystem: "macOS, Windows, Linux",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   isAccessibleForFree: true,
-  softwareHelp: "https://sajilo.fyi/docs.html",
-  privacyPolicy: "https://sajilo.fyi/privacy.html",
+  ...(version && { softwareVersion: version.replace(/^v/, "") }),
+  screenshot: "https://sajilo.fyi/assets/og-image.png",
+  image: "https://sajilo.fyi/assets/icon.png",
+  inLanguage: ["en", "ne"],
+  featureList: [
+    "Bikram Sambat (BS) calendar with festivals, tithi and public holidays, offline",
+    "Nepali to English (BS to AD) date converter",
+    "NEPSE index, IPO alerts and mutual fund NAVs",
+    "Gold and silver price per tola, fuel prices, Kalimati vegetable prices",
+    "Nepal Rastra Bank exchange rates",
+    "Weather and air quality for every district",
+    "Rashifal, Nepali news and FM radio",
+    "Break reminders, day plans and a document keeper",
+  ],
+  license: "https://opensource.org/licenses/MIT",
+  author,
+  publisher: author,
+  softwareHelp: { "@type": "CreativeWork", url: "https://sajilo.fyi/docs" },
+  privacyPolicy: "https://sajilo.fyi/privacy",
   downloadUrl: "https://github.com/adarshaacharya/sajilo/releases/latest",
+};
+
+const siteLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Sajilo",
+  alternateName: "Sajilo Patro",
+  url: "https://sajilo.fyi/",
+  inLanguage: "en",
+  publisher: author,
 };
 
 // The tour video in the Watch section, so search can show it as a video result.
@@ -43,9 +76,14 @@ const videoLd = {
 };
 ---
 
-<Base title="Sajilo: Nepal in your menu bar" description={description}>
+<Base
+  title="Sajilo: Nepali Calendar (Patro) for Mac, Windows & Linux"
+  ogTitle="Sajilo: Nepal in your menu bar"
+  description={description}
+>
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(videoLd)} />
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(siteLd)} />
   <main>
     <Hero />
     <Film />
