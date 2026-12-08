@@ -54,4 +54,4 @@ Keeper reminds you at **9 am** on each day you chose, and once more the day afte
 
 SIP payments set up in [Bazar](/docs/bazar#sip-reminders) also appear here.
 
-Keeper can be switched off in **Settings › Modules › Keeper**, which also stops its reminders.
+To switch Keeper off, right-click its tab and choose **Hide**, or move it to **Hidden** in **Settings › Customize**. A hidden Keeper also stops its reminders.

@@ -33,4 +33,4 @@ Once you've chosen your sign, Sajilo asks once: **Your rashifal every morning?**
 
 Turn it on or off any time in **Settings › System › Reminders › Daily rashifal**.
 
-Rashifal can be switched off in **Settings › Modules › Rashifal**, which silences the morning reading too.
+To switch Rashifal off, right-click its tab and choose **Hide**, or move it to **Hidden** in **Settings › Customize**. A hidden Rashifal silences the morning reading too.
