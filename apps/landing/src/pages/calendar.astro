@@ -9,6 +9,9 @@ import {
   LAST_YEAR,
   YEARS,
   adYears,
+  firstAd,
+  holidayCount,
+  lastAd,
   monthHref,
   monthSpans,
   monthsOf,
@@ -54,37 +57,69 @@ const description =
       )}
     </header>
 
-    <ol class="years">
-      {years.map((year) => {
-        const months = monthsOf(year);
-        const holidays = months.reduce((n, m) => n + publicHolidays(m).length, 0);
-        return (
-          <li class="year">
-            <div class="year-head">
-              <a class="year-link" href={yearHref(year)}>
-                {year} <span lang="ne">{ne(year)}</span>
-              </a>
-              <span class="year-meta">
-                {adYears(year)} <span aria-hidden="true">·</span> {holidays} public holidays
-              </span>
-            </div>
-            <ul class="year-months" aria-label={`Months of ${year}`}>
-              {months.map((m) => (
-                <li><a href={monthHref(m)}>{m.nameEn}</a></li>
-              ))}
-            </ul>
-          </li>
-        );
-      })}
-    </ol>
+    <!-- Every year as a row, every month as a column: one dot per public
+         holiday, so the busy months (Ashwin, Kartik) read at a glance. -->
+    <div class="matrix-scroll">
+      <table class="matrix">
+        <caption class="sr-only">Nepali calendar months from {FIRST_YEAR} to {LAST_YEAR} BS, with public holidays</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="m-corner">Year</th>
+            {monthsOf(LAST_YEAR).map((m) => (
+              <th scope="col" class="m-month">
+                <span>{m.nameEn}</span>
+                <span class="m-month-ne" lang="ne">{m.nameNe}</span>
+              </th>
+            ))}
+            <th scope="col" class="m-total">Holidays</th>
+          </tr>
+        </thead>
+        <tbody>
+          {years.map((year) => {
+            const months = monthsOf(year);
+            const total = months.reduce((n, m) => n + publicHolidays(m).length, 0);
+            return (
+              <tr data-from={firstAd(months[0])} data-to={lastAd(months[months.length - 1])}>
+                <th scope="row" class="m-year">
+                  <a href={yearHref(year)}>
+                    <span class="m-year-n">{year}</span>
+                    <span class="m-year-ne" lang="ne">{ne(year)}</span>
+                  </a>
+                  <span class="m-year-ad">{adYears(year)}</span>
+                </th>
+                {months.map((m) => {
+                  const n = publicHolidays(m).length;
+                  return (
+                    <td class="m-cell" data-from={firstAd(m)} data-to={lastAd(m)}>
+                      <a href={monthHref(m)} aria-label={`${m.nameEn} ${year}: ${holidayCount(n)}`}>
+                        <span class="dots" aria-hidden="true">
+                          {n === 0 ? <i class="dot dot--none" /> : Array.from({ length: n }, () => <i class="dot" />)}
+                        </span>
+                      </a>
+                    </td>
+                  );
+                })}
+                <td class="m-total">{total}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    <p class="matrix-key">
+      <span><i class="dot"></i>One public holiday</span>
+      <span><i class="key-now"></i>This month</span>
+      <span class="matrix-hint">Pick any month to see it day by day.</span>
+    </p>
 
     <CalendarCta subject="the Nepali calendar" />
   </main>
 </Base>
 
 <script>
-  import { linkThisMonth } from "../scripts/calendar-today";
+  import { linkThisMonth, markSpans } from "../scripts/calendar-today";
   linkThisMonth();
+  markSpans();
 </script>
 
 <style>
@@ -93,64 +128,192 @@ const description =
     max-width: 62ch;
   }
 
-  .years {
-    border-top: 1px solid var(--line);
+  /* ---------- Year × month matrix ---------- */
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
   }
-  .year {
-    display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 12px 32px;
-    padding: 22px 0;
+  .matrix th,
+  .matrix td {
     border-bottom: 1px solid var(--line);
+    text-align: left;
+    font-weight: inherit;
   }
-  .year-head {
-    display: grid;
-    gap: 4px;
-    align-content: start;
-  }
-  .year-link {
-    font-family: var(--display);
-    font-size: 30px;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    transition: color 0.2s;
-  }
-  .year-link span {
-    margin-left: 6px;
-    font-family: var(--deva);
-    font-size: 0.7em;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--accent);
-  }
-  .year-link:hover {
-    color: var(--accent);
-  }
-  .year-meta {
-    font-size: 14px;
-    color: var(--paper-3);
-  }
-  .year-meta span {
-    margin-inline: 4px;
-  }
-  .year-months {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: center;
-    gap: 8px 20px;
-    font-size: 16px;
-  }
-  .year-months a {
+  .matrix thead th {
+    position: sticky;
+    top: 60px;
+    z-index: 1;
+    padding: 14px 6px 12px;
+    background: var(--ink);
+    font-size: 13px;
     color: var(--paper-2);
-    transition: color 0.2s;
+    vertical-align: bottom;
   }
-  .year-months a:hover {
-    color: var(--paper);
+  .m-corner {
+    width: 190px;
+  }
+  .matrix thead .m-corner,
+  .matrix thead .m-total {
+    color: var(--paper-4);
+  }
+  .m-month span {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .m-month-ne {
+    margin-top: 2px;
+    font-family: var(--deva);
+    font-size: 12px;
+    color: var(--paper-4);
+  }
+  .m-total {
+    width: 84px;
+    text-align: right !important;
+  }
+  td.m-total {
+    padding-right: 4px;
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--paper-2);
   }
 
+  .m-year {
+    padding: 16px 0;
+  }
+  .m-year a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    transition: color 0.2s;
+  }
+  .m-year a:hover {
+    color: var(--accent);
+  }
+  .m-year-n {
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .m-year-ne {
+    font-family: var(--deva);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .m-year-ad {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+
+  .m-cell {
+    padding: 4px 3px;
+  }
+  .m-cell a {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 10px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .m-cell a:hover {
+    background: var(--ink-3);
+  }
+  .m-cell:global(.is-current) a {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 44px;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sindoor);
+  }
+  .dot--none {
+    width: 12px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--line-2);
+  }
+  tr:global(.is-current) .m-year-n {
+    color: var(--accent);
+  }
+
+  .matrix-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 22px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+  .matrix-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .key-now {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .matrix-hint {
+    margin-left: auto;
+  }
+
+  /* Narrow screens: the table keeps its shape and scrolls sideways, with the
+     year pinned on the left. */
+  @media (max-width: 1080px) {
+    .matrix-scroll {
+      overflow-x: auto;
+      margin-inline: calc(-1 * var(--gutter, 20px));
+      padding-inline: var(--gutter, 20px);
+    }
+    .matrix {
+      min-width: 920px;
+    }
+    .matrix thead th {
+      position: static;
+    }
+    .m-year,
+    .m-corner {
+      position: sticky !important;
+      left: 0;
+      z-index: 2;
+      background: var(--ink);
+    }
+  }
   @media (max-width: 720px) {
-    .year {
-      grid-template-columns: minmax(0, 1fr);
+    .matrix {
+      min-width: 1000px;
+    }
+    .m-corner {
+      width: 96px;
+    }
+    .m-year-ne {
+      display: none;
+    }
+    .m-year-n {
+      font-size: 22px;
+    }
+    .matrix-hint {
+      margin-left: 0;
     }
   }
 </style>

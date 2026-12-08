@@ -30,3 +30,12 @@ export function linkThisMonth(): void {
     a.hidden = false;
   }
 }
+
+/** Marks every element whose `data-from`..`data-to` span holds today with
+ * `.is-current`: the month and year the visitor is in. */
+export function markSpans(): void {
+  const today = nepalToday();
+  for (const el of document.querySelectorAll<HTMLElement>("[data-from][data-to]")) {
+    if (el.dataset.from! <= today && today <= el.dataset.to!) el.classList.add("is-current");
+  }
+}
