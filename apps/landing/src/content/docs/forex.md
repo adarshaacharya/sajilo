@@ -29,6 +29,6 @@ At the bottom: when NRB **published** the rates, and a link to nrb.org.np. On da
 
 ## Choose your favourites
 
-Favourites are set in **Settings › Modules › Forex › Currencies on the card**. The converter starts on your first favourite.
+Favourites are set in **Settings › Customize**: under **On the Today screen**, click the currencies beside **Forex**. The converter starts on your first favourite.
 
-Forex can be switched off in **Settings › Modules › Forex**; the tab in Bazar then disappears.
+Forex can be switched off with its switch under **On the Today screen** in **Settings › Customize**; the card on Today and the tab in Bazar then disappear.

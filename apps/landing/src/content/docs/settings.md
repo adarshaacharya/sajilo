@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: "Every Sajilo setting, tab by tab: appearance, language and numerals, the menu bar date, modules, reminders, privacy and backups."
+description: "Every Sajilo setting, tab by tab: appearance, language and numerals, the menu bar date, tabs and Today cards, reminders, privacy and backups."
 section: features
 order: 16
 screen: /settings
@@ -37,14 +37,17 @@ On Windows the tray shows only the icon, and the date appears when you hover ove
 - **Launch at login:** start Sajilo with your computer. It's on after installing; once you turn it off, it stays off.
 - **Show Dock icon** (macOS only): show Sajilo in the Dock as well.
 
-## Modules
+## Customize
 
-Switch parts of Sajilo on or off: **Weather**, **Forex**, **News**, **Bazar**, **Rashifal**, **Radio**, **Second Clock**, **Keeper** and **Routine**. A switched-off module disappears from the tabs and the Today screen, and stops its reminders and background updates.
+What Sajilo shows, and where.
 
-Some modules have their own options here:
+**Tabs.** Every tab sits in one of three rows: **Tab bar**, **More** or **Hidden**. Drag a tab between them, or click it for **Put on tab bar**, **Move to More** and **Hide**. You can also right-click a tab in the app and choose **Hide**. A hidden tab is switched off: it stops its reminders and background updates until you bring it back.
 
-- **Weather › Home place:** the place shown on Today, from the places you've pinned on the Weather screen.
-- **Forex › Currencies on the card:** your favourite currencies.
+**On the Today screen.** A switch for each card on Today: **Weather**, **NEPSE index**, **Gold**, **Silver**, **Forex** and **World clocks**. Click what a card shows to change it:
+
+- **Weather:** the home place, from the places you've pinned on the Weather screen.
+- **Forex:** your favourite currencies. Switching Forex off also removes its tab in Bazar.
+- **World clocks:** the cities, added and removed here.
 
 ## System
 

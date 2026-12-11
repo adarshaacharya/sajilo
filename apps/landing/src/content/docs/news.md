@@ -42,4 +42,4 @@ Headlines from **Nepal Government** open inside Sajilo, on an **Official update*
 
 If a newsroom can't be reached, the others still show, with a note underneath: *Could not reach …*. When you're offline, Sajilo shows the last headlines it had. Click **refresh** at the top to try again.
 
-News can be switched off in **Settings › Modules › News**.
+To switch News off, right-click its tab and choose **Hide**, or move it to **Hidden** in **Settings › Customize**. A hidden News stops refreshing in the background too.

@@ -29,10 +29,10 @@ To remove a place, click the **✕** on its chip. You always keep at least one.
 
 ## Your home place
 
-The **home place** is the one shown on the Today screen, marked with a house. To change it, open a pinned place and click **Show on home**. You can also pick from your pinned places in **Settings › Modules › Weather › Home place**.
+The **home place** is the one shown on the Today screen, marked with a house. To change it, open a pinned place and click **Show on home**. You can also pick from your pinned places in **Settings › Customize**: under **On the Today screen**, click the place beside **Weather**.
 
 ## Freshness
 
 The home place's weather is refreshed in the background every hour; other places update when you open them. Click the **refresh** arrow for the latest. If Sajilo can't reach the forecast, it shows the last one it has, marked **Showing older data**.
 
-Weather can be switched off in **Settings › Modules › Weather**, which also removes the card from Today.
+Weather can be switched off with its switch under **On the Today screen** in **Settings › Customize**, which removes the card from Today.

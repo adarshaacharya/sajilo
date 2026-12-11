@@ -118,7 +118,7 @@ Click **Routine settings** at the bottom of the Routine screen:
 - **Funny lines** and **Play a soft chime**.
 - **Turn off break reminders** switches everything off, keeping your settings for next time.
 
-Everything stays on your computer. Switching Routine off in **Settings › Modules** stops it measuring entirely.
+Everything stays on your computer. Hiding the Routine tab (right-click it and choose **Hide**, or move it to **Hidden** in **Settings › Customize**) stops it measuring entirely.
 
 ## Questions
 

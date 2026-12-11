@@ -32,4 +32,4 @@ On **Linux**, Sajilo plays through your system's media plugins. The AppImage bri
 sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
 ```
 
-Radio can be switched off in **Settings › Modules › Radio**.
+To switch Radio off, right-click its tab and choose **Hide**, or move it to **Hidden** in **Settings › Customize**.

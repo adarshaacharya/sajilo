@@ -96,4 +96,4 @@ Trading crypto is illegal in Nepal. Sajilo only shows prices, from CoinPaprika, 
 
 Prices refresh in the background every hour, and the market more often while it's open. Click **refresh** at the top for the latest. Without internet, Sajilo shows the last figures it has, marked **Showing older data**.
 
-Bazar can be switched off in **Settings › Modules › Bazar**. This hides the whole tab, the NEPSE card on Today, and IPO and SIP reminders.
+To switch Bazar off, right-click its tab and choose **Hide**, or move it to **Hidden** in **Settings › Customize**. That also stops the IPO and SIP reminders. The NEPSE, gold and silver cards on Today have their own switches under **On the Today screen** in the same place.

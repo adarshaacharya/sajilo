@@ -57,7 +57,7 @@ Beta builds aren't signed with an Apple certificate yet. Follow the steps in [In
 Check these in order:
 
 1. **Is Sajilo running?** Reminders are scheduled on your computer, so Sajilo must be running (closed to the tray is fine). If you quit it, open it again.
-2. **Is that reminder on?** See the table in [Reminders](/docs/reminders#what-sajilo-reminds-you-about). IPO and SIP reminders also need **Bazar** switched on in **Settings › Modules**, and Keeper reminders need **Keeper**.
+2. **Is that reminder on?** See the table in [Reminders](/docs/reminders#what-sajilo-reminds-you-about). IPO and SIP reminders also need the **Bazar** tab, and Keeper reminders the **Keeper** tab, to be on the tab bar or under More, not in **Hidden** in **Settings › Customize**.
 3. **Using the Notification style?** Notifications can be turned off for Sajilo in your system settings, and **Do Not Disturb** or **Focus** hides them. Switch to **Card** in **Settings › System › Reminders**: cards aren't affected.
 4. **Was the computer off or asleep?** A reminder more than **6 hours late** is skipped rather than delivered out of date.
 
