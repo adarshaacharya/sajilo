@@ -1,5 +1,57 @@
 [
   {
+    "version": "v0.1.48",
+    "name": "v0.1.48",
+    "publishedAt": "2026-12-14T20:33:34Z",
+    "body": "## New\n\n- **Sticky notes on your desktop.** In a note, **⋯ › Stick to desktop** puts it on the desktop as a small sticky you can type into. Pick its colour, keep it above other windows, fold it to its title, resize it. Stickies come back where you left them after a restart, and the tray menu shows or hides them all at once.\n- **A Notes window.** The expand button beside a note, or above the list, opens Notes in a full window: folders down the side, the list, and the note being written, with **⌘K / Ctrl+K** to search and **⌘N / Ctrl+N** for a new note. Folders can be added, renamed and deleted right there.\n- **Quick note, over any app.** A one-line box for jotting something down without opening Sajilo: Enter adds it to today's note, Tab sends it to a pinned or recent note instead, and a line starting with `[]` lands as a checklist item. Open it from **Quick note** in the Notes window, or record your own keyboard shortcut for it in **Settings › System › Quick note** (off until you set one).\n- **Drag notes where they go.** Drag a note onto a folder to file it there, or onto Trash to throw it away, with Undo either way.\n- **Arrange your pinned notes.** Drag pinned notes up and down to put them in the order you want. Everything else stays newest first.\n- **The same note, everywhere at once.** A note open in the popover, the Notes window and a sticky stays in step as you type in any of them.\n\n## Fixes\n\n- **Filing a note away doesn't move it.** Moving a note to another folder no longer bumps it to the top of the list as if it had been edited.\n- **Folder names stay on one line** in the folder row, however long.\n",
+    "prerelease": false,
+    "htmlUrl": "https://github.com/adarshaacharya/sajilo/releases/tag/v0.1.48",
+    "assets": [
+      {
+        "platform": "macos-arm64",
+        "label": "macOS (Apple Silicon)",
+        "filename": "Sajilo-macos-arm64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.48/Sajilo-macos-arm64.dmg",
+        "size": 12943483
+      },
+      {
+        "platform": "macos-x64",
+        "label": "macOS (Intel)",
+        "filename": "Sajilo-macos-x64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.48/Sajilo-macos-x64.dmg",
+        "size": 13717622
+      },
+      {
+        "platform": "windows",
+        "label": "Windows",
+        "filename": "Sajilo-windows-x64.exe",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.48/Sajilo-windows-x64.exe",
+        "size": 9552501
+      },
+      {
+        "platform": "linux-deb",
+        "label": "Linux (.deb)",
+        "filename": "Sajilo-linux-amd64.deb",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.48/Sajilo-linux-amd64.deb",
+        "size": 17095930
+      },
+      {
+        "platform": "linux-appimage",
+        "label": "Linux (AppImage)",
+        "filename": "Sajilo-linux-x86_64.AppImage",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.48/Sajilo-linux-x86_64.AppImage",
+        "size": 162228728
+      },
+      {
+        "platform": "linux-rpm",
+        "label": "Linux (.rpm)",
+        "filename": "Sajilo-linux-x86_64.rpm",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.48/Sajilo-linux-x86_64.rpm",
+        "size": 17096780
+      }
+    ]
+  },
+  {
     "version": "v0.1.47",
     "name": "Sajilo v0.1.47",
     "publishedAt": "2026-12-03T18:14:24Z",
