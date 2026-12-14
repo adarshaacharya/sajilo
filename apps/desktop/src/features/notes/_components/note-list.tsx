@@ -5,9 +5,13 @@ import type { Toast } from "../../../shared/components/toast";
 import { useSettings } from "../../../shared/context/settings-context";
 import { api } from "../../../shared/lib/ipc";
 import { LIMITS } from "../../../shared/lib/limits";
+import { track } from "../../../shared/lib/usage";
 import type { NoteFolder } from "../../../types/api/NoteFolder";
 import type { NoteSummary } from "../../../types/api/NoteSummary";
 import type { NotesList } from "../../../types/api/NotesList";
+import { NoteDragProvider, NoteGroupRows, useNoteDrag, useNoteDrop } from "../_lib/note-drag";
+import { useFolderEditing } from "../_lib/use-folder-editing";
+import { FolderNameInput } from "./folder-name-input";
 import { NepaliToggle } from "./nepali-toggle";
 
 type FolderName = (folder: NoteFolder | undefined) => string;
@@ -40,84 +44,92 @@ export function NoteList({
 }) {
   const { t } = useSettings();
   const notes = (list?.notes ?? []).filter((note) => folder === "all" || note.folderId === folder);
-  const pinned = notes.filter((note) => note.pinned);
-  // Pinned first, then under the heading of when each was last edited, in
-  // the shell's order (newest first).
+  const groups = groupNotes(notes, t("notes.pinned"));
+  const showFolder = folder === "all";
+  const folderOf = (id: string) => list?.folders.find((item) => item.id === id);
+
+  return (
+    <NoteDragProvider onMoved={onChanged} onToast={onToast}>
+      <div className="space-y-2">
+        <JotBox onOpen={onOpen} onChanged={onChanged} onToast={onToast} />
+        <div className="flex gap-1.5">
+          <button type="button" onClick={onSearch} className="notes-search-open">
+            <Icon name="search" className="size-3.5" />
+            {t("notes.search-placeholder")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              track("action.notes-window-open");
+              void api.notesOpenWindow().catch((error) => onToast({ text: String(error) }));
+            }}
+            className="notes-trash-open"
+            aria-label={t("notes.open-window")}
+            title={t("notes.open-window")}
+          >
+            <Icon name="expand" className="size-3.5" />
+          </button>
+          {/* Always here, so a deleted note is never hard to find again. */}
+          <TrashButton count={list?.trashCount ?? 0} onOpen={onTrash} />
+        </div>
+        <FolderChips
+          folders={list?.folders ?? []}
+          total={list?.notes.length ?? 0}
+          folder={folder}
+          folderName={folderName}
+          onFolder={onFolder}
+          onChanged={onChanged}
+          onToast={onToast}
+        />
+        {list && notes.length === 0 && (
+          <p className="px-2 py-8 text-center text-[12px] leading-relaxed text-text-muted">
+            {t("notes.empty-folder")}
+          </p>
+        )}
+        {groups.map((group) => (
+          <section key={group.key}>
+            <h3 className="notes-group-label">{group.label}</h3>
+            <NoteGroupRows group={group}>
+              {group.notes.map((note) => (
+                <li key={note.id}>
+                  <NoteRow
+                    note={note}
+                    folder={showFolder ? folderName(folderOf(note.folderId)) : null}
+                    onOpen={() => onOpen(note.id)}
+                    onChanged={onChanged}
+                    onToast={onToast}
+                  />
+                </li>
+              ))}
+            </NoteGroupRows>
+          </section>
+        ))}
+        {/* Where a thumb or a pointer finds it, as in Apple Notes: at the foot,
+          always in view however long the list. */}
+        <div className="notes-new">
+          <button type="button" onClick={onNew} className="notes-new__btn">
+            <Icon name="compose" className="size-3.5" />
+            {t("notes.new-note")}
+          </button>
+        </div>
+      </div>
+    </NoteDragProvider>
+  );
+}
+
+/** Pinned first, then under the heading of when each was last edited, in
+ * the shell's order (newest first). */
+export function groupNotes(notes: NoteSummary[], pinnedLabel: string) {
   const groups: { key: string; label: string; notes: NoteSummary[] }[] = [];
-  if (pinned.length > 0) groups.push({ key: "pinned", label: t("notes.pinned"), notes: pinned });
+  const pinned = notes.filter((note) => note.pinned);
+  if (pinned.length > 0) groups.push({ key: "pinned", label: pinnedLabel, notes: pinned });
   for (const note of notes) {
     if (note.pinned) continue;
     const last = groups.at(-1);
     if (last && last.key === note.group) last.notes.push(note);
     else groups.push({ key: note.group, label: note.groupLabel, notes: [note] });
   }
-  const showFolder = folder === "all";
-  const folderOf = (id: string) => list?.folders.find((item) => item.id === id);
-
-  return (
-    <div className="space-y-2">
-      <JotBox onOpen={onOpen} onChanged={onChanged} onToast={onToast} />
-      <div className="flex gap-1.5">
-        <button type="button" onClick={onSearch} className="notes-search-open">
-          <Icon name="search" className="size-3.5" />
-          {t("notes.search-placeholder")}
-        </button>
-        {/* Always here, so a deleted note is never hard to find again. */}
-        <button
-          type="button"
-          onClick={onTrash}
-          className="notes-trash-open"
-          aria-label={t("notes.trash-title")}
-          title={t("notes.trash-title")}
-        >
-          <Icon name="trash" className="size-3.5" />
-          {(list?.trashCount ?? 0) > 0 && (
-            <span className="notes-chip__count">{list?.trashCount}</span>
-          )}
-        </button>
-      </div>
-      <FolderChips
-        folders={list?.folders ?? []}
-        total={list?.notes.length ?? 0}
-        folder={folder}
-        folderName={folderName}
-        onFolder={onFolder}
-        onChanged={onChanged}
-        onToast={onToast}
-      />
-      {list && notes.length === 0 && (
-        <p className="px-2 py-8 text-center text-[12px] leading-relaxed text-text-muted">
-          {t("notes.empty-folder")}
-        </p>
-      )}
-      {groups.map((group) => (
-        <section key={group.key}>
-          <h3 className="notes-group-label">{group.label}</h3>
-          <ul>
-            {group.notes.map((note) => (
-              <li key={note.id}>
-                <NoteRow
-                  note={note}
-                  folder={showFolder ? folderName(folderOf(note.folderId)) : null}
-                  onOpen={() => onOpen(note.id)}
-                  onChanged={onChanged}
-                  onToast={onToast}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {/* Where a thumb or a pointer finds it, as in Apple Notes: at the foot,
-          always in view however long the list. */}
-      <div className="notes-new">
-        <button type="button" onClick={onNew} className="notes-new__btn">
-          <Icon name="compose" className="size-3.5" />
-          {t("notes.new-note")}
-        </button>
-      </div>
-    </div>
-  );
+  return groups;
 }
 
 /** Time of day for a note edited today or yesterday; the list's heading
@@ -130,15 +142,18 @@ function editedAt(note: NoteSummary, language: string): string {
   });
 }
 
-function NoteRow({
+export function NoteRow({
   note,
   folder,
+  selected = false,
   onOpen,
   onChanged,
   onToast,
 }: {
   note: NoteSummary;
   folder: string | null;
+  /** The one open beside the list, in the Notes window. */
+  selected?: boolean;
   onOpen: () => void;
   onChanged: () => void;
   onToast: (toast: Toast) => void;
@@ -146,6 +161,7 @@ function NoteRow({
   const { t, language } = useSettings();
   const [menu, setMenu] = useState(false);
   const title = note.title || t("notes.untitled");
+  const drag = useNoteDrag(note);
 
   const trash = async () => {
     setMenu(false);
@@ -163,13 +179,17 @@ function NoteRow({
   return (
     <div className="relative">
       <button
+        ref={drag.ref}
         type="button"
         onClick={onOpen}
+        onPointerDown={drag.onPointerDown}
         onContextMenu={(event) => {
           event.preventDefault();
           setMenu(true);
         }}
-        className="notes-row"
+        className={`notes-row${drag.isDragging ? " is-lifted" : ""}`}
+        style={drag.style}
+        aria-current={selected || undefined}
       >
         <span className="flex items-baseline gap-2">
           {note.pinned && <Icon name="pinFill" className="size-2.5 shrink-0 text-accent-mark" />}
@@ -294,56 +314,20 @@ function FolderChips({
   onToast: (toast: Toast) => void;
 }) {
   const { t } = useSettings();
-  const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const { naming, setNaming, save, remove } = useFolderEditing({
+    folder,
+    onFolder,
+    onChanged,
+    onToast,
+  });
 
-  const save = async () => {
-    if (!naming) return;
-    const name = naming.name.trim();
-    if (!name) {
-      setNaming(null);
-      return;
-    }
-    try {
-      if (naming.id) await api.notesRenameFolder(naming.id, name);
-      else onFolder(await api.notesCreateFolder(name));
-      onChanged();
-    } catch (error) {
-      onToast({ text: String(error) });
-    }
-    setNaming(null);
-  };
-
-  const remove = async (id: string) => {
-    setMenu(null);
-    try {
-      await api.notesDeleteFolder(id);
-      if (folder === id) onFolder("all");
-      onChanged();
-    } catch (error) {
-      onToast({ text: String(error) });
-    }
-  };
-
-  const nameInput = (
-    <input
-      // biome-ignore lint/a11y/noAutofocus: opened by the user's own click, to type into
-      autoFocus
-      value={naming?.name ?? ""}
-      maxLength={LIMITS.FOLDER}
-      onChange={(event) =>
-        setNaming((current) => current && { ...current, name: event.target.value })
-      }
-      onKeyDown={(event) => {
-        if (event.key === "Enter") void save();
-        if (event.key === "Escape") {
-          event.preventDefault();
-          setNaming(null);
-        }
-      }}
-      onBlur={() => void save()}
-      placeholder={t("notes.folder-name")}
-      aria-label={t("notes.folder-name")}
+  const nameInput = naming && (
+    <FolderNameInput
+      naming={naming}
+      onName={(name) => setNaming((current) => current && { ...current, name })}
+      onSave={() => void save()}
+      onCancel={() => setNaming(null)}
       className="notes-chip is-editing"
     />
   );
@@ -365,21 +349,15 @@ function FolderChips({
           <span key={item.id}>{nameInput}</span>
         ) : (
           <span key={item.id} className="relative">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={folder === item.id}
-              onClick={() => onFolder(item.id)}
-              onContextMenu={(event) => {
-                event.preventDefault();
+            <FolderChip
+              folder={item}
+              name={folderName(item)}
+              selected={folder === item.id}
+              onSelect={() => onFolder(item.id)}
+              onMenu={() => {
                 if (item.role !== "daily") setMenu(item.id);
               }}
-              className="notes-chip"
-            >
-              <Icon name="folder" className="size-3" />
-              {folderName(item)}
-              {item.count > 0 && <span className="notes-chip__count">{item.count}</span>}
-            </button>
+            />
             {menu === item.id && (
               <Menu onClose={() => setMenu(null)}>
                 <MenuItem
@@ -392,7 +370,10 @@ function FolderChips({
                 <MenuItem
                   label={t("notes.delete-folder")}
                   danger
-                  onClick={() => void remove(item.id)}
+                  onClick={() => {
+                    setMenu(null);
+                    void remove(item.id);
+                  }}
                 />
               </Menu>
             )}
@@ -413,5 +394,59 @@ function FolderChips({
         </button>
       )}
     </div>
+  );
+}
+
+/** A folder chip, which a dragged note can also be dropped on. */
+function FolderChip({
+  folder,
+  name,
+  selected,
+  onSelect,
+  onMenu,
+}: {
+  folder: NoteFolder;
+  name: string;
+  selected: boolean;
+  onSelect: () => void;
+  onMenu: () => void;
+}) {
+  const drop = useNoteDrop({ kind: "folder", folderId: folder.id, name });
+  return (
+    <button
+      ref={drop.ref}
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onSelect}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onMenu();
+      }}
+      className={`notes-chip${drop.over ? " is-drop" : ""}`}
+    >
+      <Icon name={folder.role === "daily" ? "calendar" : "folder"} className="size-3" />
+      {name}
+      {folder.count > 0 && <span className="notes-chip__count">{folder.count}</span>}
+    </button>
+  );
+}
+
+/** The way into Trash, which a dragged note can also be dropped on. */
+function TrashButton({ count, onOpen }: { count: number; onOpen: () => void }) {
+  const { t } = useSettings();
+  const drop = useNoteDrop({ kind: "trash" });
+  return (
+    <button
+      ref={drop.ref}
+      type="button"
+      onClick={onOpen}
+      className={`notes-trash-open${drop.over ? " is-drop" : ""}`}
+      aria-label={t("notes.trash-title")}
+      title={t("notes.trash-title")}
+    >
+      <Icon name="trash" className="size-3.5" />
+      {count > 0 && <span className="notes-chip__count">{count}</span>}
+    </button>
   );
 }

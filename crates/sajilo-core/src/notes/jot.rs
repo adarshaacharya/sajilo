@@ -42,6 +42,33 @@ pub fn append_jot(note: &str, jot: &str, now: u32, title: &str) -> String {
     out
 }
 
+/// `note` with `line` added at its end, for a quick note sent to a note other
+/// than today's: no time heading, since a note of its own isn't a log. A line
+/// starting `[]` or `[ ]` becomes a checklist item, and one after another
+/// checklist item stays in the same list.
+pub fn append_line(note: &str, line: &str) -> String {
+    let line = line.trim();
+    let mut out = note.trim_end().to_owned();
+    if line.is_empty() {
+        out.push('\n');
+        return out;
+    }
+    let line = checklist_item(line).unwrap_or_else(|| line.to_owned());
+    let is_task = line.starts_with("- [ ]");
+    let after_task = out
+        .lines()
+        .last()
+        .unwrap_or("")
+        .trim_start()
+        .starts_with("- [");
+    if !out.is_empty() {
+        out.push_str(if is_task && after_task { "\n" } else { "\n\n" });
+    }
+    out.push_str(&line);
+    out.push('\n');
+    out
+}
+
 /// `- [ ] rest` for a jot starting `[]` or `[ ]`.
 fn checklist_item(jot: &str) -> Option<String> {
     let rest = jot
@@ -80,6 +107,19 @@ mod tests {
         assert_eq!(two, "# Today\n\n### 10:00\nFirst\n\nSecond\n");
         let three = append_jot(&two, "Later", 700, "Today");
         assert!(three.ends_with("\n### 11:40\nLater\n"));
+    }
+
+    #[test]
+    fn a_line_added_to_a_note_has_no_time_heading() {
+        assert_eq!(
+            append_line("Groceries\n\n- [ ] Rice\n", "[] Dal"),
+            "Groceries\n\n- [ ] Rice\n- [ ] Dal\n"
+        );
+        assert_eq!(
+            append_line("Ideas\n", "Tea shop near office"),
+            "Ideas\n\nTea shop near office\n"
+        );
+        assert_eq!(append_line("", "First"), "First\n");
     }
 
     #[test]

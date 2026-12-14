@@ -504,30 +504,85 @@ pub fn remember_cursor(connection: &Connection, id: &str, cursor: u32) -> Result
     Ok(())
 }
 
-pub fn move_note(
-    connection: &mut Connection,
-    id: &str,
-    folder_id: &str,
-    now: DateTime<Utc>,
-) -> Result<()> {
+/// Files a note under another folder. Its edit time stays as it was: filing
+/// a note away isn't editing it, and it keeps its place in the list.
+pub fn move_note(connection: &mut Connection, id: &str, folder_id: &str) -> Result<()> {
     let tx = connection.transaction().map_err(sql)?;
     live_folder(&tx, folder_id)?;
     tx.execute(
-        "UPDATE notes SET folder_id = ?2, updated_at = ?3 WHERE id = ?1 AND deleted_at IS NULL",
-        params![id, folder_id, stamp(now)],
+        "UPDATE notes SET folder_id = ?2 WHERE id = ?1 AND deleted_at IS NULL",
+        params![id, folder_id],
     )
     .map_err(sql)?;
     tx.commit().map_err(sql)
 }
 
+/// Pins or unpins a note. A note newly pinned goes to the top of the Pinned
+/// group, above any placed by hand; unpinned, it forgets its place.
 pub fn pin_note(connection: &Connection, id: &str, pinned: bool, now: DateTime<Utc>) -> Result<()> {
     connection
         .execute(
-            "UPDATE notes SET pinned_at = ?2 WHERE id = ?1",
+            "UPDATE notes SET pinned_at = ?2,
+                pin_position = CASE WHEN ?2 IS NULL THEN NULL ELSE
+                    (SELECT COALESCE(MIN(pin_position), 0) - 1 FROM notes
+                     WHERE pinned_at IS NOT NULL AND deleted_at IS NULL AND id <> ?1)
+                END
+             WHERE id = ?1 AND (?2 IS NULL OR pinned_at IS NULL)",
             params![id, pinned.then(|| stamp(now))],
         )
         .map_err(sql)?;
     Ok(())
+}
+
+/// The order of the Pinned group: placed notes first, as arranged, then any
+/// never placed, newest first, as before there was a way to arrange them.
+const PINNED_ORDER: &str = "n.pin_position IS NULL, n.pin_position, n.updated_at DESC";
+
+/// Arranges the Pinned group. `ids` is the new order of the pinned notes the
+/// list showed, which in a folder is only that folder's: they take the places
+/// those same notes held, so pinned notes in other folders stay where they
+/// were in All. Ids that aren't pinned notes are passed over.
+pub fn reorder_pinned(connection: &mut Connection, ids: &[String]) -> Result<()> {
+    let tx = connection.transaction().map_err(sql)?;
+    let pinned: Vec<String> = {
+        let mut statement = tx
+            .prepare(&format!(
+                "SELECT n.id FROM notes n JOIN note_folders f ON f.id = n.folder_id
+                 WHERE n.pinned_at IS NOT NULL AND n.deleted_at IS NULL AND f.deleted_at IS NULL
+                 ORDER BY {PINNED_ORDER}"
+            ))
+            .map_err(sql)?;
+        statement
+            .query_map([], |row| row.get(0))
+            .map_err(sql)?
+            .collect::<rusqlite::Result<_>>()
+            .map_err(sql)?
+    };
+    let mut wanted: Vec<&String> = Vec::new();
+    for id in ids {
+        if pinned.contains(id) && !wanted.contains(&id) {
+            wanted.push(id);
+        }
+    }
+    let mut next = wanted.into_iter();
+    let arranged: Vec<&String> = pinned
+        .iter()
+        .map(|id| {
+            if ids.contains(id) {
+                next.next().unwrap_or(id)
+            } else {
+                id
+            }
+        })
+        .collect();
+    for (position, id) in arranged.iter().enumerate() {
+        tx.execute(
+            "UPDATE notes SET pin_position = ?2 WHERE id = ?1",
+            params![id, i64::try_from(position).unwrap_or(i64::MAX)],
+        )
+        .map_err(sql)?;
+    }
+    tx.commit().map_err(sql)
 }
 
 /// To the Trash, where it stays [`TRASH_DAYS`] days and can be put back.
@@ -755,6 +810,56 @@ pub fn jot(
     Ok(id)
 }
 
+/// Adds a line to the end of one note, from quick capture; returns its id.
+/// The same rules as a jot, without the time heading.
+pub fn add_line(
+    connection: &mut Connection,
+    id: &str,
+    text: &str,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    let text = limits::clip(&core::normalized(text), limits::NOTE);
+    if text.trim().is_empty() {
+        return Err("Nothing to add.".to_owned());
+    }
+    let tx = connection.transaction().map_err(sql)?;
+    let body: String = tx
+        .query_row(
+            "SELECT body FROM notes WHERE id = ?1 AND deleted_at IS NULL",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql)?
+        .ok_or("This note was deleted.")?;
+    let body = clean_body(&core::append_line(&body, &text));
+    tx.execute(
+        "UPDATE notes SET body = ?2, updated_at = ?3, revision = revision + 1 WHERE id = ?1",
+        params![id, body, stamp(now)],
+    )
+    .map_err(sql)?;
+    derive(&tx, id, &body)?;
+    tx.commit().map_err(sql)
+}
+
+/// A note's revision, or `None` once it's gone or in the Trash.
+pub fn revision(connection: &Connection, id: &str) -> Option<u32> {
+    connection
+        .query_row(
+            "SELECT revision FROM notes WHERE id = ?1 AND deleted_at IS NULL",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()
+        .ok()
+        .flatten()
+}
+
+/// Whether a note exists and is out of the Trash.
+pub fn exists(connection: &Connection, id: &str) -> bool {
+    revision(connection, id).is_some()
+}
+
 // --------------------------------------------------------------------- list
 
 /// Folders and notes for the Notes tab, newest first with pinned on top.
@@ -781,15 +886,15 @@ pub fn list(connection: &Connection, clock: &Clock) -> Result<NotesList> {
         .map_err(sql)?;
 
     let mut statement = connection
-        .prepare(
+        .prepare(&format!(
             "SELECT n.id, n.folder_id, n.title, n.preview, n.open_tasks, n.done_tasks,
                     n.pinned_at IS NOT NULL, n.created_at, n.updated_at,
                     (SELECT GROUP_CONCAT(t.name, char(31)) FROM note_tag_links l
                        JOIN note_tags t ON t.id = l.tag_id WHERE l.note_id = n.id)
              FROM notes n JOIN note_folders f ON f.id = n.folder_id
              WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL
-             ORDER BY n.pinned_at IS NULL, n.updated_at DESC",
-        )
+             ORDER BY n.pinned_at IS NULL, {PINNED_ORDER}"
+        ))
         .map_err(sql)?;
     let notes = statement
         .query_map([], |row| {
@@ -1185,5 +1290,130 @@ mod tests {
         purge_trash(&mut connection, now() + Duration::days(31)).unwrap();
         assert!(open_note(&connection, &first, now()).is_err());
         assert!(search(&connection, "Standup", None).unwrap().is_empty());
+    }
+
+    fn pinned_order(connection: &Connection) -> Vec<String> {
+        list(connection, &clock())
+            .unwrap()
+            .notes
+            .into_iter()
+            .filter(|note| note.pinned)
+            .map(|note| note.title)
+            .collect()
+    }
+
+    #[test]
+    fn the_pinned_group_keeps_the_order_it_was_dragged_into() {
+        let mut connection = fresh();
+        let office = folder(&connection, "Office");
+        let personal = folder(&connection, "Personal");
+        let mut pin = |title: &str, folder: &str, minutes: i64| {
+            let at = now() - chrono::Duration::minutes(minutes);
+            let id = create_note(&mut connection, folder, &format!("{title}\nbody"), at).unwrap();
+            pin_note(&connection, &id, true, at).unwrap();
+            id
+        };
+        let rent = pin("Rent", &office, 30);
+        let gym = pin("Gym", &personal, 20);
+        let tax = pin("Tax", &office, 10);
+        // A note pinned before pins could be arranged has no place yet: it
+        // sits below every placed one.
+        let old = pin("Old", &office, 60);
+        connection
+            .execute("UPDATE notes SET pin_position = NULL WHERE id = ?1", [&old])
+            .unwrap();
+        // Each new pin goes on top.
+        assert_eq!(pinned_order(&connection), ["Tax", "Gym", "Rent", "Old"]);
+
+        reorder_pinned(&mut connection, &[rent.clone(), tax.clone(), gym.clone()]).unwrap();
+        assert_eq!(pinned_order(&connection), ["Rent", "Tax", "Gym", "Old"]);
+
+        // Editing a placed note doesn't move it.
+        save_note(&mut connection, &gym, "Gym\nlegs", 1, now()).unwrap();
+        assert_eq!(pinned_order(&connection), ["Rent", "Tax", "Gym", "Old"]);
+
+        // Arranged inside Office only: Office's two swap within the places
+        // they held, and Personal's Gym stays between them in All.
+        reorder_pinned(&mut connection, &[tax.clone(), rent.clone()]).unwrap();
+        assert_eq!(pinned_order(&connection), ["Tax", "Rent", "Gym", "Old"]);
+
+        // Unpinned and pinned again, a note comes back on top.
+        pin_note(&connection, &gym, false, now()).unwrap();
+        pin_note(&connection, &gym, true, now()).unwrap();
+        assert_eq!(pinned_order(&connection), ["Gym", "Tax", "Rent", "Old"]);
+    }
+
+    #[test]
+    fn reordering_passes_over_notes_that_are_not_pinned() {
+        let mut connection = fresh();
+        let office = folder(&connection, "Office");
+        let loose = create_note(&mut connection, &office, "Loose\nnot pinned", now()).unwrap();
+        let before = pinned_order(&connection);
+        reorder_pinned(&mut connection, &[loose, "no-such-note".to_owned()]).unwrap();
+        assert_eq!(pinned_order(&connection), before);
+        assert!(
+            list(&connection, &clock())
+                .unwrap()
+                .notes
+                .iter()
+                .any(|note| note.title == "Loose" && !note.pinned)
+        );
+    }
+
+    #[test]
+    fn moving_a_note_keeps_its_place_in_the_list() {
+        let mut connection = fresh();
+        let office = folder(&connection, "Office");
+        let personal = folder(&connection, "Personal");
+        let earlier = now() - chrono::Duration::hours(3);
+        let older = create_note(&mut connection, &office, "Older\nfirst", earlier).unwrap();
+        let newer = create_note(&mut connection, &office, "Newer\nsecond", now()).unwrap();
+        let order = |connection: &Connection| -> Vec<String> {
+            list(connection, &clock())
+                .unwrap()
+                .notes
+                .into_iter()
+                .filter(|note| note.id == older || note.id == newer)
+                .map(|note| note.id)
+                .collect()
+        };
+        assert_eq!(order(&connection), [newer.clone(), older.clone()]);
+
+        move_note(&mut connection, &older, &personal).unwrap();
+
+        assert_eq!(
+            order(&connection),
+            [newer, older.clone()],
+            "filed away, not edited: it doesn't jump to the top"
+        );
+        let moved = list(&connection, &clock())
+            .unwrap()
+            .notes
+            .into_iter()
+            .find(|note| note.id == older)
+            .unwrap();
+        assert_eq!(moved.folder_id, personal);
+        assert_eq!(moved.updated_at, stamp(earlier));
+    }
+
+    #[test]
+    fn a_line_from_quick_capture_moves_the_revision_on() {
+        let mut connection = fresh();
+        let office = folder(&connection, "Office");
+        let id = create_note(&mut connection, &office, "Errands\n", now()).unwrap();
+        let before = revision(&connection, &id).unwrap();
+        add_line(&mut connection, &id, "[] Renew licence", now()).unwrap();
+        let opened = open_note(&connection, &id, now()).unwrap();
+        assert_eq!(opened.body, "Errands\n\n- [ ] Renew licence\n");
+        assert_eq!(
+            opened.revision,
+            before + 1,
+            "an open editor sees it moved on"
+        );
+        assert!(add_line(&mut connection, &id, "  ", now()).is_err());
+
+        trash_note(&connection, &id, now()).unwrap();
+        assert!(!exists(&connection, &id));
+        assert!(add_line(&mut connection, &id, "Too late", now()).is_err());
     }
 }

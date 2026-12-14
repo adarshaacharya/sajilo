@@ -3036,6 +3036,8 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--color-surface);
   color: var(--color-text-secondary);
   font-size: 12px;
+  /* A name of two words stays on one line, however narrow the row. */
+  white-space: nowrap;
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 .notes-chip:hover {
@@ -3087,6 +3089,52 @@ input[type="search"]::-webkit-search-decoration {
 .notes-row:hover,
 .notes-row:focus-visible {
   background: var(--color-surface-hover);
+}
+/* A note being dragged to a folder: its row stays, faded, where it came
+   from; the chip under the pointer is the note in hand. */
+.notes-row.is-lifted {
+  opacity: 0.4;
+}
+.note-drag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    0 8px 20px rgb(0 0 0 / 24%);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: grabbing;
+  pointer-events: none;
+}
+.note-drag-chip svg {
+  color: var(--color-accent-mark);
+}
+/* The folder a held note would land in. */
+.notes-chip.is-drop,
+.notes-window__side-item.is-drop {
+  background: color-mix(in srgb, var(--color-accent-fill) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-mark) 60%, transparent);
+  color: var(--color-accent-mark);
+}
+.notes-window__side-item.is-drop svg {
+  color: var(--color-accent-mark);
+}
+/* Trash under a held note reads as throwing it away, not filing it. */
+.notes-trash-open.is-drop,
+.notes-window__side-item.is-drop.is-trash {
+  background: color-mix(in srgb, var(--color-holiday) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-holiday) 55%, transparent);
+  color: var(--color-holiday);
+}
+.notes-window__side-item.is-drop.is-trash svg {
+  color: var(--color-holiday);
 }
 .notes-badge {
   flex-shrink: 0;
@@ -5982,4 +6030,443 @@ input[type="search"]::-webkit-search-decoration {
   height: 5px;
   border-radius: 999px;
   background: var(--color-accent-mark);
+}
+
+/*
+ * Notes outside the popover: the Notes window, stickies on the desktop, and
+ * the quick note. The same canvas, hairlines and type as the popover; only
+ * the frame differs.
+ */
+
+/* The Notes window: folders, the list, the note. A real window, so it is
+   square-cornered and opaque, with the OS's own title bar above it. */
+.notes-window {
+  position: relative;
+  display: grid;
+  grid-template-columns: 200px 280px minmax(0, 1fr);
+  height: 100%;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+}
+.notes-window__side {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 12px 10px;
+  overflow-y: auto;
+  border-right: 1px solid var(--color-divider);
+  background: var(--color-chrome);
+  user-select: none;
+}
+.notes-window__side-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  text-align: left;
+  transition: background 120ms ease, color 120ms ease;
+}
+.notes-window__side-item:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.notes-window__side-item[aria-current="true"] {
+  background: color-mix(in srgb, var(--color-accent-fill) 14%, transparent);
+  color: var(--color-accent-mark);
+}
+.notes-window__side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 2px;
+}
+.notes-window__side-head .icon-btn {
+  margin-top: 6px;
+  padding: 4px;
+  color: var(--color-text-muted);
+}
+.notes-window__side-head .icon-btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.notes-window__side-row {
+  position: relative;
+}
+.notes-window__side-item svg {
+  color: var(--color-text-muted);
+}
+.notes-window__side-item[aria-current="true"] svg {
+  color: var(--color-accent-mark);
+}
+/* ⋯ takes the count's place while the pointer is on the row. */
+.notes-window__side-more {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  padding: 3px;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.notes-window__side-row.has-menu:hover .notes-window__side-more,
+.notes-window__side-more:focus-visible,
+.notes-window__side-more[aria-expanded="true"] {
+  opacity: 1;
+}
+.notes-window__side-row.has-menu:hover .notes-chip__count {
+  visibility: hidden;
+}
+.notes-window__side-more:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+/* The sidebar is narrower than the menu's usual width: drop it under the
+   row, from the row's left edge, so it never runs off the window. */
+.notes-window__side-row .notes-menu {
+  left: 8px;
+  right: auto;
+  min-width: 160px;
+}
+.notes-window__side-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-mark) 55%, var(--color-control-border));
+  border-radius: 7px;
+  background: var(--color-control-bg);
+  color: var(--color-text);
+  font-size: 12.5px;
+  outline: none;
+}
+.notes-window__quick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  margin-top: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  transition: background 120ms ease, color 120ms ease;
+}
+.notes-window__quick:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+/* Settings › System › Quick note: the recorded keys, and the field that
+   listens for new ones. */
+.shortcut-field {
+  height: 24px;
+}
+.shortcut-field.is-recording {
+  border-color: color-mix(in srgb, var(--color-accent-mark) 55%, transparent);
+  box-shadow:
+    var(--color-control-inset),
+    0 0 0 2px color-mix(in srgb, var(--color-accent-mark) 16%, transparent);
+}
+.shortcut-key {
+  min-width: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  line-height: 15px;
+  text-align: center;
+}
+.notes-kbd {
+  padding: 0 5px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  line-height: 16px;
+}
+.notes-window__list {
+  min-height: 0;
+  padding: 0 8px 12px;
+  overflow-y: auto;
+  border-right: 1px solid var(--color-divider);
+  user-select: none;
+}
+.notes-window__list-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 4px 0 8px;
+  background: var(--color-canvas);
+}
+.notes-window__list .notes-row[aria-current="true"] {
+  background: color-mix(in srgb, var(--color-accent-fill) 12%, transparent);
+}
+.notes-window__note,
+.notes-window__wide {
+  min-height: 0;
+  padding: 10px 28px;
+  overflow-y: auto;
+}
+.notes-window__wide {
+  grid-column: 2 / -1;
+  max-width: 720px;
+}
+.notes-window__note .notes-editor {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.notes-window__note .notes-format {
+  margin: 8px -28px -10px;
+  padding: 6px 24px;
+}
+.notes-window__note .cm-content {
+  font-size: 14px;
+}
+.notes-window__empty {
+  padding: 120px 20px;
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+/* Search floats over the window like a command palette, not over all of it. */
+.notes-window__search {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding-top: 56px;
+  background: color-mix(in srgb, var(--color-canvas) 55%, transparent);
+}
+.notes-window__search .notes-search {
+  position: relative;
+  inset: auto;
+  width: min(580px, calc(100% - 48px));
+  height: min(460px, calc(100% - 96px));
+  padding: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 28%);
+}
+@media (max-width: 760px) {
+  .notes-window {
+    grid-template-columns: 0 240px minmax(0, 1fr);
+  }
+  .notes-window__side {
+    visibility: hidden;
+    padding: 0;
+  }
+}
+
+/* A sticky: the note on a small card, a coloured strip along its top, the
+   strip doubling as the handle to drag it by. */
+.sticky-note {
+  --sticky-tint: var(--color-accent-mark);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--sticky-tint);
+  border-radius: 10px;
+  background: var(--color-break-card);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+}
+.sticky-note.is-green {
+  --sticky-tint: var(--color-positive);
+}
+.sticky-note.is-violet {
+  --sticky-tint: var(--color-violet);
+}
+.sticky-note.is-blue {
+  --sticky-tint: var(--color-weather-tint);
+}
+.sticky-note.is-coral {
+  --sticky-tint: var(--color-holiday);
+}
+.sticky-note__bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 4px 0 9px;
+  border-bottom: 1px solid var(--color-divider);
+  cursor: grab;
+  user-select: none;
+}
+.sticky-note.is-folded .sticky-note__bar {
+  border-bottom: 0;
+}
+.sticky-note__dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--sticky-tint);
+  transition: transform 120ms ease;
+}
+.sticky-note__dot:hover {
+  transform: scale(1.25);
+}
+.sticky-note__title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sticky-note__btn {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  opacity: 0.55;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+}
+/* The controls stay quiet until the pointer is on the sticky. Never hidden
+   outright: macOS sends no hover to a window that isn't active, so a sticky
+   behind another app would look like it had no controls at all. The pin is
+   at full strength while it's on, so a floating sticky says so. */
+.sticky-note:hover .sticky-note__btn,
+.sticky-note__btn:focus-visible,
+.sticky-note__btn[aria-pressed="true"] {
+  opacity: 1;
+}
+.sticky-note__btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.sticky-note__btn[aria-pressed="true"] {
+  color: var(--sticky-tint);
+}
+.sticky-note__body {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 8px 6px;
+  overflow-y: auto;
+}
+.sticky-note__body .cm-content {
+  padding-bottom: 12px;
+}
+.sticky-note__body .cm-note-title {
+  font-size: 14px;
+}
+.sticky-note__grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  background: linear-gradient(
+    135deg,
+    transparent 55%,
+    color-mix(in srgb, var(--color-text) 22%, transparent) 55%,
+    color-mix(in srgb, var(--color-text) 22%, transparent) 62%,
+    transparent 62%,
+    transparent 75%,
+    color-mix(in srgb, var(--color-text) 22%, transparent) 75%,
+    color-mix(in srgb, var(--color-text) 22%, transparent) 82%,
+    transparent 82%
+  );
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.sticky-note:hover .sticky-note__grip {
+  opacity: 1;
+}
+
+/* The quick note: one line over any app, where to add it, and the keys. */
+.quick-note {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 12px 14px 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  background: var(--color-break-card);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+}
+.quick-note__line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 9px;
+  background: var(--color-control-bg);
+}
+.quick-note__line:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent-mark) 60%, var(--color-control-border));
+}
+.quick-note__targets {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.quick-note__to {
+  flex-shrink: 0;
+  margin-right: 2px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.quick-note__target {
+  max-width: 140px;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease;
+}
+.quick-note__target:hover {
+  background: var(--color-surface-hover);
+}
+.quick-note__target[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent-fill) 16%, transparent);
+  color: var(--color-accent-mark);
+}
+.quick-note__foot {
+  margin-top: auto;
+  color: var(--color-text-muted);
+  font-size: 10.5px;
 }

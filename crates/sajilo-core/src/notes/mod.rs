@@ -7,7 +7,7 @@
 pub mod jot;
 pub mod parse;
 
-pub use jot::append_jot;
+pub use jot::{append_jot, append_line};
 pub use parse::{
     NoteFacts, facts, file_stem, linking_line, plain_text, remove_ticked, toggle_task,
 };

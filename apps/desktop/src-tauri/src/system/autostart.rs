@@ -26,6 +26,12 @@ pub const LOGIN_FLAG: &str = "--autostart";
 /// key closes it again.
 pub const TOGGLE_FLAG: &str = "--toggle";
 
+/// Opens the quick note, for a shortcut the desktop binds itself: on Wayland
+/// an app can't listen for keys pressed in other apps, so there
+/// `sajilo-desktop --quick-note` bound in the system's keyboard settings does
+/// what the built-in shortcut does elsewhere.
+pub const QUICK_NOTE_FLAG: &str = "--quick-note";
+
 /// Whether this process was started by the login item.
 pub fn launched_at_login() -> bool {
     std::env::args().any(|arg| arg == LOGIN_FLAG)

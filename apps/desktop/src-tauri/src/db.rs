@@ -234,6 +234,7 @@ const NOTES_TABLES: &str = "
                 done_tasks INTEGER NOT NULL DEFAULT 0,
                 daily_bs TEXT UNIQUE,
                 pinned_at TEXT,
+                pin_position INTEGER,
                 cursor INTEGER,
                 opened_at TEXT,
                 created_at TEXT NOT NULL,
@@ -317,7 +318,21 @@ fn migrate(connection: &Connection) -> Result<()> {
         upgrade(connection, version)?;
     }
     ensure_repeat_day(connection)?;
-    ensure_plan_done(connection)
+    ensure_plan_done(connection)?;
+    ensure_pin_position(connection)
+}
+
+/// Where a pinned note sits in the Pinned group, set by dragging it there;
+/// null until it's placed. The same safe way as `done_dates`: a nullable
+/// column added when missing, so every existing note reads as unplaced and
+/// keeps the order it had.
+fn ensure_pin_position(connection: &Connection) -> Result<()> {
+    if !has_column(connection, "notes", "pin_position")? {
+        connection
+            .execute_batch("ALTER TABLE notes ADD COLUMN pin_position INTEGER;")
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 /// The days each day plan was ticked off, as a JSON list of BS dates. Added
@@ -598,5 +613,40 @@ mod tests {
             .unwrap();
         assert_eq!(title, "Rent", "existing reminders survive");
         assert_eq!(schema_version(&connection).unwrap(), SCHEMA_VERSION);
+    }
+
+    /// Notes made before the Pinned group could be arranged keep every row
+    /// and gain an empty `pin_position`.
+    #[test]
+    fn notes_from_before_pin_order_keep_their_rows_and_gain_it() {
+        let connection = Connection::open_in_memory().unwrap();
+        let old_shape = NOTES_TABLES.replace("\n                pin_position INTEGER,", "");
+        assert!(!old_shape.contains("pin_position"));
+        connection
+            .execute_batch(&format!(
+                "CREATE TABLE schema_meta (key TEXT PRIMARY KEY NOT NULL, value INTEGER NOT NULL);
+                INSERT INTO schema_meta VALUES ('schema_version', {SCHEMA_VERSION});
+                {old_shape}
+                INSERT INTO note_folders (id, name, name_key, role, position, created_at, updated_at)
+                VALUES ('f', 'Office', 'office', 'user', 0, 'c', 'u');
+                INSERT INTO notes (id, folder_id, body, title, title_key, preview, pinned_at,
+                    created_at, updated_at)
+                VALUES ('n', 'f', 'Rent\nDue Friday', 'Rent', 'rent', 'Due Friday', 'p', 'c', 'u');"
+            ))
+            .unwrap();
+
+        migrate(&connection).unwrap();
+        migrate(&connection).unwrap();
+
+        assert!(columns(&connection, "notes").contains(&"pin_position".to_owned()));
+        let (title, position): (String, Option<i64>) = connection
+            .query_row(
+                "SELECT title, pin_position FROM notes WHERE id = 'n'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(title, "Rent", "existing notes survive");
+        assert_eq!(position, None, "unplaced until dragged");
     }
 }

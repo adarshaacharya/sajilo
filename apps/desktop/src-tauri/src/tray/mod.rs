@@ -66,6 +66,28 @@ fn popover_label(shown: bool) -> &'static str {
     if shown { HIDE_LABEL } else { OPEN_LABEL }
 }
 
+/// The menu item that hides or shows every note stuck to the desktop.
+struct StickiesItem(MenuItem<Wry>);
+
+/// Names what the stickies item will do, and greys it out when no note is on
+/// the desktop.
+pub fn refresh_stickies_item(app: &AppHandle) {
+    let Some(item) = app.try_state::<StickiesItem>() else {
+        return;
+    };
+    let (count, hidden) = crate::commands::note_windows::stickies_state(app);
+    let _ = item.0.set_text(stickies_label(count, hidden));
+    let _ = item.0.set_enabled(count > 0);
+}
+
+fn stickies_label(count: usize, hidden: bool) -> String {
+    match (count, hidden) {
+        (0, _) => "No sticky notes".to_owned(),
+        (count, true) => format!("Show sticky notes ({count})"),
+        (count, false) => format!("Hide sticky notes ({count})"),
+    }
+}
+
 /// Which kind of tray icon Linux got, once it has one; see `linux_host`.
 #[cfg(target_os = "linux")]
 struct ChosenHost(linux_host::Host);
@@ -192,9 +214,8 @@ fn start_linux(app: &AppHandle, chosen: linux_host::Host) {
     refresh_title(app);
 }
 
-/// Tauri's tray icon: macOS's menu-bar item, Windows' notification-area
-/// icon, and on Linux the StatusNotifierItem.
-fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
+/// The tray's menu, with the items kept to update later managed on `app`.
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     #[cfg(not(target_os = "linux"))]
     let date = MenuItem::with_id(
         app,
@@ -205,6 +226,13 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
     )?;
     #[cfg(not(target_os = "linux"))]
     let settings = MenuItem::with_id(app, "settings", "Settings…", true, Some("CmdOrCtrl+,"))?;
+    let stickies = MenuItem::with_id(
+        app,
+        "stickies",
+        stickies_label(0, false),
+        false,
+        None::<&str>,
+    )?;
     #[cfg(not(target_os = "linux"))]
     let quit = MenuItem::with_id(app, "quit", "Quit Sajilo", true, Some("CmdOrCtrl+Q"))?;
 
@@ -228,7 +256,15 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(target_os = "linux")]
     let quit = MenuItem::with_id(app, "quit", "Quit Sajilo", true, None::<&str>)?;
     #[cfg(target_os = "linux")]
-    let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &open,
+            &stickies,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ],
+    )?;
 
     // Kept so the label can follow the popover; see `set_popover_shown`.
     #[cfg(target_os = "linux")]
@@ -239,6 +275,7 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
         &[
             &date,
             &PredefinedMenuItem::separator(app)?,
+            &stickies,
             &settings,
             &PredefinedMenuItem::separator(app)?,
             &quit,
@@ -246,6 +283,14 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
     )?;
     #[cfg(not(target_os = "linux"))]
     app.manage(DateItem(date));
+    app.manage(StickiesItem(stickies));
+    Ok(menu)
+}
+
+/// Tauri's tray icon: macOS's menu-bar item, Windows' notification-area
+/// icon, and on Linux the StatusNotifierItem.
+fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
+    let menu = tray_menu(app)?;
     app.manage(UpdateEntry {
         menu: menu.clone(),
         item: MenuItem::with_id(
@@ -289,6 +334,7 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
             // The date row on macOS and Windows; Open or Hide on Linux.
             "open" => window::toggle(app),
             "settings" => open_settings(app),
+            "stickies" => crate::commands::note_windows::toggle_stickies(app),
             // The update is already installed; a restart is all that is left.
             "update-restart" => app.restart(),
             "quit" => app.exit(0),

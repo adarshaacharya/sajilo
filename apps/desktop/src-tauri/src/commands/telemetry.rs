@@ -114,6 +114,14 @@ pub const EVENTS: &[&str] = &[
     "action.plan-save",
     // A note made, never what it says.
     "action.note-create",
+    // Notes outside the popover: the window, a sticky, the quick note.
+    "action.notes-window-open",
+    "action.note-stick",
+    "action.note-drag-move",
+    "action.note-drag-trash",
+    "action.note-reorder",
+    "action.quick-note-open",
+    "action.quick-note-save",
     "action.setup-done",
     "action.focus-on",
     "action.focus-off",

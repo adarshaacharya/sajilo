@@ -3,6 +3,8 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import {
+  Annotation,
+  type ChangeSet,
   type EditorState,
   type Extension,
   RangeSetBuilder,
@@ -399,11 +401,16 @@ export function cleanText(text: string): string {
     .replace(/[\u200b\u2060\ufeff]/g, "");
 }
 
+/** Marks a change that came from another window: already saved, so not an
+ * edit of this one's to save again. */
+export const remoteEdit = Annotation.define<boolean>();
+
 export interface EditorOptions {
   doc: string;
   cursor: number | null;
   placeholder: string;
-  onChange: (doc: string) => void;
+  /** An edit made here: the text now, and what changed. */
+  onChange: (doc: string, changes: ChangeSet) => void;
   onCursor: (pos: number) => void;
   onLink: (title: string) => void;
   transliterate: (word: string) => Promise<string>;
@@ -433,7 +440,9 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
     theme,
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) options.onChange(update.state.doc.toString());
+      if (update.docChanged && !update.transactions.some((tr) => tr.annotation(remoteEdit))) {
+        options.onChange(update.state.doc.toString(), update.changes);
+      }
       if (update.selectionSet) options.onCursor(update.state.selection.main.head);
     }),
   ];

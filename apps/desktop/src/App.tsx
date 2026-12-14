@@ -18,6 +18,9 @@ import { More } from "./features/more/more";
 import { GovernmentUpdateDetail } from "./features/news/government-update-detail";
 import { News } from "./features/news/news";
 import { Notes } from "./features/notes/notes";
+import { NotesWindow } from "./features/notes/notes-window";
+import { QuickNote } from "./features/notes/quick-note";
+import { StickyNote } from "./features/notes/sticky-note";
 import { Radio } from "./features/radio/radio";
 import { RadioMiniPlayer } from "./features/radio/radio-mini-player";
 import { Rashifal } from "./features/rashifal/rashifal";
@@ -230,6 +233,23 @@ export function App({ initialEntries }: { initialEntries?: string[] } = {}) {
       <ErrorBoundary>
         <SettingsProvider>
           <ReminderCard />
+        </SettingsProvider>
+      </ErrorBoundary>
+    );
+  }
+
+  // Notes outside the popover; see `commands::note_windows`.
+  if (surface === "notes-window" || surface === "sticky" || surface === "quick-note") {
+    return (
+      <ErrorBoundary>
+        <SettingsProvider>
+          {surface === "notes-window" ? (
+            <NotesWindow />
+          ) : surface === "sticky" ? (
+            <StickyNote />
+          ) : (
+            <QuickNote />
+          )}
         </SettingsProvider>
       </ErrorBoundary>
     );

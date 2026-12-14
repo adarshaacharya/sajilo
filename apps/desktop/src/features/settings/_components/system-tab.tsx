@@ -10,6 +10,7 @@ import { progressLabel } from "../../../shared/lib/update-progress";
 import { triggerSetupPreview } from "../../calendar/_components/setup-card";
 import { SOURCES } from "../notifications";
 import { ContentSection } from "./content-section";
+import { QuickNoteShortcutSection } from "./quick-note-shortcut";
 import { SettingsSection } from "./settings-section";
 
 export function SystemTab() {
@@ -182,6 +183,8 @@ export function SystemTab() {
           <Icon name="chevronRight" className="size-3 shrink-0 text-text-muted" />
         </button>
       </SettingsSection>
+
+      <QuickNoteShortcutSection />
 
       <SettingsSection title={t("settings.privacy")}>
         <Toggle

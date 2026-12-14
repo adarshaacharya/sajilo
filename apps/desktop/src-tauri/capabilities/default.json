@@ -7,7 +7,10 @@
     "update",
     "viewer",
     "break",
-    "reminder"
+    "reminder",
+    "notes",
+    "quick-note",
+    "sticky-*"
   ],
   "permissions": [
     "core:default",

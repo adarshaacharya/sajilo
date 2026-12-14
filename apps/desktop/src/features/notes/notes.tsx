@@ -11,6 +11,7 @@ import { NoteEditor } from "./_components/note-editor";
 import { NoteList } from "./_components/note-list";
 import { NoteSearch } from "./_components/note-search";
 import { NoteTrash } from "./_components/note-trash";
+import { useNotesChanged } from "./_lib/use-note-editing";
 
 /** The note open when Notes was left, so switching tabs and back returns to
  * it. A fresh start opens on the list; `?open=<id>` opens one note instead. */
@@ -54,6 +55,8 @@ export function Notes() {
   const openFolder = folders.find((item) => item.id === current?.folderId);
 
   const refresh = useCallback(() => void mutate(), [mutate]);
+  // A note saved in the Notes window, a sticky or the quick note.
+  useNotesChanged(refresh);
   const back = useCallback(() => {
     setOpen(null);
     refresh();

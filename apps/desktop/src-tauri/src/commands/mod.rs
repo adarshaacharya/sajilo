@@ -19,6 +19,7 @@ pub mod mutual_funds;
 pub mod nepse_intraday;
 pub mod news;
 pub mod news_follow;
+pub mod note_windows;
 pub mod notes;
 pub mod notify;
 pub mod plans;

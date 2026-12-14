@@ -88,4 +88,35 @@ dto! {
         pub text: String,
         pub hit: bool,
     }
+
+    /// Sent to every window when a note changes, so the popover, the Notes
+    /// window and a sticky all show the same text. `id` is the note's, or
+    /// none for a change to folders or the Trash; `revision` is the note's
+    /// revision now, or none once it's in the Trash or gone.
+    pub struct NoteChanged {
+        pub id: Option<String>,
+        pub revision: Option<u32>,
+    }
+
+    /// A note stuck to the desktop.
+    pub struct NoteSticky {
+        pub note_id: String,
+        /// Kept above other windows.
+        pub on_top: bool,
+        /// Folded down to its title bar.
+        pub collapsed: bool,
+        /// The strip along its top: `gold`, `green`, `violet`, `blue` or
+        /// `coral`.
+        pub color: String,
+    }
+
+    /// The quick note's shortcut, for Settings.
+    pub struct QuickNoteShortcut {
+        /// The keys, joined by `+` with modifiers first (`Control+Alt+KeyN`),
+        /// as recorded in Settings; or `off`.
+        pub current: String,
+        /// Whether it's actually listening: false when another app holds the
+        /// same keys.
+        pub working: bool,
+    }
 }

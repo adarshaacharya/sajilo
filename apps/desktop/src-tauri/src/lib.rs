@@ -111,7 +111,9 @@ pub fn run() {
             if has(system::autostart::LOGIN_FLAG) {
                 return;
             }
-            if has(system::autostart::TOGGLE_FLAG) {
+            if has(system::autostart::QUICK_NOTE_FLAG) {
+                commands::note_windows::toggle_quick_note(app);
+            } else if has(system::autostart::TOGGLE_FLAG) {
                 window::toggle(app);
             } else if let Some(main) = window::main_window(app) {
                 window::show(&main);
@@ -136,6 +138,15 @@ pub fn run() {
             Some(vec![system::autostart::LOGIN_FLAG]),
         ));
         builder = register_updater(builder);
+        builder = builder.plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        commands::note_windows::toggle_quick_note(app);
+                    }
+                })
+                .build(),
+        );
     }
 
     builder
@@ -218,6 +229,11 @@ pub fn run() {
             commands::price_alerts::spawn(app.handle().clone());
             commands::focus::spawn(app.handle().clone());
             commands::rashifal::reminder::spawn(app.handle().clone());
+            // Notes left on the desktop come back where they were, and the
+            // quick note's shortcut starts listening.
+            commands::note_windows::restore_stickies(app.handle());
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            commands::note_windows::register_shortcut(app.handle());
 
             // Opened on purpose, Sajilo shows itself; started at login, it
             // waits in the tray. Before this, only the very first launch
@@ -282,6 +298,11 @@ pub fn run() {
                 if let Some(main) = window.get_webview_window(window::MAIN) {
                     window::remember_resize(&main, *size);
                 }
+            }
+            WindowEvent::Focused(focused)
+                if window.label() == commands::note_windows::QUICK_NOTE =>
+            {
+                commands::note_windows::quick_note_focus(window, *focused);
             }
             WindowEvent::Focused(focused) if window.label() == window::MAIN => {
                 if let Some(main) = window.get_webview_window(window::MAIN) {
@@ -381,6 +402,7 @@ pub fn run() {
             commands::notes::notes_create,
             commands::notes::notes_move,
             commands::notes::notes_pin,
+            commands::notes::notes_reorder_pinned,
             commands::notes::notes_trash,
             commands::notes::notes_restore,
             commands::notes::notes_trash_list,
@@ -394,6 +416,17 @@ pub fn run() {
             commands::notes::notes_rename_folder,
             commands::notes::notes_delete_folder,
             commands::notes::notes_transliterate,
+            commands::notes::notes_add_line,
+            commands::note_windows::notes_open_window,
+            commands::note_windows::notes_stick,
+            commands::note_windows::notes_unstick,
+            commands::note_windows::notes_sticky,
+            commands::note_windows::notes_sticky_update,
+            commands::note_windows::quick_note_hide,
+            commands::note_windows::quick_note_open,
+            commands::note_windows::quick_note_shortcut,
+            commands::note_windows::set_quick_note_shortcut,
+            commands::note_windows::quick_note_shortcut_listening,
             commands::news::news_sources,
             commands::tips::break_tip,
             commands::news_follow::news_follows,

@@ -42,11 +42,13 @@ import type { NewsSourceInfo } from "../../types/api/NewsSourceInfo";
 import type { NoteDocument } from "../../types/api/NoteDocument";
 import type { NoteSaved } from "../../types/api/NoteSaved";
 import type { NoteSearchHit } from "../../types/api/NoteSearchHit";
+import type { NoteSticky } from "../../types/api/NoteSticky";
 import type { NotesList } from "../../types/api/NotesList";
 import type { NoteTrashed } from "../../types/api/NoteTrashed";
 import type { Place } from "../../types/api/Place";
 import type { PriceAlert } from "../../types/api/PriceAlert";
 import type { PriceAlertInput } from "../../types/api/PriceAlertInput";
+import type { QuickNoteShortcut } from "../../types/api/QuickNoteShortcut";
 import type { QuizCategory } from "../../types/api/QuizCategory";
 import type { QuizDaily } from "../../types/api/QuizDaily";
 import type { QuizView } from "../../types/api/QuizView";
@@ -833,6 +835,7 @@ export const api = {
   notesCreate: (folderId: string, body?: string) =>
     invoke<string>("notes_create", { folderId, body: body ?? null }),
   notesMove: (id: string, folderId: string) => invoke<void>("notes_move", { id, folderId }),
+  notesReorderPinned: (ids: string[]) => invoke<void>("notes_reorder_pinned", { ids }),
   notesPin: (id: string, pinned: boolean) => invoke<void>("notes_pin", { id, pinned }),
   notesTrash: (id: string) => invoke<void>("notes_trash", { id }),
   notesRestore: (id: string) => invoke<void>("notes_restore", { id }),
@@ -856,6 +859,32 @@ export const api = {
   /** Romanized Nepali to Devanagari; unfinished words are left alone. */
   notesTransliterate: (text: string, finished: boolean) =>
     invoke<string>("notes_transliterate", { text, finished }),
+  /** Adds a line to the end of a note (the quick note, aimed past today's). */
+  notesAddLine: (id: string, text: string) => invoke<void>("notes_add_line", { id, text }),
+  /** The Notes window, opened on `id` if given. */
+  notesOpenWindow: (id?: string) => invoke<void>("notes_open_window", { id: id ?? null }),
+  /** Puts a note on the desktop, or brings its sticky forward. */
+  notesStick: (id: string) => invoke<NoteSticky>("notes_stick", { id }),
+  notesUnstick: (id: string) => invoke<void>("notes_unstick", { id }),
+  /** The note's sticky, or null when it isn't on the desktop. */
+  notesSticky: (id: string) => invoke<NoteSticky | null>("notes_sticky", { id }),
+  notesStickyUpdate: (
+    id: string,
+    change: { onTop?: boolean; collapsed?: boolean; color?: string },
+  ) =>
+    invoke<NoteSticky>("notes_sticky_update", {
+      id,
+      onTop: change.onTop ?? null,
+      collapsed: change.collapsed ?? null,
+      color: change.color ?? null,
+    }),
+  quickNoteOpen: () => invoke<void>("quick_note_open"),
+  quickNoteHide: () => invoke<void>("quick_note_hide"),
+  quickNoteShortcut: () => invoke<QuickNoteShortcut>("quick_note_shortcut"),
+  /** One of the shortcut's `choices`, or `off`; refused when another app holds it. */
+  setQuickNoteShortcut: (value: string) => invoke<void>("set_quick_note_shortcut", { value }),
+  quickNoteShortcutListening: (listening: boolean) =>
+    invoke<void>("quick_note_shortcut_listening", { listening }),
   finishFocusBreak: (outcome: BreakOutcome) =>
     invoke<FocusSnapshot>("finish_focus_break", { outcome }),
 

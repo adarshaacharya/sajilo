@@ -5,10 +5,12 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{Timelike, Utc};
-use sajilo_api::notes::{NoteDocument, NoteSaved, NoteSearchHit, NoteTrashed, NotesList};
+use sajilo_api::notes::{
+    NoteChanged, NoteDocument, NoteSaved, NoteSearchHit, NoteTrashed, NotesList,
+};
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::nepali_date_from;
-use tauri::{AppHandle, Wry};
+use tauri::{AppHandle, Emitter, Wry};
 
 use crate::db;
 use crate::notes::{self, Clock, Result};
@@ -25,6 +27,31 @@ fn connection(app: &AppHandle<Wry>) -> Result<rusqlite::Connection> {
         READY.store(true, Ordering::SeqCst);
     }
     Ok(connection)
+}
+
+/// Told to every window after a note changes: the popover's list, the Notes
+/// window and a sticky of the same note each catch up. See [`NoteChanged`].
+pub const CHANGED: &str = "sajilo://notes-changed";
+
+/// Tells every window `id` changed (or folders or the Trash, with none).
+fn changed(app: &AppHandle<Wry>, id: Option<&str>) {
+    let revision = id.and_then(|id| {
+        connection(app)
+            .ok()
+            .and_then(|connection| notes::revision(&connection, id))
+    });
+    let _ = app.emit(
+        CHANGED,
+        NoteChanged {
+            id: id.map(str::to_owned),
+            revision,
+        },
+    );
+}
+
+/// Whether a note exists and is out of the Trash.
+pub fn note_exists(app: &AppHandle<Wry>, id: &str) -> bool {
+    connection(app).is_ok_and(|connection| notes::exists(&connection, id))
 }
 
 fn clock(app: &AppHandle<Wry>) -> Clock {
@@ -56,7 +83,9 @@ pub fn notes_save(
     body: String,
     revision: u32,
 ) -> Result<NoteSaved> {
-    notes::save_note(&mut connection(&app)?, &id, &body, revision, Utc::now())
+    let saved = notes::save_note(&mut connection(&app)?, &id, &body, revision, Utc::now())?;
+    changed(&app, Some(&id));
+    Ok(saved)
 }
 
 #[tauri::command]
@@ -70,32 +99,57 @@ pub fn notes_create(
     folder_id: String,
     body: Option<String>,
 ) -> Result<String> {
-    notes::create_note(
+    let id = notes::create_note(
         &mut connection(&app)?,
         &folder_id,
         body.as_deref().unwrap_or(""),
         Utc::now(),
-    )
+    )?;
+    changed(&app, Some(&id));
+    Ok(id)
 }
 
 #[tauri::command]
 pub fn notes_move(app: AppHandle<Wry>, id: String, folder_id: String) -> Result<()> {
-    notes::move_note(&mut connection(&app)?, &id, &folder_id, Utc::now())
+    notes::move_note(&mut connection(&app)?, &id, &folder_id)?;
+    changed(&app, Some(&id));
+    Ok(())
 }
 
 #[tauri::command]
 pub fn notes_pin(app: AppHandle<Wry>, id: String, pinned: bool) -> Result<()> {
-    notes::pin_note(&connection(&app)?, &id, pinned, Utc::now())
+    notes::pin_note(&connection(&app)?, &id, pinned, Utc::now())?;
+    changed(&app, Some(&id));
+    Ok(())
+}
+
+/// The most pinned notes one reorder takes; far more than anyone pins.
+const MAX_REORDER: usize = 500;
+
+#[tauri::command]
+pub fn notes_reorder_pinned(app: AppHandle<Wry>, ids: Vec<String>) -> Result<()> {
+    if ids.len() > MAX_REORDER {
+        return Err("Too many notes to arrange at once.".to_owned());
+    }
+    notes::reorder_pinned(&mut connection(&app)?, &ids)?;
+    changed(&app, None);
+    Ok(())
 }
 
 #[tauri::command]
 pub fn notes_trash(app: AppHandle<Wry>, id: String) -> Result<()> {
-    notes::trash_note(&connection(&app)?, &id, Utc::now())
+    notes::trash_note(&connection(&app)?, &id, Utc::now())?;
+    // A note in the Trash isn't on the desktop any more.
+    super::note_windows::unstick(&app, &id);
+    changed(&app, Some(&id));
+    Ok(())
 }
 
 #[tauri::command]
 pub fn notes_restore(app: AppHandle<Wry>, id: String) -> Result<()> {
-    notes::restore_note(&mut connection(&app)?, &id, Utc::now())
+    notes::restore_note(&mut connection(&app)?, &id, Utc::now())?;
+    changed(&app, Some(&id));
+    Ok(())
 }
 
 /// Today's note's id, made if it isn't there yet.
@@ -111,14 +165,25 @@ pub fn notes_jot(app: AppHandle<Wry>, text: String) -> Result<String> {
     let now = sajilo_core::nepal_time::now();
     let minutes = now.hour() * 60 + now.minute();
     let language = crate::prefs::language(&app);
-    notes::jot(
+    let id = notes::jot(
         &mut connection(&app)?,
         &text,
         today_bs()?,
         minutes,
         language,
         Utc::now(),
-    )
+    )?;
+    changed(&app, Some(&id));
+    Ok(id)
+}
+
+/// Adds a line to the end of a note: the quick note sent somewhere other
+/// than today's note.
+#[tauri::command]
+pub fn notes_add_line(app: AppHandle<Wry>, id: String, text: String) -> Result<()> {
+    notes::add_line(&mut connection(&app)?, &id, &text, Utc::now())?;
+    changed(&app, Some(&id));
+    Ok(())
 }
 
 #[tauri::command]
@@ -143,22 +208,30 @@ pub fn notes_remove_ticked(app: AppHandle<Wry>, id: String, revision: u32) -> Re
     let mut connection = connection(&app)?;
     let body = notes::open_note(&connection, &id, Utc::now())?.body;
     let cleaned = sajilo_core::notes::remove_ticked(&body);
-    notes::save_note(&mut connection, &id, &cleaned, revision, Utc::now())
+    let saved = notes::save_note(&mut connection, &id, &cleaned, revision, Utc::now())?;
+    changed(&app, Some(&id));
+    Ok(saved)
 }
 
 #[tauri::command]
 pub fn notes_create_folder(app: AppHandle<Wry>, name: String) -> Result<String> {
-    notes::create_folder(&mut connection(&app)?, &name, Utc::now())
+    let id = notes::create_folder(&mut connection(&app)?, &name, Utc::now())?;
+    changed(&app, None);
+    Ok(id)
 }
 
 #[tauri::command]
 pub fn notes_rename_folder(app: AppHandle<Wry>, id: String, name: String) -> Result<()> {
-    notes::rename_folder(&connection(&app)?, &id, &name, Utc::now())
+    notes::rename_folder(&connection(&app)?, &id, &name, Utc::now())?;
+    changed(&app, None);
+    Ok(())
 }
 
 #[tauri::command]
 pub fn notes_delete_folder(app: AppHandle<Wry>, id: String) -> Result<()> {
-    notes::delete_folder(&connection(&app)?, &id, Utc::now())
+    notes::delete_folder(&connection(&app)?, &id, Utc::now())?;
+    changed(&app, None);
+    Ok(())
 }
 
 /// Romanized Nepali to Devanagari: `mero naam` → `मेरो नाम`. With `finished`
@@ -176,5 +249,7 @@ pub fn notes_trash_list(app: AppHandle<Wry>) -> Result<Vec<NoteTrashed>> {
 /// Deletes one note in the Trash for good, or empties it with no id.
 #[tauri::command]
 pub fn notes_delete_forever(app: AppHandle<Wry>, id: Option<String>) -> Result<()> {
-    notes::delete_forever(&mut connection(&app)?, id.as_deref())
+    notes::delete_forever(&mut connection(&app)?, id.as_deref())?;
+    changed(&app, None);
+    Ok(())
 }

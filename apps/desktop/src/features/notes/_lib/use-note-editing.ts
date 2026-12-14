@@ -1,0 +1,316 @@
+import { ChangeSet, EditorState, Text } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../../../shared/lib/ipc";
+import type { NoteChanged } from "../../../types/api/NoteChanged";
+import type { NoteDocument } from "../../../types/api/NoteDocument";
+import { cleanText, editorExtensions, remoteEdit } from "./editor";
+
+/** Every window hears this when a note changes; see `commands::notes::CHANGED`. */
+export const NOTES_CHANGED = "sajilo://notes-changed";
+
+/** How long after the last keystroke a note is saved, and the cursor's place
+ * remembered. */
+const SAVE_AFTER_MS = 600;
+const CURSOR_AFTER_MS = 1500;
+
+/** What the shell says when a save started from an older revision. */
+const CONFLICT = "changed since you opened it";
+
+export type SaveState = "saved" | "saving" | "failed";
+
+/** The one edit that turns `from` into `to`: what differs between the end of
+ * their common start and the start of their common end. */
+function difference(from: string, to: string): ChangeSet {
+  let start = 0;
+  const shortest = Math.min(from.length, to.length);
+  while (start < shortest && from.charCodeAt(start) === to.charCodeAt(start)) start++;
+  let end = 0;
+  while (
+    end < shortest - start &&
+    from.charCodeAt(from.length - 1 - end) === to.charCodeAt(to.length - 1 - end)
+  ) {
+    end++;
+  }
+  return ChangeSet.of(
+    [{ from: start, to: from.length - end, insert: to.slice(start, to.length - end) }],
+    from.length,
+  );
+}
+
+/** Calls `run` with every note change any window makes, until unmounted. */
+export function useNotesChanged(run: (change: NoteChanged) => void) {
+  const latest = useRef(run);
+  latest.current = run;
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let live = true;
+    import("@tauri-apps/api/event")
+      .then(({ listen }) =>
+        listen<NoteChanged>(NOTES_CHANGED, (event) => latest.current(event.payload)),
+      )
+      .then((unlisten) => {
+        if (live) stop = unlisten;
+        else unlisten();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, []);
+}
+
+/**
+ * One note open in an editor, kept saved and kept up with other windows.
+ *
+ * Saved a moment after typing stops, and again on the way out, so nothing
+ * typed is lost to closing a window. Each save names the revision it started
+ * from, and the shell refuses one that would overwrite newer text.
+ *
+ * The same note can be open in the popover, the Notes window and a sticky at
+ * once. When another window saves it, this one fetches the new text and
+ * folds it in: its own unsaved edits are moved through the other window's
+ * change rather than lost or written over it, and the cursor stays where it
+ * was. A save refused because the other window got there first does the
+ * same, then saves again.
+ */
+export function useNoteEditing({
+  id,
+  placeholder,
+  focus = true,
+  onOpenTitle,
+  onChanged,
+  onGone,
+  onSaveFailed,
+}: {
+  id: string;
+  placeholder: string;
+  /** Put the cursor in the note once it opens. */
+  focus?: boolean;
+  onOpenTitle: (title: string) => void;
+  /** After each save, for lists to refresh. */
+  onChanged: () => void;
+  /** The note went to the Trash or was deleted, in any window. */
+  onGone?: () => void;
+  onSaveFailed: (message: string) => void;
+}) {
+  /** The note as it opened, which the editor is made from once. */
+  const [opened, setOpened] = useState<NoteDocument | null>(null);
+  /** The same, kept current: its folder and backlinks move on with saves
+   * from other windows; its text is the editor's. */
+  const [doc, setDoc] = useState<NoteDocument | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("saved");
+  // Each finished save; "Saved" shows after one and fades, rather than
+  // sitting on every note from the moment it opens.
+  const [saves, setSaves] = useState(0);
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+
+  /** The revision the editor's text was last in step with, and that text. */
+  const revision = useRef(0);
+  const base = useRef("");
+  /** The text now, kept as it's typed: a save on the way out reads it after
+   * the editor is gone. */
+  const current = useRef("");
+  /** Edits not yet saved, from the text a save in flight sends (or from
+   * `base` when none is). */
+  const unsaved = useRef(ChangeSet.empty(0));
+  /** The edits a save in flight carries, from `base`. */
+  const inFlight = useRef<ChangeSet | null>(null);
+  const dirty = useRef(false);
+  /** Another window saved since: fetch and fold in once nothing is in flight. */
+  const behind = useRef(false);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const saveTimer = useRef(0);
+  const cursorTimer = useRef(0);
+
+  const latest = useRef({ onOpenTitle, onChanged, onGone, onSaveFailed, placeholder });
+  latest.current = { onOpenTitle, onChanged, onGone, onSaveFailed, placeholder };
+
+  useEffect(() => {
+    let live = true;
+    api
+      .notesOpen(id)
+      .then((note) => {
+        if (!live) return;
+        revision.current = note.revision;
+        setOpened(note);
+        setDoc(note);
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  /** Fetches what another window saved and folds it into the editor. Runs
+   * in the chain, so never while a save is in flight. */
+  const foldIn = useCallback(async () => {
+    behind.current = false;
+    const remote = await api.notesOpen(id).catch(() => null);
+    if (!remote || remote.revision <= revision.current) return;
+    const theirs = difference(base.current, cleanText(remote.body));
+    const mine = unsaved.current;
+    // Anything typed while the fetch was out is in `unsaved` already,
+    // through the editor's own update.
+    const editor = view.current;
+    if (editor) {
+      editor.dispatch({ changes: theirs.map(mine), annotations: remoteEdit.of(true) });
+      current.current = editor.state.doc.toString();
+    } else {
+      const mineApplied = mine.apply(Text.of(base.current.split("\n")));
+      current.current = theirs.map(mine).apply(mineApplied).toString();
+    }
+    unsaved.current = mine.map(theirs, true);
+    base.current = cleanText(remote.body);
+    revision.current = remote.revision;
+    setDoc((open) => open && { ...open, linkedFrom: remote.linkedFrom, folderId: remote.folderId });
+    if (!unsaved.current.empty) {
+      dirty.current = true;
+      setSaveState("saving");
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = window.setTimeout(() => void flushRef.current(), SAVE_AFTER_MS);
+    } else if (dirty.current) {
+      // A refused save whose text the other window had already saved:
+      // nothing of this one's is left to save.
+      dirty.current = false;
+      setSaveState("saved");
+    }
+  }, [id]);
+
+  /** Saves whatever is waiting, one save at a time and in order. */
+  const flush = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    chain.current = chain.current.then(async () => {
+      if (dirty.current) {
+        const body = current.current;
+        inFlight.current = unsaved.current;
+        unsaved.current = ChangeSet.empty(body.length);
+        dirty.current = false;
+        setSaveState("saving");
+        try {
+          const saved = await api.notesSave(id, body, revision.current);
+          base.current = body;
+          revision.current = Math.max(revision.current, saved.revision);
+          inFlight.current = null;
+          setSaveState(dirty.current ? "saving" : "saved");
+          if (!dirty.current) setSaves((count) => count + 1);
+          latest.current.onChanged();
+        } catch (error) {
+          // Back to unsaved, ahead of anything typed since.
+          unsaved.current = (inFlight.current ?? ChangeSet.empty(body.length)).compose(
+            unsaved.current,
+          );
+          inFlight.current = null;
+          dirty.current = true;
+          if (String(error).includes(CONFLICT)) {
+            behind.current = true;
+          } else {
+            setSaveState("failed");
+            latest.current.onSaveFailed(String(error));
+            return;
+          }
+        }
+      }
+      if (behind.current) await foldIn();
+    });
+    return chain.current;
+  }, [id, foldIn]);
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+
+  // Another window saved this note: catch up. Its own saves come back here
+  // too, with the revision it already has, and are passed over.
+  useNotesChanged((change) => {
+    if (change.id !== id) return;
+    if (change.revision === null) {
+      latest.current.onGone?.();
+      return;
+    }
+    if (change.revision > revision.current) {
+      behind.current = true;
+      void flush();
+    }
+  });
+
+  // The editor, made once the note has loaded.
+  useEffect(() => {
+    const doc = opened;
+    if (!doc || !host.current) return;
+    // Cleaned as it opens, as a paste would be: a note pasted in before
+    // this existed may carry what stops its Markdown being recognised.
+    const body = cleanText(doc.body);
+    base.current = body;
+    current.current = body;
+    unsaved.current = ChangeSet.empty(body.length);
+    const start = Math.min(doc.cursor ?? body.length, body.length);
+    const editor = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: body,
+        selection: { anchor: start },
+        extensions: editorExtensions({
+          doc: body,
+          cursor: doc.cursor,
+          placeholder: latest.current.placeholder,
+          onChange: (text, changes) => {
+            current.current = text;
+            unsaved.current = unsaved.current.compose(changes);
+            dirty.current = true;
+            setSaveState("saving");
+            window.clearTimeout(saveTimer.current);
+            saveTimer.current = window.setTimeout(() => void flushRef.current(), SAVE_AFTER_MS);
+          },
+          onCursor: (pos) => {
+            window.clearTimeout(cursorTimer.current);
+            cursorTimer.current = window.setTimeout(
+              () => void api.notesRememberCursor(id, pos).catch(() => {}),
+              CURSOR_AFTER_MS,
+            );
+          },
+          onLink: (title) => {
+            void flushRef.current().then(() => latest.current.onOpenTitle(title));
+          },
+          transliterate: (word) => api.notesTransliterate(word, true),
+        }),
+      }),
+    });
+    view.current = editor;
+    editor.dispatch({ effects: EditorView.scrollIntoView(start, { y: "center" }) });
+    if (focus) editor.focus();
+    return () => {
+      void flushRef.current();
+      window.clearTimeout(cursorTimer.current);
+      editor.destroy();
+      view.current = null;
+    };
+  }, [opened, id, focus]);
+
+  // A save on the way out of the window, too: a closed sticky or a hidden
+  // window may never unmount.
+  useEffect(() => {
+    const save = () => void flushRef.current();
+    window.addEventListener("blur", save);
+    window.addEventListener("beforeunload", save);
+    return () => {
+      window.removeEventListener("blur", save);
+      window.removeEventListener("beforeunload", save);
+    };
+  }, []);
+
+  /** Asks the shell to change the note (ticked items out, say), then shows
+   * what it saved. */
+  const changeOnDisk = useCallback(
+    async (change: (revision: number) => Promise<unknown>) => {
+      await flush();
+      await change(revision.current);
+      behind.current = true;
+      await flush();
+    },
+    [flush],
+  );
+
+  return { host, view, doc, setDoc, failed, saveState, saves, flush, changeOnDisk };
+}

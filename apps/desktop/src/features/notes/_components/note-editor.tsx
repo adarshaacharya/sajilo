@@ -1,42 +1,26 @@
-import { EditorState } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon, type IconName } from "../../../shared/components/icon";
 import { Menu, MenuItem } from "../../../shared/components/menu";
 import type { Toast } from "../../../shared/components/toast";
 import { useSettings } from "../../../shared/context/settings-context";
 import { api } from "../../../shared/lib/ipc";
-import type { NoteDocument } from "../../../types/api/NoteDocument";
+import { track } from "../../../shared/lib/usage";
 import type { NoteFolder } from "../../../types/api/NoteFolder";
-import {
-  cleanText,
-  editorExtensions,
-  formatBold,
-  formatChecklist,
-  formatHeading,
-  formatLink,
-  setNepali,
-} from "../_lib/editor";
+import { formatBold, formatChecklist, formatHeading, formatLink, setNepali } from "../_lib/editor";
+import { useNoteEditing } from "../_lib/use-note-editing";
 import { NepaliToggle } from "./nepali-toggle";
 
-/** How long after the last keystroke a note is saved, and the cursor's place
- * remembered. */
-const SAVE_AFTER_MS = 600;
-const CURSOR_AFTER_MS = 1500;
-
-type SaveState = "saved" | "saving" | "failed";
-
 /**
- * One note, being edited. Saved a moment after typing stops, and again on
- * the way out, so nothing typed is ever lost to closing the popover. Each save
- * names the revision it started from; the shell refuses one that would
- * overwrite a newer version.
+ * One note, being edited, in the popover or the Notes window: its own bar
+ * (saved, pin, ⋯), the text, what links here, and the format bar. Saving and
+ * keeping up with other windows is `useNoteEditing`'s.
  */
 export function NoteEditor({
   id,
   pinned,
   folders,
   folderName,
+  inWindow = false,
   onOpenTitle,
   onChanged,
   onClosed,
@@ -46,118 +30,40 @@ export function NoteEditor({
   pinned: boolean;
   folders: NoteFolder[];
   folderName: (folder: NoteFolder | undefined) => string;
+  /** In the Notes window: no "Open in window" in ⋯. */
+  inWindow?: boolean;
   onOpenTitle: (title: string) => void;
   onChanged: () => void;
   onClosed: () => void;
   onToast: (toast: Toast) => void;
 }) {
   const { t } = useSettings();
-  const [doc, setDoc] = useState<NoteDocument | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [saveState, setSaveState] = useState<SaveState>("saved");
   const [nepali, setNepaliState] = useState(false);
   const [menu, setMenu] = useState(false);
   const [isPinned, setPinned] = useState(pinned);
-  const host = useRef<HTMLDivElement>(null);
-  const view = useRef<EditorView | null>(null);
-  const revision = useRef(0);
-  const pending = useRef<string | null>(null);
-  const saveTimer = useRef(0);
-  const cursorTimer = useRef(0);
-  const saving = useRef<Promise<void>>(Promise.resolve());
-  // Each finished save; "Saved" shows after one and fades, rather than sitting
-  // on every note from the moment it opens.
-  const [saves, setSaves] = useState(0);
+  // Opened before the list loaded (from another window, or `?open=`), the
+  // note's pin arrives a moment later.
+  useEffect(() => setPinned(pinned), [pinned]);
+  const [stuck, setStuck] = useState(false);
+  const { host, view, doc, setDoc, failed, saveState, saves, flush, changeOnDisk } = useNoteEditing(
+    {
+      id,
+      placeholder: t("notes.placeholder"),
+      onOpenTitle,
+      onChanged,
+      onGone: onClosed,
+      onSaveFailed: (text) => onToast({ text }),
+    },
+  );
 
-  // The latest callbacks, for the editor made once per note.
-  const latest = useRef({ onOpenTitle, onChanged, placeholder: t("notes.placeholder") });
-  latest.current = { onOpenTitle, onChanged, placeholder: t("notes.placeholder") };
-
-  useEffect(() => {
-    let live = true;
-    api
-      .notesOpen(id)
-      .then((opened) => {
-        if (!live) return;
-        revision.current = opened.revision;
-        setDoc(opened);
-      })
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [id]);
-
-  /** Saves whatever is waiting, one save at a time and in order. */
-  const flush = useCallback(() => {
-    window.clearTimeout(saveTimer.current);
-    const body = pending.current;
-    if (body === null) return saving.current;
-    pending.current = null;
-    setSaveState("saving");
-    saving.current = saving.current.then(() =>
-      api
-        .notesSave(id, body, revision.current)
-        .then((saved) => {
-          revision.current = saved.revision;
-          setSaveState(pending.current === null ? "saved" : "saving");
-          if (pending.current === null) setSaves((count) => count + 1);
-          latest.current.onChanged();
-        })
-        .catch((error) => {
-          setSaveState("failed");
-          onToast({ text: String(error) });
-        }),
-    );
-    return saving.current;
-  }, [id, onToast]);
-
-  // The editor, made once the note has loaded.
-  useEffect(() => {
-    if (!doc || !host.current) return;
-    // Cleaned as it opens, as a paste would be: a note pasted in before
-    // this existed may carry what stops its Markdown being recognised.
-    const body = cleanText(doc.body);
-    const start = Math.min(doc.cursor ?? body.length, body.length);
-    const editor = new EditorView({
-      parent: host.current,
-      state: EditorState.create({
-        doc: body,
-        selection: { anchor: start },
-        extensions: editorExtensions({
-          doc: body,
-          cursor: doc.cursor,
-          placeholder: latest.current.placeholder,
-          onChange: (body) => {
-            pending.current = body;
-            setSaveState("saving");
-            window.clearTimeout(saveTimer.current);
-            saveTimer.current = window.setTimeout(() => void flush(), SAVE_AFTER_MS);
-          },
-          onCursor: (pos) => {
-            window.clearTimeout(cursorTimer.current);
-            cursorTimer.current = window.setTimeout(
-              () => void api.notesRememberCursor(id, pos).catch(() => {}),
-              CURSOR_AFTER_MS,
-            );
-          },
-          onLink: (title) => {
-            void flush().then(() => latest.current.onOpenTitle(title));
-          },
-          transliterate: (word) => api.notesTransliterate(word, true),
-        }),
-      }),
-    });
-    view.current = editor;
-    editor.dispatch({ effects: EditorView.scrollIntoView(start, { y: "center" }) });
-    editor.focus();
-    return () => {
-      void flush();
-      window.clearTimeout(cursorTimer.current);
-      editor.destroy();
-      view.current = null;
-    };
-  }, [doc, id, flush]);
+  const openMenu = () => {
+    setMenu((open) => !open);
+    // Whether it's on the desktop, to offer the right one of stick or unstick.
+    void api
+      .notesSticky(id)
+      .then((sticky) => setStuck(sticky !== null))
+      .catch(() => {});
+  };
 
   const toggleNepali = () => {
     const next = !nepali;
@@ -193,21 +99,33 @@ export function NoteEditor({
 
   const removeTicked = async () => {
     setMenu(false);
-    await flush();
     try {
-      await api.notesRemoveTicked(id, revision.current);
-      const reopened = await api.notesOpen(id);
-      revision.current = reopened.revision;
-      const editor = view.current;
-      editor?.dispatch({
-        changes: { from: 0, to: editor.state.doc.length, insert: reopened.body },
-      });
-      // That replacement isn't an edit to save.
-      pending.current = null;
-      window.clearTimeout(saveTimer.current);
-      setSaveState("saved");
+      await changeOnDisk((revision) => api.notesRemoveTicked(id, revision));
       onChanged();
       onToast({ text: t("notes.removed-ticked") });
+    } catch (error) {
+      onToast({ text: String(error) });
+    }
+  };
+
+  const openInWindow = async () => {
+    setMenu(false);
+    await flush();
+    track("action.notes-window-open");
+    await api.notesOpenWindow(id).catch((error) => onToast({ text: String(error) }));
+  };
+
+  const stick = async () => {
+    setMenu(false);
+    await flush();
+    try {
+      if (stuck) {
+        await api.notesUnstick(id);
+        onToast({ text: t("notes.unstuck") });
+      } else {
+        await api.notesStick(id);
+        track("action.note-stick");
+      }
     } catch (error) {
       onToast({ text: String(error) });
     }
@@ -277,13 +195,26 @@ export function NoteEditor({
           {isPinned ? t("notes.pinned-one") : t("notes.pin")}
         </button>
         <span className="flex-1" />
+        {/* Out in the open, not only in ⋯: a note that outgrows the popover
+            is one click from a window of its own. */}
+        {!inWindow && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t("notes.open-in-window")}
+            title={t("notes.open-in-window")}
+            onClick={() => void openInWindow()}
+          >
+            <Icon name="expand" className="size-3.5" />
+          </button>
+        )}
         <button
           type="button"
           className="icon-btn"
           aria-label={t("notes.more")}
           title={t("notes.more")}
           aria-expanded={menu}
-          onClick={() => setMenu((open) => !open)}
+          onClick={openMenu}
         >
           <Icon name="ellipsis" className="size-3.5" />
         </button>
@@ -299,6 +230,11 @@ export function NoteEditor({
               onClick={() => void moveTo(item.id)}
             />
           ))}
+          <div className="notes-menu__divider" />
+          <MenuItem
+            label={stuck ? t("notes.unstick") : t("notes.stick")}
+            onClick={() => void stick()}
+          />
           <div className="notes-menu__divider" />
           <MenuItem label={t("notes.copy-text")} onClick={() => void copy()} />
           <MenuItem label={t("notes.remove-ticked")} onClick={() => void removeTicked()} />
