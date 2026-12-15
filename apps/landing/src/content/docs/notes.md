@@ -1,6 +1,6 @@
 ---
 title: Notes
-description: Quick notes kept on your computer, with a note for every day, a quick note from any app on a shortcut you record, folders, checklists, links between notes, and Nepali typing in English letters.
+description: Quick notes kept on your computer, with a note for every day, sticky notes on the desktop, a full Notes window, a quick note from any app on a shortcut you record, folders, checklists, links between notes, and Nepali typing in English letters.
 section: features
 order: 14.5
 screen: /notes?open=welcome
@@ -35,11 +35,27 @@ The **Format** menu adds a **Heading**, **Bold**, a **Checklist** or a **Link a 
 - Type `[]` and a space to start a checklist item.
 - `[[Title]]` links to the note with that title, and makes it if there isn't one. A linked note shows where it is **Linked from**.
 
-**Pin** keeps a note at the top of the list. From **More** in an open note you can **Move to** another folder, **Copy as text** to paste into a message, **Remove ticked items** from a checklist, or **Move to Trash**.
+**Pin** keeps a note at the top of the list, in a **Pinned** group. Drag pinned notes up and down to put them in the order you want; everything else stays newest first. From **More** in an open note you can **Move to** another folder, **Copy as text** to paste into a message, **Remove ticked items** from a checklist, or **Move to Trash**.
 
 ## Folders
 
 Notes start with three folders: **Daily**, **Office** and **Personal**. The chips along the top of the list switch between them, and **All** shows every note. Add your own with **New folder**, or rename and delete folders.
+
+To file a note, drag it onto a folder. To throw it away, drag it onto **Trash**. Either way it says where the note went, with **Undo** if you change your mind. A filed note keeps its place in the list instead of jumping to the top.
+
+## The Notes window
+
+For longer writing, open Notes in a full window: the expand button beside an open note (**Open in window**), or the one above the list (**Open Notes in a window**). Folders run down the side, with the list and the note you're writing next to them. Add a folder with the **New folder** button beside **Folders**, and right-click a folder (or use its **⋯**) to **Rename** or **Delete folder**. Drag notes onto the folders and **Trash** there too.
+
+In the window, **⌘K** (**Ctrl+K** on Windows and Linux) searches and **⌘N** (**Ctrl+N**) starts a **New note**.
+
+A note open in more than one place, say the menu bar popover, the window and a sticky, stays the same in all of them as you type.
+
+## Sticky notes
+
+Put a note on your desktop: in an open note, choose **More › Stick to desktop**. It becomes a small sticky you can type into. From the sticky itself you can **Change colour**, **Keep above other windows**, **Fold** it down to its title, or drag a corner to **Resize** it. Its **×** (**Take off desktop**) removes the sticky; the note stays in Notes.
+
+Stickies come back where you left them after a restart. Right-click the tray icon for **Hide sticky notes** or **Show sticky notes**, to put them all away or bring them all back at once.
 
 ## Type Nepali in English letters
 
