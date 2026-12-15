@@ -391,12 +391,17 @@ fn open_sticky(app: &AppHandle<Wry>, sticky: &Sticky, focus: bool) {
 
 /// Keeps where a sticky is dragged and how big it's made, written shortly
 /// after it settles rather than on every step of a drag.
+///
+/// Positions arrive in physical pixels; the scale is read on every event,
+/// since a sticky dragged onto a screen with another scale (a laptop beside
+/// a 4K monitor, mixed DPI on Windows) changes it.
 fn follow_sticky(app: &AppHandle<Wry>, window: &WebviewWindow, note_id: &str) {
     let handle = app.clone();
     let note = note_id.to_owned();
-    let scale = window.scale_factor().unwrap_or(1.0);
+    let watched = window.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(position) => {
+            let scale = watched.scale_factor().unwrap_or(1.0);
             let (x, y) = (f64::from(position.x) / scale, f64::from(position.y) / scale);
             with_stickies(&handle, |stickies| {
                 if let Some(sticky) = stickies.iter_mut().find(|sticky| sticky.note_id == note) {
@@ -407,6 +412,7 @@ fn follow_sticky(app: &AppHandle<Wry>, window: &WebviewWindow, note_id: &str) {
             store_soon(&handle);
         }
         WindowEvent::Resized(size) => {
+            let scale = watched.scale_factor().unwrap_or(1.0);
             let (width, height) = (
                 f64::from(size.width) / scale,
                 f64::from(size.height) / scale,
@@ -645,6 +651,7 @@ pub fn quick_note_shortcut(app: AppHandle<Wry>) -> QuickNoteShortcut {
     QuickNoteShortcut {
         working: current == OFF || REGISTERED.load(Ordering::SeqCst),
         current,
+        wayland: cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some(),
     }
 }
 
@@ -654,28 +661,39 @@ const TAKEN: &str = "taken";
 const UNREADABLE: &str = "unreadable";
 const NEEDS_MODIFIER: &str = "needs-modifier";
 const RESERVED: &str = "reserved";
+const ALTGR: &str = "altgr";
 
-/// Whether `value` is a shortcut Sajilo will listen for over every app. It
-/// mustn't take keys people type with or that other apps rely on: a letter
-/// or digit with Shift alone would be a capital letter everywhere, and Ctrl+C
-/// or ⌘W are other apps' own, as is a bare F5. So two modifiers, or one
-/// with a function key, and never Esc, Enter, Tab or Backspace, which every
-/// window needs.
+/// Whether `value` is a shortcut Sajilo will listen for over every app, on
+/// this computer.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn check_shortcut(value: &str) -> std::result::Result<(), &'static str> {
+    check_shortcut_on(value, cfg!(target_os = "windows"))
+}
+
+/// Whether `value` is a shortcut Sajilo will listen for over every app. It
+/// mustn't take keys people type with or that other apps rely on:
+///
+/// - Two of Ctrl, Alt, Shift and ⌘/Win. With Shift alone a letter is a
+///   capital everywhere; Ctrl+C, ⌘W, Alt+F4 or a bare F5 are other apps'
+///   and the desktop's own. Only F13–F24, which hardly any app uses, do with one.
+/// - Never Esc, Enter, Tab or Backspace, which every window needs, and never
+///   Ctrl+Alt with F1–F12, which switches the screen to a text console on
+///   Linux.
+/// - On Windows, not Ctrl+Alt with a typing key and nothing else held:
+///   Windows sends AltGr as Ctrl+Alt, which is how many keyboards type
+///   accents and symbols (AltGr+N is ń on a Polish one), so the shortcut
+///   would take those characters from every app.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn check_shortcut_on(value: &str, windows: bool) -> std::result::Result<(), &'static str> {
     use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
     if value.len() > MAX_SHORTCUT {
         return Err(UNREADABLE);
     }
     let shortcut: Shortcut = value.parse().map_err(|_| UNREADABLE)?;
-    if matches!(
-        shortcut.key,
-        Code::Escape | Code::Enter | Code::Tab | Code::Backspace
-    ) {
-        return Err(RESERVED);
-    }
-    let function_key = matches!(
-        shortcut.key,
+    let key = shortcut.key;
+    let mods = shortcut.mods;
+    let low_function_key = matches!(
+        key,
         Code::F1
             | Code::F2
             | Code::F3
@@ -688,7 +706,10 @@ fn check_shortcut(value: &str) -> std::result::Result<(), &'static str> {
             | Code::F10
             | Code::F11
             | Code::F12
-            | Code::F13
+    );
+    let high_function_key = matches!(
+        key,
+        Code::F13
             | Code::F14
             | Code::F15
             | Code::F16
@@ -701,12 +722,29 @@ fn check_shortcut(value: &str) -> std::result::Result<(), &'static str> {
             | Code::F23
             | Code::F24
     );
-    let held = (shortcut.mods
-        & (Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT | Modifiers::SUPER))
+    let ctrl_alt = mods.contains(Modifiers::CONTROL | Modifiers::ALT);
+    if matches!(
+        key,
+        Code::Escape | Code::Enter | Code::Tab | Code::Backspace
+    ) || (ctrl_alt && low_function_key)
+    {
+        return Err(RESERVED);
+    }
+    let held = (mods & (Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT | Modifiers::SUPER))
         .bits()
         .count_ones();
-    let enough = if function_key { held >= 1 } else { held >= 2 };
-    if enough { Ok(()) } else { Err(NEEDS_MODIFIER) }
+    if held < if high_function_key { 1 } else { 2 } {
+        return Err(NEEDS_MODIFIER);
+    }
+    if windows
+        && ctrl_alt
+        && !mods.intersects(Modifiers::SHIFT | Modifiers::SUPER)
+        && !low_function_key
+        && !high_function_key
+    {
+        return Err(ALTGR);
+    }
+    Ok(())
 }
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -763,32 +801,62 @@ mod tests {
             "Alt+Shift+KeyN",
             "Super+Shift+Space",
             "Control+Shift+Digit1",
-            "Alt+F9",
+            "Alt+Shift+F9",
+            "Shift+F20",
             "CommandOrControl+Shift+Space",
         ] {
-            assert_eq!(check_shortcut(fine), Ok(()), "{fine}");
+            assert_eq!(check_shortcut_on(fine, false), Ok(()), "{fine}");
         }
         for (taken_from_typing, why) in [
             ("KeyN", NEEDS_MODIFIER),
-            ("F5", NEEDS_MODIFIER),
             ("Shift+KeyN", NEEDS_MODIFIER),
             ("Control+KeyC", NEEDS_MODIFIER),
             ("Super+KeyW", NEEDS_MODIFIER),
             ("Alt+Space", NEEDS_MODIFIER),
+            ("F5", NEEDS_MODIFIER),
+            ("F13", NEEDS_MODIFIER),
+            ("Alt+F4", NEEDS_MODIFIER),
+            ("Shift+F10", NEEDS_MODIFIER),
             ("Control+Shift+Escape", RESERVED),
             ("Alt+Shift+Tab", RESERVED),
             ("Control+Alt+Enter", RESERVED),
+            ("Control+Alt+F1", RESERVED),
+            ("Control+Alt+F12", RESERVED),
+            ("Control+Alt+Shift+F2", RESERVED),
             ("Control+Alt", UNREADABLE),
             ("Control+Alt+NotAKey", UNREADABLE),
             ("", UNREADABLE),
         ] {
             assert_eq!(
-                check_shortcut(taken_from_typing),
+                check_shortcut_on(taken_from_typing, false),
                 Err(why),
                 "{taken_from_typing}"
             );
         }
-        assert_eq!(check_shortcut(&"Control+".repeat(20)), Err(UNREADABLE));
+        assert_eq!(
+            check_shortcut_on(&"Control+".repeat(20), false),
+            Err(UNREADABLE)
+        );
+    }
+
+    #[test]
+    fn on_windows_ctrl_alt_with_a_typing_key_is_altgr() {
+        for altgr in [
+            "Control+Alt+KeyN",
+            "Control+Alt+Digit2",
+            "Control+Alt+BracketLeft",
+        ] {
+            assert_eq!(check_shortcut_on(altgr, true), Err(ALTGR), "{altgr}");
+        }
+        for fine in [
+            "Control+Alt+Shift+KeyN",
+            "Control+Alt+Super+KeyN",
+            "Control+Shift+KeyN",
+            "Alt+Shift+KeyN",
+            "Control+Alt+F13",
+        ] {
+            assert_eq!(check_shortcut_on(fine, true), Ok(()), "{fine}");
+        }
     }
 
     #[test]

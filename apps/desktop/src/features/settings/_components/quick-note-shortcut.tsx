@@ -19,6 +19,22 @@ const MODIFIERS = [
   ["Super", (event: KeyboardEvent) => event.metaKey],
 ] as const;
 
+/**
+ * The key pressed, as the shell names it. On Windows and Linux a shortcut is
+ * listened for by the letter a key types, not where it sits, so on an AZERTY
+ * or QWERTZ keyboard the key labelled A must be stored as `KeyA` even though
+ * it sits where QWERTY's Q does. A Nepali layout types Devanagari, so there
+ * the position (`event.code`) is what matches. macOS listens by position,
+ * and Option changes `event.key` there, so it keeps `event.code`.
+ */
+function pressedKey(event: KeyboardEvent): string {
+  if (!isMac && event.key.length === 1) {
+    if (/^[a-z]$/i.test(event.key)) return `Key${event.key.toUpperCase()}`;
+    if (/^[0-9]$/.test(event.key)) return `Digit${event.key}`;
+  }
+  return event.code;
+}
+
 /** Keys that only modify, so pressing one alone isn't the end of a shortcut. */
 const MODIFIER_CODE = /^(Control|Alt|Shift|Meta|OS)(Left|Right)?$/;
 
@@ -121,6 +137,7 @@ export function QuickNoteShortcutSection() {
       const code = String(error);
       if (code === "needs-modifier") return t("settings.quick-note-needs-modifier");
       if (code === "reserved") return t("settings.quick-note-reserved");
+      if (code === "altgr") return t("settings.quick-note-altgr");
       if (code === "unreadable") return t("settings.quick-note-unreadable");
       return t("settings.quick-note-taken");
     },
@@ -175,7 +192,7 @@ export function QuickNoteShortcutSection() {
         setHeld(mods);
         return;
       }
-      save([...mods, event.code].join("+"));
+      save([...mods, pressedKey(event)].join("+"));
     };
     const up = (event: KeyboardEvent) => {
       setHeld(MODIFIERS.filter(([, on]) => on(event)).map(([name]) => name));
@@ -208,7 +225,7 @@ export function QuickNoteShortcutSection() {
         problem ??
         (recording
           ? t("settings.quick-note-recording-hint")
-          : isLinux
+          : shortcut.wayland
             ? t("settings.quick-note-wayland")
             : t("settings.quick-note-hint"))
       }

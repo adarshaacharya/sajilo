@@ -13,4 +13,9 @@ current: string,
  * Whether it's actually listening: false when another app holds the
  * same keys.
  */
-working: boolean, };
+working: boolean, 
+/**
+ * A Wayland session, where an app can't listen for keys over other
+ * apps: the shortcut belongs in the desktop's own settings there.
+ */
+wayland: boolean, };
