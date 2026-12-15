@@ -1,6 +1,6 @@
 ---
 title: Notes
-description: Quick notes kept on your computer, with a note for every day, sticky notes on the desktop, a full Notes window, a quick note from any app on a shortcut you record, folders, checklists, links between notes, and Nepali typing in English letters.
+description: Quick notes kept on your computer, with a note for every day, sticky notes on the desktop, a full Notes window, a quick note from any app on a shortcut you record, folders, checklists, tables, images, a / menu, links between notes, find and replace, and Nepali typing in English letters.
 section: features
 order: 14.5
 screen: /notes?open=welcome
@@ -20,7 +20,7 @@ Open it with the **Quick note** button in the Notes window (the expand button be
 
 1. Open **Settings › System**.
 2. Under **Quick note**, click **Record**.
-3. Hold two keys like **Ctrl** and **Alt** (**⌃** and **⌥** on a Mac) and press a letter, for example **Ctrl + Alt + N**.
+3. Hold two keys like **Alt** and **Shift** (**⌥** and **⇧** on a Mac) and press a letter, for example **Alt + Shift + N**.
 
 The shortcut is off until you record one. **Change** records a new one, and **×** turns it off. Sajilo won't take keys other apps rely on: it needs two of **Ctrl**, **Alt**, **Shift** and **⌘** or **Win** (or one with an F-key), and leaves **Esc**, **Enter**, **Tab** and **Backspace** alone. If another app already uses the keys you pressed, Settings says so; record different ones.
 
@@ -30,12 +30,32 @@ On Linux with Wayland, apps can't listen for keys over other apps. Add a shortcu
 
 Click the pencil for a **New note**. The first line is its title; write anything after it. Notes save as you type.
 
-The **Format** menu adds a **Heading**, **Bold**, a **Checklist** or a **Link a note**:
+The bar above a note adds a **subheading**, **bold**, *italic*, a **bulleted** or **numbered** list, a **checklist** or a **link to another note**. Select several lines first to turn them all into a list at once. **⌘B** and **⌘I** (**Ctrl+B**, **Ctrl+I**) work too, and you can type the Markdown yourself:
 
-- Type `[]` and a space to start a checklist item.
+- `-` and a space starts a bullet, `1.` a numbered list, and `[]` a checklist item. **Tab** indents an item under the one above, **Shift+Tab** brings it back, and **Alt+↑** or **Alt+↓** moves a line up or down.
 - `[[Title]]` links to the note with that title, and makes it if there isn't one. A linked note shows where it is **Linked from**.
 
-**Pin** keeps a note at the top of the list, in a **Pinned** group. Drag pinned notes up and down to put them in the order you want; everything else stays newest first. From **More** in an open note you can **Move to** another folder, **Copy as text** to paste into a message, **Remove ticked items** from a checklist, or **Move to Trash**.
+## Insert anything with /
+
+Type `/` at the start of a line, or press the **+** in the bar, for a menu of things to add: headings, lists, a checklist, a quote, a divider, a code block, a **table**, an **image**, **today's date** in Bikram Sambat and English, or **Add to day plans**, which sends the line to that day's [plans](/docs/day-plans). Keep typing after the `/` to narrow the list, and press **Enter** to pick.
+
+## Tables
+
+`/table` puts a small grid in the note that you type into directly. **Tab** moves to the next cell and adds a row at the end, **Enter** moves down a row, and **Esc** leaves the table. The **+** buttons along its edges add a row or a column. Right-click a cell to **Add row above** or **below**, **Add column left** or **right**, or delete a row, a column or the whole table. Click below a table to keep writing after it.
+
+## Images and links
+
+Paste an image, drag one in from your files, or choose `/image` to pick one. Images are kept with your notes, so a backup includes them.
+
+Web addresses in a note become links you can click. Select some words and paste an address over them to link those words instead.
+
+## Find and replace
+
+**⌘F** (**Ctrl+F**) in an open note finds text in it, with **Replace** and **Replace all**.
+
+## Pin and tidy up
+
+**Pin** keeps a note at the top of the list, in a **Pinned** group. Drag pinned notes up and down to put them in the order you want; everything else stays newest first. From **More** in an open note you can **Move to** another folder, **Copy as text** to paste into a message, **Move ticked items down** or **Remove ticked items** from a checklist, or **Move to Trash**.
 
 ## Folders
 
