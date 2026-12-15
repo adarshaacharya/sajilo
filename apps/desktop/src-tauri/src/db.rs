@@ -159,6 +159,13 @@ const KEEPER_TABLES: &str = "
             );
             CREATE INDEX IF NOT EXISTS keeper_attachments_owner_idx
                 ON keeper_attachments (owner_kind, owner_id);
+            CREATE TABLE IF NOT EXISTS note_images (
+                id TEXT PRIMARY KEY NOT NULL,
+                width INTEGER NOT NULL,
+                height INTEGER NOT NULL,
+                image BLOB NOT NULL,
+                created_at TEXT NOT NULL
+            );
 ";
 
 /// Personal NEPSE activity. Integer paisa avoids cumulative rounding drift;

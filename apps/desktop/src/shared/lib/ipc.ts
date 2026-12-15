@@ -40,6 +40,7 @@ import type { NewsFollowMode } from "../../types/api/NewsFollowMode";
 import type { NewsFollows } from "../../types/api/NewsFollows";
 import type { NewsSourceInfo } from "../../types/api/NewsSourceInfo";
 import type { NoteDocument } from "../../types/api/NoteDocument";
+import type { NoteImage } from "../../types/api/NoteImage";
 import type { NoteSaved } from "../../types/api/NoteSaved";
 import type { NoteSearchHit } from "../../types/api/NoteSearchHit";
 import type { NoteSticky } from "../../types/api/NoteSticky";
@@ -845,6 +846,12 @@ export const api = {
   notesDeleteForever: (id: string | null) => invoke<void>("notes_delete_forever", { id }),
   /** Today's note's id, made if it isn't there yet. */
   notesToday: () => invoke<string>("notes_today"),
+  notesTodayLabel: () => invoke<string>("notes_today_label"),
+  /** Raw bytes as the body: a pasted screenshot. */
+  notesImageAdd: (bytes: Uint8Array) => invoke<NoteImage>("notes_image_add", bytes),
+  notesImageAddPaths: (paths: string[]) => invoke<NoteImage[]>("notes_image_add_paths", { paths }),
+  /** The kept JPEG. */
+  notesImage: (id: string) => invoke<ArrayBuffer>("notes_image", { id }),
   /** Adds a line to today's note under the time; resolves to its id. */
   notesJot: (text: string) => invoke<string>("notes_jot", { text }),
   notesSearch: (query: string, folderId: string | null) =>

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{Timelike, Utc};
 use sajilo_api::notes::{
-    NoteChanged, NoteDocument, NoteSaved, NoteSearchHit, NoteTrashed, NotesList,
+    NoteChanged, NoteDocument, NoteImage, NoteSaved, NoteSearchHit, NoteTrashed, NotesList,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::nepali_date_from;
@@ -157,6 +157,66 @@ pub fn notes_restore(app: AppHandle<Wry>, id: String) -> Result<()> {
 pub fn notes_today(app: AppHandle<Wry>) -> Result<String> {
     let language = crate::prefs::language(&app);
     notes::daily_note(&mut connection(&app)?, today_bs()?, language, Utc::now())
+}
+
+/// An image pasted or dropped into a note, as raw bytes in the body: scaled
+/// down and kept as a JPEG, like a document's photo. The note then shows it
+/// as `![](sajilo-image:<id>)`.
+#[tauri::command]
+pub async fn notes_image_add(
+    app: AppHandle<Wry>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<NoteImage> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected the image bytes.".to_owned());
+    };
+    let bytes = bytes.clone();
+    crate::commands::attachments::blocking(move || {
+        let (full, _thumb, width, height) = crate::commands::attachments::prepare(&bytes)?;
+        let id = notes::add_image(&connection(&app)?, &full, width, height, Utc::now())?;
+        Ok(NoteImage { id, width, height })
+    })
+    .await
+}
+
+/// Images dropped onto a note or picked from disk, by path; at most a few
+/// at once, the rest refused rather than filling the database by accident.
+#[tauri::command]
+pub async fn notes_image_add_paths(
+    app: AppHandle<Wry>,
+    paths: Vec<String>,
+) -> Result<Vec<NoteImage>> {
+    const MAX_AT_ONCE: usize = 10;
+    crate::commands::attachments::blocking(move || {
+        let connection = connection(&app)?;
+        paths
+            .iter()
+            .take(MAX_AT_ONCE)
+            .map(|path| {
+                let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+                let (full, _thumb, width, height) = crate::commands::attachments::prepare(&bytes)?;
+                let id = notes::add_image(&connection, &full, width, height, Utc::now())?;
+                Ok(NoteImage { id, width, height })
+            })
+            .collect()
+    })
+    .await
+}
+
+/// A note's image, as JPEG bytes.
+#[tauri::command]
+pub fn notes_image(app: AppHandle<Wry>, id: String) -> Result<tauri::ipc::Response> {
+    notes::image(&connection(&app)?, &id)?
+        .map(tauri::ipc::Response::new)
+        .ok_or_else(|| "This image is no longer kept.".to_owned())
+}
+
+/// Today's date as a note writes it (`Mangsir 29, 2083`, or in Nepali), for
+/// the editor's "Today's date" command.
+#[tauri::command]
+pub fn notes_today_label(app: AppHandle<Wry>) -> Result<String> {
+    let language = crate::prefs::language(&app);
+    Ok(sajilo_core::notes::daily_title(today_bs()?, language))
 }
 
 /// Adds a line to today's note, under the time.

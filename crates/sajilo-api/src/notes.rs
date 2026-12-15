@@ -110,6 +110,13 @@ dto! {
         pub color: String,
     }
 
+    /// An image kept for a note: what `![](sajilo-image:<id>)` points at.
+    pub struct NoteImage {
+        pub id: String,
+        pub width: u32,
+        pub height: u32,
+    }
+
     /// The quick note's shortcut, for Settings.
     pub struct QuickNoteShortcut {
         /// The keys, joined by `+` with modifiers first (`Control+Alt+KeyN`),
@@ -118,5 +125,8 @@ dto! {
         /// Whether it's actually listening: false when another app holds the
         /// same keys.
         pub working: bool,
+        /// A Wayland session, where an app can't listen for keys over other
+        /// apps: the shortcut belongs in the desktop's own settings there.
+        pub wayland: bool,
     }
 }

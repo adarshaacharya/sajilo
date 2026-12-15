@@ -690,6 +690,7 @@ pub fn delete_forever(connection: &mut Connection, id: Option<&str>) -> Result<(
         [],
     )
     .map_err(sql)?;
+    prune_images(&tx)?;
     tx.commit().map_err(sql)
 }
 
@@ -713,7 +714,57 @@ pub fn purge_trash(connection: &mut Connection, now: DateTime<Utc>) -> Result<()
         [],
     )
     .map_err(sql)?;
+    prune_images(&tx)?;
     tx.commit().map_err(sql)
+}
+
+/// A pasted image is kept while any note, in the Trash or not, still shows
+/// it, and for a day after it's added, so one pasted and not yet saved (or
+/// taken out and put back with Undo) isn't lost.
+pub const IMAGE_PREFIX: &str = "sajilo-image:";
+
+fn prune_images(tx: &Transaction) -> Result<()> {
+    let cutoff = stamp(Utc::now() - Duration::days(1));
+    tx.execute(
+        "DELETE FROM note_images
+         WHERE created_at < ?1
+           AND NOT EXISTS (
+             SELECT 1 FROM notes WHERE instr(body, ?2 || note_images.id) > 0
+           )",
+        params![cutoff, IMAGE_PREFIX],
+    )
+    .map_err(sql)?;
+    Ok(())
+}
+
+/// Keeps a pasted image (already scaled and encoded) and gives back its id,
+/// which the note refers to as `sajilo-image:<id>`.
+pub fn add_image(
+    connection: &Connection,
+    image: &[u8],
+    width: u32,
+    height: u32,
+    now: DateTime<Utc>,
+) -> Result<String> {
+    let id = format!("img-{}", new_id());
+    connection
+        .execute(
+            "INSERT INTO note_images (id, width, height, image, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![id, width, height, image, stamp(now)],
+        )
+        .map_err(sql)?;
+    Ok(id)
+}
+
+/// A kept image's bytes, if it's still there.
+pub fn image(connection: &Connection, id: &str) -> Result<Option<Vec<u8>>> {
+    connection
+        .query_row("SELECT image FROM note_images WHERE id = ?1", [id], |row| {
+            row.get(0)
+        })
+        .optional()
+        .map_err(sql)
 }
 
 /// The note as plain text for a message.

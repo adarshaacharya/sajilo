@@ -145,8 +145,9 @@ export function NotesWindow() {
         event.preventDefault();
         void newNote();
       } else if (key === "k" || key === "f") {
-        // ⌘K in the note is "link"; search only from outside the text.
-        if (key === "k" && (event.target as HTMLElement | null)?.closest(".cm-editor")) return;
+        // In the note, ⌘K is "link" and ⌘F finds in the note; the notes
+        // search is for outside the text.
+        if ((event.target as HTMLElement | null)?.closest(".cm-editor")) return;
         event.preventDefault();
         setSearching(true);
       }

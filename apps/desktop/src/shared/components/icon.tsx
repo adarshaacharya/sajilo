@@ -48,11 +48,14 @@ import { SFGearshape } from "sf-symbols-lib/monochrome/SFGearshape";
 import { SFGraduationcap } from "sf-symbols-lib/monochrome/SFGraduationcap";
 import { SFHouse } from "sf-symbols-lib/monochrome/SFHouse";
 import { SFInfoCircle } from "sf-symbols-lib/monochrome/SFInfoCircle";
+import { SFItalic } from "sf-symbols-lib/monochrome/SFItalic";
 import { SFKeyboard } from "sf-symbols-lib/monochrome/SFKeyboard";
 import { SFLeaf } from "sf-symbols-lib/monochrome/SFLeaf";
 import { SFLightbulb } from "sf-symbols-lib/monochrome/SFLightbulb";
 import { SFLine3Horizontal } from "sf-symbols-lib/monochrome/SFLine3Horizontal";
 import { SFLink } from "sf-symbols-lib/monochrome/SFLink";
+import { SFListBullet } from "sf-symbols-lib/monochrome/SFListBullet";
+import { SFListNumber } from "sf-symbols-lib/monochrome/SFListNumber";
 import { SFMagnifyingglass } from "sf-symbols-lib/monochrome/SFMagnifyingglass";
 import { SFMap } from "sf-symbols-lib/monochrome/SFMap";
 import { SFMicrophone } from "sf-symbols-lib/monochrome/SFMicrophone";
@@ -309,6 +312,9 @@ const GLYPHS: Record<IconName, SFComp> = {
   compose: SFSquareAndPencil,
   checklist: SFChecklist,
   bold: SFBold,
+  italic: SFItalic,
+  listBullet: SFListBullet,
+  listNumber: SFListNumber,
   heading: SFTextformatSize,
   keyboard: SFKeyboard,
   briefcase: SFBriefcase,
@@ -427,6 +433,9 @@ export type IconName =
   | "compose"
   | "checklist"
   | "bold"
+  | "italic"
+  | "listBullet"
+  | "listNumber"
   | "heading"
   | "keyboard"
   | "briefcase"

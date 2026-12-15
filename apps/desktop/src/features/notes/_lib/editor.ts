@@ -2,11 +2,13 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
+import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import {
   Annotation,
   type ChangeSet,
-  type EditorState,
+  EditorState,
   type Extension,
+  Prec,
   RangeSetBuilder,
   StateEffect,
   StateField,
@@ -23,6 +25,10 @@ import {
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { GFM } from "@lezer/markdown";
+import { formatKeymap } from "./editor-format";
+import { type ImageLoader, ImageWidget, imageFiles, isUrl, urlAt } from "./editor-media";
+import { type SlashCommand, slashMenu } from "./editor-slash";
+import { clickBelowTable, tableField } from "./editor-table";
 
 /**
  * The Notes editor: Markdown that reads as formatted text.
@@ -30,7 +36,9 @@ import { GFM } from "@lezer/markdown";
  * The note is kept as the Markdown the user typed (CodeMirror edits plain
  * text, which is also what keeps Devanagari input dependable), and the
  * syntax is hidden everywhere except the line being edited: a heading's
- * `#`, `**` around bold, a checklist's `- [ ]`, which shows as a box to tick.
+ * `#`, `**` around bold. List bullets and checklist boxes are drawn even on
+ * the line being typed, the moment `- ` or `[] ` is typed, and the cursor
+ * steps over them as one character.
  * Nobody has to learn Markdown: `[]` and a space starts a checklist, Enter
  * carries a list or checklist on, and the format bar does the rest.
  */
@@ -109,7 +117,17 @@ const CODE_LAST = lineClass("cm-note-code cm-note-code-last");
 const CODE_ONLY = lineClass("cm-note-code cm-note-code-first cm-note-code-last");
 const QUOTE_LINE = lineClass("cm-note-quote");
 const DONE_LINE = lineClass("cm-note-done");
+
+/** A list line whose wrapped lines hang under its text, not under its bullet:
+ * the indent is the leading spaces plus the marker, set in CSS. */
+function listLine(kind: "bullet" | "task", lead: number): Decoration {
+  return Decoration.line({
+    class: `cm-note-li cm-note-li-${kind}`,
+    attributes: { style: `--li-lead: ${lead}` },
+  });
+}
 const LINK = Decoration.mark({ class: "cm-note-link" });
+const URL_MARK = Decoration.mark({ class: "cm-note-url" });
 const TAG = Decoration.mark({ class: "cm-note-tag" });
 
 /** Lines holding the cursor or a selection: their Markdown stays visible. */
@@ -126,8 +144,17 @@ function activeLines(state: EditorState): Set<number> {
 const WIKILINK = /\[\[[^\]\n]+\]\]/g;
 const HASHTAG = /(^|\s)(#[\p{L}\p{M}\p{N}_/-]*\p{L}[\p{L}\p{M}\p{N}_/-]*)/gu;
 
-function decorate(view: EditorView): DecorationSet {
+/** What `decorate` draws, and the drawn markers the cursor treats as one
+ * character: a bullet or a box, never half of one. */
+interface Drawn {
+  decorations: DecorationSet;
+  atomic: DecorationSet;
+}
+
+function decorate(view: EditorView, loadImage: ImageLoader): Drawn {
   const { state } = view;
+  const atomic = new RangeSetBuilder<Decoration>();
+  const markers: { from: number; to: number }[] = [];
   const active = activeLines(state);
   // Collected unsorted, then sorted: line decorations, replaces and marks
   // from separate passes interleave.
@@ -195,28 +222,80 @@ function decorate(view: EditorView): DecorationSet {
           case "TaskMarker": {
             const checked = /x/i.test(state.sliceDoc(node.from, node.to));
             if (checked) add(line.from, line.from, DONE_LINE);
+            // The box replaces the list's `- ` in front of it too.
+            const listMark = state.sliceDoc(line.from, node.from);
+            const lead = listMark.search(/\S/);
+            const start = line.from + lead;
+            add(
+              start,
+              node.to,
+              Decoration.replace({ widget: new CheckboxWidget(checked, node.from) }),
+            );
+            markers.push({ from: start, to: node.to });
+            add(line.from, line.from, listLine("task", lead));
+            break;
+          }
+          case "Image": {
+            // `![words](src)`: the picture, in place of the Markdown; while
+            // its line is being edited, the Markdown with the picture below.
+            const text = state.sliceDoc(node.from, node.to);
+            const parts = /^!\[([^\]]*)\]\(([^)\s]+)/.exec(text);
+            if (!parts) break;
+            const widget = (below: boolean) =>
+              new ImageWidget(parts[2] ?? "", parts[1] ?? "", loadImage, below);
+            if (editing)
+              add(node.to, node.to, Decoration.widget({ widget: widget(true), side: 1 }));
+            else add(node.from, node.to, Decoration.replace({ widget: widget(false) }));
+            return false;
+          }
+          case "Link": {
+            // `[words](https://…)`: the words, as a link; the rest hidden
+            // until the line is edited.
+            const text = state.sliceDoc(node.from, node.to);
+            const close = text.indexOf("](");
+            if (!text.startsWith("[") || close < 0) break;
+            add(node.from, node.to, URL_MARK);
             if (!editing) {
-              // Hide the list's `- ` in front of the box, too.
-              const listMark = state.sliceDoc(line.from, node.from);
-              const start = line.from + listMark.search(/\S/);
-              add(
-                start,
-                node.to,
-                Decoration.replace({ widget: new CheckboxWidget(checked, node.from) }),
-              );
+              add(node.from, node.from + 1, hide);
+              add(node.from + close, node.to, hide);
             }
+            return false;
+          }
+          case "URL": {
+            // An address on its own (GFM's autolink): clickable as it is.
+            add(node.from, node.to, URL_MARK);
             break;
           }
           case "ListMark": {
             const after = state.sliceDoc(node.to, node.to + 4);
             const isTask = /^ \[[ xX]\]/.test(after);
             const ordered = /\d/.test(state.sliceDoc(node.from, node.to));
-            if (!editing && !isTask && !ordered) add(node.from, node.to, bullet);
+            // A list item's first line only: a mark is where the item starts.
+            if (!isTask && !ordered && node.from >= line.from) {
+              add(node.from, node.to, bullet);
+              markers.push({ from: node.from, to: node.to });
+              add(line.from, line.from, listLine("bullet", node.from - line.from));
+            }
             break;
           }
         }
       },
     });
+
+    // A `- ` just typed under a paragraph: Markdown doesn't let an empty
+    // item start a list there, so it isn't one until text follows. On the
+    // line being typed it's drawn as the bullet it's about to be.
+    for (const number of active) {
+      const line = state.doc.line(number);
+      if (line.from < from || line.to > to) continue;
+      const empty = /^(\s*)[-*+] $/.exec(line.text);
+      if (!empty) continue;
+      const at = line.from + (empty[1] ?? "").length;
+      if (markers.some((marker) => marker.from === at)) continue;
+      add(at, at + 1, bullet);
+      markers.push({ from: at, to: at + 1 });
+      add(line.from, line.from, listLine("bullet", at - line.from));
+    }
 
     // [[Links]] and #tags aren't part of Markdown's syntax tree.
     const text = state.sliceDoc(from, to);
@@ -251,23 +330,32 @@ function decorate(view: EditorView): DecorationSet {
     builder.add(from, to, deco);
     if (replaces) lastEnd = to;
   }
-  return builder.finish();
+  markers.sort((a, b) => a.from - b.from);
+  for (const { from, to } of markers) atomic.add(from, to, hide);
+  return { decorations: builder.finish(), atomic: atomic.finish() };
 }
 
-const livePreview = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet;
-    constructor(view: EditorView) {
-      this.decorations = decorate(view);
-    }
-    update(update: ViewUpdate) {
-      if (update.docChanged || update.selectionSet || update.viewportChanged) {
-        this.decorations = decorate(update.view);
+function livePreview(loadImage: ImageLoader) {
+  return ViewPlugin.fromClass(
+    class {
+      drawn: Drawn;
+      constructor(view: EditorView) {
+        this.drawn = decorate(view, loadImage);
       }
-    }
-  },
-  { decorations: (plugin) => plugin.decorations },
-);
+      update(update: ViewUpdate) {
+        if (update.docChanged || update.selectionSet || update.viewportChanged) {
+          this.drawn = decorate(update.view, loadImage);
+        }
+      }
+    },
+    {
+      decorations: (plugin) => plugin.drawn.decorations,
+      // Arrow keys and Backspace take a bullet or a box as one character.
+      provide: (plugin) =>
+        EditorView.atomicRanges.of((view) => view.plugin(plugin)?.drawn.atomic ?? Decoration.none),
+    },
+  );
+}
 
 /** `[]` or `[ ]` and a space at a line's start becomes a checklist item. */
 const checklistShortcut = EditorView.inputHandler.of((view, from, to, text) => {
@@ -284,11 +372,50 @@ const checklistShortcut = EditorView.inputHandler.of((view, from, to, text) => {
   return true;
 });
 
-/** Opens a `[[link]]` on click, by the note it names. */
-function linkClicks(onLink: (title: string) => void) {
+/**
+ * Backspace just after a bullet or a box takes the whole marker away and
+ * keeps the line's text, as in Apple Notes: never a stray `-` or `[ ]` left
+ * behind as plain text.
+ */
+const removeMarker = Prec.highest(
+  keymap.of([
+    {
+      key: "Backspace",
+      run: (view) => {
+        const { main } = view.state.selection;
+        if (!main.empty) return false;
+        const line = view.state.doc.lineAt(main.head);
+        const before = view.state.sliceDoc(line.from, main.head);
+        const marker = /^(\s*)[-*+] (\[[ xX]\] )?$/.exec(before);
+        if (!marker) return false;
+        const start = line.from + (marker[1] ?? "").length;
+        view.dispatch({
+          changes: { from: start, to: main.head },
+          selection: { anchor: start },
+          userEvent: "delete.backward",
+        });
+        return true;
+      },
+    },
+  ]),
+);
+
+/** Opens a `[[link]]` on click, by the note it names, and a web link in the
+ * browser. */
+function linkClicks(onLink: (title: string) => void, openUrl: (url: string) => void) {
   return EditorView.domEventHandlers({
     mousedown(event, view) {
       const target = event.target as HTMLElement | null;
+      if (target?.closest(".cm-note-url")) {
+        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+        if (pos === null) return false;
+        const line = view.state.doc.lineAt(pos);
+        const url = urlAt(line.text, line.from, pos);
+        if (!url) return false;
+        event.preventDefault();
+        openUrl(url);
+        return true;
+      }
       if (!target?.closest(".cm-note-link")) return false;
       const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
       if (pos === null) return false;
@@ -304,6 +431,36 @@ function linkClicks(onLink: (title: string) => void) {
         }
       }
       return false;
+    },
+  });
+}
+
+/**
+ * Pasting: an image goes to `onImages` to be kept and put in the note; a web
+ * address pasted over selected words makes them a link to it.
+ */
+function pasting(onImages: (files: File[]) => void) {
+  return EditorView.domEventHandlers({
+    paste(event, view) {
+      const files = imageFiles(event.clipboardData);
+      if (files.length > 0) {
+        event.preventDefault();
+        onImages(files);
+        return true;
+      }
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      const { main } = view.state.selection;
+      if (main.empty || !isUrl(text)) return false;
+      const words = view.state.sliceDoc(main.from, main.to);
+      if (words.includes("\n")) return false;
+      event.preventDefault();
+      const link = `[${words}](${text.trim()})`;
+      view.dispatch({
+        changes: { from: main.from, to: main.to, insert: link },
+        selection: { anchor: main.from + link.length },
+        userEvent: "input.paste",
+      });
+      return true;
     },
   });
 }
@@ -414,6 +571,14 @@ export interface EditorOptions {
   onCursor: (pos: number) => void;
   onLink: (title: string) => void;
   transliterate: (word: string) => Promise<string>;
+  /** What the slash menu offers, read each time it opens. */
+  slash: () => SlashCommand[];
+  loadImage: ImageLoader;
+  /** Images pasted into the note, to keep and put in. */
+  onImages: (files: File[]) => void;
+  openUrl: (url: string) => void;
+  /** The find bar's words, in the app's language. */
+  phrases: Record<string, string>;
 }
 
 export function editorExtensions(options: EditorOptions): Extension[] {
@@ -425,11 +590,20 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     markdown({ base: markdownLanguage, extensions: [GFM], codeLanguages: languages }),
     EditorView.clipboardInputFilter.of(cleanText),
     syntaxHighlighting(markdownHighlight),
-    livePreview,
+    livePreview(options.loadImage),
+    tableField,
+    clickBelowTable,
     checklistShortcut,
+    removeMarker,
     nepaliField,
     nepaliTyping(options.transliterate),
-    linkClicks(options.onLink),
+    linkClicks(options.onLink, options.openUrl),
+    pasting(options.onImages),
+    slashMenu(options.slash),
+    // Find and replace inside the note: ⌘F / Ctrl+F, a bar at its top.
+    search({ top: true }),
+    highlightSelectionMatches(),
+    EditorState.phrases.of(options.phrases),
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({
       spellcheck: "true",
@@ -437,7 +611,7 @@ export function editorExtensions(options: EditorOptions): Extension[] {
       "aria-label": "Note",
     }),
     placeholderExt(options.placeholder),
-    keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+    keymap.of([...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
     theme,
     EditorView.updateListener.of((update) => {
       if (update.docChanged && !update.transactions.some((tr) => tr.annotation(remoteEdit))) {
@@ -447,58 +621,3 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     }),
   ];
 }
-
-// ---------------------------------------------------------------- format bar
-
-/** Puts `prefix` at the start of the cursor's line, or takes it away. */
-export function toggleLinePrefix(view: EditorView, prefix: string, others: RegExp) {
-  const line = view.state.doc.lineAt(view.state.selection.main.head);
-  const existing = others.exec(line.text)?.[0] ?? "";
-  const insert = existing === prefix ? "" : prefix;
-  view.dispatch({
-    changes: { from: line.from, to: line.from + existing.length, insert },
-    selection: {
-      anchor: Math.max(line.from, view.state.selection.main.head - existing.length + insert.length),
-    },
-  });
-  view.focus();
-}
-
-export const formatHeading = (view: EditorView) => toggleLinePrefix(view, "## ", /^#{1,6} /);
-export const formatChecklist = (view: EditorView) =>
-  toggleLinePrefix(view, "- [ ] ", /^(\s*)(- \[[ xX]\] |- |\* )/);
-
-/** Wraps the selection in `**`, or puts an empty pair at the cursor. */
-export function formatBold(view: EditorView) {
-  const { from, to } = view.state.selection.main;
-  const text = view.state.sliceDoc(from, to);
-  view.dispatch({
-    changes: { from, to, insert: `**${text}**` },
-    selection: text ? { anchor: from, head: to + 4 } : { anchor: from + 2 },
-  });
-  view.focus();
-}
-
-/** Starts a `[[link]]` with the cursor inside it. */
-export function formatLink(view: EditorView) {
-  const { from, to } = view.state.selection.main;
-  const text = view.state.sliceDoc(from, to);
-  view.dispatch({
-    changes: { from, to, insert: `[[${text}]]` },
-    selection: { anchor: from + 2 + text.length },
-  });
-  view.focus();
-}
-
-/** Runs a format command and reports it handled, for a keymap. */
-const handled = (format: (view: EditorView) => void) => (view: EditorView) => {
-  format(view);
-  return true;
-};
-
-export const formatKeymap = keymap.of([
-  { key: "Mod-b", run: handled(formatBold) },
-  { key: "Mod-Shift-l", run: handled(formatChecklist) },
-  { key: "Mod-Shift-h", run: handled(formatHeading) },
-  { key: "Mod-k", run: handled(formatLink) },
-]);

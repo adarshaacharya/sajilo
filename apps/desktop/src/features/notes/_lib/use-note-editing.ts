@@ -1,10 +1,15 @@
 import { ChangeSet, EditorState, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSettings } from "../../../shared/context/settings-context";
+import { openExternalLink } from "../../../shared/lib/external-link";
 import { api } from "../../../shared/lib/ipc";
 import type { NoteChanged } from "../../../types/api/NoteChanged";
 import type { NoteDocument } from "../../../types/api/NoteDocument";
 import { cleanText, editorExtensions, remoteEdit } from "./editor";
+import { insertBlock, lineWords } from "./editor-format";
+import { IMAGE_SCHEME, imageMarkdown } from "./editor-media";
+import { type NoteCommand, noteCommands, slashCommands } from "./note-commands";
 
 /** Every window hears this when a note changes; see `commands::notes::CHANGED`. */
 export const NOTES_CHANGED = "sajilo://notes-changed";
@@ -18,6 +23,53 @@ const CURSOR_AFTER_MS = 1500;
 const CONFLICT = "changed since you opened it";
 
 export type SaveState = "saved" | "saving" | "failed";
+
+/** Image files a note takes, as the file picker and a drop filter them. */
+const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "bmp"];
+const isImagePath = (path: string) =>
+  IMAGE_EXTENSIONS.includes(path.split(".").pop()?.toLowerCase() ?? "");
+
+/** Kept images, fetched once per window and shown from memory after. */
+const images = new Map<string, Promise<string>>();
+
+function loadImage(src: string): Promise<string> {
+  if (/^https?:\/\//i.test(src)) return Promise.resolve(src);
+  if (!src.startsWith(IMAGE_SCHEME)) return Promise.reject(new Error("unknown image"));
+  const id = src.slice(IMAGE_SCHEME.length);
+  let found = images.get(id);
+  if (!found) {
+    found = api
+      .notesImage(id)
+      .then((bytes) => URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })));
+    found.catch(() => images.delete(id));
+    images.set(id, found);
+  }
+  return found;
+}
+
+/** CodeMirror's find bar, in the app's words. */
+function findPhrases(t: ReturnType<typeof useSettings>["t"]): Record<string, string> {
+  return {
+    Find: t("notes.find"),
+    Replace: t("notes.find-replace-with"),
+    next: t("notes.find-next"),
+    previous: t("notes.find-previous"),
+    all: t("notes.find-all"),
+    "match case": t("notes.find-match-case"),
+    "by word": t("notes.find-by-word"),
+    regexp: t("notes.find-regexp"),
+    replace: t("notes.find-replace"),
+    "replace all": t("notes.find-replace-all"),
+    close: t("notes.find-close"),
+    "Add row above": t("notes.table-row-above"),
+    "Add row below": t("notes.table-row-below"),
+    "Delete row": t("notes.table-row-delete"),
+    "Add column left": t("notes.table-col-left"),
+    "Add column right": t("notes.table-col-right"),
+    "Delete column": t("notes.table-col-delete"),
+    "Delete table": t("notes.table-delete"),
+  };
+}
 
 /** The one edit that turns `from` into `to`: what differs between the end of
  * their common start and the start of their common end. */
@@ -83,6 +135,7 @@ export function useNoteEditing({
   onChanged,
   onGone,
   onSaveFailed,
+  onToast,
 }: {
   id: string;
   placeholder: string;
@@ -94,7 +147,11 @@ export function useNoteEditing({
   /** The note went to the Trash or was deleted, in any window. */
   onGone?: () => void;
   onSaveFailed: (message: string) => void;
+  /** A word after an action that isn't a save: added to day plans, an image
+   * that couldn't be read. Without one, it goes to `onSaveFailed`. */
+  onToast?: (text: string) => void;
 }) {
+  const { t } = useSettings();
   /** The note as it opened, which the editor is made from once. */
   const [opened, setOpened] = useState<NoteDocument | null>(null);
   /** The same, kept current: its folder and backlinks move on with saves
@@ -128,6 +185,107 @@ export function useNoteEditing({
 
   const latest = useRef({ onOpenTitle, onChanged, onGone, onSaveFailed, placeholder });
   latest.current = { onOpenTitle, onChanged, onGone, onSaveFailed, placeholder };
+  const say = useRef((text: string) => (onToast ?? onSaveFailed)(text));
+  say.current = (text: string) => (onToast ?? onSaveFailed)(text);
+
+  // Today's date as a note writes it, for the "Today's date" command.
+  const [today, setToday] = useState<string | null>(null);
+  useEffect(() => {
+    api
+      .notesTodayLabel()
+      .then(setToday)
+      .catch(() => {});
+  }, []);
+
+  /** Keeps images and puts them in the note at the cursor, one per line. */
+  const addImages = useCallback(async (add: () => Promise<{ id: string }[]>) => {
+    try {
+      const kept = await add();
+      const editor = view.current;
+      if (editor && kept.length > 0) {
+        insertBlock(editor, imageMarkdown(kept.map((image) => image.id)));
+      }
+    } catch (error) {
+      say.current(String(error));
+    }
+  }, []);
+
+  const pickImage = useCallback(async () => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({
+      multiple: true,
+      directory: false,
+      filters: [{ name: t("notes.cmd-image"), extensions: IMAGE_EXTENSIONS }],
+    }).catch(() => null);
+    if (!picked) return;
+    const paths = Array.isArray(picked) ? picked : [picked];
+    await addImages(() => api.notesImageAddPaths(paths));
+  }, [addImages, t]);
+
+  /** The cursor's line, as a day plan: "Call dai 3pm" lands at 3pm today. */
+  const addToPlans = useCallback(
+    async (editor: EditorView) => {
+      const words = lineWords(editor);
+      if (!words) {
+        say.current(t("notes.plan-empty"));
+        return;
+      }
+      try {
+        const [parsed, now] = await Promise.all([api.quickPlan(words, []), api.today()]);
+        await api.savePlan({
+          id: crypto.randomUUID(),
+          date: parsed.date ?? now.nepali,
+          title: (parsed.title || words).slice(0, 200),
+          time: parsed.time,
+          reminder: parsed.time ? (parsed.reminder ?? 0) : null,
+          note: "",
+          recurrence: parsed.recurrence,
+          createdAt: new Date().toISOString(),
+          done: [],
+        });
+        say.current(t("notes.plan-added").replace("{title}", parsed.title || words));
+      } catch (error) {
+        say.current(String(error));
+      }
+    },
+    [t],
+  );
+
+  const commands: NoteCommand[] = useMemo(
+    () =>
+      noteCommands({
+        t,
+        today,
+        pickImage: () => void pickImage(),
+        addToPlans: (editor) => void addToPlans(editor),
+      }),
+    [t, today, pickImage, addToPlans],
+  );
+  const commandsRef = useRef(commands);
+  commandsRef.current = commands;
+
+  // Image files dropped on the window go into the open note.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let live = true;
+    import("@tauri-apps/api/webview")
+      .then(({ getCurrentWebview }) =>
+        getCurrentWebview().onDragDropEvent((event) => {
+          if (event.payload.type !== "drop" || !view.current) return;
+          const paths = event.payload.paths.filter(isImagePath);
+          if (paths.length > 0) void addImages(() => api.notesImageAddPaths(paths));
+        }),
+      )
+      .then((stop) => {
+        if (live) unlisten = stop;
+        else stop();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      unlisten?.();
+    };
+  }, [addImages]);
 
   useEffect(() => {
     let live = true;
@@ -235,7 +393,9 @@ export function useNoteEditing({
     }
   });
 
-  // The editor, made once the note has loaded.
+  // The editor, made once the note has loaded. Its find bar's words are the
+  // language it opened in; `addImages` never changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: made once per note, not again when the language changes
   useEffect(() => {
     const doc = opened;
     if (!doc || !host.current) return;
@@ -274,6 +434,18 @@ export function useNoteEditing({
             void flushRef.current().then(() => latest.current.onOpenTitle(title));
           },
           transliterate: (word) => api.notesTransliterate(word, true),
+          slash: () => slashCommands(commandsRef.current),
+          loadImage,
+          onImages: (files) =>
+            void addImages(async () => {
+              const kept = [];
+              for (const file of files) {
+                kept.push(await api.notesImageAdd(new Uint8Array(await file.arrayBuffer())));
+              }
+              return kept;
+            }),
+          openUrl: (url) => void openExternalLink(url),
+          phrases: findPhrases(t),
         }),
       }),
     });
@@ -312,5 +484,5 @@ export function useNoteEditing({
     [flush],
   );
 
-  return { host, view, doc, setDoc, failed, saveState, saves, flush, changeOnDisk };
+  return { host, view, doc, setDoc, failed, saveState, saves, flush, changeOnDisk, commands };
 }

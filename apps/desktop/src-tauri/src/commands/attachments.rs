@@ -69,7 +69,7 @@ fn new_id() -> String {
 
 /// Decodes any supported image, applies its EXIF orientation, and returns the
 /// stored copy and the thumbnail as JPEG, plus the stored copy's size.
-fn prepare(bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8>, u32, u32)> {
+pub(crate) fn prepare(bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8>, u32, u32)> {
     if bytes.len() > MAX_INPUT_BYTES {
         return Err("That file is too large to be a photo.".to_owned());
     }
@@ -254,7 +254,7 @@ pub async fn add_keeper_attachments_from_paths(
 
 /// Decoding and scaling a phone photo takes a moment; it happens off the main
 /// thread so the popover never stalls.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
     tauri::async_runtime::spawn_blocking(work)

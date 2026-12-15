@@ -1,12 +1,15 @@
+import { startCompletion } from "@codemirror/autocomplete";
 import { useCallback, useEffect, useState } from "react";
-import { Icon, type IconName } from "../../../shared/components/icon";
+import { Icon } from "../../../shared/components/icon";
 import { Menu, MenuItem } from "../../../shared/components/menu";
 import type { Toast } from "../../../shared/components/toast";
 import { useSettings } from "../../../shared/context/settings-context";
 import { api } from "../../../shared/lib/ipc";
 import { track } from "../../../shared/lib/usage";
 import type { NoteFolder } from "../../../types/api/NoteFolder";
-import { formatBold, formatChecklist, formatHeading, formatLink, setNepali } from "../_lib/editor";
+import { setNepali } from "../_lib/editor";
+import { sinkTicked } from "../_lib/editor-format";
+import { TOOLBAR } from "../_lib/note-commands";
 import { useNoteEditing } from "../_lib/use-note-editing";
 import { NepaliToggle } from "./nepali-toggle";
 
@@ -45,16 +48,16 @@ export function NoteEditor({
   // note's pin arrives a moment later.
   useEffect(() => setPinned(pinned), [pinned]);
   const [stuck, setStuck] = useState(false);
-  const { host, view, doc, setDoc, failed, saveState, saves, flush, changeOnDisk } = useNoteEditing(
-    {
+  const { host, view, doc, setDoc, failed, saveState, saves, flush, changeOnDisk, commands } =
+    useNoteEditing({
       id,
       placeholder: t("notes.placeholder"),
       onOpenTitle,
       onChanged,
       onGone: onClosed,
       onSaveFailed: (text) => onToast({ text }),
-    },
-  );
+      onToast: (text) => onToast({ text }),
+    });
 
   const openMenu = () => {
     setMenu((open) => !open);
@@ -142,28 +145,33 @@ export function NoteEditor({
     });
   };
 
-  const tools: { icon: IconName; label: string; run: () => void }[] = [
-    {
-      icon: "heading",
-      label: t("notes.format-heading"),
-      run: () => view.current && formatHeading(view.current),
-    },
-    {
-      icon: "bold",
-      label: t("notes.format-bold"),
-      run: () => view.current && formatBold(view.current),
-    },
-    {
-      icon: "checklist",
-      label: t("notes.format-checklist"),
-      run: () => view.current && formatChecklist(view.current),
-    },
-    {
-      icon: "link",
-      label: t("notes.format-link"),
-      run: () => view.current && formatLink(view.current),
-    },
-  ];
+  const sinkDone = () => {
+    setMenu(false);
+    const editor = view.current;
+    if (!editor) return;
+    onToast({ text: sinkTicked(editor) ? t("notes.sunk-ticked") : t("notes.nothing-ticked") });
+  };
+
+  const tools = TOOLBAR.map((toolId) => commands.find((command) => command.id === toolId)).filter(
+    (command) => command?.icon !== undefined,
+  ) as (typeof commands)[number][];
+
+  /** Everything else a note can hold: the slash menu, opened from a button
+   * for anyone who doesn't know to type `/`. */
+  const openInsert = () => {
+    const editor = view.current;
+    if (!editor) return;
+    const { head } = editor.state.selection.main;
+    const line = editor.state.doc.lineAt(head);
+    const before = editor.state.sliceDoc(line.from, head);
+    const insert = before === "" || /\s$/.test(before) ? "/" : " /";
+    editor.dispatch({
+      changes: { from: head, insert },
+      selection: { anchor: head + insert.length },
+    });
+    editor.focus();
+    startCompletion(editor);
+  };
 
   if (failed) {
     return (
@@ -237,6 +245,7 @@ export function NoteEditor({
           />
           <div className="notes-menu__divider" />
           <MenuItem label={t("notes.copy-text")} onClick={() => void copy()} />
+          <MenuItem label={t("notes.sink-ticked")} onClick={sinkDone} />
           <MenuItem label={t("notes.remove-ticked")} onClick={() => void removeTicked()} />
           <MenuItem label={t("notes.trash")} danger onClick={() => void trash()} />
         </Menu>
@@ -265,17 +274,27 @@ export function NoteEditor({
         {tools.map((tool) => (
           <button
             type="button"
-            key={tool.label}
+            key={tool.id}
             // Keep the editor's selection: act on it, don't blur it.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={tool.run}
+            onClick={() => view.current && tool.run(view.current)}
             aria-label={tool.label}
-            title={tool.label}
+            title={tool.hint.startsWith("⌘") ? `${tool.label} (${tool.hint})` : tool.label}
             className="notes-format__btn"
           >
-            <Icon name={tool.icon} className="size-3.5" />
+            {tool.icon && <Icon name={tool.icon} className="size-3.5" />}
           </button>
         ))}
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={openInsert}
+          aria-label={t("notes.insert")}
+          title={`${t("notes.insert")} (/)`}
+          className="notes-format__btn"
+        >
+          <Icon name="plus" className="size-3.5" />
+        </button>
         <span className="flex-1" />
         <NepaliToggle on={nepali} onToggle={toggleNepali} />
       </div>
