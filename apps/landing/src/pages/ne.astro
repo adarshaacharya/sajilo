@@ -1,0 +1,223 @@
+---
+// The homepage in Nepali, for people who search in Nepali ("सजिलो",
+// "नेपाली पात्रो कम्प्युटरमा"). The same hero and feature list as the
+// English page, with the live app beside them, then what Sajilo promises and
+// the questions people ask before installing, answered in Nepali. The docs
+// stay in English, so links into them say so.
+import Base from "../layouts/Base.astro";
+import Hero from "../components/home/Hero.astro";
+import Everything from "../components/home/Everything.astro";
+import { organizationLd } from "../lib/seo";
+
+const description =
+  "Mac, Windows र Linux का लागि निःशुल्क नेपाली पात्रो। इन्टरनेटबिनै विक्रम संवत् मिति, तिथि र बिदा; साथै नेप्से, सुन, इन्धन, कालीमाटी, विनिमय दर, मौसम र एफएम रेडियो।";
+
+const principles = [
+  { title: "पात्रो इन्टरनेटबिनै चल्छ", copy: "मिति, तिथि, चाडपर्व र बिदा एपभित्रै हुन्छन्।" },
+  { title: "खाता चाहिँदैन", copy: "साइन अप गर्नु पर्दैन। दिनको एउटा बेनामी गणना मात्र, त्यो पनि सेटिङबाट बन्द गर्न मिल्छ।" },
+  { title: "खुला स्रोत", copy: "MIT लाइसेन्स। सबै कोड GitHub मा सार्वजनिक छ।" },
+  { title: "सधैँ ताजा", copy: "बजार, समाचार र मौसम अनलाइन अपडेट हुन्छन्, पुरानो भए त्यो पनि भन्छन्।" },
+];
+
+const questions = [
+  {
+    q: "नेपाली पात्रो कम्प्युटरमा कसरी राख्ने?",
+    a: "माथिको डाउनलोड बटन थिच्नुहोस्, इन्स्टल गर्नुहोस्। त्यसपछि आजको नेपाली मिति Mac को मेनु बार वा Windows र Linux को ट्रेमा घडीको छेउमै देखिन्छ।",
+    href: "/download",
+  },
+  {
+    q: "Sajilo निःशुल्क हो?",
+    a: "हो, पूरै निःशुल्क। विज्ञापन छैन, खाता छैन, सशुल्क संस्करण पनि छैन।",
+    href: "/support",
+  },
+  {
+    q: "इन्टरनेट नहुँदा पनि चल्छ?",
+    a: "पात्रो, तिथि, चाडपर्व, बिदा र मिति रूपान्तरण इन्टरनेटबिनै चल्छन्। नेप्से, सुनको भाउ, समाचार र मौसमलाई इन्टरनेट चाहिन्छ।",
+    href: "/docs/calendar",
+  },
+  {
+    q: "खोल्दा केही देखिएन?",
+    a: "Sajilo झ्यालमा होइन, मेनु बार वा ट्रेमा बस्छ। Windows मा नयाँ आइकन ^ तीरभित्र लुकेको हुन सक्छ।",
+    href: "/docs/troubleshooting#i-opened-sajilo-and-nothing-happened",
+  },
+];
+
+const pageLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: "Sajilo (सजिलो): नेपाली पात्रो",
+  url: "https://sajilo.fyi/ne",
+  inLanguage: "ne",
+  description,
+  about: { "@id": "https://sajilo.fyi/#app" },
+  publisher: { "@id": organizationLd["@id"] },
+};
+
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  inLanguage: "ne",
+  mainEntity: questions.map(({ q, a }) => ({
+    "@type": "Question",
+    name: q,
+    acceptedAnswer: { "@type": "Answer", text: a },
+  })),
+};
+---
+
+<Base
+  title="Sajilo (सजिलो): Mac, Windows र Linux का लागि नेपाली पात्रो"
+  ogTitle="Sajilo: नेपाल, तपाईंको मेनु बारमा"
+  description={description}
+  path="/ne"
+  lang="ne"
+  alternates={[
+    { lang: "en", path: "/" },
+    { lang: "ne", path: "/ne" },
+  ]}
+>
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(pageLd)} />
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(faqLd)} />
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(organizationLd)} />
+
+  <main lang="ne">
+    <Hero lang="ne" />
+    <Everything lang="ne" />
+
+    <section class="chapter principles" aria-label="Sajilo कसरी बनेको छ">
+      <ul class="wrap pr-grid">
+        {principles.map((p) => (
+          <li>
+            <h3>{p.title}</h3>
+            <p>{p.copy}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="chapter" id="help" aria-labelledby="help-title">
+      <div class="wrap help-grid">
+        <div>
+          <h2 class="h2" id="help-title">
+            धेरैले सोध्ने प्रश्न। <span class="muted">विस्तृत गाइड अङ्ग्रेजीमा छ।</span>
+          </h2>
+          <div class="help-cta">
+            <a class="btn btn--ghost" href="/docs">गाइड पढ्नुहोस्</a>
+            <a class="btn btn--ghost" href="/" hreflang="en" lang="en">Read in English</a>
+          </div>
+        </div>
+        <ul class="faq">
+          {questions.map((item) => (
+            <li>
+              <a href={item.href}>
+                <span class="faq-q">{item.q}</span>
+                <span class="faq-a">{item.a}</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z"/></svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .chapter {
+    padding-block: clamp(120px, 13vw, 200px) 0;
+  }
+  .principles {
+    padding-top: clamp(96px, 10vw, 140px);
+  }
+  /* Devanagari's head-line joins letters, so headings here are never tightened. */
+  main :global(:is(h2, h3)) {
+    letter-spacing: 0;
+  }
+  main :global(.section-head h2),
+  main :global(.h2) {
+    line-height: 1.2;
+  }
+
+  .pr-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .pr-grid li {
+    padding-top: 20px;
+    border-top: 1px solid var(--line-2);
+  }
+  .pr-grid h3 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .pr-grid p {
+    margin-top: 8px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--paper-3);
+  }
+
+  .help-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(40px, 6vw, 96px);
+    align-items: start;
+  }
+  .help-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+  .faq a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 16px;
+    align-items: center;
+    padding: 22px 4px;
+    border-bottom: 1px solid var(--line);
+    transition: background 0.2s;
+  }
+  .faq a:hover {
+    background: rgb(255 255 255 / 0.02);
+  }
+  .faq-q {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .faq-a {
+    grid-row: 2;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--paper-3);
+  }
+  .faq svg {
+    grid-row: span 2;
+    width: 16px;
+    height: 16px;
+    color: var(--paper-4);
+    transition: transform 0.25s var(--ease), color 0.2s;
+  }
+  .faq a:hover svg {
+    color: var(--paper);
+    transform: translateX(3px);
+  }
+
+  @media (max-width: 900px) {
+    .pr-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .help-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 520px) {
+    .pr-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

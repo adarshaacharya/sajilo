@@ -7,6 +7,65 @@ import { today, recordedAt } from "../../data/showcase";
 import { latestVersion } from "../../lib/releases";
 import { ne } from "../../lib/format";
 
+interface Props {
+  /** Which language the copy is in: the English homepage or the Nepali one at /ne. */
+  lang?: "en" | "ne";
+}
+const { lang = "en" } = Astro.props;
+
+const copy = {
+  en: {
+    release: (v: string) => `Sajilo ${v} is out`,
+    releaseTag: "New",
+    kicker: "Nepali calendar app",
+    kickerOther: "नेपाली पात्रो",
+    kickerOtherLang: "ne",
+    title: "Nepal, in your menu bar.",
+    lead: "A Nepali calendar for Mac, Windows and Linux: today's Bikram Sambat date beside your clock. One click for festivals, NEPSE, gold and fuel prices, Kalimati, weather, news, rashifal and FM radio.",
+    otherPlatforms: "Other platforms",
+    meta: "Free and open source. No account.",
+    guideBefore: "How to install on ",
+    guideAfter: " →",
+    copyLabel: "Copy",
+    copied: "Copied",
+    selectIt: "Select it",
+    copyAria: "Copy the install command",
+    macNote:
+      'Downloading. Drag Sajilo to Applications, open it, then choose <b>Open Anyway</b> in System Settings → Privacy &amp; Security. <a href="/docs/install-macos">Screenshots</a>',
+    download: {
+      "macos-arm64": "Download for macOS",
+      "macos-x64": "Download for macOS (Intel)",
+      windows: "Download for Windows",
+      "linux-appimage": "Download for Linux",
+    },
+  },
+  ne: {
+    release: (v: string) => `Sajilo ${v} आयो`,
+    releaseTag: "नयाँ",
+    kicker: "नेपाली पात्रो",
+    kickerOther: "Nepali calendar app",
+    kickerOtherLang: "en",
+    title: "नेपाल, तपाईंको मेनु बारमा।",
+    lead: "Mac, Windows र Linux का लागि नेपाली पात्रो: घडीको छेउमै आजको विक्रम संवत् मिति। एक क्लिकमा चाडपर्व, नेप्से, सुन र इन्धनको भाउ, कालीमाटी, मौसम, समाचार, राशिफल र एफएम रेडियो।",
+    otherPlatforms: "अन्य प्लेटफर्म",
+    meta: "निःशुल्क र खुला स्रोत। खाता चाहिँदैन।",
+    guideBefore: "",
+    guideAfter: " मा कसरी इन्स्टल गर्ने →",
+    copyLabel: "कपी",
+    copied: "कपी भयो",
+    selectIt: "छानेर कपी गर्नुहोस्",
+    copyAria: "इन्स्टल गर्ने कमान्ड कपी गर्नुहोस्",
+    macNote:
+      'डाउनलोड हुँदैछ। Sajilo लाई Applications मा तान्नुहोस्, खोल्नुहोस्, अनि System Settings → Privacy &amp; Security मा <b>Open Anyway</b> छान्नुहोस्। <a href="/docs/install-macos">स्क्रिनसटसहित हेर्नुहोस्</a>',
+    download: {
+      "macos-arm64": "macOS का लागि डाउनलोड",
+      "macos-x64": "macOS (Intel) का लागि डाउनलोड",
+      windows: "Windows का लागि डाउनलोड",
+      "linux-appimage": "Linux का लागि डाउनलोड",
+    },
+  },
+}[lang];
+
 const platforms = [
   { id: "macos-arm64", short: "macOS (Apple Silicon)" },
   { id: "macos-x64", short: "macOS (Intel)" },
@@ -36,8 +95,8 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     <div class="hero-copy">
       {version && (
         <a class="hero-release" href={`/releases/${version}`}>
-          <span class="hero-release-tag">New</span>
-          <span>Sajilo {version} is out</span>
+          <span class="hero-release-tag">{copy.releaseTag}</span>
+          <span>{copy.release(version)}</span>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z"/></svg>
         </a>
       )}
@@ -45,24 +104,25 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
       <!-- The kicker says what Sajilo is in the words people search for, in
            English and Nepali; the line under it says it the Sajilo way. -->
       <h1 class="hero-h1">
-        <span class="hero-kicker">Nepali calendar app <span aria-hidden="true">·</span> <span lang="ne">नेपाली पात्रो</span></span>
-        Nepal, in your menu bar.
+        <span class="hero-kicker">{copy.kicker} <span aria-hidden="true">·</span> <span lang={copy.kickerOtherLang}>{copy.kickerOther}</span></span>
+        {copy.title}
       </h1>
 
-      <p class="hero-lead">
-        A Nepali calendar for Mac, Windows and Linux: today's Bikram Sambat date beside your clock.
-        One click for festivals, NEPSE, gold and fuel prices, Kalimati, weather, news, rashifal and
-        FM radio.
-      </p>
+      <p class="hero-lead">{copy.lead}</p>
 
       <div class="cta" id="download">
-        <a id="primary-download" class="btn btn--accent" href="/dl/macos-arm64">
+        <a
+          id="primary-download"
+          class="btn btn--accent"
+          href="/dl/macos-arm64"
+          data-labels={JSON.stringify(copy.download)}
+        >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
-          <span id="primary-download-label">Download for macOS</span>
+          <span id="primary-download-label">{copy.download["macos-arm64"]}</span>
         </a>
         <details class="platforms">
           <summary class="btn btn--ghost">
-            Other platforms
+            {copy.otherPlatforms}
             <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"/></svg>
           </summary>
           <ul>
@@ -76,9 +136,9 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
       <!-- The install guide for whatever the big button offers; the script
            points it at Windows or Linux, and follows a pick from the menu. -->
       <p class="hero-meta">
-        Free and open source. No account.
+        {copy.meta}
         <a id="install-guide" class="hero-guide" href="/docs/install-macos"
-          >How to install on <span id="install-guide-os">macOS</span> →</a
+          >{copy.guideBefore}<span id="install-guide-os">macOS</span>{copy.guideAfter}</a
         >
       </p>
 
@@ -86,14 +146,18 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
            since the script picks the right package itself. -->
       <div class="linux-cmd" id="linux-cmd" hidden>
         <code>curl -fsSL https://sajilo.fyi/install/linux | sh</code>
-        <button type="button" class="linux-cmd-copy" aria-label="Copy the install command">Copy</button>
+        <button
+          type="button"
+          class="linux-cmd-copy"
+          aria-label={copy.copyAria}
+          data-copy={copy.copyLabel}
+          data-copied={copy.copied}
+          data-select={copy.selectIt}>{copy.copyLabel}</button
+        >
       </div>
       <!-- After a macOS download starts. Builds are unsigned, so macOS blocks
            the first open; the next step is said where people clicked. -->
-      <p class="hero-note" id="mac-note" hidden aria-live="polite">
-        Downloading. Drag Sajilo to Applications, open it, then choose <b>Open Anyway</b> in System
-        Settings → Privacy &amp; Security. <a href="/docs/install-macos">Screenshots</a>
-      </p>
+      <p class="hero-note" id="mac-note" hidden aria-live="polite" set:html={copy.macNote} />
     </div>
 
     <div class="hero-stage" aria-hidden="true">
@@ -185,6 +249,13 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     line-height: 1.02;
     letter-spacing: -0.045em;
     text-wrap: balance;
+  }
+  /* Devanagari's head-line joins letters, so it is never tightened, and its
+     vowel signs need room above and below. */
+  .hero-h1:lang(ne) {
+    font-size: clamp(46px, 5.6vw, 80px);
+    line-height: 1.18;
+    letter-spacing: -0.01em;
   }
   .hero-kicker {
     display: block;
@@ -539,7 +610,9 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   const label = document.getElementById("primary-download-label")!;
   const detected = detectPlatform();
   btn.href = `/dl/${detected.platform}`;
-  label.textContent = detected.label;
+  // The page's own wording for that download, where it has one.
+  const labels: Record<string, string> = JSON.parse(btn.dataset.labels ?? "{}");
+  label.textContent = labels[detected.platform] ?? detected.label;
   document.querySelectorAll<HTMLAnchorElement>(".platforms a").forEach((a) => {
     a.hidden = a.dataset.platform === detected.platform;
   });
@@ -575,11 +648,11 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   copy?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(linuxCmd?.querySelector("code")?.textContent ?? "");
-      copy.textContent = "Copied";
+      copy.textContent = copy.dataset.copied ?? "Copied";
     } catch {
-      copy.textContent = "Select it";
+      copy.textContent = copy.dataset.select ?? "Select it";
     }
-    window.setTimeout(() => (copy.textContent = "Copy"), 1600);
+    window.setTimeout(() => (copy.textContent = copy.dataset.copy ?? "Copy"), 1600);
   });
 
   // A menu, not a disclosure: it closes on a click elsewhere, on Escape, and

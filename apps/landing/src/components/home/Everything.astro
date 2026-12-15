@@ -5,10 +5,20 @@
 // them by itself until the visitor takes over. The sections above show a few
 // features at length; this is the whole of it.
 import AppFrame from "../AppFrame.astro";
+import { ne as neDigits } from "../../lib/format";
+
+interface Props {
+  /** Which language the list is in: the English homepage or the Nepali one at /ne. */
+  lang?: "en" | "ne";
+}
+const { lang = "en" } = Astro.props;
 
 interface Feature {
   name: string;
   copy: string;
+  /** The same in Nepali, for /ne. */
+  neName: string;
+  neCopy: string;
   /** The app's own route for this feature, opened in the frame. */
   route: string;
   /** Its docs page, when it has one. */
@@ -20,67 +30,73 @@ const groups: { label: string; ne: string; items: Feature[] }[] = [
     label: "Calendar",
     ne: "पात्रो",
     items: [
-      { name: "Bikram Sambat calendar", copy: "Tithi, panchang and Rahu Kaal, offline", route: "/", href: "/docs/calendar" },
-      { name: "Festivals and holidays", copy: "What's coming, and which days are off", route: "/events", href: "/docs/events" },
-      { name: "Date converter", copy: "BS ↔ AD, copied in one click", route: "/converter", href: "/docs/date-converter" },
-      { name: "Reminders", copy: "Festivals, renewals and breaks, on time", route: "/settings?tab=system", href: "/docs/reminders" },
+      { name: "Bikram Sambat calendar", copy: "Tithi, panchang and Rahu Kaal, offline", neName: "विक्रम संवत् पात्रो", neCopy: "तिथि, पञ्चाङ्ग र राहुकाल, इन्टरनेटबिनै", route: "/", href: "/docs/calendar" },
+      { name: "Festivals and holidays", copy: "What's coming, and which days are off", neName: "चाडपर्व र बिदा", neCopy: "आउँदै गरेका पर्व, र कुन दिन बिदा", route: "/events", href: "/docs/events" },
+      { name: "Date converter", copy: "BS ↔ AD, copied in one click", neName: "मिति रूपान्तरण", neCopy: "बि.सं. ↔ ई.सं., एक क्लिकमा कपी", route: "/converter", href: "/docs/date-converter" },
+      { name: "Reminders", copy: "Festivals, renewals and breaks, on time", neName: "रिमाइन्डर", neCopy: "चाडपर्व, नवीकरण र विश्राम, समयमै", route: "/settings?tab=system", href: "/docs/reminders" },
     ],
   },
   {
     label: "Bazar",
     ne: "बजार",
     items: [
-      { name: "NEPSE", copy: "Index, IPOs, dividends and your shares", route: "/bazar?tab=stocks&view=nepse", href: "/docs/bazar" },
-      { name: "Mutual funds", copy: "NAV and a reminder for each SIP", route: "/bazar?tab=stocks&view=funds", href: "/docs/bazar" },
-      { name: "Gold and silver", copy: "Today's FENEGOSIDA prices", route: "/bazar?tab=metals", href: "/docs/bazar" },
-      { name: "Fuel", copy: "Nepal Oil Corporation's prices", route: "/bazar?tab=fuel", href: "/docs/bazar" },
-      { name: "Kalimati", copy: "Vegetable and fruit prices, every morning", route: "/bazar?tab=vegetables", href: "/docs/bazar" },
-      { name: "Exchange rates", copy: "Nepal Rastra Bank rates and a converter", route: "/bazar?tab=forex", href: "/docs/forex" },
+      { name: "NEPSE", copy: "Index, IPOs, dividends and your shares", neName: "नेप्से", neCopy: "इन्डेक्स, आईपीओ, लाभांश र तपाईंका सेयर", route: "/bazar?tab=stocks&view=nepse", href: "/docs/bazar" },
+      { name: "Mutual funds", copy: "NAV and a reminder for each SIP", neName: "म्युचुअल फन्ड", neCopy: "NAV र हरेक SIP को रिमाइन्डर", route: "/bazar?tab=stocks&view=funds", href: "/docs/bazar" },
+      { name: "Gold and silver", copy: "Today's FENEGOSIDA prices", neName: "सुन र चाँदी", neCopy: "FENEGOSIDA को आजको भाउ", route: "/bazar?tab=metals", href: "/docs/bazar" },
+      { name: "Fuel", copy: "Nepal Oil Corporation's prices", neName: "इन्धन", neCopy: "नेपाल आयल निगमको भाउ", route: "/bazar?tab=fuel", href: "/docs/bazar" },
+      { name: "Kalimati", copy: "Vegetable and fruit prices, every morning", neName: "कालीमाटी", neCopy: "तरकारी र फलफूलको भाउ, हरेक बिहान", route: "/bazar?tab=vegetables", href: "/docs/bazar" },
+      { name: "Exchange rates", copy: "Nepal Rastra Bank rates and a converter", neName: "विनिमय दर", neCopy: "नेपाल राष्ट्र बैंकको दर र रूपान्तरक", route: "/bazar?tab=forex", href: "/docs/forex" },
     ],
   },
   {
     label: "Every day",
     ne: "दैनिक",
     items: [
-      { name: "Weather and air quality", copy: "Any district headquarters or town", route: "/weather", href: "/docs/weather" },
-      { name: "News", copy: "Ten newsrooms and government notices", route: "/news", href: "/docs/news" },
-      { name: "Rashifal", copy: "Today's horoscope for your rashi", route: "/rashifal", href: "/docs/rashifal" },
-      { name: "FM radio", copy: "Nepali stations that play while you work", route: "/radio", href: "/docs/radio" },
-      { name: "Jobs", copy: "Lok Sewa, TSC, provincial and security-force vacancies", route: "/jobs", href: "/docs/jobs" },
+      { name: "Weather and air quality", copy: "Any district headquarters or town", neName: "मौसम र वायु गुणस्तर", neCopy: "कुनै पनि जिल्ला सदरमुकाम वा सहर", route: "/weather", href: "/docs/weather" },
+      { name: "News", copy: "Ten newsrooms and government notices", neName: "समाचार", neCopy: "दस समाचार कक्ष र सरकारी सूचना", route: "/news", href: "/docs/news" },
+      { name: "Rashifal", copy: "Today's horoscope for your rashi", neName: "राशिफल", neCopy: "तपाईंको राशिको आजको राशिफल", route: "/rashifal", href: "/docs/rashifal" },
+      { name: "FM radio", copy: "Nepali stations that play while you work", neName: "एफएम रेडियो", neCopy: "काम गर्दै सुन्ने नेपाली स्टेसन", route: "/radio", href: "/docs/radio" },
+      { name: "Jobs", copy: "Lok Sewa, TSC, provincial and security-force vacancies", neName: "जागिर", neCopy: "लोक सेवा, शिक्षक सेवा, प्रदेश र सुरक्षा निकायका विज्ञापन", route: "/jobs", href: "/docs/jobs" },
     ],
   },
   {
     label: "Work day",
     ne: "काम",
     items: [
-      { name: "Routine", copy: "Breaks for your eyes, water and a walk", route: "/focus", href: "/docs/routine" },
-      { name: "Notes", copy: "A note for every day, typed in Nepali if you like", route: "/notes?open=welcome", href: "/docs/notes" },
-      { name: "Documents", copy: "Passport, licence and bluebook, reminded before they lapse", route: "/keeper", href: "/docs/keeper" },
-      { name: "Bills", copy: "NEA electricity and internet due dates", route: "/bills", href: "/docs/bills" },
-      { name: "Games", copy: "Bagh-Chal, Sudoku and a quiz about Nepal", route: "/games", href: "/docs/games" },
+      { name: "Routine", copy: "Breaks for your eyes, water and a walk", neName: "दिनचर्या", neCopy: "आँखा, पानी र हिँडाइका लागि विश्राम", route: "/focus", href: "/docs/routine" },
+      { name: "Notes", copy: "A note for every day, typed in Nepali if you like", neName: "नोट", neCopy: "हरेक दिनको नोट, चाहे नेपालीमै लेख्नुहोस्", route: "/notes?open=welcome", href: "/docs/notes" },
+      { name: "Documents", copy: "Passport, licence and bluebook, reminded before they lapse", neName: "कागजात", neCopy: "राहदानी, लाइसेन्स र ब्लुबुक, म्याद सकिनुअघि नै सम्झना", route: "/keeper", href: "/docs/keeper" },
+      { name: "Bills", copy: "NEA electricity and internet due dates", neName: "बिल", neCopy: "विद्युत प्राधिकरण र इन्टरनेटको भुक्तानी मिति", route: "/bills", href: "/docs/bills" },
+      { name: "Games", copy: "Bagh-Chal, Sudoku and a quiz about Nepal", neName: "खेल", neCopy: "बाघचाल, सुडोकु र नेपालबारे प्रश्नोत्तरी", route: "/games", href: "/docs/games" },
     ],
   },
   {
     label: "Tools",
     ne: "औजार",
     items: [
-      { name: "Land, gold and VAT", copy: "Ropani, bigha, tola and the sums", route: "/tools", href: "/docs/tools" },
-      { name: "World clocks", copy: "Home time next to Doha, Seoul or Sydney", route: "/tools", href: "/docs/tools" },
-      { name: "Emergency numbers", copy: "Police, ambulance and more, one click away", route: "/tools?tab=emergency", href: "/docs/tools" },
-      { name: "Make it yours", copy: "Light or dark, nine colours, Nepali numerals", route: "/settings?tab=display", href: "/docs/make-it-yours" },
+      { name: "Land, gold and VAT", copy: "Ropani, bigha, tola and the sums", neName: "जग्गा, सुन र भ्याट", neCopy: "रोपनी, बिघा, तोला र हिसाब", route: "/tools", href: "/docs/tools" },
+      { name: "World clocks", copy: "Home time next to Doha, Seoul or Sydney", neName: "विश्व घडी", neCopy: "दोहा, सियोल वा सिड्नीसँगै नेपालको समय", route: "/tools", href: "/docs/tools" },
+      { name: "Emergency numbers", copy: "Police, ambulance and more, one click away", neName: "आपतकालीन नम्बर", neCopy: "प्रहरी, एम्बुलेन्स र अरू, एक क्लिकमै", route: "/tools?tab=emergency", href: "/docs/tools" },
+      { name: "Make it yours", copy: "Light or dark, nine colours, Nepali numerals", neName: "आफ्नै बनाउनुहोस्", neCopy: "लाइट वा डार्क, नौ रङ, नेपाली अङ्क", route: "/settings?tab=display", href: "/docs/make-it-yours" },
     ],
   },
 ];
 
 const all = groups.flatMap((g) => g.items);
 const first = all[0];
+const nameOf = (f: Feature) => (lang === "ne" ? f.neName : f.name);
+const copyOf = (f: Feature) => (lang === "ne" ? f.neCopy : f.copy);
 ---
 
 <section class="chapter" id="everything" aria-labelledby="everything-title">
   <div class="wrap">
     <div class="section-head">
       <h2 id="everything-title">
-        Everything in Sajilo, <em>{all.length} things one click from the clock.</em>
+        {lang === "ne" ? (
+          <Fragment>Sajilo मा भएका सबै कुरा, <em>घडीबाट एक क्लिकमा {neDigits(all.length)} सुविधा।</em></Fragment>
+        ) : (
+          <Fragment>Everything in Sajilo, <em>{all.length} things one click from the clock.</em></Fragment>
+        )}
       </h2>
     </div>
 
@@ -89,18 +105,26 @@ const first = all[0];
         {groups.map((g) => (
           <section class="ev-group" aria-labelledby={`ev-${g.label}`}>
             <h3 class="ev-label" id={`ev-${g.label}`}>
-              {g.label} <span lang="ne">{g.ne}</span>
+              {lang === "ne" ? (
+                <Fragment>{g.ne} <span lang="en">{g.label}</span></Fragment>
+              ) : (
+                <Fragment>{g.label} <span lang="ne">{g.ne}</span></Fragment>
+              )}
             </h3>
             <ul>
               {g.items.map((f) => (
                 <li class:list={["ev-item", { "is-on": f === first }]}>
                   <button type="button" class="ev-pick" data-route={f.route} aria-pressed={f === first ? "true" : "false"}>
-                    <span class="ev-name">{f.name}</span>
-                    <span class="ev-copy">{f.copy}</span>
+                    <span class="ev-name">{nameOf(f)}</span>
+                    <span class="ev-copy">{copyOf(f)}</span>
                   </button>
                   {f.href && (
-                    <a class="ev-doc" href={f.href} aria-label={`How ${f.name} works`}>
-                      Guide →
+                    <a
+                      class="ev-doc"
+                      href={f.href}
+                      aria-label={lang === "ne" ? `${f.neName} कसरी चल्छ (अङ्ग्रेजीमा)` : `How ${f.name} works`}
+                    >
+                      {lang === "ne" ? "गाइड →" : "Guide →"}
                     </a>
                   )}
                 </li>
@@ -119,7 +143,7 @@ const first = all[0];
         <div class="ev-screen" data-screen>
           <AppFrame route={first.route} title="Sajilo, showing the feature picked in the list" />
         </div>
-        <span class="ev-caption" data-caption>{first.name}</span>
+        <span class="ev-caption" data-caption>{nameOf(first)}</span>
       </div>
     </div>
   </div>

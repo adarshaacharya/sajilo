@@ -177,7 +177,9 @@ button {
   color: var(--accent-ink);
 }
 
-[lang="ne"] {
+/* Not on <html>: the Nepali homepage keeps the English nav and footer in
+   Geist, and marks its own content Nepali. */
+[lang="ne"]:not(html) {
   font-family: var(--deva);
 }
 

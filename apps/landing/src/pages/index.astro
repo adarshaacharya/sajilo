@@ -11,16 +11,17 @@ import Themes from "../components/home/Themes.astro";
 import Everything from "../components/home/Everything.astro";
 import Close from "../components/home/Close.astro";
 import { latestVersion } from "../lib/releases";
+import { author, organizationLd } from "../lib/seo";
 
 const description =
   "Free Nepali calendar (patro) for Mac, Windows and Linux. Bikram Sambat dates and holidays offline, plus NEPSE, gold, fuel, Kalimati, forex, weather and FM radio.";
 
-const author = { "@type": "Person", name: "Adarsha Acharya", url: "https://adarsha.dev" };
 const version = latestVersion();
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
+  "@id": "https://sajilo.fyi/#app",
   name: "Sajilo",
   alternateName: ["Sajilo Patro", "Sajilo Nepali Calendar", "सजिलो"],
   url: "https://sajilo.fyi/",
@@ -46,7 +47,7 @@ const jsonLd = {
   ],
   license: "https://opensource.org/licenses/MIT",
   author,
-  publisher: author,
+  publisher: { "@id": organizationLd["@id"] },
   softwareHelp: { "@type": "CreativeWork", url: "https://sajilo.fyi/docs" },
   privacyPolicy: "https://sajilo.fyi/privacy",
   downloadUrl: "https://github.com/adarshaacharya/sajilo/releases/latest",
@@ -58,8 +59,8 @@ const siteLd = {
   name: "Sajilo",
   alternateName: "Sajilo Patro",
   url: "https://sajilo.fyi/",
-  inLanguage: "en",
-  publisher: author,
+  inLanguage: ["en", "ne"],
+  publisher: { "@id": organizationLd["@id"] },
 };
 
 // The tour video in the Watch section, so search can show it as a video result.
@@ -81,10 +82,15 @@ const videoLd = {
   title="Sajilo: Nepali Calendar (Patro) for Mac, Windows & Linux"
   ogTitle="Sajilo: Nepal in your menu bar"
   description={description}
+  alternates={[
+    { lang: "en", path: "/" },
+    { lang: "ne", path: "/ne" },
+  ]}
 >
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(videoLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(siteLd)} />
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(organizationLd)} />
   <main>
     <Hero />
     <Film />

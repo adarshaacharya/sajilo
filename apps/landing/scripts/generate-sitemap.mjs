@@ -52,6 +52,7 @@ function gitDate(...paths) {
 function lastmodFor(pathname) {
   const latestRelease = releases[0]?.publishedAt.slice(0, 10);
   if (pathname === "/") return [gitDate("src/pages/index.astro", "src/components/home", "src/layouts"), latestRelease].filter(Boolean).sort().at(-1);
+  if (pathname === "/ne") return [gitDate("src/pages/ne.astro", "src/components/home", "src/layouts"), latestRelease].filter(Boolean).sort().at(-1);
   if (pathname === "/releases" || pathname === "/download") return latestRelease;
   // The calendar pages change when the recorded calendar or their templates do.
   if (pathname === "/calendar" || pathname.startsWith("/calendar/")) {
@@ -65,6 +66,7 @@ function lastmodFor(pathname) {
 /** Weekly for pages whose content keeps changing. */
 function priorityAndFreq(pathname) {
   if (pathname === "/") return { priority: "1.0", changefreq: "weekly" };
+  if (pathname === "/ne") return { priority: "0.9", changefreq: "weekly" };
   if (pathname === "/calendar") return { priority: "0.9", changefreq: "monthly" };
   if (/^\/calendar\/\d+$/.test(pathname)) return { priority: "0.8", changefreq: "monthly" };
   if (pathname.startsWith("/calendar/")) return { priority: "0.7", changefreq: "monthly" };

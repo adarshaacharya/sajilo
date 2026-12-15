@@ -9,9 +9,13 @@ interface Props {
   path?: string;
   noindex?: boolean;
   ogTitle?: string;
+  /** The page's language, for `<html lang>` and og:locale. */
+  lang?: "en" | "ne";
+  /** The same page in each language, for hreflang. Pass the page itself too. */
+  alternates?: { lang: "en" | "ne"; path: string }[];
 }
 
-const { title, description, path = "/", noindex = false, ogTitle = title } = Astro.props;
+const { title, description, path = "/", noindex = false, ogTitle = title, lang = "en", alternates = [] } = Astro.props;
 const canonical = new URL(path, Astro.site).href;
 const ogImage = new URL("/assets/og-image.png", Astro.site).href;
 const ogImageAlt =
@@ -19,7 +23,7 @@ const ogImageAlt =
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,6 +31,10 @@ const ogImageAlt =
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={new URL(a.path, Astro.site).href} />)}
+    {alternates.length > 0 && (
+      <link rel="alternate" hreflang="x-default" href={new URL(alternates.find((a) => a.lang === "en")?.path ?? "/", Astro.site).href} />
+    )}
     <link rel="icon" href="/assets/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <meta name="theme-color" content="#09090b" />
@@ -49,6 +57,7 @@ const ogImageAlt =
     <meta property="og:image:alt" content={ogImageAlt} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content={lang === "ne" ? "ne_NP" : "en_US"} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:description" content={description} />
