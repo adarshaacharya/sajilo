@@ -1,6 +1,21 @@
 ---
+import LanguageSwitch from "./LanguageSwitch.astro";
+
+interface Props {
+  /** The page's language. */
+  lang?: "en" | "ne";
+  /** The same page in each language. With both, the nav offers a switch. */
+  alternates?: { lang: "en" | "ne"; path: string }[];
+}
+const { lang = "en", alternates = [] } = Astro.props;
+
+/** Only pages that exist in both languages get the switch: anywhere else it
+ * would land people on a different page from the one they were reading. */
+const bilingual = (["en", "ne"] as const).every((l) => alternates.some((a) => a.lang === l));
+
 const links = [
-  { href: "/#features", label: "Features" },
+  // The Nepali homepage's own feature list, rather than the English page's.
+  { href: lang === "ne" ? "#everything" : "/#features", label: "Features" },
   { href: "/calendar", label: "Calendar" },
   { href: "/download", label: "Install" },
   { href: "/docs", label: "Docs" },
@@ -19,6 +34,7 @@ const links = [
       {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
     </ul>
     <div class="nav-actions">
+      {bilingual && <LanguageSwitch lang={lang} alternates={alternates} />}
       <button class="nav-gh nav-theme" type="button" aria-label="Switch to light theme" data-theme-toggle>
         <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg>
         <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>
@@ -45,6 +61,11 @@ const links = [
     <ul class="wrap">
       {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
     </ul>
+    {bilingual && (
+      <div class="wrap nav-menu-lang">
+        <LanguageSwitch lang={lang} alternates={alternates} />
+      </div>
+    )}
   </div>
 </header>
 
@@ -211,6 +232,19 @@ const links = [
     }
     .nav-shell.open {
       background: var(--ink);
+    }
+  }
+  /* On a phone the row has no room for the switch: it moves into the menu. */
+  .nav-menu-lang {
+    display: none;
+    padding-bottom: 16px;
+  }
+  @media (max-width: 520px) {
+    .nav-actions > :global(.nav-lang) {
+      display: none;
+    }
+    .nav-menu-lang {
+      display: flex;
     }
   }
   /* A menu opened on a phone must not linger once the window is wide enough

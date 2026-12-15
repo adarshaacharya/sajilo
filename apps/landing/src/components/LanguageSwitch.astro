@@ -1,0 +1,72 @@
+---
+// English or Nepali, for a page that exists in both: both always visible,
+// the one being read lit. Sits in the nav beside the theme button, and in
+// the phone menu where the nav row has no room for it.
+interface Props {
+  lang: "en" | "ne";
+  alternates: { lang: "en" | "ne"; path: string }[];
+}
+const { lang, alternates } = Astro.props;
+
+const languages = [
+  { lang: "en", label: "EN", name: "English" },
+  { lang: "ne", label: "ने", name: "नेपाली" },
+] as const;
+const options = languages.flatMap((l) => {
+  const path = alternates.find((a) => a.lang === l.lang)?.path;
+  return path ? [{ ...l, path }] : [];
+});
+---
+
+<div class="nav-lang" role="group" aria-label="Language · भाषा">
+  {options.map((l) => (
+    <a
+      href={l.path}
+      hreflang={l.lang}
+      lang={l.lang}
+      aria-label={l.name}
+      aria-current={l.lang === lang ? "page" : undefined}
+      class:list={[{ "is-deva": l.lang === "ne" }]}
+    >
+      {l.label}
+    </a>
+  ))}
+</div>
+
+<style>
+  /* Same height and outline as the nav buttons beside it. */
+  .nav-lang {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 3px;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+  a {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 550;
+    letter-spacing: 0.02em;
+    color: var(--paper-3);
+    transition: color 0.2s, background 0.2s;
+  }
+  a.is-deva {
+    font-family: var(--deva);
+    font-size: 15px;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+  a:hover {
+    color: var(--paper);
+  }
+  a[aria-current="page"] {
+    color: var(--paper);
+    background: color-mix(in srgb, var(--paper) 12%, transparent);
+  }
+</style>
