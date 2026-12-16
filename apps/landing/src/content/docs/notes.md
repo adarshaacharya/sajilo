@@ -1,6 +1,6 @@
 ---
 title: Notes
-description: Quick notes kept on your computer, with a note for every day, sticky notes on the desktop, a full Notes window, a quick note from any app on a shortcut you record, folders, checklists, tables, images, a / menu, links between notes, find and replace, and Nepali typing in English letters.
+description: Quick notes kept on your computer, with a note for every day, sticky notes on the desktop, a full Notes window, a quick note from any app on a shortcut you record, folders, checklists, tables, images, a / menu, links between notes, find and replace, reminders, #tags, Markdown export, and Nepali typing in English letters.
 section: features
 order: 14.5
 screen: /notes?open=welcome
@@ -52,6 +52,20 @@ Web addresses in a note become links you can click. Select some words and paste 
 ## Find and replace
 
 **⌘F** (**Ctrl+F**) in an open note finds text in it, with **Replace** and **Replace all**.
+
+## Reminders
+
+Press the bell above a note to be reminded of it: **In an hour**, **This evening**, **Tomorrow morning**, or **Pick a day and time…** on the Bikram Sambat calendar. With the cursor on a line, say a checklist item, tick **Only this line** and the reminder is about just that line. When the time comes you get a reminder, like a day plan's; on a reminder card, **Open** takes you to the note.
+
+A note's reminders show under its bar, each with **×** to remove it, and a bell marks the note in the list. A note in the Trash stays quiet.
+
+## Tags
+
+Write `#` and a word, like `#office` or `#ideas`, anywhere in a note to tag it. The tags you use show as a row under the folders; click one to see only the notes that carry it, and click it again to see them all.
+
+## Save as Markdown
+
+From **More** in an open note, **Save as Markdown…** saves the note as a `.md` file that opens in any text editor, with its pictures in a folder beside it. **Export all notes…** writes every note into a folder you choose, one folder of files for each notes folder.
 
 ## Pin and tidy up
 

@@ -12,4 +12,8 @@ title: string, preview: string, tags: Array<string>, openTasks: number, doneTask
  * Which heading the list files it under (`today`, `yesterday`,
  * `week`, or `2083-05` for a BS month), and that heading's words.
  */
-group: string, groupLabel: string, };
+group: string, groupLabel: string, 
+/**
+ * When its next reminder goes off (RFC 3339), if it has one.
+ */
+nextReminder: string | null, };

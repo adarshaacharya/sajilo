@@ -117,6 +117,8 @@ pub const EVENTS: &[&str] = &[
     // Notes outside the popover: the window, a sticky, the quick note.
     "action.notes-window-open",
     "action.note-stick",
+    "action.note-remind",
+    "action.notes-export",
     "action.note-drag-move",
     "action.note-drag-trash",
     "action.note-reorder",

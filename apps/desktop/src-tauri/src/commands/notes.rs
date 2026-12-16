@@ -73,7 +73,12 @@ pub fn notes_list(app: AppHandle<Wry>) -> Result<NotesList> {
 
 #[tauri::command]
 pub fn notes_open(app: AppHandle<Wry>, id: String) -> Result<NoteDocument> {
-    notes::open_note(&connection(&app)?, &id, Utc::now())
+    notes::open_note(
+        &connection(&app)?,
+        &id,
+        Utc::now(),
+        crate::prefs::language(&app),
+    )
 }
 
 #[tauri::command]
@@ -266,7 +271,7 @@ pub fn notes_as_text(app: AppHandle<Wry>, id: String) -> Result<String> {
 #[tauri::command]
 pub fn notes_remove_ticked(app: AppHandle<Wry>, id: String, revision: u32) -> Result<NoteSaved> {
     let mut connection = connection(&app)?;
-    let body = notes::open_note(&connection, &id, Utc::now())?.body;
+    let body = notes::open_note(&connection, &id, Utc::now(), crate::prefs::language(&app))?.body;
     let cleaned = sajilo_core::notes::remove_ticked(&body);
     let saved = notes::save_note(&mut connection, &id, &cleaned, revision, Utc::now())?;
     changed(&app, Some(&id));
@@ -312,4 +317,113 @@ pub fn notes_delete_forever(app: AppHandle<Wry>, id: Option<String>) -> Result<(
     notes::delete_forever(&mut connection(&app)?, id.as_deref())?;
     changed(&app, None);
     Ok(())
+}
+
+/// Sets a reminder on a note: `when` is `hour` (an hour from now), `evening`
+/// (6 PM, today or tomorrow if that's passed), `tomorrow` (9 AM), or `custom`
+/// with a Gregorian `date` (`2026-12-20`) and `time` (`14:30`), both in
+/// Nepal's time as the rest of Sajilo's days are. `line` narrows it to one
+/// line of the note.
+#[tauri::command]
+pub fn notes_reminder_add(
+    app: AppHandle<Wry>,
+    id: String,
+    when: String,
+    date: Option<String>,
+    time: Option<String>,
+    line: Option<String>,
+) -> Result<()> {
+    let now = Utc::now();
+    let at = reminder_time(&when, date.as_deref(), time.as_deref(), now)?;
+    notes::add_reminder(&connection(&app)?, &id, line.as_deref(), at, now)?;
+    crate::commands::notify::reschedule();
+    changed(&app, Some(&id));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn notes_reminder_remove(app: AppHandle<Wry>, reminder_id: String) -> Result<()> {
+    let note = notes::remove_reminder(&connection(&app)?, &reminder_id)?;
+    crate::commands::notify::reschedule();
+    changed(&app, note.as_deref());
+    Ok(())
+}
+
+/// Note reminders the scheduler may deliver.
+pub fn pending_reminders(
+    app: &AppHandle<Wry>,
+    now: chrono::DateTime<Utc>,
+) -> Vec<sajilo_core::notify::PlannedNotification> {
+    connection(app)
+        .map(|connection| notes::pending_reminders(&connection, now))
+        .unwrap_or_default()
+}
+
+fn reminder_time(
+    when: &str,
+    date: Option<&str>,
+    time: Option<&str>,
+    now: chrono::DateTime<Utc>,
+) -> Result<chrono::DateTime<Utc>> {
+    use chrono::{Duration, NaiveDate, Timelike};
+    use sajilo_core::notify::at_nepal_time;
+    let today = now
+        .with_timezone(&sajilo_core::nepal_time::offset())
+        .date_naive();
+    let tomorrow = today.succ_opt().ok_or("No such day.")?;
+    let invalid = || "That isn't a time Sajilo can remind you at.".to_owned();
+    match when {
+        "hour" => {
+            // On the next five minutes, so it reads as a time someone would pick.
+            let at = now + Duration::hours(1);
+            let round = (5 - at.minute() % 5) % 5;
+            Ok((at + Duration::minutes(i64::from(round)))
+                .with_second(0)
+                .and_then(|at| at.with_nanosecond(0))
+                .unwrap_or(at))
+        }
+        "evening" => {
+            let at = at_nepal_time(today, 18, 0).ok_or_else(invalid)?;
+            if at > now {
+                Ok(at)
+            } else {
+                at_nepal_time(tomorrow, 18, 0).ok_or_else(invalid)
+            }
+        }
+        "tomorrow" => at_nepal_time(tomorrow, 9, 0).ok_or_else(invalid),
+        "custom" => {
+            let date = date
+                .and_then(|date| NaiveDate::parse_from_str(date, "%Y-%m-%d").ok())
+                .ok_or_else(invalid)?;
+            let (hour, minute) = time
+                .and_then(|time| time.split_once(':'))
+                .and_then(|(hour, minute)| Some((hour.parse().ok()?, minute.parse().ok()?)))
+                .filter(|(hour, minute): &(u32, u32)| *hour < 24 && *minute < 60)
+                .ok_or_else(invalid)?;
+            at_nepal_time(date, hour, minute).ok_or_else(invalid)
+        }
+        _ => Err(invalid()),
+    }
+}
+
+/// Saves a note as a Markdown file where the user chose.
+#[tauri::command]
+pub async fn notes_export(app: AppHandle<Wry>, id: String, path: String) -> Result<()> {
+    let connection = connection(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        notes::export_note(&connection, &id, std::path::Path::new(&path))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Saves every note as Markdown files in a folder the user chose.
+#[tauri::command]
+pub async fn notes_export_all(app: AppHandle<Wry>, dir: String) -> Result<u32> {
+    let connection = connection(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        notes::export_all(&connection, std::path::Path::new(&dir))
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }

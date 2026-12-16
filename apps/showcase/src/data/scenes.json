@@ -79133,6 +79133,7 @@
           "group": "today",
           "groupLabel": "Today",
           "id": "welcome",
+          "nextReminder": null,
           "openTasks": 2,
           "pinned": false,
           "preview": "The first line is the title. Just start typing.",
@@ -79151,6 +79152,7 @@
       "folderId": "personal",
       "id": "welcome",
       "linkedFrom": [],
+      "reminders": [],
       "revision": 1
     },
     "notification_permission": "unknown",

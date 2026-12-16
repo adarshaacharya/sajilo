@@ -106,6 +106,8 @@ const WRITES = new Set([
   "notes_move",
   "notes_trash",
   "notes_restore",
+  "notes_reminder_add",
+  "notes_reminder_remove",
   "preview_reminder_card",
   "dismiss_reminder",
   "dismiss_announcement",

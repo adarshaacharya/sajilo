@@ -295,6 +295,15 @@ const NOTES_TABLES: &str = "
             );
             CREATE INDEX IF NOT EXISTS note_attachments_note_idx ON note_attachments (note_id);
 
+            CREATE TABLE IF NOT EXISTS note_reminders (
+                id TEXT PRIMARY KEY NOT NULL,
+                note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+                line TEXT,
+                fire_at TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS note_reminders_note_idx ON note_reminders (note_id, fire_at);
+
             CREATE VIRTUAL TABLE IF NOT EXISTS note_search USING fts5(
                 note_id UNINDEXED,
                 title,

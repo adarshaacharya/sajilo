@@ -9,7 +9,7 @@ import { track } from "../../shared/lib/usage";
 import type { NoteFolder } from "../../types/api/NoteFolder";
 import { FolderNameInput } from "./_components/folder-name-input";
 import { NoteEditor } from "./_components/note-editor";
-import { groupNotes, NoteRow } from "./_components/note-list";
+import { groupNotes, NoteRow, TagChips, tagsOf, withTag } from "./_components/note-list";
 import { NoteSearch } from "./_components/note-search";
 import { NoteTrash } from "./_components/note-trash";
 import { type DropTarget, NoteDragProvider, NoteGroupRows, useNoteDrop } from "./_lib/note-drag";
@@ -97,10 +97,12 @@ export function NotesWindow() {
       item ? (item.role === "daily" ? t("notes.daily") : item.name) : t("notes.all"),
     [t],
   );
-  const notes = useMemo(
+  const [tag, setTag] = useState<string | null>(null);
+  const inFolder = useMemo(
     () => (list?.notes ?? []).filter((note) => folder === "all" || note.folderId === folder),
     [list, folder],
   );
+  const notes = useMemo(() => withTag(inFolder, tag), [inFolder, tag]);
   const groups = groupNotes(notes, t("notes.pinned"));
   const current = open ? list?.notes.find((note) => note.id === open) : undefined;
 
@@ -282,6 +284,7 @@ export function NotesWindow() {
                   <Icon name="compose" className="size-3.5" />
                 </button>
               </div>
+              <TagChips tags={tagsOf(inFolder)} tag={tag} onTag={setTag} />
               {list && notes.length === 0 && (
                 <p className="px-2 py-8 text-center text-[12px] leading-relaxed text-text-muted">
                   {t("notes.empty-folder")}

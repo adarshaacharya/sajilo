@@ -751,7 +751,8 @@ export type ReminderKind =
   | "announcement"
   | "quiz"
   | "news"
-  | "priceAlert";
+  | "priceAlert"
+  | "note";
 
 /** The reminder card's contents: the reminder in front, and how many wait. */
 export interface ReminderCardView {
@@ -847,6 +848,21 @@ export const api = {
   /** Today's note's id, made if it isn't there yet. */
   notesToday: () => invoke<string>("notes_today"),
   notesTodayLabel: () => invoke<string>("notes_today_label"),
+  notesReminderAdd: (
+    id: string,
+    choice: { when: string; date?: string; time?: string; line?: string },
+  ) =>
+    invoke<void>("notes_reminder_add", {
+      id,
+      when: choice.when,
+      date: choice.date ?? null,
+      time: choice.time ?? null,
+      line: choice.line ?? null,
+    }),
+  notesExport: (id: string, path: string) => invoke<void>("notes_export", { id, path }),
+  notesExportAll: (dir: string) => invoke<number>("notes_export_all", { dir }),
+  notesReminderRemove: (reminderId: string) =>
+    invoke<void>("notes_reminder_remove", { reminderId }),
   /** Raw bytes as the body: a pasted screenshot. */
   notesImageAdd: (bytes: Uint8Array) => invoke<NoteImage>("notes_image_add", bytes),
   notesImageAddPaths: (paths: string[]) => invoke<NoteImage[]>("notes_image_add_paths", { paths }),

@@ -28,6 +28,8 @@ dto! {
         /// `week`, or `2083-05` for a BS month), and that heading's words.
         pub group: String,
         pub group_label: String,
+        /// When its next reminder goes off (RFC 3339), if it has one.
+        pub next_reminder: Option<String>,
     }
 
     /// Everything the Notes tab's list needs, newest first, pinned on top.
@@ -60,6 +62,25 @@ dto! {
         pub cursor: Option<u32>,
         /// Notes that link here with `[[this note]]`.
         pub linked_from: Vec<NoteBacklink>,
+        /// Its reminders still to come, soonest first.
+        pub reminders: Vec<NoteReminder>,
+    }
+
+    /// A time Sajilo reminds you of a note, or of one line in it.
+    pub struct NoteReminder {
+        pub id: String,
+        pub note_id: String,
+        /// The line it's about, plain; none for the whole note.
+        pub line: Option<String>,
+        /// When it goes off, RFC 3339, UTC.
+        pub fire_at: String,
+        /// Its day in Nepal: `today`, `tomorrow`, or `later` with the date
+        /// written out in `date_label` (`Push 5, 2083`, or in Nepali).
+        pub day: String,
+        pub date_label: String,
+        /// Its time in Nepal, for the clock the user chose.
+        pub hour: u32,
+        pub minute: u32,
     }
 
     pub struct NoteBacklink {

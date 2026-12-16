@@ -13,11 +13,12 @@
 use chrono::{DateTime, Duration, NaiveDate, SecondsFormat, Utc};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use sajilo_api::notes::{
-    NoteBacklink, NoteDocument, NoteFolder, NoteSaved, NoteSearchHit, NoteSummary, NoteTextPart,
-    NoteTrashed, NotesList,
+    NoteBacklink, NoteDocument, NoteFolder, NoteReminder, NoteSaved, NoteSearchHit, NoteSummary,
+    NoteTextPart, NoteTrashed, NotesList,
 };
 use sajilo_core::focus::Language;
 use sajilo_core::notes::{self as core, key};
+use sajilo_core::notify::{PlannedNotification, ReminderKind};
 use sajilo_core::{NepaliDate, limits};
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -28,6 +29,9 @@ const TRASH_DAYS: i64 = 30;
 /// many in all.
 const REVISION_EVERY_MINUTES: i64 = 10;
 const REVISIONS_KEPT: i64 = 50;
+/// Reminders one note may hold, and how long one that went off is kept.
+const REMINDERS_PER_NOTE: i64 = 20;
+const REMINDER_KEPT_HOURS: i64 = 48;
 /// Search results, at most.
 const SEARCH_LIMIT: i64 = 30;
 
@@ -425,7 +429,12 @@ fn keep_revision(tx: &Transaction, id: &str, old_body: &str, now: DateTime<Utc>)
 }
 
 /// One note to edit, remembered as the one last opened.
-pub fn open_note(connection: &Connection, id: &str, now: DateTime<Utc>) -> Result<NoteDocument> {
+pub fn open_note(
+    connection: &Connection,
+    id: &str,
+    now: DateTime<Utc>,
+    language: Language,
+) -> Result<NoteDocument> {
     let (folder_id, body, revision, cursor, title_key): (String, String, u32, Option<u32>, String) =
         connection
             .query_row(
@@ -458,6 +467,7 @@ pub fn open_note(connection: &Connection, id: &str, now: DateTime<Utc>) -> Resul
         revision,
         cursor,
         linked_from: backlinks(connection, id, &title_key)?,
+        reminders: reminders(connection, id, now, language)?,
     })
 }
 
@@ -777,6 +787,117 @@ pub fn note_as_text(connection: &Connection, id: &str) -> Result<String> {
     Ok(core::plain_text(&body))
 }
 
+// ------------------------------------------------------------------ export
+
+/// The image ids a body refers to, in order, once each.
+fn image_ids(body: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for (at, _) in body.match_indices(IMAGE_PREFIX) {
+        let id: String = body[at + IMAGE_PREFIX.len()..]
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
+            .collect();
+        if !id.is_empty() && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// Writes the images `body` refers to into `dir` (as `<id>.jpg`) and gives
+/// back the body pointing at them by `prefix` (`images/`), so the Markdown
+/// opens anywhere with its pictures.
+fn export_images(
+    connection: &Connection,
+    body: &str,
+    dir: &std::path::Path,
+    prefix: &str,
+) -> Result<String> {
+    let mut out = body.to_owned();
+    for id in image_ids(body) {
+        let Some(bytes) = image(connection, &id)? else {
+            continue;
+        };
+        std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+        std::fs::write(dir.join(format!("{id}.jpg")), bytes).map_err(|error| error.to_string())?;
+        // Angle brackets keep a path with spaces in one piece.
+        out = out.replace(
+            &format!("({IMAGE_PREFIX}{id})"),
+            &format!("(<{prefix}{id}.jpg>)"),
+        );
+    }
+    Ok(out)
+}
+
+/// Saves one note as a Markdown file at `path`. Its pictures go in a folder
+/// beside it, named after the file.
+pub fn export_note(connection: &Connection, id: &str, path: &std::path::Path) -> Result<()> {
+    let body: String = connection
+        .query_row("SELECT body FROM notes WHERE id = ?1", [id], |row| {
+            row.get(0)
+        })
+        .optional()
+        .map_err(sql)?
+        .ok_or("This note was deleted.")?;
+    let stem = path.file_stem().map_or_else(
+        || "note".to_owned(),
+        |stem| stem.to_string_lossy().into_owned(),
+    );
+    let images = format!("{stem} images");
+    let parent = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let body = export_images(
+        connection,
+        &body,
+        &parent.join(&images),
+        &format!("{images}/"),
+    )?;
+    std::fs::write(path, body).map_err(|error| error.to_string())
+}
+
+/// Saves every note (not the Trash) into `dir`, a folder of Markdown files
+/// for each notes folder, pictures in `images`. Returns how many it wrote.
+pub fn export_all(connection: &Connection, dir: &std::path::Path) -> Result<u32> {
+    let mut statement = connection
+        .prepare(
+            "SELECT n.body, n.title, f.name FROM notes n
+             JOIN note_folders f ON f.id = n.folder_id
+             WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL
+             ORDER BY f.name, n.created_at",
+        )
+        .map_err(sql)?;
+    let rows = statement
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })
+        .map_err(sql)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql)?;
+    let mut taken = std::collections::HashSet::new();
+    let mut written = 0;
+    for (body, title, folder) in rows {
+        let folder = core::file_stem(&folder);
+        let stem = core::file_stem(&title);
+        let mut name = format!("{folder}/{stem}.md");
+        let mut n = 2;
+        while !taken.insert(name.to_lowercase()) {
+            name = format!("{folder}/{stem} ({n}).md");
+            n += 1;
+        }
+        let body = export_images(connection, &body, &dir.join("images"), "../images/")?;
+        let path = dir.join(&name);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        }
+        std::fs::write(path, body).map_err(|error| error.to_string())?;
+        written += 1;
+    }
+    Ok(written)
+}
+
 // -------------------------------------------------------------- daily notes
 
 /// Today's note's id, made (in the Daily folder, titled with the date) if
@@ -941,14 +1062,16 @@ pub fn list(connection: &Connection, clock: &Clock) -> Result<NotesList> {
             "SELECT n.id, n.folder_id, n.title, n.preview, n.open_tasks, n.done_tasks,
                     n.pinned_at IS NOT NULL, n.created_at, n.updated_at,
                     (SELECT GROUP_CONCAT(t.name, char(31)) FROM note_tag_links l
-                       JOIN note_tags t ON t.id = l.tag_id WHERE l.note_id = n.id)
+                       JOIN note_tags t ON t.id = l.tag_id WHERE l.note_id = n.id),
+                    (SELECT MIN(r.fire_at) FROM note_reminders r
+                       WHERE r.note_id = n.id AND r.fire_at > ?1)
              FROM notes n JOIN note_folders f ON f.id = n.folder_id
              WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL
              ORDER BY n.pinned_at IS NULL, {PINNED_ORDER}"
         ))
         .map_err(sql)?;
     let notes = statement
-        .query_map([], |row| {
+        .query_map([stamp(clock.now)], |row| {
             let updated_at: String = row.get(8)?;
             let tags: Option<String> = row.get(9)?;
             let (group, group_label) = group_of(&updated_at, clock);
@@ -967,6 +1090,7 @@ pub fn list(connection: &Connection, clock: &Clock) -> Result<NotesList> {
                     .unwrap_or_default(),
                 group,
                 group_label,
+                next_reminder: row.get(10)?,
             })
         })
         .map_err(sql)?
@@ -985,6 +1109,189 @@ pub fn list(connection: &Connection, clock: &Clock) -> Result<NotesList> {
         notes,
         trash_count,
     })
+}
+
+/// A note's reminders still to come, soonest first.
+pub fn reminders(
+    connection: &Connection,
+    note_id: &str,
+    now: DateTime<Utc>,
+    language: Language,
+) -> Result<Vec<NoteReminder>> {
+    let mut statement = connection
+        .prepare(
+            "SELECT id, line, fire_at FROM note_reminders
+             WHERE note_id = ?1 AND fire_at > ?2 ORDER BY fire_at",
+        )
+        .map_err(sql)?;
+    let rows = statement
+        .query_map(params![note_id, stamp(now)], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })
+        .map_err(sql)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql)?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(id, line, fire_at)| {
+            let at = DateTime::parse_from_rfc3339(&fire_at)
+                .ok()?
+                .with_timezone(&Utc);
+            Some(reminder_view(id, note_id, line, at, now, language))
+        })
+        .collect())
+}
+
+fn reminder_view(
+    id: String,
+    note_id: &str,
+    line: Option<String>,
+    at: DateTime<Utc>,
+    now: DateTime<Utc>,
+    language: Language,
+) -> NoteReminder {
+    use chrono::Timelike;
+    let offset = sajilo_core::nepal_time::offset();
+    let local = at.with_timezone(&offset);
+    let today = now.with_timezone(&offset).date_naive();
+    let date = local.date_naive();
+    let day = if date == today {
+        "today"
+    } else if Some(date) == today.succ_opt() {
+        "tomorrow"
+    } else {
+        "later"
+    };
+    let date_label = sajilo_core::calendar::bikram_sambat::nepali_date_from(date)
+        .map_or_else(|_| date.to_string(), |bs| core::daily_title(bs, language));
+    NoteReminder {
+        id,
+        note_id: note_id.to_owned(),
+        line,
+        fire_at: stamp(at),
+        day: day.to_owned(),
+        date_label,
+        hour: local.hour(),
+        minute: local.minute(),
+    }
+}
+
+/// Sets a reminder on a note, or on one line of it. Its time must be ahead.
+pub fn add_reminder(
+    connection: &Connection,
+    note_id: &str,
+    line: Option<&str>,
+    at: DateTime<Utc>,
+    now: DateTime<Utc>,
+) -> Result<()> {
+    if at <= now {
+        return Err("Pick a time that hasn't passed yet.".to_owned());
+    }
+    if !exists(connection, note_id) {
+        return Err("This note was deleted.".to_owned());
+    }
+    let held: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM note_reminders WHERE note_id = ?1 AND fire_at > ?2",
+            params![note_id, stamp(now)],
+            |row| row.get(0),
+        )
+        .map_err(sql)?;
+    if held >= REMINDERS_PER_NOTE {
+        return Err("This note already has as many reminders as it can hold.".to_owned());
+    }
+    let line = line
+        .map(|line| {
+            // Plain, without the checkbox a checklist line shows as.
+            let plain = core::plain_text(line);
+            let plain = plain.trim().trim_start_matches(['☐', '☑', '✓']).trim();
+            limits::clip(plain, limits::TITLE)
+        })
+        .filter(|line| !line.is_empty());
+    connection
+        .execute(
+            "DELETE FROM note_reminders WHERE fire_at < ?1",
+            [stamp(now - Duration::hours(REMINDER_KEPT_HOURS))],
+        )
+        .map_err(sql)?;
+    connection
+        .execute(
+            "INSERT INTO note_reminders (id, note_id, line, fire_at, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![new_id(), note_id, line, stamp(at), stamp(now)],
+        )
+        .map_err(sql)?;
+    Ok(())
+}
+
+/// Takes a reminder off, returning the note it was on.
+pub fn remove_reminder(connection: &Connection, id: &str) -> Result<Option<String>> {
+    let note_id: Option<String> = connection
+        .query_row(
+            "SELECT note_id FROM note_reminders WHERE id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql)?;
+    connection
+        .execute("DELETE FROM note_reminders WHERE id = ?1", [id])
+        .map_err(sql)?;
+    Ok(note_id)
+}
+
+/// Every reminder the scheduler may deliver: those still ahead and those
+/// that came due recently, on notes out of the Trash. The id carries the
+/// note's, `sajilo.note.<note>.<reminder>`, so "Open" can go to it.
+pub fn pending_reminders(connection: &Connection, now: DateTime<Utc>) -> Vec<PlannedNotification> {
+    let Ok(mut statement) = connection.prepare(
+        "SELECT r.id, r.note_id, r.line, r.fire_at, n.title FROM note_reminders r
+         JOIN notes n ON n.id = r.note_id
+         WHERE n.deleted_at IS NULL AND r.fire_at > ?1 ORDER BY r.fire_at LIMIT 64",
+    ) else {
+        return Vec::new();
+    };
+    let since = stamp(now - Duration::hours(sajilo_core::notify::LATE_FIRE_WINDOW_HOURS));
+    statement
+        .query_map([since], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, Option<String>>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        })
+        .map(|rows| {
+            rows.filter_map(std::result::Result::ok)
+                .filter_map(|(id, note_id, line, fire_at, title)| {
+                    let fire_at = DateTime::parse_from_rfc3339(&fire_at)
+                        .ok()?
+                        .with_timezone(&Utc);
+                    let (title, body) = match line {
+                        Some(line) => (line, title),
+                        None => (title, String::new()),
+                    };
+                    Some(PlannedNotification {
+                        id: format!("sajilo.note.{note_id}.{id}"),
+                        kind: ReminderKind::Note,
+                        title: if title.is_empty() {
+                            "Note".to_owned()
+                        } else {
+                            title
+                        },
+                        body,
+                        fire_at,
+                        link: None,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// The list heading a note edited at `updated_at` goes under.
@@ -1179,7 +1486,7 @@ mod tests {
         assert!(save_note(&mut connection, &id, "older text", 1, now()).is_err());
 
         let other = create_note(&mut connection, &office, "Ramesh\nFinance lead", now()).unwrap();
-        let opened = open_note(&connection, &other, now()).unwrap();
+        let opened = open_note(&connection, &other, now(), Language::En).unwrap();
         assert_eq!(opened.linked_from.len(), 1);
         assert_eq!(opened.linked_from[0].line, "With Ramesh #meeting #काम");
 
@@ -1291,7 +1598,7 @@ mod tests {
 
         delete_forever(&mut connection, Some(&keep)).unwrap();
         assert!(
-            open_note(&connection, &keep, now()).is_ok(),
+            open_note(&connection, &keep, now(), Language::En).is_ok(),
             "not in the Trash, so kept"
         );
         delete_forever(&mut connection, Some(&new)).unwrap();
@@ -1325,7 +1632,9 @@ mod tests {
         )
         .unwrap();
         assert_eq!(first, second);
-        let body = open_note(&connection, &first, now()).unwrap().body;
+        let body = open_note(&connection, &first, now(), Language::En)
+            .unwrap()
+            .body;
         assert_eq!(
             body,
             "# Ashwin 14, 2083\n\n### 10:00\nStandup\n\n- [ ] Call dai\n"
@@ -1339,7 +1648,7 @@ mod tests {
         );
         trash_note(&connection, &first, now()).unwrap();
         purge_trash(&mut connection, now() + Duration::days(31)).unwrap();
-        assert!(open_note(&connection, &first, now()).is_err());
+        assert!(open_note(&connection, &first, now(), Language::En).is_err());
         assert!(search(&connection, "Standup", None).unwrap().is_empty());
     }
 
@@ -1454,7 +1763,7 @@ mod tests {
         let id = create_note(&mut connection, &office, "Errands\n", now()).unwrap();
         let before = revision(&connection, &id).unwrap();
         add_line(&mut connection, &id, "[] Renew licence", now()).unwrap();
-        let opened = open_note(&connection, &id, now()).unwrap();
+        let opened = open_note(&connection, &id, now(), Language::En).unwrap();
         assert_eq!(opened.body, "Errands\n\n- [ ] Renew licence\n");
         assert_eq!(
             opened.revision,
@@ -1466,5 +1775,94 @@ mod tests {
         trash_note(&connection, &id, now()).unwrap();
         assert!(!exists(&connection, &id));
         assert!(add_line(&mut connection, &id, "Too late", now()).is_err());
+    }
+
+    #[test]
+    fn reminders_show_what_is_ahead_and_reach_the_scheduler() {
+        let mut connection = fresh();
+        let office = folder(&connection, "Office");
+        let id = create_note(
+            &mut connection,
+            &office,
+            "Rent\n- [ ] pay **landlord**",
+            now(),
+        )
+        .unwrap();
+        let soon = now() + Duration::hours(2);
+        assert!(add_reminder(&connection, &id, None, now() - Duration::minutes(1), now()).is_err());
+        add_reminder(
+            &connection,
+            &id,
+            Some("- [ ] pay **landlord**"),
+            soon,
+            now(),
+        )
+        .unwrap();
+        add_reminder(&connection, &id, None, now() + Duration::days(3), now()).unwrap();
+
+        let listed = reminders(&connection, &id, now(), Language::En).unwrap();
+        assert_eq!(listed.len(), 2);
+        assert_eq!(listed[0].line.as_deref(), Some("pay landlord"));
+        assert_eq!(listed[1].day, "later");
+        let summary = list(&connection, &clock()).unwrap();
+        let rent = summary.notes.iter().find(|note| note.id == id).unwrap();
+        assert_eq!(rent.next_reminder.as_deref(), Some(stamp(soon).as_str()));
+
+        let due = pending_reminders(&connection, soon);
+        assert_eq!(due.len(), 2, "one just due, one ahead");
+        assert_eq!(due[0].title, "pay landlord");
+        assert_eq!(due[0].body, "Rent");
+        assert!(due[0].id.starts_with(&format!("sajilo.note.{id}.")));
+
+        trash_note(&connection, &id, now()).unwrap();
+        assert!(
+            pending_reminders(&connection, now()).is_empty(),
+            "trashed notes stay quiet"
+        );
+        restore_note(&mut connection, &id, now()).unwrap();
+        assert_eq!(
+            remove_reminder(&connection, &listed[0].id).unwrap(),
+            Some(id.clone())
+        );
+        assert_eq!(
+            reminders(&connection, &id, now(), Language::En)
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn export_writes_markdown_with_its_pictures_beside_it() {
+        let mut connection = fresh();
+        let office = folder(&connection, "Office");
+        let picture = add_image(&connection, b"jpeg", 1, 1, now()).unwrap();
+        let id = create_note(
+            &mut connection,
+            &office,
+            &format!("Plan: A/B\n![](sajilo-image:{picture})\n"),
+            now(),
+        )
+        .unwrap();
+        create_note(&mut connection, &office, "Plan: A/B\nagain", now()).unwrap();
+        let dir = std::env::temp_dir().join(format!("sajilo-export-{}", new_id()));
+
+        export_note(&connection, &id, &dir.join("one.md")).unwrap();
+        let one = std::fs::read_to_string(dir.join("one.md")).unwrap();
+        assert!(one.contains(&format!("(<one images/{picture}.jpg>)")));
+        assert_eq!(
+            std::fs::read(dir.join("one images").join(format!("{picture}.jpg"))).unwrap(),
+            b"jpeg"
+        );
+
+        let all = dir.join("all");
+        assert!(export_all(&connection, &all).unwrap() >= 3);
+        assert!(all.join("Office/Plan A B.md").exists());
+        assert!(
+            all.join("Office/Plan A B (2).md").exists(),
+            "same titles don't overwrite"
+        );
+        assert!(all.join("images").join(format!("{picture}.jpg")).exists());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

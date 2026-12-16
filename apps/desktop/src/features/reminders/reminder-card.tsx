@@ -27,6 +27,7 @@ const ICONS: Record<ReminderKind, IconName> = {
   quiz: "quiz",
   news: "news",
   priceAlert: "bell",
+  note: "notes",
 };
 
 /** Where "Open" takes the popover for each kind of reminder. */
@@ -42,6 +43,7 @@ const ROUTES: Record<ReminderKind, string> = {
   quiz: "/games?open=quiz",
   news: "/news",
   priceAlert: "/bazar",
+  note: "/notes",
 };
 
 /** Keeper's kind is shared by the bills, the documents and share allotments,
@@ -59,6 +61,11 @@ function routeOf(reminder: ReminderCardView["reminder"]): string {
       return `/bazar?tab=stocks&view=nepse&symbol=${encodeURIComponent(what)}`;
     }
     return "/bazar?tab=metals";
+  }
+  // `sajilo.note.<note>.<reminder>`: opens that note.
+  if (reminder.kind === "note") {
+    const note = reminder.id.split(".")[2];
+    return note ? `/notes?open=${encodeURIComponent(note)}` : ROUTES.note;
   }
   if (reminder.kind !== "keeper") return ROUTES[reminder.kind];
   if (reminder.id.startsWith("sajilo.boid.")) return "/bazar?tab=stocks&view=nepse&boid=1";
@@ -78,6 +85,7 @@ const KIND_LABELS = {
   quiz: "reminder.kind.quiz",
   news: "reminder.kind.news",
   priceAlert: "reminder.kind.price-alert",
+  note: "reminder.kind.note",
 } as const satisfies Record<ReminderKind, string>;
 
 /** Festival and holiday titles are ours, so they follow the language; the
@@ -92,7 +100,7 @@ type TurnOffLabel = (typeof TURN_OFF_LABELS)[keyof typeof TURN_OFF_LABELS];
 
 /** The Settings › Notifications switch behind each kind of card. */
 const SWITCHES: Record<
-  Exclude<ReminderKind, "announcement" | "news" | "priceAlert">,
+  Exclude<ReminderKind, "announcement" | "news" | "priceAlert" | "note">,
   keyof NotificationOptions
 > = {
   plan: "dayPlans",
@@ -133,7 +141,9 @@ const ANNOUNCEMENT_SWITCHES: Record<string, keyof NotificationOptions> = {
 
 function switchFor(reminder: ReminderCardView["reminder"]): CardSwitch | null {
   // Following is per newsroom, undone from the News screen's bell.
-  if (reminder.kind === "news" || reminder.kind === "priceAlert") return null;
+  // A note's reminder is undone from the note itself.
+  if (reminder.kind === "news" || reminder.kind === "priceAlert" || reminder.kind === "note")
+    return null;
   if (reminder.kind === "announcement") {
     const category = reminder.id.split(":")[1] ?? "";
     const option = ANNOUNCEMENT_SWITCHES[category];

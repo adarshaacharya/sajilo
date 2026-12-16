@@ -252,6 +252,8 @@ pub enum ReminderKind {
     News,
     /// A stock or metal reached the price the user set an alert for.
     PriceAlert,
+    /// A note, or a line in one, the user asked to be reminded of.
+    Note,
 }
 
 /// Platform notification centres cap pending local notifications — macOS at 64.

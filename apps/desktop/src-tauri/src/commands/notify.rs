@@ -126,6 +126,11 @@ pub fn pending(app: &AppHandle<Wry>) -> Vec<PlannedNotification> {
         all.extend(crate::commands::boid::pending_notifications(app, now));
     }
     all.extend(ipo_closing(app, options, now));
+    // Note reminders, while Notes is on. Their time is the user's own, like
+    // a day plan's, so quiet hours leave them alone.
+    if crate::background_refresh::enabled(app, prefs::NOTES_ENABLED) {
+        all.extend(crate::commands::notes::pending_reminders(app, now));
+    }
     // Bazar hidden in Settings silences SIP reminders too, as it does IPO ones.
     if crate::background_refresh::enabled(app, prefs::BAZAR_ENABLED) {
         all.extend(plan_sip_payments(
@@ -150,7 +155,7 @@ pub fn pending(app: &AppHandle<Wry>) -> Vec<PlannedNotification> {
     // morning. A day plan keeps its time; the user chose it.
     let offset = local_offset();
     for notification in &mut all {
-        if notification.kind != ReminderKind::Plan {
+        if !matches!(notification.kind, ReminderKind::Plan | ReminderKind::Note) {
             notification.fire_at = options.quiet.defer(notification.fire_at, offset);
         }
     }
@@ -312,7 +317,7 @@ pub fn deliver_due(app: &AppHandle<Wry>) -> usize {
         }
         // Missed before the night and found during it: it waits, rather
         // than waking anyone. Not recorded, so the morning may still bring it.
-        if quiet_now && notification.kind != ReminderKind::Plan {
+        if quiet_now && !matches!(notification.kind, ReminderKind::Plan | ReminderKind::Note) {
             continue;
         }
         if paused {

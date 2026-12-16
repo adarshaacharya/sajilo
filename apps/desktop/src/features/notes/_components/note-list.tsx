@@ -43,7 +43,11 @@ export function NoteList({
   onToast: (toast: Toast) => void;
 }) {
   const { t } = useSettings();
-  const notes = (list?.notes ?? []).filter((note) => folder === "all" || note.folderId === folder);
+  const [tag, setTag] = useState<string | null>(null);
+  const inFolder = (list?.notes ?? []).filter(
+    (note) => folder === "all" || note.folderId === folder,
+  );
+  const notes = withTag(inFolder, tag);
   const groups = groupNotes(notes, t("notes.pinned"));
   const showFolder = folder === "all";
   const folderOf = (id: string) => list?.folders.find((item) => item.id === id);
@@ -81,6 +85,7 @@ export function NoteList({
           onChanged={onChanged}
           onToast={onToast}
         />
+        <TagChips tags={tagsOf(inFolder)} tag={tag} onTag={setTag} />
         {list && notes.length === 0 && (
           <p className="px-2 py-8 text-center text-[12px] leading-relaxed text-text-muted">
             {t("notes.empty-folder")}
@@ -114,6 +119,55 @@ export function NoteList({
         </div>
       </div>
     </NoteDragProvider>
+  );
+}
+
+/** Every tag the notes carry, most used first, then by name. */
+export function tagsOf(notes: NoteSummary[]): string[] {
+  const counts = new Map<string, number>();
+  for (const note of notes) {
+    for (const tag of note.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b))
+    .map(([tag]) => tag);
+}
+
+/** The notes that carry `tag`, or all of them with none chosen. */
+export function withTag(notes: NoteSummary[], tag: string | null): NoteSummary[] {
+  if (!tag) return notes;
+  const key = tag.toLocaleLowerCase();
+  return notes.filter((note) => note.tags.some((one) => one.toLocaleLowerCase() === key));
+}
+
+/** The #tags in the list, as a row of filters under the folders. A tag no
+ * note in view carries any more lets go of itself. */
+export function TagChips({
+  tags,
+  tag,
+  onTag,
+}: {
+  tags: string[];
+  tag: string | null;
+  onTag: (tag: string | null) => void;
+}) {
+  const { t } = useSettings();
+  const shown = tag && !tags.includes(tag) ? [tag, ...tags] : tags;
+  if (shown.length === 0) return null;
+  return (
+    <fieldset className="notes-tags" aria-label={t("notes.tags")}>
+      {shown.map((one) => (
+        <button
+          type="button"
+          key={one}
+          className="notes-tag-chip"
+          aria-pressed={tag === one}
+          onClick={() => onTag(tag === one ? null : one)}
+        >
+          #{one}
+        </button>
+      ))}
+    </fieldset>
   );
 }
 
@@ -194,6 +248,11 @@ export function NoteRow({
         <span className="flex items-baseline gap-2">
           {note.pinned && <Icon name="pinFill" className="size-2.5 shrink-0 text-accent-mark" />}
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{title}</span>
+          {note.nextReminder && (
+            <span title={t("notes.has-reminder")} className="shrink-0 self-center">
+              <Icon name="bell" className="size-2.5 text-accent-mark" />
+            </span>
+          )}
           <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
             {editedAt(note, language)}
           </span>

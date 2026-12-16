@@ -12,6 +12,7 @@ import { sinkTicked } from "../_lib/editor-format";
 import { TOOLBAR } from "../_lib/note-commands";
 import { useNoteEditing } from "../_lib/use-note-editing";
 import { NepaliToggle } from "./nepali-toggle";
+import { type RemindChoice, ReminderChips, RemindMenu } from "./note-reminders";
 
 /**
  * One note, being edited, in the popover or the Notes window: its own bar
@@ -43,6 +44,7 @@ export function NoteEditor({
   const { t } = useSettings();
   const [nepali, setNepaliState] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [remind, setRemind] = useState<{ line: string | null } | null>(null);
   const [isPinned, setPinned] = useState(pinned);
   // Opened before the list loaded (from another window, or `?open=`), the
   // note's pin arrives a moment later.
@@ -100,6 +102,45 @@ export function NoteEditor({
     onToast({ text: t("notes.copied") });
   };
 
+  /** Saves the note as a Markdown file, its pictures in a folder beside it. */
+  const exportNote = async () => {
+    setMenu(false);
+    await flush();
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const title = view.current?.state.doc
+      .line(1)
+      .text.replace(/^#+\s*/, "")
+      .trim();
+    const path = await save({
+      defaultPath: `${(title || t("notes.untitled")).replace(/[\\/:*?"<>|]/g, " ").slice(0, 80)}.md`,
+      filters: [{ name: "Markdown", extensions: ["md"] }],
+    });
+    if (!path) return;
+    try {
+      await api.notesExport(id, path);
+      track("action.notes-export");
+      onToast({ text: t("notes.exported") });
+    } catch (error) {
+      onToast({ text: String(error) });
+    }
+  };
+
+  /** Every note, as Markdown files in a folder for each notes folder. */
+  const exportAll = async () => {
+    setMenu(false);
+    await flush();
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const dir = await open({ directory: true, multiple: false, title: t("notes.export-all") });
+    if (typeof dir !== "string") return;
+    try {
+      const count = await api.notesExportAll(dir);
+      track("action.notes-export");
+      onToast({ text: t("notes.exported-all").replace("{count}", String(count)) });
+    } catch (error) {
+      onToast({ text: String(error) });
+    }
+  };
+
   const removeTicked = async () => {
     setMenu(false);
     try {
@@ -143,6 +184,49 @@ export function NoteEditor({
       text: t("notes.trashed"),
       action: { label: t("notes.undo"), run: () => void api.notesRestore(id).then(onChanged) },
     });
+  };
+
+  /** Opens "Remind me", offering the line the cursor is on when it has
+   * words and isn't the title. */
+  const openRemind = () => {
+    if (remind) {
+      setRemind(null);
+      return;
+    }
+    const editor = view.current;
+    let line: string | null = null;
+    if (editor) {
+      const at = editor.state.doc.lineAt(editor.state.selection.main.head);
+      const words = at.text
+        .replace(/^\s*(?:[-*+]\s+)?(?:\[[ xX]\]\s*)?(?:\d+[.)]\s+)?(?:#{1,6}\s+)?/, "")
+        .trim();
+      if (at.number > 1 && words) line = words;
+    }
+    setMenu(false);
+    setRemind({ line });
+  };
+
+  const reloadReminders = async () => {
+    const fresh = await api.notesOpen(id).catch(() => null);
+    if (fresh) setDoc((current) => current && { ...current, reminders: fresh.reminders });
+    onChanged();
+  };
+
+  const addReminder = async (choice: RemindChoice) => {
+    setRemind(null);
+    try {
+      await api.notesReminderAdd(id, choice);
+      track("action.note-remind");
+      await reloadReminders();
+      onToast({ text: t("notes.remind-added") });
+    } catch (error) {
+      onToast({ text: String(error) });
+    }
+  };
+
+  const removeReminder = async (reminderId: string) => {
+    await api.notesReminderRemove(reminderId).catch(() => {});
+    await reloadReminders();
   };
 
   const sinkDone = () => {
@@ -203,6 +287,17 @@ export function NoteEditor({
           {isPinned ? t("notes.pinned-one") : t("notes.pin")}
         </button>
         <span className="flex-1" />
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={t("notes.remind-me")}
+          title={t("notes.remind-me")}
+          aria-expanded={remind !== null}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={openRemind}
+        >
+          <Icon name="bell" className="size-3.5" />
+        </button>
         {/* Out in the open, not only in ⋯: a note that outgrows the popover
             is one click from a window of its own. */}
         {!inWindow && (
@@ -245,10 +340,24 @@ export function NoteEditor({
           />
           <div className="notes-menu__divider" />
           <MenuItem label={t("notes.copy-text")} onClick={() => void copy()} />
+          <MenuItem label={t("notes.export")} onClick={() => void exportNote()} />
+          <MenuItem label={t("notes.export-all")} onClick={() => void exportAll()} />
+          <div className="notes-menu__divider" />
           <MenuItem label={t("notes.sink-ticked")} onClick={sinkDone} />
           <MenuItem label={t("notes.remove-ticked")} onClick={() => void removeTicked()} />
           <MenuItem label={t("notes.trash")} danger onClick={() => void trash()} />
         </Menu>
+      )}
+
+      {remind && (
+        <RemindMenu
+          line={remind.line}
+          onPick={(choice) => void addReminder(choice)}
+          onClose={() => setRemind(null)}
+        />
+      )}
+      {doc && (
+        <ReminderChips reminders={doc.reminders} onRemove={(rid) => void removeReminder(rid)} />
       )}
 
       <div ref={host} className="notes-editor__body" />

@@ -482,6 +482,7 @@ fn record_notes(commands: &mut BTreeMap<String, Value>, now: DateTime<Utc>) {
             updated_at: stamp,
             group: "today".to_owned(),
             group_label: "Today".to_owned(),
+            next_reminder: None,
         }],
         trash_count: 0,
     };
@@ -492,6 +493,7 @@ fn record_notes(commands: &mut BTreeMap<String, Value>, now: DateTime<Utc>) {
         revision: 1,
         cursor: Some(0),
         linked_from: Vec::new(),
+        reminders: Vec::new(),
     };
     commands.insert(
         "notes_list".to_owned(),
