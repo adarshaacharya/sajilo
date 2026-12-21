@@ -11,6 +11,7 @@ import { FolderNameInput } from "./_components/folder-name-input";
 import { NoteEditor } from "./_components/note-editor";
 import { groupNotes, NoteRow, rowFolder, TagChips, tagsOf, withTag } from "./_components/note-list";
 import { NoteSearch } from "./_components/note-search";
+import { NoteTasks, useNoteTasks } from "./_components/note-tasks";
 import { NoteTrash } from "./_components/note-trash";
 import { type DropTarget, NoteDragProvider, NoteGroupRows, useNoteDrop } from "./_lib/note-drag";
 import { useFolderEditing } from "./_lib/use-folder-editing";
@@ -37,7 +38,10 @@ export function NotesWindow() {
     new URLSearchParams(window.location.search).get("open"),
   );
   const [folder, setFolder] = useState("all");
-  const [view, setView] = useState<"notes" | "trash">("notes");
+  const [view, setView] = useState<"notes" | "tasks" | "trash">("notes");
+  /** The line to open the note at: an item picked in Tasks. */
+  const [openLine, setOpenLine] = useState<number | undefined>(undefined);
+  const { tasks } = useNoteTasks();
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
 
@@ -169,6 +173,13 @@ export function NotesWindow() {
             <span className="flex-1 text-left">{t("notes.search-placeholder")}</span>
             <kbd className="notes-kbd">{shortcut("K")}</kbd>
           </button>
+          <SideItem
+            icon="checklist"
+            label={t("notes.tasks")}
+            count={tasks?.length ?? 0}
+            active={view === "tasks"}
+            onClick={() => setView("tasks")}
+          />
           <div className="notes-window__side-head">
             <p className="notes-group-label">{t("notes.folders")}</p>
             <button
@@ -267,57 +278,81 @@ export function NotesWindow() {
           </section>
         ) : (
           <>
-            <section className="notes-window__list" aria-label={t("notes.all")}>
-              <div className="notes-window__list-head">
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-                  {folder === "all"
-                    ? t("notes.all")
-                    : folderName(folders.find((item) => item.id === folder))}
-                </span>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => void newNote()}
-                  aria-label={t("notes.new-note")}
-                  title={`${t("notes.new-note")} (${shortcut("N")})`}
-                >
-                  <Icon name="compose" className="size-3.5" />
-                </button>
-              </div>
-              <TagChips tags={tagsOf(inFolder)} tag={tag} onTag={setTag} />
-              {list && notes.length === 0 && (
-                <p className="px-2 py-8 text-center text-[12px] leading-relaxed text-text-muted">
-                  {t("notes.empty-folder")}
-                </p>
-              )}
-              {groups.map((group) => (
-                <section key={group.key}>
-                  <h3 className="notes-group-label">{group.label}</h3>
-                  <NoteGroupRows group={group}>
-                    {group.notes.map((note) => (
-                      <li key={note.id}>
-                        <NoteRow
-                          note={note}
-                          folder={
-                            folder === "all" ? rowFolder(folders, note.folderId, folderName) : null
-                          }
-                          selected={note.id === open}
-                          onOpen={() => setOpen(note.id)}
-                          onChanged={refresh}
-                          onToast={setToast}
-                        />
-                      </li>
-                    ))}
-                  </NoteGroupRows>
-                </section>
-              ))}
-            </section>
+            {view === "tasks" ? (
+              <section className="notes-window__list" aria-label={t("notes.tasks")}>
+                <div className="notes-window__list-head">
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+                    {t("notes.tasks")}
+                  </span>
+                </div>
+                <NoteTasks
+                  folderName={(id) => {
+                    const item = folders.find((one) => one.id === id);
+                    return item ? folderName(item) : null;
+                  }}
+                  onOpen={(id, line) => {
+                    setOpen(id);
+                    setOpenLine(line);
+                  }}
+                  onToast={setToast}
+                />
+              </section>
+            ) : (
+              <section className="notes-window__list" aria-label={t("notes.all")}>
+                <div className="notes-window__list-head">
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+                    {folder === "all"
+                      ? t("notes.all")
+                      : folderName(folders.find((item) => item.id === folder))}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => void newNote()}
+                    aria-label={t("notes.new-note")}
+                    title={`${t("notes.new-note")} (${shortcut("N")})`}
+                  >
+                    <Icon name="compose" className="size-3.5" />
+                  </button>
+                </div>
+                <TagChips tags={tagsOf(inFolder)} tag={tag} onTag={setTag} />
+                {list && notes.length === 0 && (
+                  <p className="px-2 py-8 text-center text-[12px] leading-relaxed text-text-muted">
+                    {t("notes.empty-folder")}
+                  </p>
+                )}
+                {groups.map((group) => (
+                  <section key={group.key}>
+                    <h3 className="notes-group-label">{group.label}</h3>
+                    <NoteGroupRows group={group}>
+                      {group.notes.map((note) => (
+                        <li key={note.id}>
+                          <NoteRow
+                            note={note}
+                            folder={
+                              folder === "all"
+                                ? rowFolder(folders, note.folderId, folderName)
+                                : null
+                            }
+                            selected={note.id === open}
+                            onOpen={() => setOpen(note.id)}
+                            onChanged={refresh}
+                            onToast={setToast}
+                          />
+                        </li>
+                      ))}
+                    </NoteGroupRows>
+                  </section>
+                ))}
+              </section>
+            )}
             <section className="notes-window__note">
               {open ? (
                 <NoteEditor
-                  key={open}
+                  key={view === "tasks" ? `${open}:${openLine}` : open}
                   id={open}
                   inWindow
+                  line={view === "tasks" ? openLine : undefined}
                   pinned={current?.pinned ?? false}
                   folders={folders}
                   folderName={folderName}

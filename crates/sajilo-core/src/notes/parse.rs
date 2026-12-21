@@ -70,7 +70,7 @@ pub fn facts(text: &str) -> NoteFacts {
 }
 
 /// `Some(done)` for a checklist line (`- [ ]`, `* [x]`, `1. [ ]`).
-fn task_state(line: &str) -> Option<bool> {
+pub(super) fn task_state(line: &str) -> Option<bool> {
     let rest = list_marker(line.trim_start())?;
     let mark = rest.strip_prefix('[')?.chars().next()?;
     rest.get(2..3).filter(|close| *close == "]")?;
@@ -166,7 +166,7 @@ pub fn linking_line(body: &str, target_key: &str) -> Option<String> {
 
 /// A line without its Markdown: heading marks, list and checklist markers,
 /// quote marks, emphasis, `[[` brackets and links' targets.
-fn plain_line(line: &str) -> String {
+pub(super) fn plain_line(line: &str) -> String {
     let mut text = line.trim_start_matches('#').trim_start();
     text = text.trim_start_matches('>').trim_start();
     if let Some(rest) = list_marker(text) {

@@ -138,6 +138,7 @@ function listLine(kind: "bullet" | "task", lead: number): Decoration {
 const LINK = Decoration.mark({ class: "cm-note-link" });
 const URL_MARK = Decoration.mark({ class: "cm-note-url" });
 const TAG = Decoration.mark({ class: "cm-note-tag" });
+const DUE = Decoration.mark({ class: "cm-note-due" });
 
 /** Lines holding the cursor or a selection: their Markdown stays visible. */
 function activeLines(state: EditorState): Set<number> {
@@ -151,6 +152,14 @@ function activeLines(state: EditorState): Set<number> {
 }
 
 const WIKILINK = /\[\[[^\]\n]+\]\]/g;
+/** An `@date` in the form a note keeps one (`@Poush 8`, `@पुष ८, २०८३`,
+ * `@2083-09-08`), to draw. Which day it is, and whether it is one, is the
+ * shell's to say; this only finds the shape. */
+const DUE_DATE =
+  /(^|\s)(@(?:[\p{L}\p{M}]+ [0-9०-९]{1,2}(?:,? [0-9०-९]{4})?|[0-9०-९]{4}-[0-9०-९]{1,2}-[0-9०-९]{1,2}))(?![\p{L}\p{N}])/gu;
+/** A word after an `@`, just finished: maybe a day's words to turn into a
+ * date. */
+const AT_WORD_END = /(^|\s)@([\p{L}\p{M}]+)$/u;
 const HASHTAG = /(^|\s)(#[\p{L}\p{M}\p{N}_/-]*\p{L}[\p{L}\p{M}\p{N}_/-]*)/gu;
 
 /** What `decorate` draws, and the drawn markers the cursor treats as one
@@ -328,6 +337,10 @@ function decorate(view: EditorView, loadImage: ImageLoader, openUrl: (url: strin
         add(start + match[0].length - 2, start + match[0].length, hide);
       }
     }
+    for (const match of text.matchAll(DUE_DATE)) {
+      const start = from + (match.index ?? 0) + (match[1] ?? "").length;
+      add(start, start + (match[2] ?? "").length, DUE);
+    }
     for (const match of text.matchAll(HASHTAG)) {
       const lead = match[1] ?? "";
       const tag = match[2] ?? "";
@@ -500,6 +513,30 @@ export const nepaliField = StateField.define<boolean>({
   },
 });
 
+/**
+ * `@today`, `@tomorrow`, `@friday` mean nothing once that day has gone, so as
+ * the word ends the shell is asked what day it means now, and the words become
+ * that date (`@Poush 7`). Anything else after an `@` is left as typed.
+ */
+function dueTyping(dueWords: (word: string) => Promise<string | null>) {
+  return EditorView.inputHandler.of((view, from, _to, text) => {
+    if (!/^[\s.,!?;:)]$/.test(text)) return false;
+    const line = view.state.doc.lineAt(from);
+    const before = view.state.sliceDoc(line.from, from);
+    const match = AT_WORD_END.exec(before);
+    const word = match?.[2];
+    if (!word) return false;
+    const start = from - word.length;
+    dueWords(word)
+      .then((date) => {
+        if (!date || view.state.sliceDoc(start, start + word.length) !== word) return;
+        view.dispatch({ changes: { from: start, to: start + word.length, insert: date } });
+      })
+      .catch(() => {});
+    return false;
+  });
+}
+
 function nepaliTyping(transliterate: (word: string) => Promise<string>) {
   return EditorView.inputHandler.of((view, from, _to, text) => {
     if (!view.state.field(nepaliField) || !/^[\s.,!?;:)]$/.test(text)) return false;
@@ -592,6 +629,8 @@ export interface EditorOptions {
   onCursor: (pos: number) => void;
   onLink: (title: string) => void;
   transliterate: (word: string) => Promise<string>;
+  /** The date an `@word` means now (`tomorrow` → `Poush 7`), or null. */
+  dueWords: (word: string) => Promise<string | null>;
   /** What the slash menu offers, read each time it opens. */
   slash: () => SlashCommand[];
   loadImage: ImageLoader;
@@ -618,6 +657,7 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     removeMarker,
     nepaliField,
     nepaliTyping(options.transliterate),
+    dueTyping(options.dueWords),
     linkClicks(options.onLink, options.openUrl),
     pasting(options.onImages),
     slashMenu(options.slash),

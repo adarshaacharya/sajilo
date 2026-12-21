@@ -14,7 +14,7 @@ use chrono::{DateTime, Duration, NaiveDate, SecondsFormat, Utc};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use sajilo_api::notes::{
     NoteBacklink, NoteDocument, NoteFolder, NoteReminder, NoteSaved, NoteSearchHit, NoteSummary,
-    NoteTextPart, NoteTrashed, NotesList,
+    NoteTask, NoteTextPart, NoteTrashed, NotesList,
 };
 use sajilo_core::focus::Language;
 use sajilo_core::notes::{self as core, key};
@@ -1329,6 +1329,137 @@ fn group_of(updated_at: &str, clock: &Clock) -> (String, String) {
     (group.to_owned(), label.to_owned())
 }
 
+// -------------------------------------------------------------------- tasks
+
+/// The Tasks list's headings, in order.
+const TASK_GROUPS: [(&str, &str, &str); 6] = [
+    ("overdue", "Overdue", "म्याद नाघेका"),
+    ("today", "Today", "आज"),
+    ("tomorrow", "Tomorrow", "भोलि"),
+    ("week", "This week", "यो हप्ता"),
+    ("later", "Later", "पछि"),
+    ("none", "No date", "मिति नतोकिएका"),
+];
+
+/// Every open checklist item in every note out of the Trash: overdue first,
+/// then by the day each is due, then those with no date, each heading's items
+/// in the order of the notes' list (pinned, then newest).
+pub fn tasks(connection: &Connection, clock: &Clock) -> Result<Vec<NoteTask>> {
+    let mut statement = connection
+        .prepare(&format!(
+            "SELECT n.id, n.folder_id, n.title, n.body
+             FROM notes n JOIN note_folders f ON f.id = n.folder_id
+             WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL AND n.open_tasks > 0
+             ORDER BY n.pinned_at IS NULL, {PINNED_ORDER}"
+        ))
+        .map_err(sql)?;
+    let notes = statement
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+            ))
+        })
+        .map_err(sql)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql)?;
+
+    let mut found: Vec<(usize, Option<NaiveDate>, NoteTask)> = Vec::new();
+    for (id, folder_id, title, body) in notes {
+        for task in core::tasks(&body, clock.today) {
+            if task.done {
+                continue;
+            }
+            let group = task_group(task.due, clock.today);
+            let (key, en, ne) = TASK_GROUPS[group];
+            let label = match clock.language {
+                Language::En => en,
+                Language::Ne => ne,
+            };
+            found.push((
+                group,
+                task.due,
+                NoteTask {
+                    note_id: id.clone(),
+                    note_title: title.clone(),
+                    folder_id: folder_id.clone(),
+                    line: u32::try_from(task.line).unwrap_or(u32::MAX),
+                    text: task.text,
+                    due: task.due.map(|date| date.to_string()),
+                    due_label: task
+                        .due
+                        .map(|date| due_label(date, group, clock.language))
+                        .unwrap_or_default(),
+                    group: key.to_owned(),
+                    group_label: label.to_owned(),
+                },
+            ));
+        }
+    }
+    // Stable: items of one note on one day keep the note's own order.
+    found.sort_by_key(|(group, due, _)| (*group, *due));
+    Ok(found.into_iter().map(|(_, _, task)| task).collect())
+}
+
+/// Which of [`TASK_GROUPS`] an item due on `due` goes under.
+fn task_group(due: Option<NaiveDate>, today: NaiveDate) -> usize {
+    let Some(due) = due else { return 5 };
+    match (due - today).num_days() {
+        days if days < 0 => 0,
+        0 => 1,
+        1 => 2,
+        2..=6 => 3,
+        _ => 4,
+    }
+}
+
+/// `Poush 8`, or `Wed, Poush 8` for a day this week, or the same in Nepali.
+fn due_label(date: NaiveDate, group: usize, language: Language) -> String {
+    use chrono::Datelike;
+    let words = core::due_words(date, language).unwrap_or_else(|| date.to_string());
+    if group != 3 {
+        return words;
+    }
+    let weekday = date.weekday().num_days_from_sunday() as usize;
+    let day = match language {
+        Language::En => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][weekday],
+        Language::Ne => ["आइत", "सोम", "मंगल", "बुध", "बिही", "शुक्र", "शनि"][weekday],
+    };
+    format!("{day}, {words}")
+}
+
+/// Ticks or unticks the checklist item on `line` of a note, from the Tasks
+/// list. `text` is the item's words as the list showed them: if the note has
+/// changed so that line holds something else, nothing is ticked.
+pub fn toggle_task(
+    connection: &mut Connection,
+    id: &str,
+    line: u32,
+    text: &str,
+    clock: &Clock,
+) -> Result<NoteSaved> {
+    let (body, revision): (String, u32) = connection
+        .query_row(
+            "SELECT body, revision FROM notes WHERE id = ?1 AND deleted_at IS NULL",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .map_err(sql)?
+        .ok_or("This note was deleted.")?;
+    let line = line as usize;
+    let matches = core::tasks(&body, clock.today)
+        .iter()
+        .any(|task| task.line == line && task.text == text);
+    if !matches {
+        return Err("That item changed in its note. Open the note to tick it.".to_owned());
+    }
+    let ticked = core::toggle_task(&body, line);
+    save_note(connection, id, &ticked, revision, clock.now)
+}
+
 // ------------------------------------------------------------------- search
 
 /// Notes matching every word of `query`, best first, optionally within one
@@ -1449,6 +1580,58 @@ mod tests {
             .find(|folder| folder.name == name)
             .unwrap()
             .id
+    }
+
+    #[test]
+    fn lists_open_tasks_by_due_date_and_ticks_them() {
+        let mut connection = fresh();
+        let office = folder(&connection, "Office");
+        // Today is Ashwin 14, 2083, a Wednesday.
+        let id = create_note(
+            &mut connection,
+            &office,
+            "Sprint\n\n- [ ] Ship it @Ashwin 13\n- [ ] Demo @Ashwin 14\n- [x] Done already @Ashwin 14\n- [ ] Review @Ashwin 17\n- [ ] Someday\n",
+            now(),
+        )
+        .unwrap();
+        let found = tasks(&connection, &clock()).unwrap();
+        let mine: Vec<_> = found.iter().filter(|task| task.note_id == id).collect();
+        let summary: Vec<_> = mine
+            .iter()
+            .map(|task| {
+                (
+                    task.group.as_str(),
+                    task.text.as_str(),
+                    task.due_label.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                ("overdue", "Ship it", "Ashwin 13"),
+                ("today", "Demo", "Ashwin 14"),
+                ("week", "Review", "Sat, Ashwin 17"),
+                ("none", "Someday", ""),
+            ]
+        );
+        assert_eq!(mine[0].note_title, "Sprint");
+        assert_eq!(mine[0].line, 2);
+
+        // Ticked from the list, it leaves the list and the note says so.
+        toggle_task(&mut connection, &id, 3, "Demo", &clock()).unwrap();
+        let body = open_note(&connection, &id, now(), Language::En)
+            .unwrap()
+            .body;
+        assert!(body.contains("- [x] Demo @Ashwin 14"));
+        assert!(
+            !tasks(&connection, &clock())
+                .unwrap()
+                .iter()
+                .any(|task| task.text == "Demo")
+        );
+        // A line that no longer holds what the list showed is left alone.
+        assert!(toggle_task(&mut connection, &id, 2, "Something else", &clock()).is_err());
     }
 
     #[test]

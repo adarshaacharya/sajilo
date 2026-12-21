@@ -25,6 +25,7 @@ export function NoteEditor({
   folders,
   folderName,
   inWindow = false,
+  line,
   onOpenTitle,
   onChanged,
   onClosed,
@@ -36,6 +37,8 @@ export function NoteEditor({
   folderName: (folder: NoteFolder | undefined) => string;
   /** In the Notes window: no "Open in window" in ⋯. */
   inWindow?: boolean;
+  /** Open at this line (from 0): an item picked in Tasks. */
+  line?: number;
   onOpenTitle: (title: string) => void;
   onChanged: () => void;
   onClosed: () => void;
@@ -54,6 +57,7 @@ export function NoteEditor({
     useNoteEditing({
       id,
       placeholder: t("notes.placeholder"),
+      line,
       onOpenTitle,
       onChanged,
       onGone: onClosed,

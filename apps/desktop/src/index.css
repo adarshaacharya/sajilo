@@ -3095,6 +3095,88 @@ input[type="search"]::-webkit-search-decoration {
 .notes-row.is-lifted {
   opacity: 0.4;
 }
+/* Tasks: every open checklist item across the notes, by when it's due. */
+.notes-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.notes-tasks__empty {
+  padding: 32px 12px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+.notes-group-label.is-overdue {
+  color: var(--color-negative);
+}
+.notes-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  transition:
+    background 120ms ease,
+    opacity 400ms ease;
+}
+.notes-task:hover {
+  background: var(--color-surface-hover);
+}
+.notes-task__check {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  accent-color: var(--color-accent-fill);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.notes-task__check:active {
+  transform: scale(0.82);
+}
+.notes-task__body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.notes-task__text {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.notes-task__from {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.notes-task__due {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.notes-task__due.is-overdue {
+  color: var(--color-negative);
+}
+/* Ticked here: struck through, then gone once the list catches up. */
+.notes-task.is-done {
+  opacity: 0.5;
+}
+.notes-task.is-done .notes-task__text {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
 /* Which folder a note is in, under its preview, where the list shows more
    than one folder's notes. */
 .notes-row__folder {
@@ -3495,6 +3577,29 @@ input[type="search"]::-webkit-search-decoration {
   flex-shrink: 0;
   width: 0.95em;
   height: 0.95em;
+}
+/* An `@date` on a line: when the item is due, drawn as a quiet pill with a
+   calendar glyph, in the accent so it reads as a date and not as words. */
+.cm-note-due {
+  padding: 0 5px 0 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-accent-fill) 12%, transparent);
+  color: var(--color-accent-mark);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.cm-note-due::before {
+  content: "";
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 3px;
+  vertical-align: -0.08em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 /* A site's mark, or a link glyph, in front of a link's own words. */
 .cm-note-link-mark {

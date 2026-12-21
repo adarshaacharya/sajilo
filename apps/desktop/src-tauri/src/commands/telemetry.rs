@@ -122,6 +122,9 @@ pub const EVENTS: &[&str] = &[
     "action.note-drag-move",
     "action.note-drag-trash",
     "action.note-reorder",
+    // An item ticked or added in Tasks, never what it says.
+    "action.note-task-tick",
+    "action.note-task-add",
     "action.quick-note-open",
     "action.quick-note-save",
     "action.setup-done",

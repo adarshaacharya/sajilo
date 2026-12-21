@@ -451,7 +451,7 @@ fn record_crypto(
 /// `sajilo_core::notes` parser the app reads every note with. Nothing a user
 /// wrote is shown; there is no user.
 fn record_notes(commands: &mut BTreeMap<String, Value>, now: DateTime<Utc>) {
-    use sajilo_api::notes::{NoteDocument, NoteFolder, NoteSummary, NotesList};
+    use sajilo_api::notes::{NoteDocument, NoteFolder, NoteSummary, NoteTask, NotesList};
     use sajilo_core::focus::Language;
 
     let body = sajilo_core::notes::welcome_note(Language::En);
@@ -502,6 +502,31 @@ fn record_notes(commands: &mut BTreeMap<String, Value>, now: DateTime<Utc>) {
     commands.insert(
         "notes_open:welcome".to_owned(),
         serde_json::to_value(&document).expect("note"),
+    );
+
+    // The welcome note's open checklist items, as Tasks lists them. Its items
+    // carry no `@date`, so they sit under "No date".
+    let today = now
+        .with_timezone(&sajilo_core::nepal_time::offset())
+        .date_naive();
+    let tasks: Vec<NoteTask> = sajilo_core::notes::tasks(body, today)
+        .into_iter()
+        .filter(|task| !task.done)
+        .map(|task| NoteTask {
+            note_id: "welcome".to_owned(),
+            note_title: sajilo_core::notes::facts(body).title,
+            folder_id: "personal".to_owned(),
+            line: u32::try_from(task.line).unwrap_or(u32::MAX),
+            text: task.text,
+            due: None,
+            due_label: String::new(),
+            group: "none".to_owned(),
+            group_label: "No date".to_owned(),
+        })
+        .collect();
+    commands.insert(
+        "notes_tasks".to_owned(),
+        serde_json::to_value(&tasks).expect("tasks"),
     );
 }
 

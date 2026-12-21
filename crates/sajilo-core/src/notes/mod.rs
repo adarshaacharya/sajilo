@@ -6,11 +6,13 @@
 
 pub mod jot;
 pub mod parse;
+pub mod tasks;
 
 pub use jot::{append_jot, append_line};
 pub use parse::{
     NoteFacts, facts, file_stem, linking_line, plain_text, remove_ticked, toggle_task,
 };
+pub use tasks::{Task, canonical_due, due_words, tasks};
 
 use crate::NepaliDate;
 use crate::focus::Language;

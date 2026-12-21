@@ -79155,6 +79155,30 @@
       "reminders": [],
       "revision": 1
     },
+    "notes_tasks": [
+      {
+        "due": null,
+        "dueLabel": "",
+        "folderId": "personal",
+        "group": "none",
+        "groupLabel": "No date",
+        "line": 4,
+        "noteId": "welcome",
+        "noteTitle": "Welcome to Notes",
+        "text": "Type [] and a space to make a checklist; Enter adds the next one"
+      },
+      {
+        "due": null,
+        "dueLabel": "",
+        "folderId": "personal",
+        "group": "none",
+        "groupLabel": "No date",
+        "line": 5,
+        "noteId": "welcome",
+        "noteTitle": "Welcome to Notes",
+        "text": "Tick this one off"
+      }
+    ],
     "notification_permission": "unknown",
     "panchanga_for:2026-08-17": {
       "almanac": {

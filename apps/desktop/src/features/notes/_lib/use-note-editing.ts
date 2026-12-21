@@ -131,6 +131,7 @@ export function useNoteEditing({
   id,
   placeholder,
   focus = true,
+  line,
   onOpenTitle,
   onChanged,
   onGone,
@@ -141,6 +142,9 @@ export function useNoteEditing({
   placeholder: string;
   /** Put the cursor in the note once it opens. */
   focus?: boolean;
+  /** A line to open at (from 0), its end: an item picked in Tasks. Without
+   * one, the cursor goes back to where it was left. */
+  line?: number;
   onOpenTitle: (title: string) => void;
   /** After each save, for lists to refresh. */
   onChanged: () => void;
@@ -405,7 +409,11 @@ export function useNoteEditing({
     base.current = body;
     current.current = body;
     unsaved.current = ChangeSet.empty(body.length);
-    const start = Math.min(doc.cursor ?? body.length, body.length);
+    const lines = body.split("\n");
+    const start =
+      line !== undefined && line < lines.length
+        ? lines.slice(0, line + 1).reduce((at, text) => at + text.length + 1, -1)
+        : Math.min(doc.cursor ?? body.length, body.length);
     const editor = new EditorView({
       parent: host.current,
       state: EditorState.create({
@@ -434,6 +442,7 @@ export function useNoteEditing({
             void flushRef.current().then(() => latest.current.onOpenTitle(title));
           },
           transliterate: (word) => api.notesTransliterate(word, true),
+          dueWords: (word) => api.notesDueWords(word),
           slash: () => slashCommands(commandsRef.current),
           loadImage,
           onImages: (files) =>
@@ -458,7 +467,7 @@ export function useNoteEditing({
       editor.destroy();
       view.current = null;
     };
-  }, [opened, id, focus]);
+  }, [opened, id, focus, line]);
 
   // A save on the way out of the window, too: a closed sticky or a hidden
   // window may never unmount.

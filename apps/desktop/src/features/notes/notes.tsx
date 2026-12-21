@@ -10,6 +10,7 @@ import type { NoteFolder } from "../../types/api/NoteFolder";
 import { NoteEditor } from "./_components/note-editor";
 import { NoteList } from "./_components/note-list";
 import { NoteSearch } from "./_components/note-search";
+import { NoteTasks, useNoteTasks } from "./_components/note-tasks";
 import { NoteTrash } from "./_components/note-trash";
 import { useNotesChanged } from "./_lib/use-note-editing";
 
@@ -34,6 +35,10 @@ export function Notes() {
   const [folder, setFolderState] = useState(folderInSession);
   const [searching, setSearching] = useState(false);
   const [inTrash, setInTrash] = useState(false);
+  const [inTasks, setInTasks] = useState(false);
+  /** The line to open the note at: an item picked in Tasks. */
+  const [openLine, setOpenLine] = useState<number | undefined>(undefined);
+  const { tasks } = useNoteTasks();
   const [toast, setToast] = useState<Toast | null>(null);
 
   const setOpen = useCallback((id: string | null) => {
@@ -64,10 +69,19 @@ export function Notes() {
 
   useHeaderInner(
     open
-      ? { title: folder === "all" ? t("notes.all") : folderName(openFolder), onBack: back }
+      ? {
+          title: inTasks
+            ? t("notes.tasks")
+            : folder === "all"
+              ? t("notes.all")
+              : folderName(openFolder),
+          onBack: back,
+        }
       : inTrash
         ? { title: t("notes.trash-title"), onBack: () => setInTrash(false) }
-        : null,
+        : inTasks
+          ? { title: t("notes.tasks"), onBack: () => setInTasks(false) }
+          : null,
   );
 
   /** A new note in the folder being looked at (or the first of the user's own). */
@@ -104,12 +118,32 @@ export function Notes() {
         <NoteEditor
           key={open}
           id={open}
+          line={inTasks ? openLine : undefined}
           pinned={current?.pinned ?? false}
           folders={folders}
           folderName={folderName}
           onOpenTitle={openTitle}
           onChanged={refresh}
           onClosed={back}
+          onToast={setToast}
+        />
+        <ToastBar toast={toast} onDone={() => setToast(null)} />
+      </>
+    );
+  }
+
+  if (inTasks) {
+    return (
+      <>
+        <NoteTasks
+          folderName={(id) => {
+            const item = folders.find((one) => one.id === id);
+            return item ? folderName(item) : null;
+          }}
+          onOpen={(id, line) => {
+            setOpenLine(line);
+            setOpen(id);
+          }}
           onToast={setToast}
         />
         <ToastBar toast={toast} onDone={() => setToast(null)} />
@@ -136,6 +170,8 @@ export function Notes() {
         onOpen={setOpen}
         onNew={() => void newNote()}
         onSearch={() => setSearching(true)}
+        onTasks={() => setInTasks(true)}
+        taskCount={tasks?.length ?? 0}
         onTrash={() => setInTrash(true)}
         onChanged={refresh}
         onToast={setToast}

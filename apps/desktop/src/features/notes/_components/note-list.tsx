@@ -44,6 +44,8 @@ export function NoteList({
   onOpen,
   onNew,
   onSearch,
+  onTasks,
+  taskCount,
   onTrash,
   onChanged,
   onToast,
@@ -55,6 +57,9 @@ export function NoteList({
   onOpen: (id: string) => void;
   onNew: () => void;
   onSearch: () => void;
+  onTasks: () => void;
+  /** Open checklist items across the notes. */
+  taskCount: number;
   onTrash: () => void;
   onChanged: () => void;
   onToast: (toast: Toast) => void;
@@ -88,6 +93,16 @@ export function NoteList({
             title={t("notes.open-window")}
           >
             <Icon name="expand" className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onTasks}
+            className="notes-trash-open"
+            aria-label={t("notes.tasks")}
+            title={t("notes.tasks")}
+          >
+            <Icon name="checklist" className="size-3.5" />
+            {taskCount > 0 && <span className="notes-chip__count">{taskCount}</span>}
           </button>
           {/* Always here, so a deleted note is never hard to find again. */}
           <TrashButton count={list?.trashCount ?? 0} onOpen={onTrash} />

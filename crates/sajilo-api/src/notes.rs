@@ -97,6 +97,27 @@ dto! {
         pub title: String,
     }
 
+    /// An open checklist item from any note, as the Tasks list shows it.
+    /// The note's text is the item's one copy: this is read from it.
+    pub struct NoteTask {
+        pub note_id: String,
+        pub note_title: String,
+        pub folder_id: String,
+        /// Its line in the note, from 0: what ticking it names, with `text`.
+        pub line: u32,
+        /// The item's words, plain, without its `@date`.
+        pub text: String,
+        /// When it's due, `YYYY-MM-DD` in Nepal, if its line says.
+        pub due: Option<String>,
+        /// That day as the list writes it: `Poush 8`, with the weekday for a
+        /// day in the coming week (`Wed, Poush 8`); empty with no date.
+        pub due_label: String,
+        /// Which heading it goes under (`overdue`, `today`, `tomorrow`,
+        /// `week`, `later` or `none`), and that heading's words.
+        pub group: String,
+        pub group_label: String,
+    }
+
     /// A search result, with the words that matched marked.
     pub struct NoteSearchHit {
         pub id: String,

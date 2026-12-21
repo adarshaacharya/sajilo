@@ -6,7 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{Timelike, Utc};
 use sajilo_api::notes::{
-    NoteChanged, NoteDocument, NoteImage, NoteSaved, NoteSearchHit, NoteTrashed, NotesList,
+    NoteChanged, NoteDocument, NoteImage, NoteSaved, NoteSearchHit, NoteTask, NoteTrashed,
+    NotesList,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::nepali_date_from;
@@ -276,6 +277,37 @@ pub fn notes_remove_ticked(app: AppHandle<Wry>, id: String, revision: u32) -> Re
     let saved = notes::save_note(&mut connection, &id, &cleaned, revision, Utc::now())?;
     changed(&app, Some(&id));
     Ok(saved)
+}
+
+/// Every open checklist item across the notes, for the Tasks list.
+#[tauri::command]
+pub fn notes_tasks(app: AppHandle<Wry>) -> Result<Vec<NoteTask>> {
+    notes::tasks(&connection(&app)?, &clock(&app))
+}
+
+/// Ticks or unticks a checklist item from the Tasks list. See
+/// [`notes::toggle_task`].
+#[tauri::command]
+pub fn notes_task_toggle(
+    app: AppHandle<Wry>,
+    id: String,
+    line: u32,
+    text: String,
+) -> Result<NoteSaved> {
+    let saved = notes::toggle_task(&mut connection(&app)?, &id, line, &text, &clock(&app))?;
+    changed(&app, Some(&id));
+    Ok(saved)
+}
+
+/// What an `@word` just typed in a note becomes: `@tomorrow` the BS date it
+/// means today (`Poush 7`), or none to leave it as typed.
+#[tauri::command]
+pub fn notes_due_words(app: AppHandle<Wry>, word: String) -> Option<String> {
+    sajilo_core::notes::canonical_due(
+        &word,
+        sajilo_core::nepal_time::today(),
+        crate::prefs::language(&app),
+    )
 }
 
 #[tauri::command]

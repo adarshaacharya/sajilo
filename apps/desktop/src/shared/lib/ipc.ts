@@ -45,6 +45,7 @@ import type { NoteSaved } from "../../types/api/NoteSaved";
 import type { NoteSearchHit } from "../../types/api/NoteSearchHit";
 import type { NoteSticky } from "../../types/api/NoteSticky";
 import type { NotesList } from "../../types/api/NotesList";
+import type { NoteTask } from "../../types/api/NoteTask";
 import type { NoteTrashed } from "../../types/api/NoteTrashed";
 import type { Place } from "../../types/api/Place";
 import type { PriceAlert } from "../../types/api/PriceAlert";
@@ -875,6 +876,13 @@ export const api = {
   notesAsText: (id: string) => invoke<string>("notes_as_text", { id }),
   notesRemoveTicked: (id: string, revision: number) =>
     invoke<NoteSaved>("notes_remove_ticked", { id, revision }),
+  /** Every open checklist item across the notes, grouped by when it's due. */
+  notesTasks: () => invoke<NoteTask[]>("notes_tasks"),
+  /** Ticks or unticks an item from the Tasks list; refused if its line changed. */
+  notesTaskToggle: (id: string, line: number, text: string) =>
+    invoke<NoteSaved>("notes_task_toggle", { id, line, text }),
+  /** The BS date an `@word` just typed means (`tomorrow` → `Poush 7`), or null. */
+  notesDueWords: (word: string) => invoke<string | null>("notes_due_words", { word }),
   notesCreateFolder: (name: string) => invoke<string>("notes_create_folder", { name }),
   notesRenameFolder: (id: string, name: string) =>
     invoke<void>("notes_rename_folder", { id, name }),
