@@ -19,8 +19,9 @@ const AT_WORD = /(^|\s)@([\p{L}\p{M}]+)(?=\s|$)/gu;
 /** The key a task is known by in this list. */
 const keyOf = (task: NoteTask) => `${task.noteId}:${task.line}`;
 
-export function useNoteTasks() {
-  const { data, mutate } = useSWR("notes-tasks", () => api.notesTasks());
+/** The open items, by when they're due. Off, nothing is asked of the shell. */
+export function useNoteTasks(enabled = true) {
+  const { data, mutate } = useSWR(enabled ? "notes-tasks" : null, () => api.notesTasks());
   useNotesChanged(() => void mutate());
   return { tasks: data, refresh: () => void mutate() };
 }

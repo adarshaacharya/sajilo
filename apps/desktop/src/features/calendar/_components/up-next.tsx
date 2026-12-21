@@ -21,6 +21,7 @@ import { phaseLabel } from "../../bazar/_lib/ipo-labels";
 import { personName, recordName } from "../../keeper/_lib/documents";
 import { dueLabel } from "../../keeper/_lib/shared";
 import { upcomingOf } from "../../keeper/_lib/upcoming";
+import { useNoteTasks } from "../../notes/_components/note-tasks";
 
 /** Home is a glance: only what's due within a week earns a row. Keeper's own
  * list looks further ahead. */
@@ -29,6 +30,10 @@ const KEEPER_HORIZON_DAYS = 7;
 /** Enough to glance over without the card crowding the home screen; the
  * rest lives on each item's own screen. */
 const MAX_ROWS = 4;
+
+/** Note tasks that earn a row: late, today, tomorrow. The Tasks list has the
+ * rest of the week and beyond. */
+const TASK_GROUPS = new Set(["overdue", "today", "tomorrow"]);
 
 type Row = {
   id: string;
@@ -48,7 +53,8 @@ type Row = {
  * each a row, all visible at once. It used to be one row taking turns, which
  * hid most of them most of the time and made the events screen, reachable
  * only through it, a wait. Anything due today leads, in gold; then the next
- * observance, the next public holiday, and the rest. "All events" is always
+ * observance, the next public holiday, and the rest. Note tasks due by
+ * tomorrow get one row too. "All events" is always
  * in the header.
  */
 export function UpNext({
@@ -62,6 +68,7 @@ export function UpNext({
   const [ipos, setIpos] = useState<LoadState<IpoSnapshot>>();
   const [keeper, setKeeper] = useState<KeeperSnapshot>();
   const { sips } = useSips();
+  const { tasks } = useNoteTasks(modules.notesEnabled);
 
   useEffect(() => {
     if (!modules.keeperEnabled) return;
@@ -171,6 +178,31 @@ export function UpNext({
     };
   }
 
+  // A checklist item in a note with an @date: one row for all that are due,
+  // led by the most pressing (the shell sorts them that way). The words for
+  // when come from the shell too, in the app's language.
+  const tasksDue = (tasks ?? []).filter((task) => TASK_GROUPS.has(task.group));
+  let taskRow: Row | null = null;
+  const firstTask = tasksDue[0];
+  if (firstTask) {
+    const one = tasksDue.length === 1;
+    taskRow = {
+      id: `tasks:${tasksDue.map((task) => `${task.noteId}:${task.line}:${task.group}`).join("|")}`,
+      icon: "checklist",
+      title: one ? firstTask.text : t("dashboard.tasks-due").replace("{n}", count(tasksDue.length)),
+      detail: one ? firstTask.noteTitle : firstTask.text,
+      when: firstTask.groupLabel,
+      urgent: firstTask.group !== "tomorrow",
+      open: () =>
+        navigate(
+          one
+            ? `/notes?tasks=1&open=${encodeURIComponent(firstTask.noteId)}&line=${firstTask.line}`
+            : "/notes?tasks=1",
+        ),
+    };
+  }
+
+  if (taskRow?.urgent) upcoming.push(taskRow);
   if (sipRow?.urgent) upcoming.push(sipRow);
   if (keeperRow?.urgent) upcoming.push(keeperRow);
   if (ipoRow?.urgent) upcoming.push(ipoRow);
@@ -188,6 +220,7 @@ export function UpNext({
   if (ipoRow && !ipoRow.urgent) upcoming.push(ipoRow);
   if (keeperRow && !keeperRow.urgent) upcoming.push(keeperRow);
   if (sipRow && !sipRow.urgent) upcoming.push(sipRow);
+  if (taskRow && !taskRow.urgent) upcoming.push(taskRow);
 
   const rows = upcoming.slice(0, MAX_ROWS);
   if (rows.length === 0) return null;

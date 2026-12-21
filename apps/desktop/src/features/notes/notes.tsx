@@ -35,9 +35,14 @@ export function Notes() {
   const [folder, setFolderState] = useState(folderInSession);
   const [searching, setSearching] = useState(false);
   const [inTrash, setInTrash] = useState(false);
-  const [inTasks, setInTasks] = useState(false);
+  // Up next on Today links here with `?tasks=1`, and with `open` and `line`
+  // for the one item due, so Back lands on the list it belongs to.
+  const [inTasks, setInTasks] = useState(params.get("tasks") === "1");
   /** The line to open the note at: an item picked in Tasks. */
-  const [openLine, setOpenLine] = useState<number | undefined>(undefined);
+  const [openLine, setOpenLine] = useState<number | undefined>(() => {
+    const line = Number(params.get("line"));
+    return params.has("line") && Number.isInteger(line) && line >= 0 ? line : undefined;
+  });
   const { tasks } = useNoteTasks();
   const [toast, setToast] = useState<Toast | null>(null);
 

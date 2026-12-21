@@ -281,16 +281,19 @@ export function NoteEditor({
                 : t("notes.saved")}
           </span>
         )}
+        <span className="flex-1" />
+        {/* An icon beside the bell rather than a word over the title: the
+            page stays the note's. Filled and gilt while pinned, as in the list. */}
         <button
           type="button"
           onClick={() => void togglePin()}
           aria-pressed={isPinned}
-          className="notes-pin-chip"
+          aria-label={isPinned ? t("notes.unpin") : t("notes.pin")}
+          title={isPinned ? t("notes.unpin") : t("notes.pin")}
+          className="icon-btn notes-pin"
         >
-          {isPinned && <Icon name="pinFill" className="size-2.5" />}
-          {isPinned ? t("notes.pinned-one") : t("notes.pin")}
+          <Icon name={isPinned ? "pinFill" : "pin"} className="size-3.5" />
         </button>
-        <span className="flex-1" />
         <button
           type="button"
           className="icon-btn"

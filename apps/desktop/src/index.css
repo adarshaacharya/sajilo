@@ -3952,25 +3952,9 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 /* Pin, as a word, so it can't be mistaken for the header's keep-open pin. */
-.notes-pin-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 20px;
-  margin-left: 8px;
-  padding: 0 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-  color: var(--color-text-muted);
-  font-size: 11px;
-  transition: background 150ms ease, color 150ms ease;
-}
-.notes-pin-chip:hover {
-  background: color-mix(in srgb, var(--color-text) 10%, transparent);
-  color: var(--color-text-secondary);
-}
-.notes-pin-chip[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--color-accent-fill) 16%, transparent);
+/* Pin, beside the bell: gilt while the note is pinned. */
+.notes-pin[aria-pressed="true"],
+.notes-pin[aria-pressed="true"]:hover {
   color: var(--color-accent-mark);
 }
 
