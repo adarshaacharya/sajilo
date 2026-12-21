@@ -1,5 +1,57 @@
 [
   {
+    "version": "v0.1.50",
+    "name": "Sajilo v0.1.50",
+    "publishedAt": "2026-12-21T18:30:22Z",
+    "body": "## New\n\n- **Tasks across all your notes.** Checklist items from every note gather in one **Tasks** list, in the Notes window and the tray popup, grouped Overdue, Today, Tomorrow, This week, Later and No date. Tick one there and its note updates; click it to open the note at that line.\n- **Due dates in plain words.** Write `@Poush 15`, `@पुष १०`, `@tomorrow` or `@friday` on a checklist line. Sajilo turns it into the Bikram Sambat date as you type.\n- **Due tasks in Up next.** Tasks due today, tomorrow or already late show on Today. Late and today's ones come first, in gold.\n- **Links show the site.** A web address in a note reads as a small chip with the site's mark and a short name: owner/repo for GitHub, @handle, a search's words, a Wikipedia title. Marks are built in, so nothing is fetched.\n- **Folder names in All.** Each note in the All view says which folder it lives in.\n- **Star a note** with the star beside the bell to keep it at the top of the list, in a **Starred** group.\n",
+    "prerelease": false,
+    "htmlUrl": "https://github.com/adarshaacharya/sajilo/releases/tag/v0.1.50",
+    "assets": [
+      {
+        "platform": "macos-arm64",
+        "label": "macOS (Apple Silicon)",
+        "filename": "Sajilo-macos-arm64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.50/Sajilo-macos-arm64.dmg",
+        "size": 13073965
+      },
+      {
+        "platform": "macos-x64",
+        "label": "macOS (Intel)",
+        "filename": "Sajilo-macos-x64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.50/Sajilo-macos-x64.dmg",
+        "size": 13851254
+      },
+      {
+        "platform": "windows",
+        "label": "Windows",
+        "filename": "Sajilo-windows-x64.exe",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.50/Sajilo-windows-x64.exe",
+        "size": 9674433
+      },
+      {
+        "platform": "linux-deb",
+        "label": "Linux (.deb)",
+        "filename": "Sajilo-linux-amd64.deb",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.50/Sajilo-linux-amd64.deb",
+        "size": 17243352
+      },
+      {
+        "platform": "linux-appimage",
+        "label": "Linux (AppImage)",
+        "filename": "Sajilo-linux-x86_64.AppImage",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.50/Sajilo-linux-x86_64.AppImage",
+        "size": 162302456
+      },
+      {
+        "platform": "linux-rpm",
+        "label": "Linux (.rpm)",
+        "filename": "Sajilo-linux-x86_64.rpm",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.50/Sajilo-linux-x86_64.rpm",
+        "size": 17246102
+      }
+    ]
+  },
+  {
     "version": "v0.1.49",
     "name": "Sajilo v0.1.49",
     "publishedAt": "2026-12-16T10:49:57Z",
