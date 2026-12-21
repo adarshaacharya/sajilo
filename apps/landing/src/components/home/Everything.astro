@@ -271,14 +271,6 @@ const copyOf = (f: Feature) => (lang === "ne" ? f.neCopy : f.copy);
     top: 96px;
     display: grid;
   }
-  .ev-stage::before {
-    content: "";
-    position: absolute;
-    inset: -15% -25%;
-    z-index: -1;
-    background: radial-gradient(closest-side, rgb(212 168 74 / 0.12), transparent);
-    pointer-events: none;
-  }
   .ev-screen {
     grid-area: 1 / 1;
     opacity: 0;
