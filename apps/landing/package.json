@@ -26,6 +26,7 @@
     "wrangler": "^4.30.0"
   },
   "dependencies": {
+    "gsap": "^3.15.1",
     "mimetext": "^3.0.28"
   }
 }

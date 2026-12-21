@@ -91,6 +91,8 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 ---
 
 <section class="hero" id="main">
+  <!-- A soft light that follows the pointer across the first screen. -->
+  <div class="hero-glow" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
       {version && (
@@ -161,23 +163,25 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     </div>
 
     <div class="hero-stage" aria-hidden="true">
-      <div class="desk" id="desk">
-        <div class="menubar">
-          <span class="mb-pill" id="mb-pill" lang="ne">{pill}</span>
-          <span class="mb-glyph mb-wifi"></span>
-          <span class="mb-glyph mb-batt"></span>
-          <span class="mb-clock">{clockDay}<span class="mb-time" id="mb-time">{clockTime}</span></span>
-        </div>
-        <div class="popover" id="popover">
-          <span class="nib"></span>
-          <iframe
-            class="popover-app"
-            id="hero-app"
-            title="Sajilo open from the menu bar, on its Today screen"
-            tabindex="-1"
-            scrolling="no"
-            data-src="/assets/app/index.html?route=%2F&inert=1&theme=dark"
-          ></iframe>
+      <div class="desk-tilt" id="desk-tilt">
+        <div class="desk" id="desk">
+          <div class="menubar">
+            <span class="mb-pill" id="mb-pill" lang="ne">{pill}</span>
+            <span class="mb-glyph mb-wifi"></span>
+            <span class="mb-glyph mb-batt"></span>
+            <span class="mb-clock">{clockDay}<span class="mb-time" id="mb-time">{clockTime}</span></span>
+          </div>
+          <div class="popover" id="popover">
+            <span class="nib"></span>
+            <iframe
+              class="popover-app"
+              id="hero-app"
+              title="Sajilo open from the menu bar, on its Today screen"
+              tabindex="-1"
+              scrolling="no"
+              data-src="/assets/app/index.html?route=%2F&inert=1&theme=dark"
+            ></iframe>
+          </div>
         </div>
       </div>
     </div>
@@ -193,7 +197,25 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     min-height: calc(100svh - 60px);
     padding-block: clamp(40px, 6vw, 88px) clamp(56px, 8vw, 120px);
   }
+  .hero-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      520px circle at var(--mx, 70%) var(--my, 40%),
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 70%
+    );
+    transition: opacity 0.6s var(--ease);
+  }
+  .hero.is-lit .hero-glow {
+    opacity: 1;
+  }
   .hero-grid {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(40px, 5vw, 80px);
@@ -407,7 +429,12 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 
   .hero-stage {
     position: relative;
+    z-index: 2;
+    perspective: 1600px;
     animation: enter 1.1s var(--ease) 0.12s both;
+  }
+  .desk-tilt {
+    transform-style: preserve-3d;
   }
   .desk {
     position: relative;
@@ -415,7 +442,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     border-radius: 22px;
     overflow: hidden;
     background:
-      radial-gradient(70% 60% at 72% 30%, rgb(212 168 74 / 0.16), transparent 70%),
+      radial-gradient(70% 60% at var(--lx, 72%) var(--ly, 30%), rgb(212 168 74 / 0.16), transparent 70%),
       radial-gradient(60% 50% at 10% 100%, rgb(94 174 242 / 0.08), transparent 70%),
       linear-gradient(180deg, #121215, #0b0b0d);
     box-shadow: inset 0 0 0 1px var(--line);
@@ -604,6 +631,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 
 <script>
   import { detectPlatform, DOWNLOAD_STARTED } from "../../scripts/platform";
+  import { finePointer, motion } from "../../scripts/motion";
 
   // Which download the big button offers; see `detectPlatform`.
   const btn = document.getElementById("primary-download") as HTMLAnchorElement;
@@ -733,4 +761,106 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   setTimeout(mount, 1500);
   // Never leave the desk empty if the frame is slow.
   setTimeout(open, 2600);
+
+  // ---------- Motion ----------
+  const m = motion();
+  if (m) {
+    const { gsap } = m;
+    const hero = document.querySelector<HTMLElement>(".hero")!;
+    const copyEl = document.querySelector<HTMLElement>(".hero-copy")!;
+    const tilt = document.getElementById("desk-tilt")!;
+
+    // The words' entrance is a CSS animation; once it has played, drop it so
+    // it can never hold their opacity or position against the scroll.
+    copyEl.getAnimations().forEach((a) => a.finished.then(() => (copyEl.style.animation = "none"), () => {}));
+
+    // How far into the zoom the page is, 0 to 1; the tilt fades out as the
+    // app comes forward, so the window ends square to the reader.
+    let zoom = 0;
+
+    // The pointer is a light over the desk: a soft glow follows it across the
+    // first screen, the desk's own gold highlight slides towards it, and the
+    // desk turns a few degrees to face it.
+    if (finePointer()) {
+      const rotY = gsap.quickTo(tilt, "rotationY", { duration: 0.9, ease: "power3" });
+      const rotX = gsap.quickTo(tilt, "rotationX", { duration: 0.9, ease: "power3" });
+      let frame = 0;
+      hero.addEventListener("pointermove", (e) => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const r = hero.getBoundingClientRect();
+          hero.style.setProperty("--mx", `${e.clientX - r.left}px`);
+          hero.style.setProperty("--my", `${e.clientY - r.top}px`);
+          hero.classList.add("is-lit");
+
+          const d = desk.getBoundingClientRect();
+          const lx = Math.min(Math.max(((e.clientX - d.left) / d.width) * 100, -20), 120);
+          const ly = Math.min(Math.max(((e.clientY - d.top) / d.height) * 100, -20), 120);
+          desk.style.setProperty("--lx", `${lx.toFixed(1)}%`);
+          desk.style.setProperty("--ly", `${ly.toFixed(1)}%`);
+
+          const nx = (e.clientX - (d.left + d.width / 2)) / innerWidth;
+          const ny = (e.clientY - (d.top + d.height / 2)) / innerHeight;
+          const k = 1 - zoom;
+          rotY(gsap.utils.clamp(-7, 7, nx * 14) * k);
+          rotX(gsap.utils.clamp(-5, 5, -ny * 10) * k);
+        });
+      });
+      hero.addEventListener("pointerleave", () => {
+        hero.classList.remove("is-lit");
+        rotY(0);
+        rotX(0);
+      });
+    }
+
+    // Scrolling on from the first screen brings the app forward: the words
+    // step aside, and the desk is pushed in until the popover fills the
+    // window, centred, as if the reader had leaned in to read it. Wide
+    // screens only, where the desk sits beside the words.
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 961px) and (min-height: 620px)", () => {
+      const nav = 60;
+      // Measured with the desk at rest (ScrollTrigger reverts the timeline
+      // before it measures), relative to where the hero will be pinned.
+      const target = () => {
+        const h = hero.getBoundingClientRect();
+        const d = desk.getBoundingClientRect();
+        const p = popover.getBoundingClientRect();
+        const room = innerHeight - nav;
+        const scale = Math.min(Math.max((room * 0.84) / p.height, 1), 1.55);
+        const originX = p.left + p.width / 2 - d.left;
+        const originY = p.top + p.height / 2 - d.top;
+        const fromX = p.left + p.width / 2;
+        const fromY = p.top + p.height / 2 - h.top + nav;
+        return { scale, originX, originY, dx: innerWidth / 2 - fromX, dy: nav + room / 2 - fromY };
+      };
+      let t = target();
+
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: hero,
+          start: `top ${nav}px`,
+          end: "+=85%",
+          pin: true,
+          scrub: 0.6,
+          invalidateOnRefresh: true,
+          onRefreshInit: () => {
+            gsap.set(desk, { clearProps: "transform,transformOrigin" });
+            t = target();
+            gsap.set(desk, { transformOrigin: `${t.originX}px ${t.originY}px` });
+          },
+          onUpdate: (self) => (zoom = self.progress),
+        },
+      });
+      // From an explicit start: the words may still be mid-entrance when
+      // this is measured, and that half-faded state must not become "at rest".
+      tl.fromTo(copyEl, { opacity: 1, x: 0, y: 0 }, { opacity: 0, x: -64, y: 0, duration: 0.55 }, 0)
+        .to(desk, { x: () => t.dx, y: () => t.dy, scale: () => t.scale, duration: 0.85 }, 0)
+        // A beat with the app full size before the page moves on.
+        .to({}, { duration: 0.15 });
+
+      return () => gsap.set([desk, copyEl], { clearProps: "all" });
+    });
+  }
 </script>

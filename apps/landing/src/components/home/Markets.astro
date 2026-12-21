@@ -37,6 +37,16 @@ const up = nepse.change >= 0;
 const opened = nepseIntraday[0].time;
 const closed = nepseIntraday[nepseIntraday.length - 1].time;
 const { advanced, declined, unchanged } = nepse.breadth;
+// Each minute as the reader will see it while the line draws: where it sits
+// on the chart (as percentages of its box), the index then, and the time.
+const series = JSON.stringify(
+  nepseIntraday.map((p, i) => [
+    +((x(i) / W) * 100).toFixed(2),
+    +((y(p.value) / H) * 100).toFixed(2),
+    rs(p.value),
+    nepalClock(p.time),
+  ]),
+);
 const crore = (n: number) => `${(n / 1e7).toFixed(1)} crore`;
 
 // ---------- The board ----------
@@ -128,11 +138,11 @@ const dollars = (n: number) =>
   </div>
 
   <!-- One number, then the session it came from, edge to edge. -->
-  <div class:list={["session", up ? "is-up" : "is-down"]} data-draw>
+  <div class:list={["session", up ? "is-up" : "is-down"]}>
     <div class="wrap session-head">
       <div>
         <p class="session-name">NEPSE index <span lang="ne">नेप्से</span></p>
-        <p class="session-value mono">{rs(nepse.value)}</p>
+        <p class="session-value mono" id="nepse-value">{rs(nepse.value)}</p>
       </div>
       <dl class="session-facts">
         <div><dt>Change</dt><dd class="mono tone">{signed(nepse.change, 2)} ({signed(nepse.changePercent, 2)}%)</dd></div>
@@ -141,17 +151,20 @@ const dollars = (n: number) =>
         <div><dt>Closed</dt><dd class="mono">{nepalClock(closed)}</dd></div>
       </dl>
     </div>
-    <svg class="chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`NEPSE through the session, from ${rs(values[0])} to ${rs(values[values.length - 1])}`}>
-      <defs>
-        <linearGradient id="mk-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="currentColor" stop-opacity="0.18" />
-          <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <line class="chart-close" x1="0" x2={W} y1={closeY} y2={closeY} />
-      <path class="chart-area" d={area} fill="url(#mk-fill)" />
-      <path class="chart-line" d={line} pathLength="1" />
-    </svg>
+    <div class="chart-wrap" data-series={series}>
+      <svg class="chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`NEPSE through the session, from ${rs(values[0])} to ${rs(values[values.length - 1])}`}>
+        <defs>
+          <linearGradient id="mk-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="currentColor" stop-opacity="0.18" />
+            <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <line class="chart-close" x1="0" x2={W} y1={closeY} y2={closeY} />
+        <path class="chart-area" d={area} fill="url(#mk-fill)" />
+        <path class="chart-line" d={line} />
+      </svg>
+      <span class="chart-tip" aria-hidden="true"><span class="chart-tip-time mono"></span></span>
+    </div>
     <p class="wrap chart-axis mono">
       <span>{nepalClock(opened)}</span>
       <span>Previous close {rs(previousClose)}</span>
@@ -319,25 +332,40 @@ const dollars = (n: number) =>
     stroke-width: 2;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
   }
-  .chart-area {
-    transition: opacity 1s var(--ease) 1.2s;
+  /* While the line draws with the scroll, a dot rides its tip with the
+     minute it has reached; the script places it and shows it. */
+  .chart-wrap {
+    position: relative;
+    margin-top: 48px;
   }
-  /* The session draws itself once, the first time it scrolls into view. */
-  .session.is-armed .chart-line {
-    stroke-dashoffset: 1;
+  .chart-wrap .chart {
+    margin-top: 0;
   }
-  .session.is-armed .chart-area {
+  .chart-tip {
+    position: absolute;
+    left: var(--x, 100%);
+    top: var(--y, 0%);
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 18%, transparent);
     opacity: 0;
+    pointer-events: none;
   }
-  .session.is-armed.is-drawn .chart-line {
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 2.2s cubic-bezier(0.45, 0, 0.2, 1);
-  }
-  .session.is-armed.is-drawn .chart-area {
+  .chart-wrap.is-live .chart-tip {
     opacity: 1;
+  }
+  .chart-tip-time {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: var(--paper-3);
+    white-space: nowrap;
   }
   .chart-axis {
     display: flex;
@@ -486,22 +514,59 @@ const dollars = (n: number) =>
 </style>
 
 <script>
-  // Arm the chart only when script runs, so without it the line is simply
-  // there; then draw it the first time it scrolls into view.
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.querySelectorAll<HTMLElement>("[data-draw]").forEach((el) => {
-    if (reduce || !("IntersectionObserver" in window)) return;
-    if (el.getBoundingClientRect().top < innerHeight * 0.8) return;
-    el.classList.add("is-armed");
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          el.classList.add("is-drawn");
-          io.disconnect();
-        }
-      },
-      { threshold: 0.35 },
-    );
-    io.observe(el);
-  });
+  import { motion } from "../../scripts/motion";
+
+  // The session replays with the scroll: the line draws from the opening
+  // bell to the close, a dot rides its tip, and the big number reads the
+  // index at the minute the line has reached, ending on the day's close.
+  // Without motion the finished chart and the closing value simply stand.
+  const m = motion();
+  const wrap = document.querySelector<HTMLElement>(".chart-wrap[data-series]");
+  const value = document.getElementById("nepse-value");
+  if (m && wrap && value) {
+    const { gsap } = m;
+    const series: [number, number, string, string][] = JSON.parse(wrap.dataset.series ?? "[]");
+    const lineEl = wrap.querySelector<SVGPathElement>(".chart-line")!;
+    const areaEl = wrap.querySelector<SVGPathElement>(".chart-area")!;
+    const time = wrap.querySelector<HTMLElement>(".chart-tip-time")!;
+    const close = value.textContent ?? "";
+    const last = series.length - 1;
+
+    const draw = (p: number) => {
+      // Clipped, not dashed: a dash on a non-scaling stroke is measured in
+      // screen pixels in some browsers, so it would not end at the tip.
+      const right = `${((1 - p) * 100).toFixed(2)}%`;
+      lineEl.style.clipPath = `inset(-12px ${right} -12px 0)`;
+      areaEl.style.clipPath = `inset(0 ${right} 0 0)`;
+      const point = series[Math.round(p * last)];
+      if (!point) return;
+      wrap.style.setProperty("--x", `${point[0]}%`);
+      wrap.style.setProperty("--y", `${point[1]}%`);
+      time.textContent = point[3];
+      value.textContent = p >= 0.999 ? close : point[2];
+      wrap.classList.toggle("is-live", p > 0.001 && p < 0.999);
+    };
+
+    if (series.length > 1) {
+      gsap.to(
+        { p: 0 },
+        {
+          p: 1,
+          ease: "none",
+          onUpdate: function () {
+            draw(this.targets()[0].p);
+          },
+          scrollTrigger: {
+            trigger: wrap,
+            start: "top 85%",
+            end: "bottom 40%",
+            scrub: 0.6,
+            // Start undrawn (or as far along as the page already is), rather
+            // than finished until the first scroll.
+            onRefresh: (self) => draw(self.progress),
+          },
+        },
+      );
+    }
+  }
 </script>

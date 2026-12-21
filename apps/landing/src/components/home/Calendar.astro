@@ -92,7 +92,7 @@ const countdowns = [
     <div class="year">
       <div class="year-head">
         <p class="year-total">
-          <span class="mono">{holidaysAhead}</span> public holidays in the months ahead.
+          <span class="mono" id="holiday-count">{holidaysAhead}</span> public holidays in the months ahead.
           <span class="dim">Line them up with Saturdays before the office does.</span>
         </p>
         <ul class="counts">
@@ -383,3 +383,70 @@ const countdowns = [
     }
   }
 </style>
+
+<script>
+  import { motion } from "../../scripts/motion";
+
+  // Two moments, both tied to the scroll rather than played once.
+  //
+  // Today's date arrives large and settles onto the leaf, the way the day's
+  // numeral dominates a wall patro. Then the months ahead fill in as they
+  // pass: each month brightens in turn and its public holidays are stamped
+  // red, while the count beside them climbs to the real total.
+  const m = motion();
+  if (m) {
+    const { gsap } = m;
+
+    const day = document.querySelector<HTMLElement>(".leaf-day");
+    if (day) {
+      gsap.fromTo(
+        day,
+        { scale: 1.45, opacity: 0.25, transformOrigin: "0% 100%" },
+        {
+          scale: 1,
+          opacity: 1,
+          ease: "none",
+          scrollTrigger: { trigger: ".leaf", start: "top 95%", end: "center 55%", scrub: 0.5 },
+        },
+      );
+    }
+
+    const months = gsap.utils.toArray<HTMLElement>(".months .month");
+    const count = document.getElementById("holiday-count");
+    if (months.length) {
+      const total = Number(count?.textContent ?? 0);
+      const tally = { n: 0 };
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: { trigger: ".months", start: "top 85%", end: "bottom 60%", scrub: 0.5 },
+      });
+      months.forEach((month, i) => {
+        const at = i * 0.6;
+        // The month's contents, not the link itself, so the hover dimming
+        // on the grid keeps working.
+        tl.fromTo(month.children, { opacity: 0.3 }, { opacity: 1, duration: 0.6 }, at);
+        const stamps = month.querySelectorAll(".cell.holiday, .cell.past");
+        if (stamps.length) {
+          tl.fromTo(
+            stamps,
+            { scale: 0, opacity: 0 },
+            { scale: 1, opacity: 1, duration: 0.3, stagger: 0.06, ease: "back.out(3)" },
+            at + 0.15,
+          );
+        }
+      });
+      if (count && total > 0) {
+        tl.fromTo(
+          tally,
+          { n: 0 },
+          {
+            n: total,
+            duration: tl.duration(),
+            onUpdate: () => (count.textContent = String(Math.round(tally.n))),
+          },
+          0,
+        );
+      }
+    }
+  }
+</script>
