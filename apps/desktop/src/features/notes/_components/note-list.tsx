@@ -9,12 +9,29 @@ import { track } from "../../../shared/lib/usage";
 import type { NoteFolder } from "../../../types/api/NoteFolder";
 import type { NoteSummary } from "../../../types/api/NoteSummary";
 import type { NotesList } from "../../../types/api/NotesList";
+import { shortenLinks } from "../_lib/link-label";
 import { NoteDragProvider, NoteGroupRows, useNoteDrag, useNoteDrop } from "../_lib/note-drag";
 import { useFolderEditing } from "../_lib/use-folder-editing";
 import { FolderNameInput } from "./folder-name-input";
 import { NepaliToggle } from "./nepali-toggle";
 
 type FolderName = (folder: NoteFolder | undefined) => string;
+
+/** A note's folder as its row shows it. */
+export interface RowFolder {
+  name: string;
+  daily: boolean;
+}
+
+/** The folder a row names, or `null` for a note in none of them. */
+export function rowFolder(
+  folders: NoteFolder[],
+  id: string,
+  folderName: FolderName,
+): RowFolder | null {
+  const folder = folders.find((item) => item.id === id);
+  return folder ? { name: folderName(folder), daily: folder.role === "daily" } : null;
+}
 
 /** Characters that end a word, when typing Nepali in English letters. */
 const WORD_END = /[\s.,!?;:)]$/;
@@ -50,7 +67,6 @@ export function NoteList({
   const notes = withTag(inFolder, tag);
   const groups = groupNotes(notes, t("notes.pinned"));
   const showFolder = folder === "all";
-  const folderOf = (id: string) => list?.folders.find((item) => item.id === id);
 
   return (
     <NoteDragProvider onMoved={onChanged} onToast={onToast}>
@@ -99,7 +115,9 @@ export function NoteList({
                 <li key={note.id}>
                   <NoteRow
                     note={note}
-                    folder={showFolder ? folderName(folderOf(note.folderId)) : null}
+                    folder={
+                      showFolder ? rowFolder(list?.folders ?? [], note.folderId, folderName) : null
+                    }
                     onOpen={() => onOpen(note.id)}
                     onChanged={onChanged}
                     onToast={onToast}
@@ -205,7 +223,8 @@ export function NoteRow({
   onToast,
 }: {
   note: NoteSummary;
-  folder: string | null;
+  /** The note's folder, shown where the list mixes folders; `null` inside one. */
+  folder: RowFolder | null;
   /** The one open beside the list, in the Notes window. */
   selected?: boolean;
   onOpen: () => void;
@@ -258,9 +277,8 @@ export function NoteRow({
           </span>
         </span>
         <span className="mt-0.5 flex items-center gap-1.5">
-          {folder && <span className="shrink-0 text-[10.5px] text-text-muted">{folder} ·</span>}
           <span className="min-w-0 flex-1 truncate text-[12px] text-text-secondary">
-            {note.preview || t("notes.no-text")}
+            {note.preview ? shortenLinks(note.preview) : t("notes.no-text")}
           </span>
           {note.openTasks > 0 && (
             <span className="notes-badge" title={t("notes.open-tasks")}>
@@ -268,6 +286,12 @@ export function NoteRow({
             </span>
           )}
         </span>
+        {folder && (
+          <span className="notes-row__folder">
+            <Icon name={folder.daily ? "calendar" : "folder"} className="size-2.5 shrink-0" />
+            <span className="min-w-0 truncate">{folder.name}</span>
+          </span>
+        )}
       </button>
       {menu && (
         <Menu onClose={() => setMenu(false)}>

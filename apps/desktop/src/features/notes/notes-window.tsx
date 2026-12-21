@@ -9,7 +9,7 @@ import { track } from "../../shared/lib/usage";
 import type { NoteFolder } from "../../types/api/NoteFolder";
 import { FolderNameInput } from "./_components/folder-name-input";
 import { NoteEditor } from "./_components/note-editor";
-import { groupNotes, NoteRow, TagChips, tagsOf, withTag } from "./_components/note-list";
+import { groupNotes, NoteRow, rowFolder, TagChips, tagsOf, withTag } from "./_components/note-list";
 import { NoteSearch } from "./_components/note-search";
 import { NoteTrash } from "./_components/note-trash";
 import { type DropTarget, NoteDragProvider, NoteGroupRows, useNoteDrop } from "./_lib/note-drag";
@@ -298,7 +298,9 @@ export function NotesWindow() {
                       <li key={note.id}>
                         <NoteRow
                           note={note}
-                          folder={null}
+                          folder={
+                            folder === "all" ? rowFolder(folders, note.folderId, folderName) : null
+                          }
                           selected={note.id === open}
                           onOpen={() => setOpen(note.id)}
                           onChanged={refresh}

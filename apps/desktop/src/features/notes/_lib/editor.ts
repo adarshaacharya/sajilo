@@ -26,9 +26,18 @@ import {
 import { tags } from "@lezer/highlight";
 import { GFM } from "@lezer/markdown";
 import { formatKeymap } from "./editor-format";
-import { type ImageLoader, ImageWidget, imageFiles, isUrl, urlAt } from "./editor-media";
+import {
+  type ImageLoader,
+  ImageWidget,
+  imageFiles,
+  isUrl,
+  LinkChipWidget,
+  LinkMarkWidget,
+  urlAt,
+} from "./editor-media";
 import { type SlashCommand, slashMenu } from "./editor-slash";
 import { clickBelowTable, tableField } from "./editor-table";
+import { linkLabel } from "./link-label";
 
 /**
  * The Notes editor: Markdown that reads as formatted text.
@@ -151,7 +160,7 @@ interface Drawn {
   atomic: DecorationSet;
 }
 
-function decorate(view: EditorView, loadImage: ImageLoader): Drawn {
+function decorate(view: EditorView, loadImage: ImageLoader, openUrl: (url: string) => void): Drawn {
   const { state } = view;
   const atomic = new RangeSetBuilder<Decoration>();
   const markers: { from: number; to: number }[] = [];
@@ -256,14 +265,26 @@ function decorate(view: EditorView, loadImage: ImageLoader): Drawn {
             if (!text.startsWith("[") || close < 0) break;
             add(node.from, node.to, URL_MARK);
             if (!editing) {
-              add(node.from, node.from + 1, hide);
+              // The site's mark, or a plain link glyph, takes the `[`'s place.
+              const address = /^\]\(([^)\s]+)/.exec(text.slice(close))?.[1] ?? "";
+              const label = linkLabel(address);
+              const lead = label
+                ? Decoration.replace({ widget: new LinkMarkWidget(address, label.mark, openUrl) })
+                : hide;
+              add(node.from, node.from + 1, lead);
               add(node.from + close, node.to, hide);
             }
             return false;
           }
           case "URL": {
-            // An address on its own (GFM's autolink): clickable as it is.
-            add(node.from, node.to, URL_MARK);
+            // An address on its own (GFM's autolink): a chip with the
+            // site's mark and a short name, and the address itself while
+            // its line is being edited.
+            const address = state.sliceDoc(node.from, node.to);
+            if (!editing && linkLabel(address)) {
+              const chip = new LinkChipWidget(address, openUrl);
+              add(node.from, node.to, Decoration.replace({ widget: chip }));
+            } else add(node.from, node.to, URL_MARK);
             break;
           }
           case "ListMark": {
@@ -335,16 +356,16 @@ function decorate(view: EditorView, loadImage: ImageLoader): Drawn {
   return { decorations: builder.finish(), atomic: atomic.finish() };
 }
 
-function livePreview(loadImage: ImageLoader) {
+function livePreview(loadImage: ImageLoader, openUrl: (url: string) => void) {
   return ViewPlugin.fromClass(
     class {
       drawn: Drawn;
       constructor(view: EditorView) {
-        this.drawn = decorate(view, loadImage);
+        this.drawn = decorate(view, loadImage, openUrl);
       }
       update(update: ViewUpdate) {
         if (update.docChanged || update.selectionSet || update.viewportChanged) {
-          this.drawn = decorate(update.view, loadImage);
+          this.drawn = decorate(update.view, loadImage, openUrl);
         }
       }
     },
@@ -590,7 +611,7 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     markdown({ base: markdownLanguage, extensions: [GFM], codeLanguages: languages }),
     EditorView.clipboardInputFilter.of(cleanText),
     syntaxHighlighting(markdownHighlight),
-    livePreview(options.loadImage),
+    livePreview(options.loadImage, options.openUrl),
     tableField,
     clickBelowTable,
     checklistShortcut,

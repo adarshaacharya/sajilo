@@ -1,4 +1,5 @@
 import { type EditorView, WidgetType } from "@codemirror/view";
+import { type LinkLabel, linkLabel, type Mark, markElement } from "./link-label";
 
 /**
  * Pictures and web links in a note. A pasted or dropped image is kept by the
@@ -56,6 +57,76 @@ export class ImageWidget extends WidgetType {
   }
   ignoreEvent() {
     return false;
+  }
+}
+
+/**
+ * A bare web address, drawn as a chip: the site's mark and a short name
+ * (`GitHub  owner/repo`). Clicking it opens the address; the address itself
+ * comes back, to edit, as soon as the cursor is on its line.
+ */
+export class LinkChipWidget extends WidgetType {
+  readonly label: LinkLabel;
+  constructor(
+    readonly address: string,
+    readonly open: (url: string) => void,
+  ) {
+    super();
+    this.label = linkLabel(address) ?? { mark: null, text: address, site: null };
+  }
+  eq(other: LinkChipWidget) {
+    return other.address === this.address;
+  }
+  toDOM() {
+    const chip = document.createElement("span");
+    chip.className = "cm-note-chip";
+    chip.title = this.address;
+    chip.setAttribute("role", "link");
+    const text = document.createElement("span");
+    text.className = "cm-note-chip__text";
+    text.textContent = this.label.text;
+    chip.append(markElement(this.label.mark), text);
+    chip.addEventListener("mousedown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      this.open(this.address);
+    });
+    return chip;
+  }
+  ignoreEvent() {
+    return true;
+  }
+}
+
+/**
+ * A site's mark in front of a `[words](url)` link, in place of its `[`, or a
+ * plain link glyph for a site without one: the words stay the user's own,
+ * the mark says where they lead.
+ */
+export class LinkMarkWidget extends WidgetType {
+  constructor(
+    readonly address: string,
+    readonly mark: Mark | null,
+    readonly open: (url: string) => void,
+  ) {
+    super();
+  }
+  eq(other: LinkMarkWidget) {
+    return other.address === this.address;
+  }
+  toDOM() {
+    const frame = document.createElement("span");
+    frame.className = "cm-note-link-mark";
+    frame.append(markElement(this.mark));
+    frame.addEventListener("mousedown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      this.open(this.address);
+    });
+    return frame;
+  }
+  ignoreEvent() {
+    return true;
   }
 }
 
