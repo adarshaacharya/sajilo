@@ -280,7 +280,7 @@ export function NoteRow({
         aria-current={selected || undefined}
       >
         <span className="flex items-baseline gap-2">
-          {note.pinned && <Icon name="pinFill" className="size-2.5 shrink-0 text-accent-mark" />}
+          {note.pinned && <Icon name="starFill" className="size-2.5 shrink-0 text-accent-mark" />}
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{title}</span>
           {note.nextReminder && (
             <span title={t("notes.has-reminder")} className="shrink-0 self-center">

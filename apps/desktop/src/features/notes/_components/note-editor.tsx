@@ -282,8 +282,9 @@ export function NoteEditor({
           </span>
         )}
         <span className="flex-1" />
-        {/* An icon beside the bell rather than a word over the title: the
-            page stays the note's. Filled and gilt while pinned, as in the list. */}
+        {/* A star beside the bell rather than a word over the title: the
+            page stays the note's. A star, not a pin: the pin up in the app's
+            header keeps the window open. Filled and gilt while starred. */}
         <button
           type="button"
           onClick={() => void togglePin()}
@@ -292,7 +293,7 @@ export function NoteEditor({
           title={isPinned ? t("notes.unpin") : t("notes.pin")}
           className="icon-btn notes-pin"
         >
-          <Icon name={isPinned ? "pinFill" : "pin"} className="size-3.5" />
+          <Icon name={isPinned ? "starFill" : "star"} className="size-3.5" />
         </button>
         <button
           type="button"

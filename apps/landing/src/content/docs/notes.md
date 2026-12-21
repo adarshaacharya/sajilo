@@ -14,7 +14,7 @@ The box at the top of the list says **Jot into today's note…**. Type and press
 
 ## Quick note, from any app
 
-**Quick note** opens a one-line box over whatever you're working in, so a thought can be written down without opening Sajilo. Type and press **Enter**: the line goes into **today's note** and the box closes. **Tab** switches where it goes, to a pinned or recent note instead. Start a line with `[]` to add it as a checklist item, and **Esc** closes the box without saving.
+**Quick note** opens a one-line box over whatever you're working in, so a thought can be written down without opening Sajilo. Type and press **Enter**: the line goes into **today's note** and the box closes. **Tab** switches where it goes, to a starred or recent note instead. Start a line with `[]` to add it as a checklist item, and **Esc** closes the box without saving.
 
 Open it with the **Quick note** button in the Notes window (the expand button beside a note opens it), or give it a keyboard shortcut:
 
@@ -67,9 +67,9 @@ Write `#` and a word, like `#office` or `#ideas`, anywhere in a note to tag it. 
 
 From **More** in an open note, **Save as Markdown…** saves the note as a `.md` file that opens in any text editor, with its pictures in a folder beside it. **Export all notes…** writes every note into a folder you choose, one folder of files for each notes folder.
 
-## Pin and tidy up
+## Star and tidy up
 
-**Pin** keeps a note at the top of the list, in a **Pinned** group. Drag pinned notes up and down to put them in the order you want; everything else stays newest first. From **More** in an open note you can **Move to** another folder, **Copy as text** to paste into a message, **Move ticked items down** or **Remove ticked items** from a checklist, or **Move to Trash**.
+The **star** beside the bell keeps a note at the top of the list, in a **Starred** group. Drag starred notes up and down to put them in the order you want; everything else stays newest first. From **More** in an open note you can **Move to** another folder, **Copy as text** to paste into a message, **Move ticked items down** or **Remove ticked items** from a checklist, or **Move to Trash**.
 
 ## Folders
 
