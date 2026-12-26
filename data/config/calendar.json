@@ -1,4 +1,4 @@
 {
   "sunday": { "from": "2026-04-06", "until": null },
-  "events": []
+  "events": [{ "year": 2083, "month": 9, "day": 27, "holiday": true }]
 }

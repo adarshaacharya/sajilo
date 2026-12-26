@@ -374,6 +374,13 @@
       "name": "वराह जयन्ती",
       "tithi": "तृतीया"
     },
+    "events_for:2083:4:31": {
+      "bratabandha": false,
+      "is_public_holiday": false,
+      "marriage": false,
+      "name": null,
+      "tithi": "चतुर्थी"
+    },
     "events_for:2083:4:4": {
       "bratabandha": false,
       "is_public_holiday": false,
@@ -77405,7 +77412,7 @@
           "id": "2083-4-31",
           "isHoliday": true,
           "isToday": false,
-          "tithi": null
+          "tithi": "चतुर्थी"
         }
       ],
       "firstDate": {
@@ -87770,6 +87777,12 @@
             "daysAway": 126,
             "gregorian": "2026-12-30",
             "name": "तमुल्होछार"
+          },
+          {
+            "day": 27,
+            "daysAway": 138,
+            "gregorian": "2027-01-11",
+            "name": "पृथ्वी जयन्ती, राष्ट्रिय एकता दिवस"
           }
         ],
         "month": 9,
