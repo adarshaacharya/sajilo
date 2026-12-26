@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::bikram_sambat::days_in_month;
 use crate::config::Pack;
 use crate::config::calendar::CalendarPack;
 use crate::config::calendar_years::CalendarYearsPack;
@@ -69,7 +70,7 @@ fn saait_days(lines: &[String]) -> Vec<u32> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SourceDay {
-    /// The BS day in Devanagari; empty for the previous month's trailing days.
+    /// The BS day in Devanagari; empty for a grid cell with no day in it.
     #[serde(rename = "n")]
     pub nepali_day: String,
     #[serde(rename = "t", default)]
@@ -126,33 +127,31 @@ pub fn events(year: i32, month: u32) -> BTreeMap<u32, CalendarEvent> {
 fn bundled_events(year: i32, month: u32) -> BTreeMap<u32, CalendarEvent> {
     if let Some(raw) = raw_month(year, month) {
         return serde_json::from_str::<MonthPayload>(raw)
-            .map(month_events)
+            .map(|payload| month_events(year, month, payload))
             .unwrap_or_default();
     }
     if year > LAST_EVENT_YEAR
         && let Some(payload) = CalendarYearsPack::active().month(year, month)
     {
-        return month_events(payload.clone());
+        return month_events(year, month, payload.clone());
     }
     BTreeMap::new()
 }
 
 /// A source month's days, keyed by day of month.
-fn month_events(payload: MonthPayload) -> BTreeMap<u32, CalendarEvent> {
+fn month_events(year: i32, month: u32, payload: MonthPayload) -> BTreeMap<u32, CalendarEvent> {
     let marriage = saait_days(&payload.marriage);
     let bratabandha = saait_days(&payload.bratabandha);
+    let length = days_in_month(year, month).map_or(0, |days| days as u32);
     let mut result = BTreeMap::new();
-    // Source months open with trailing days of the previous month; skip until
-    // day 1 appears so those never overwrite this month's entries.
-    let mut reached_first_day = false;
     for source in payload.days {
         let Ok(day) = to_ascii_digits(&source.nepali_day).parse::<u32>() else {
             continue;
         };
-        if day == 1 {
-            reached_first_day = true;
-        }
-        if !reached_first_day {
+        // The source is a five-row grid, and a month's last days that don't fit
+        // wrap round to its first cells. They are read like any other day; one
+        // the month doesn't have is a stray and is dropped.
+        if !(1..=length).contains(&day) {
             continue;
         }
 

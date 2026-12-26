@@ -33,40 +33,47 @@ fn covers_the_full_declared_range() {
     }
 }
 
-/// The leading cell of each source grid belongs to the preceding month and must
-/// never be read as day 1 of this one. For Shrawan 2083 that cell reports Asar
-/// as 31 days where the verified table says 32, so trusting it would corrupt
-/// both the day number and the event attached to it.
+/// The source prints each month as a five-row grid, so the days that don't fit
+/// wrap round to its first cells: Shrawan 2083 opens with its own 31st. That
+/// day belongs to this month, and must not disturb day 1.
 #[test]
-fn ignores_the_leading_cell_from_the_preceding_month() {
+fn reads_the_last_day_wrapped_to_the_first_cell() {
     let month = events(2083, 4);
-    let day_count = days_in_month(2083, 4).unwrap() as u32;
+    assert_eq!(month[&1].tithi.as_deref(), Some("तृतीया"));
+    assert_eq!(month[&31].tithi.as_deref(), Some("चतुर्थी"));
 
-    assert!(month.keys().all(|&day| (1..=day_count).contains(&day)));
-    assert_eq!(
-        month[&1].tithi.as_deref(),
-        Some("तृतीया"),
-        "day 1 must not be overwritten by the stray cell"
-    );
+    let jestha = events(2083, 2);
+    assert_eq!(jestha[&31].name.as_deref(), Some("दर्शश्राद्ध"));
 }
 
-/// The gap is always a trailing run, never a hole in the middle of a month. An
-/// interior gap would mean the grid parser had drifted.
+/// A holiday on a wrapped day counts: Vijaya Dashami 2067 was on Asoj 31.
 #[test]
-fn gaps_are_always_trailing_never_interior() {
+fn keeps_a_holiday_on_a_wrapped_last_day() {
+    let tika = &events(2067, 6)[&31];
+    assert_eq!(tika.name.as_deref(), Some("बिजयादशमी टिका"));
+    assert!(tika.is_public_holiday);
+}
+
+/// Every day of every bundled month has data, up to and including the last.
+#[test]
+fn every_day_of_every_bundled_month_has_data() {
     for year in FIRST_EVENT_YEAR..=LAST_EVENT_YEAR {
         for month in 1..=12 {
-            let Some(length) = days_in_month(year, month) else {
-                continue;
-            };
-            let day_events = events(year, month);
-            let present: Vec<u32> = (1..=length as u32)
-                .filter(|day| day_events.contains_key(day))
-                .collect();
-            let expected: Vec<u32> = (1..=present.len() as u32).collect();
-            assert_eq!(present, expected, "BS {year}-{month} has an interior gap");
+            let length = days_in_month(year, month).unwrap() as u32;
+            let present: Vec<u32> = events(year, month).into_keys().collect();
+            let expected: Vec<u32> = (1..=length).collect();
+            assert_eq!(present, expected, "BS {year}-{month} has a gap");
         }
     }
+}
+
+/// Prithvi Jayanti is a public holiday in the 2083 Gazette list; the bundled
+/// almanac leaves it unmarked, so `data/config/calendar.json` corrects it.
+#[test]
+fn prithvi_jayanti_2083_is_a_public_holiday() {
+    let day = &events(2083, 9)[&27];
+    assert!(day.is_public_holiday);
+    assert_eq!(day.name.as_deref(), Some("पृथ्वी जयन्ती, राष्ट्रिय एकता दिवस"));
 }
 
 /// Data is never claimed for a day the calendar says does not exist.
