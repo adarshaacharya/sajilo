@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { useHeaderInner } from "../../shared/components/header-slot";
 import { Icon } from "../../shared/components/icon";
 import { useSettings } from "../../shared/context/settings-context";
@@ -34,19 +35,54 @@ type Screen =
   | { name: "record"; id: string }
   | { name: "editRecord"; draft: KeeperRecordInput; newPerson: NewPerson | null };
 
+/** Where a link into Documents lands: `?open=<id>` on that document,
+ * `?type=passport` on the only one of its kind, or on all of them. The list,
+ * when nothing kept matches. */
+function linkedScreen(records: readonly KeeperRecord[], search: string): Screen | null {
+  const params = new URLSearchParams(search);
+  const recordId = params.get("open");
+  if (recordId) {
+    return records.some((record) => record.id === recordId)
+      ? { name: "record", id: recordId }
+      : null;
+  }
+  const type = params.get("type");
+  const [group, ...others] = groupDocuments(records).filter((entry) => entry.type === type);
+  // Custom documents are a kind each, by name, so several are no one screen.
+  if (!group || others.length > 0) return null;
+  const [only, second] = group.records;
+  return only && !second ? { name: "record", id: only.id } : { name: "group", key: group.key };
+}
+
 export function Keeper() {
   const { t } = useSettings();
+  const location = useLocation();
   const [data, setData] = useState<KeeperSnapshot>({ people: [], items: [], records: [] });
   const [stack, setStack] = useState<Screen[]>([]);
   const [person, setPerson] = useState<PersonFilter>(null);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     api
       .keeperSnapshot()
-      .then(setData)
+      .then((snapshot) => {
+        setData(snapshot);
+        setLoaded(true);
+      })
       .catch(() => setError(t("keeper.error-load")));
   }, [t]);
+
+  // Once per link: following the same one again has a new `location.key`,
+  // while a document saved or deleted here must not pull the screen back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+  useEffect(() => {
+    const screen = loaded ? linkedScreen(data.records, location.search) : null;
+    if (screen) {
+      setPerson(null);
+      setStack([screen]);
+    }
+  }, [loaded, location.key]);
   const screen = stack.at(-1) ?? null;
   const push = (next: Screen) => setStack((current) => [...current, next]);
   const back = () =>

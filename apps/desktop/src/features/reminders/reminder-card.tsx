@@ -69,7 +69,11 @@ function routeOf(reminder: ReminderCardView["reminder"]): string {
   }
   if (reminder.kind !== "keeper") return ROUTES[reminder.kind];
   if (reminder.id.startsWith("sajilo.boid.")) return "/bazar?tab=stocks&view=nepse&boid=1";
-  if (reminder.id.startsWith("sajilo.keeper.record.")) return "/keeper";
+  // `sajilo.keeper.record.<document>.<due>.<days>`: opens that document.
+  if (reminder.id.startsWith("sajilo.keeper.record.")) {
+    const document = reminder.id.split(".")[3];
+    return document ? `/keeper?open=${encodeURIComponent(document)}` : ROUTES.keeper;
+  }
   return "/bills";
 }
 
