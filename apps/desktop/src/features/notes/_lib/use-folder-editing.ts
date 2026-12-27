@@ -12,12 +12,15 @@ export type FolderNaming = { id: string | null; name: string };
  */
 export function useFolderEditing({
   folder,
+  parent = null,
   onFolder,
   onChanged,
   onToast,
 }: {
   /** The folder being looked at, to step back to All if it's deleted. */
   folder: string;
+  /** The Links folder's id, for the folders inside Links; none for Notes'. */
+  parent?: string | null;
   onFolder: (id: string) => void;
   onChanged: () => void;
   onToast: (toast: Toast) => void;
@@ -31,7 +34,7 @@ export function useFolderEditing({
     if (!name) return;
     try {
       if (naming.id) await api.notesRenameFolder(naming.id, name);
-      else onFolder(await api.notesCreateFolder(name));
+      else onFolder(await api.notesCreateFolder(name, parent));
       onChanged();
     } catch (error) {
       onToast({ text: String(error) });

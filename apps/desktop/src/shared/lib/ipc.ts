@@ -28,6 +28,9 @@ import type { JobSourceInfo } from "../../types/api/JobSourceInfo";
 import type { JobVacancy } from "../../types/api/JobVacancy";
 import type { KataLevel } from "../../types/api/KataLevel";
 import type { KataView } from "../../types/api/KataView";
+import type { LinkCardView } from "../../types/api/LinkCardView";
+import type { LinkSaved } from "../../types/api/LinkSaved";
+import type { LinksList } from "../../types/api/LinksList";
 import type { LoadState } from "../../types/api/LoadState";
 import type { MetalHistory } from "../../types/api/MetalHistory";
 import type { MetalRateSnapshot } from "../../types/api/MetalRateSnapshot";
@@ -50,6 +53,7 @@ import type { NoteTrashed } from "../../types/api/NoteTrashed";
 import type { Place } from "../../types/api/Place";
 import type { PriceAlert } from "../../types/api/PriceAlert";
 import type { PriceAlertInput } from "../../types/api/PriceAlertInput";
+import type { QuickLink } from "../../types/api/QuickLink";
 import type { QuickNoteShortcut } from "../../types/api/QuickNoteShortcut";
 import type { QuizCategory } from "../../types/api/QuizCategory";
 import type { QuizDaily } from "../../types/api/QuizDaily";
@@ -906,7 +910,10 @@ export const api = {
     invoke<NoteSaved>("notes_task_toggle", { id, line, text }),
   /** The BS date an `@word` just typed means (`tomorrow` → `Poush 7`), or null. */
   notesDueWords: (word: string) => invoke<string | null>("notes_due_words", { word }),
-  notesCreateFolder: (name: string) => invoke<string>("notes_create_folder", { name }),
+  /** A new folder: one of Notes' own, or with `parent` (the Links folder's
+   * id) one inside Links. */
+  notesCreateFolder: (name: string, parent: string | null = null) =>
+    invoke<string>("notes_create_folder", { name, parent }),
   notesRenameFolder: (id: string, name: string) =>
     invoke<void>("notes_rename_folder", { id, name }),
   notesDeleteFolder: (id: string) => invoke<void>("notes_delete_folder", { id }),
@@ -934,6 +941,40 @@ export const api = {
     }),
   quickNoteOpen: () => invoke<void>("quick_note_open"),
   quickNoteHide: () => invoke<void>("quick_note_hide"),
+  /** The saved links and the folders inside Links. */
+  linksList: () => invoke<LinksList>("links_list"),
+  /** Saves a web address with a few words, in a folder inside Links (null
+   * keeps a link already saved where it is). Saving one already saved
+   * changes its words and folder rather than making a second. */
+  linksSave: (address: string, words: string, folder: string | null) =>
+    invoke<LinkSaved>("links_save", { address, words, folder }),
+  /** Changes a saved link's address, its words, or both. Rejects, with
+   * words to show, for text that isn't a link or a link already saved. */
+  linksEdit: (id: string, address: string, words: string) =>
+    invoke<LinkSaved>("links_edit", { id, address, words }),
+  /** Reads the clipboard, in the shell, and saves the link on it. The page
+   * never sees what was copied unless it was a link that got saved. */
+  linksSaveCopied: () => invoke<QuickLink>("links_save_copied"),
+  /** The save card "Save copied link" opened: what it is about, or null
+   * once it is closed. Each change below answers with the card as it now is. */
+  linkCard: () => invoke<LinkCardView | null>("link_card"),
+  /** Saves the link on offer, or one pasted into a card that had none. */
+  linkCardSave: (text: string) => invoke<LinkCardView>("link_card_save", { text }),
+  /** The words in the box, held by the shell and kept when the card closes. */
+  linkCardWords: (id: string, words: string) => invoke<void>("link_card_words", { id, words }),
+  linkCardMove: (folder: string) => invoke<LinkCardView>("link_card_move", { folder }),
+  /** Makes a folder inside Links and moves the link into it. */
+  linkCardNewFolder: (name: string) => invoke<LinkCardView>("link_card_new_folder", { name }),
+  /** Sets the reminder to one of the card's times, or takes that one off. */
+  linkCardRemind: (when: string) => invoke<LinkCardView>("link_card_remind", { when }),
+  linkCardUndo: () => invoke<LinkCardView>("link_card_undo"),
+  linkCardPutBack: () => invoke<LinkCardView>("link_card_put_back"),
+  /** Closes the card, its words kept. */
+  linkCardClose: () => invoke<void>("link_card_close"),
+  /** Whether a link copied in any app brings up a card offering to save it.
+   * Null where this system can't (Linux), so no switch is shown. */
+  linkOfferEnabled: () => invoke<boolean | null>("link_offer_enabled"),
+  setLinkOfferEnabled: (enabled: boolean) => invoke<void>("set_link_offer_enabled", { enabled }),
   quickNoteShortcut: () => invoke<QuickNoteShortcut>("quick_note_shortcut"),
   /** One of the shortcut's `choices`, or `off`; refused when another app holds it. */
   setQuickNoteShortcut: (value: string) => invoke<void>("set_quick_note_shortcut", { value }),

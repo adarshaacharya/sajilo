@@ -89,6 +89,10 @@ pub const TOOLS_ENABLED: &str = "toolsEnabled";
 pub const JOBS_ENABLED: &str = "jobsEnabled";
 pub const BILLS_ENABLED: &str = "billsEnabled";
 pub const GAMES_ENABLED: &str = "gamesEnabled";
+pub const LINKS_ENABLED: &str = "linksEnabled";
+/// Whether copying a link anywhere brings up a card offering to save it. Off
+/// unless switched on; see `commands::link_watch`.
+pub const LINK_OFFER_ENABLED: &str = "linkOfferEnabled";
 /// Vacancy ids already shown on the Jobs screen, so only later ones are new.
 pub const JOBS_SEEN: &str = "jobsSeen";
 /// The NEA account whose bill is checked: office, SC number, consumer id.

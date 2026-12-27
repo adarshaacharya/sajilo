@@ -124,6 +124,9 @@ dto! {
         pub folder_id: String,
         pub title: Vec<NoteTextPart>,
         pub snippet: Vec<NoteTextPart>,
+        /// For a saved link, its web address: picking the result opens the
+        /// site rather than a note.
+        pub link: Option<String>,
     }
 
     pub struct NoteTextPart {

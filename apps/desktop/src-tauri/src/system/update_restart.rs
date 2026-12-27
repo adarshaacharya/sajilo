@@ -85,7 +85,7 @@ fn moment(app: &AppHandle<Wry>) -> Moment {
         idle_seconds: idle::seconds(),
         // Pinned, it is part of the desktop, not something in use.
         popover_open: visible(app, crate::window::MAIN) && !crate::window::is_kept(),
-        card_open: visible(app, card_window::BREAK) || visible(app, card_window::REMINDER),
+        card_open: card_window::ALL.iter().any(|label| visible(app, label)),
     }
 }
 

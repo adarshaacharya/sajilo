@@ -186,6 +186,13 @@ pub(super) fn plain_line(line: &str) -> String {
             rest = &after[end + 2..];
             continue;
         }
+        // A web address is kept whole: its `_`, `~` and `=` say where it
+        // leads, they are not emphasis.
+        if let Some(address) = web_address_at(rest) {
+            out.push_str(address);
+            rest = &rest[address.len()..];
+            continue;
+        }
         let mut chars = rest.chars();
         let c = chars.next().unwrap_or_default();
         if !matches!(c, '*' | '_' | '`' | '~' | '=') {
@@ -194,6 +201,16 @@ pub(super) fn plain_line(line: &str) -> String {
         rest = chars.as_str();
     }
     out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The web address `text` starts with, up to the next space. Emphasis closed
+/// around it (`**https://…**`) is left for the caller to drop.
+fn web_address_at(text: &str) -> Option<&str> {
+    if !(text.starts_with("http://") || text.starts_with("https://")) {
+        return None;
+    }
+    let end = text.find(char::is_whitespace).unwrap_or(text.len());
+    Some(text[..end].trim_end_matches(['*', '`']))
 }
 
 /// A file name for a note titled `title`: the title with the characters no
@@ -314,6 +331,19 @@ mod tests {
         assert_eq!(
             links_in("[[Trip|the trip]] and [[Budget#Q2]]"),
             ["Trip", "Budget"]
+        );
+    }
+
+    #[test]
+    fn a_web_address_in_a_title_or_preview_is_kept_whole() {
+        let address = "https://example.com/a_b/~me/watch?v=x_y=z&list=one*two";
+        let facts = facts(&format!("{address}\nSee **{address}** and _this_ too\n"));
+        assert_eq!(facts.title, address);
+        assert_eq!(facts.preview, format!("See {address} and this too"));
+        // Markdown around ordinary words still goes.
+        assert_eq!(
+            plain_line("**Bold** and `code` and a_b=c"),
+            "Bold and code and abc"
         );
     }
 

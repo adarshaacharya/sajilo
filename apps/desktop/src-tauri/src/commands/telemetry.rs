@@ -58,6 +58,7 @@ pub const EVENTS: &[&str] = &[
     "screen.jobs",
     "screen.bills",
     "screen.games",
+    "screen.links",
     "screen.settings-notifications",
     // Tabs inside a screen.
     "tab.bazar.stocks",
@@ -127,6 +128,8 @@ pub const EVENTS: &[&str] = &[
     "action.note-task-add",
     "action.quick-note-open",
     "action.quick-note-save",
+    "action.link-save",
+    "action.link-open",
     "action.setup-done",
     "action.focus-on",
     "action.focus-off",
@@ -394,6 +397,7 @@ fn settings_snapshot(app: &AppHandle<Wry>) -> BTreeMap<&'static str, String> {
         ("jobs", on_off(prefs::JOBS_ENABLED, true)),
         ("bills", on_off(prefs::BILLS_ENABLED, true)),
         ("games", on_off(prefs::GAMES_ENABLED, true)),
+        ("links", on_off(prefs::LINKS_ENABLED, true)),
         ("clocks", on_off("clocksEnabled", false)),
         ("rashifalDaily", rashifal_daily(app).to_owned()),
     ])

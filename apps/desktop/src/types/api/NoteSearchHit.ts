@@ -4,4 +4,9 @@ import type { NoteTextPart } from "./NoteTextPart";
 /**
  * A search result, with the words that matched marked.
  */
-export type NoteSearchHit = { id: string, folderId: string, title: Array<NoteTextPart>, snippet: Array<NoteTextPart>, };
+export type NoteSearchHit = { id: string, folderId: string, title: Array<NoteTextPart>, snippet: Array<NoteTextPart>, 
+/**
+ * For a saved link, its web address: picking the result opens the
+ * site rather than a note.
+ */
+link: string | null, };

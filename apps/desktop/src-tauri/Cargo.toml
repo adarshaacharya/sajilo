@@ -50,6 +50,10 @@ resvg = { version = "0.44", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
 base64 = "0.22"
 url = "2"
+# Links: reads the clipboard once when "Save copied link" is picked. Used
+# directly, in Rust only: nothing is registered that the web layer could
+# call. No image support, since only text is ever read.
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
 
 [dev-dependencies]
 # Signs test manifests with the fixture key; never in a release build.
@@ -63,7 +67,14 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 
 [target."cfg(target_os = \"macos\")".dependencies]
-objc2-app-kit = { version = "0.3.2", features = ["NSColor", "NSWindow"] }
+objc2-app-kit = { version = "0.3.2", features = ["NSApplication", "NSColor", "NSPasteboard", "NSRunningApplication", "NSWindow", "NSWorkspace", "block2", "libc"] }
+# `commands::link_watch` asks the system whether the clipboard holds a link,
+# which answers through a block. Both are already in the build through Tauri.
+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSError", "NSSet", "NSString"] }
+block2 = "0.6"
+# Keeps a card from bringing the whole app to the front as it opens; see
+# `system::front`. Already in the build through Tauri.
+objc2 = "0.6"
 # Native NSVisualEffectView — same class of material Swift uses for `.regularMaterial`.
 window-vibrancy = "0.6"
 
