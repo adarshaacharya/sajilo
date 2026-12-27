@@ -19,7 +19,7 @@ use crate::notes::{self, Clock, Result};
 /// Set once the Notes tables are seeded and the Trash emptied this run.
 static READY: AtomicBool = AtomicBool::new(false);
 
-fn connection(app: &AppHandle<Wry>) -> Result<rusqlite::Connection> {
+pub(super) fn connection(app: &AppHandle<Wry>) -> Result<rusqlite::Connection> {
     let mut connection = db::open(app)?;
     if !READY.load(Ordering::SeqCst) {
         let now = Utc::now();
@@ -30,12 +30,20 @@ fn connection(app: &AppHandle<Wry>) -> Result<rusqlite::Connection> {
     Ok(connection)
 }
 
+/// After a backup is restored the database is another one: Notes is made
+/// ready again, so one from before Links gets its Links folder, and every
+/// window reads its lists afresh.
+pub fn after_restore(app: &AppHandle<Wry>) {
+    READY.store(false, Ordering::SeqCst);
+    changed(app, None);
+}
+
 /// Told to every window after a note changes: the popover's list, the Notes
 /// window and a sticky of the same note each catch up. See [`NoteChanged`].
 pub const CHANGED: &str = "sajilo://notes-changed";
 
 /// Tells every window `id` changed (or folders or the Trash, with none).
-fn changed(app: &AppHandle<Wry>, id: Option<&str>) {
+pub(super) fn changed(app: &AppHandle<Wry>, id: Option<&str>) {
     let revision = id.and_then(|id| {
         connection(app)
             .ok()
@@ -55,7 +63,7 @@ pub fn note_exists(app: &AppHandle<Wry>, id: &str) -> bool {
     connection(app).is_ok_and(|connection| notes::exists(&connection, id))
 }
 
-fn clock(app: &AppHandle<Wry>) -> Clock {
+pub(super) fn clock(app: &AppHandle<Wry>) -> Clock {
     Clock {
         now: Utc::now(),
         today: sajilo_core::nepal_time::today(),
@@ -311,15 +319,19 @@ pub fn notes_due_words(app: AppHandle<Wry>, word: String) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn notes_create_folder(app: AppHandle<Wry>, name: String) -> Result<String> {
-    let id = notes::create_folder(&mut connection(&app)?, &name, Utc::now())?;
+pub fn notes_create_folder(
+    app: AppHandle<Wry>,
+    name: String,
+    parent: Option<String>,
+) -> Result<String> {
+    let id = notes::create_folder(&mut connection(&app)?, &name, parent.as_deref(), Utc::now())?;
     changed(&app, None);
     Ok(id)
 }
 
 #[tauri::command]
 pub fn notes_rename_folder(app: AppHandle<Wry>, id: String, name: String) -> Result<()> {
-    notes::rename_folder(&connection(&app)?, &id, &name, Utc::now())?;
+    notes::rename_folder(&mut connection(&app)?, &id, &name, Utc::now())?;
     changed(&app, None);
     Ok(())
 }
@@ -391,7 +403,7 @@ pub fn pending_reminders(
         .unwrap_or_default()
 }
 
-fn reminder_time(
+pub(super) fn reminder_time(
     when: &str,
     date: Option<&str>,
     time: Option<&str>,

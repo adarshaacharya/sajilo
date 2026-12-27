@@ -80,6 +80,21 @@ pub fn refresh_stickies_item(app: &AppHandle) {
     let _ = item.0.set_enabled(count > 0);
 }
 
+/// "Save copied link", on macOS and Windows. Linux's menu stays the two
+/// items a single click there can afford.
+#[cfg(not(target_os = "linux"))]
+struct SaveLinkItem(MenuItem<Wry>);
+
+/// Greys "Save copied link" out while Links is switched off in Settings.
+pub fn refresh_save_link_item(app: &AppHandle) {
+    #[cfg(not(target_os = "linux"))]
+    if let Some(item) = app.try_state::<SaveLinkItem>() {
+        let _ = item.0.set_enabled(crate::commands::links::enabled(app));
+    }
+    #[cfg(target_os = "linux")]
+    let _ = app;
+}
+
 fn stickies_label(count: usize, hidden: bool) -> String {
     match (count, hidden) {
         (0, _) => "No sticky notes".to_owned(),
@@ -235,6 +250,14 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     )?;
     #[cfg(not(target_os = "linux"))]
     let quit = MenuItem::with_id(app, "quit", "Quit Sajilo", true, Some("CmdOrCtrl+Q"))?;
+    #[cfg(not(target_os = "linux"))]
+    let save_link = MenuItem::with_id(
+        app,
+        "save-link",
+        "Save copied link",
+        crate::commands::links::enabled(app),
+        None::<&str>,
+    )?;
 
     // Linux gets a short menu: open (or hide) Sajilo, then Quit.
     //
@@ -275,6 +298,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         &[
             &date,
             &PredefinedMenuItem::separator(app)?,
+            &save_link,
             &stickies,
             &settings,
             &PredefinedMenuItem::separator(app)?,
@@ -283,6 +307,8 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     )?;
     #[cfg(not(target_os = "linux"))]
     app.manage(DateItem(date));
+    #[cfg(not(target_os = "linux"))]
+    app.manage(SaveLinkItem(save_link));
     app.manage(StickiesItem(stickies));
     Ok(menu)
 }
@@ -335,6 +361,7 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
             "open" => window::toggle(app),
             "settings" => open_settings(app),
             "stickies" => crate::commands::note_windows::toggle_stickies(app),
+            "save-link" => crate::commands::link_card::save_copied(app),
             // The update is already installed; a restart is all that is left.
             "update-restart" => app.restart(),
             "quit" => app.exit(0),

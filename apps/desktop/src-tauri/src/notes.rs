@@ -12,6 +12,7 @@
 
 use chrono::{DateTime, Duration, NaiveDate, SecondsFormat, Utc};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use sajilo_api::links::{LinkSaved, LinkSummary, LinksList};
 use sajilo_api::notes::{
     NoteBacklink, NoteDocument, NoteFolder, NoteReminder, NoteSaved, NoteSearchHit, NoteSummary,
     NoteTask, NoteTextPart, NoteTrashed, NotesList,
@@ -35,6 +36,19 @@ const REMINDER_KEPT_HOURS: i64 = 48;
 /// Search results, at most.
 const SEARCH_LIMIT: i64 = 30;
 
+/// The Links folder's id. Every other folder's id is random; this one is
+/// fixed, so the folder is found without a pointer kept anywhere that could
+/// fall out of step with it. Saved links are the notes in it and in the
+/// folders inside it (`parent_id`), and Notes lists none of them: they have a
+/// page of their own.
+pub const LINKS_FOLDER: &str = "links";
+/// What the Links folder is called in the database, which only an export
+/// shows (the page's name is the app's own word): the first of these no
+/// folder of the user's has, then `Saved links 2` and on.
+const LINKS_NAMES: [&str; 2] = ["Links", "Saved links"];
+/// Whether folder `f` is the Links folder or one inside it, in SQL.
+const IN_LINKS: &str = "(f.id = 'links' OR COALESCE(f.parent_id, '') = 'links')";
+
 /// What "now" means for the list's headings: the time, Nepal's today, and the
 /// language the headings are written in.
 pub struct Clock {
@@ -56,8 +70,10 @@ fn new_id() -> String {
 }
 
 /// Sets Notes up the first time: the Daily, Office and Personal folders and a
-/// welcome note. Afterwards only makes sure the Daily folder is there, since
-/// the day's note needs it; folders the user deleted stay deleted.
+/// welcome note. Afterwards only makes sure the Daily and Links folders are
+/// there, since the day's note and a saved link need them; folders the user
+/// deleted stay deleted. Run again after a backup is restored: one from
+/// before Links has no Links folder.
 pub fn ensure_ready(
     connection: &mut Connection,
     language: Language,
@@ -73,6 +89,7 @@ pub fn ensure_ready(
         .optional()
         .map_err(sql)?;
     daily_folder(&tx, now)?;
+    links_folder(&tx, now)?;
     if seeded.is_none() {
         let mut personal = String::new();
         for (position, name) in core::DEFAULT_FOLDERS.iter().enumerate() {
@@ -80,6 +97,7 @@ pub fn ensure_ready(
                 &tx,
                 name,
                 "user",
+                None,
                 i64::try_from(position).unwrap_or(0) + 1,
                 now,
             )?;
@@ -109,24 +127,107 @@ fn daily_folder(tx: &Transaction, now: DateTime<Utc>) -> Result<String> {
         .optional()
         .map_err(sql)?;
     existing.map_or_else(
-        || insert_folder(tx, core::DAILY_FOLDER, "daily", 0, now),
+        || insert_folder(tx, core::DAILY_FOLDER, "daily", None, 0, now),
         Ok,
     )
+}
+
+/// Makes sure the Links folder is there: made the first time, brought back
+/// if it was ever deleted (an older version saw it as a folder like any
+/// other).
+fn links_folder(tx: &Transaction, now: DateTime<Utc>) -> Result<()> {
+    let live: Option<bool> = tx
+        .query_row(
+            "SELECT deleted_at IS NULL FROM note_folders WHERE id = ?1",
+            [LINKS_FOLDER],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql)?;
+    if live == Some(true) {
+        return Ok(());
+    }
+    let name = free_links_name(tx, None)?;
+    tx.execute(
+        "INSERT INTO note_folders (id, name, name_key, role, position, created_at, updated_at)
+         VALUES (?1, ?2, ?3, 'user', 0, ?4, ?4)
+         ON CONFLICT(id) DO UPDATE SET
+             name = excluded.name, name_key = excluded.name_key, deleted_at = NULL",
+        params![LINKS_FOLDER, name, key(&name), stamp(now)],
+    )
+    .map_err(sql)?;
+    Ok(())
+}
+
+/// A name for the Links folder that no folder of the user's has, and that
+/// isn't `taken` (a name about to become one of theirs).
+fn free_links_name(tx: &Transaction, taken: Option<&str>) -> Result<String> {
+    let mut candidates = LINKS_NAMES
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect::<Vec<_>>();
+    candidates.extend((2..).take(1000).map(|n| format!("{} {n}", LINKS_NAMES[1])));
+    for name in candidates {
+        let name_key = key(&name);
+        if taken == Some(name_key.as_str()) {
+            continue;
+        }
+        let used: bool = tx
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM note_folders
+                 WHERE parent_id IS NULL AND name_key = ?1 AND deleted_at IS NULL AND id <> ?2)",
+                params![name_key, LINKS_FOLDER],
+                |row| row.get(0),
+            )
+            .map_err(sql)?;
+        if !used {
+            return Ok(name);
+        }
+    }
+    Err("Could not name the Links folder.".to_owned())
+}
+
+/// Frees `name_key` for a folder of the user's when the Links folder holds
+/// it. Nobody sees the Links folder's stored name, so it must never be the
+/// reason "Links" can't be used: it moves to the next name instead.
+fn yield_links_name(tx: &Transaction, name_key: &str) -> Result<()> {
+    let held: Option<String> = tx
+        .query_row(
+            "SELECT name_key FROM note_folders WHERE id = ?1 AND deleted_at IS NULL",
+            [LINKS_FOLDER],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql)?;
+    if held.as_deref() != Some(name_key) {
+        return Ok(());
+    }
+    let name = free_links_name(tx, Some(name_key))?;
+    tx.execute(
+        "UPDATE note_folders SET name = ?2, name_key = ?3 WHERE id = ?1",
+        params![LINKS_FOLDER, name, key(&name)],
+    )
+    .map_err(sql)?;
+    Ok(())
 }
 
 fn insert_folder(
     tx: &Transaction,
     name: &str,
     role: &str,
+    parent: Option<&str>,
     position: i64,
     now: DateTime<Utc>,
 ) -> Result<String> {
     let name = folder_name(name)?;
+    if parent.is_none() {
+        yield_links_name(tx, &key(&name))?;
+    }
     let id = new_id();
     tx.execute(
-        "INSERT INTO note_folders (id, name, name_key, role, position, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
-        params![id, name, key(&name), role, position, stamp(now)],
+        "INSERT INTO note_folders (id, parent_id, name, name_key, role, position, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+        params![id, parent, name, key(&name), role, position, stamp(now)],
     )
     .map_err(folder_error)?;
     Ok(id)
@@ -151,11 +252,17 @@ fn folder_error(error: rusqlite::Error) -> String {
 
 // ------------------------------------------------------------------ folders
 
+/// A new folder: one of Notes' own, or with `parent` the Links folder, one
+/// inside Links. Folders go one deep and nowhere else.
 pub fn create_folder(
     connection: &mut Connection,
     name: &str,
+    parent: Option<&str>,
     now: DateTime<Utc>,
 ) -> Result<String> {
+    if parent.is_some_and(|parent| parent != LINKS_FOLDER) {
+        return Err("A folder can't go inside that one.".to_owned());
+    }
     let tx = connection.transaction().map_err(sql)?;
     let position: i64 = tx
         .query_row(
@@ -164,19 +271,34 @@ pub fn create_folder(
             |row| row.get(0),
         )
         .map_err(sql)?;
-    let id = insert_folder(&tx, name, "user", position, now)?;
+    let id = insert_folder(&tx, name, "user", parent, position, now)?;
     tx.commit().map_err(sql)?;
     Ok(id)
 }
 
 pub fn rename_folder(
-    connection: &Connection,
+    connection: &mut Connection,
     id: &str,
     name: &str,
     now: DateTime<Utc>,
 ) -> Result<()> {
+    if id == LINKS_FOLDER {
+        return Err("The Links folder keeps its name.".to_owned());
+    }
     let name = folder_name(name)?;
-    let changed = connection
+    let tx = connection.transaction().map_err(sql)?;
+    let top_level: Option<bool> = tx
+        .query_row(
+            "SELECT parent_id IS NULL FROM note_folders WHERE id = ?1 AND deleted_at IS NULL",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(sql)?;
+    if top_level == Some(true) {
+        yield_links_name(&tx, &key(&name))?;
+    }
+    let changed = tx
         .execute(
             "UPDATE note_folders SET name = ?2, name_key = ?3, updated_at = ?4
              WHERE id = ?1 AND deleted_at IS NULL",
@@ -186,12 +308,15 @@ pub fn rename_folder(
     if changed == 0 {
         return Err("That folder no longer exists.".to_owned());
     }
-    Ok(())
+    tx.commit().map_err(sql)
 }
 
 /// Deletes an empty folder. One with notes in it is refused, so a click can
-/// never throw notes away; the Daily folder can't be deleted.
+/// never throw notes away; the Daily and Links folders can't be deleted.
 pub fn delete_folder(connection: &Connection, id: &str, now: DateTime<Utc>) -> Result<()> {
+    if id == LINKS_FOLDER {
+        return Err("The Links folder holds your saved links and stays.".to_owned());
+    }
     let (role, notes): (String, i64) = connection
         .query_row(
             "SELECT f.role, (SELECT COUNT(*) FROM notes n WHERE n.folder_id = f.id AND n.deleted_at IS NULL)
@@ -620,12 +745,19 @@ pub fn restore_note(connection: &mut Connection, id: &str, now: DateTime<Utc>) -
     if !folder_live {
         let fallback: String = tx
             .query_row(
-                "SELECT id FROM note_folders WHERE deleted_at IS NULL AND role = 'user'
-                 ORDER BY position LIMIT 1",
-                [],
-                |row| row.get(0),
+                // A link whose folder inside Links is gone goes back to
+                // Links; a note, to the first of Notes' own folders.
+                "SELECT CASE WHEN (SELECT f.parent_id FROM notes n
+                                   JOIN note_folders f ON f.id = n.folder_id
+                                   WHERE n.id = ?1) = ?2
+                        THEN ?2
+                        ELSE (SELECT id FROM note_folders
+                              WHERE deleted_at IS NULL AND role = 'user'
+                                AND parent_id IS NULL AND id <> ?2
+                              ORDER BY position LIMIT 1) END",
+                params![id, LINKS_FOLDER],
+                |row| row.get::<_, Option<String>>(0),
             )
-            .optional()
             .map_err(sql)?
             .map_or_else(|| daily_folder(&tx, now), Ok)?;
         tx.execute(
@@ -859,10 +991,11 @@ pub fn export_note(connection: &Connection, id: &str, path: &std::path::Path) ->
 pub fn export_all(connection: &Connection, dir: &std::path::Path) -> Result<u32> {
     let mut statement = connection
         .prepare(
-            "SELECT n.body, n.title, f.name FROM notes n
+            "SELECT n.body, n.title, f.name, p.name FROM notes n
              JOIN note_folders f ON f.id = n.folder_id
+             LEFT JOIN note_folders p ON p.id = f.parent_id
              WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL
-             ORDER BY f.name, n.created_at",
+             ORDER BY p.name, f.name, n.created_at",
         )
         .map_err(sql)?;
     let rows = statement
@@ -871,6 +1004,7 @@ pub fn export_all(connection: &Connection, dir: &std::path::Path) -> Result<u32>
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
+                row.get::<_, Option<String>>(3)?,
             ))
         })
         .map_err(sql)?
@@ -878,8 +1012,12 @@ pub fn export_all(connection: &Connection, dir: &std::path::Path) -> Result<u32>
         .map_err(sql)?;
     let mut taken = std::collections::HashSet::new();
     let mut written = 0;
-    for (body, title, folder) in rows {
-        let folder = core::file_stem(&folder);
+    for (body, title, folder, parent) in rows {
+        // A folder inside Links is a directory inside Links'.
+        let folder = parent.map_or_else(
+            || core::file_stem(&folder),
+            |parent| format!("{}/{}", core::file_stem(&parent), core::file_stem(&folder)),
+        );
         let stem = core::file_stem(&title);
         let mut name = format!("{folder}/{stem}.md");
         let mut n = 2;
@@ -887,7 +1025,13 @@ pub fn export_all(connection: &Connection, dir: &std::path::Path) -> Result<u32>
             name = format!("{folder}/{stem} ({n}).md");
             n += 1;
         }
-        let body = export_images(connection, &body, &dir.join("images"), "../images/")?;
+        let up = "../".repeat(folder.matches('/').count() + 1);
+        let body = export_images(
+            connection,
+            &body,
+            &dir.join("images"),
+            &format!("{up}images/"),
+        )?;
         let path = dir.join(&name);
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
@@ -1035,14 +1179,15 @@ pub fn exists(connection: &Connection, id: &str) -> bool {
 // --------------------------------------------------------------------- list
 
 /// Folders and notes for the Notes tab, newest first with pinned on top.
+/// Saved links and their folders are left out: [`links`] lists those.
 pub fn list(connection: &Connection, clock: &Clock) -> Result<NotesList> {
     let mut statement = connection
-        .prepare(
+        .prepare(&format!(
             "SELECT f.id, f.name, f.role,
                 (SELECT COUNT(*) FROM notes n WHERE n.folder_id = f.id AND n.deleted_at IS NULL)
-             FROM note_folders f WHERE f.deleted_at IS NULL
-             ORDER BY f.role = 'daily' DESC, f.position, f.name_key",
-        )
+             FROM note_folders f WHERE f.deleted_at IS NULL AND NOT {IN_LINKS}
+             ORDER BY f.role = 'daily' DESC, f.position, f.name_key"
+        ))
         .map_err(sql)?;
     let folders = statement
         .query_map([], |row| {
@@ -1066,7 +1211,7 @@ pub fn list(connection: &Connection, clock: &Clock) -> Result<NotesList> {
                     (SELECT MIN(r.fire_at) FROM note_reminders r
                        WHERE r.note_id = n.id AND r.fire_at > ?1)
              FROM notes n JOIN note_folders f ON f.id = n.folder_id
-             WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL
+             WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL AND NOT {IN_LINKS}
              ORDER BY n.pinned_at IS NULL, {PINNED_ORDER}"
         ))
         .map_err(sql)?;
@@ -1108,6 +1253,299 @@ pub fn list(connection: &Connection, clock: &Clock) -> Result<NotesList> {
         folders,
         notes,
         trash_count,
+    })
+}
+
+// -------------------------------------------------------------------- links
+
+/// The folders inside Links, in their own order, with how many links each
+/// holds.
+pub fn link_folders(connection: &Connection) -> Result<Vec<NoteFolder>> {
+    let mut statement = connection
+        .prepare(
+            "SELECT f.id, f.name,
+                (SELECT COUNT(*) FROM notes n WHERE n.folder_id = f.id AND n.deleted_at IS NULL)
+             FROM note_folders f WHERE f.deleted_at IS NULL AND f.parent_id = ?1
+             ORDER BY f.position, f.name_key",
+        )
+        .map_err(sql)?;
+    statement
+        .query_map([LINKS_FOLDER], |row| {
+            Ok(NoteFolder {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                role: "user".to_owned(),
+                count: row.get(2)?,
+            })
+        })
+        .map_err(sql)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql)
+}
+
+/// The folders inside Links and every saved link, newest first with starred
+/// on top, for the Links page.
+pub fn links(connection: &Connection, clock: &Clock) -> Result<LinksList> {
+    let folders = link_folders(connection)?;
+    let mut statement = connection
+        .prepare(&format!(
+            "SELECT n.id, n.folder_id, n.title, n.body, n.pinned_at IS NOT NULL, n.updated_at,
+                    (SELECT MIN(r.fire_at) FROM note_reminders r
+                       WHERE r.note_id = n.id AND r.fire_at > ?1)
+             FROM notes n JOIN note_folders f ON f.id = n.folder_id
+             WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL AND {IN_LINKS}
+             ORDER BY n.pinned_at IS NULL, {PINNED_ORDER}"
+        ))
+        .map_err(sql)?;
+    let links = statement
+        .query_map([stamp(clock.now)], |row| {
+            let title: String = row.get(2)?;
+            let body: String = row.get(3)?;
+            let updated_at: String = row.get(5)?;
+            let (group, group_label) = group_of(&updated_at, clock);
+            let address = core::link_of(&body).map(str::to_owned);
+            // With no words of its own, a link's title is its address: the
+            // page writes that as the site's name instead.
+            let wordless = address.is_some() && core::link_words(&body).is_empty();
+            Ok(LinkSummary {
+                id: row.get(0)?,
+                folder_id: row.get(1)?,
+                address,
+                words: if wordless { String::new() } else { title },
+                // Filled in by the command, from the icons kept on disk.
+                pinned: row.get(4)?,
+                updated_at,
+                group,
+                group_label,
+                next_reminder: row.get(6)?,
+            })
+        })
+        .map_err(sql)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql)?;
+    Ok(LinksList {
+        folder_id: LINKS_FOLDER.to_owned(),
+        folders,
+        links,
+    })
+}
+
+/// Whether `folder_id` is the Links folder or a folder inside it, and there.
+fn links_folder_is(tx: &Transaction, folder_id: &str) -> Result<bool> {
+    tx.query_row(
+        &format!(
+            "SELECT EXISTS (SELECT 1 FROM note_folders f
+             WHERE f.id = ?1 AND f.deleted_at IS NULL AND {IN_LINKS})"
+        ),
+        [folder_id],
+        |row| row.get(0),
+    )
+    .map_err(sql)
+}
+
+/// Whether `address` is on the Links page already. One in the Trash isn't.
+pub fn link_is_saved(connection: &Connection, address: &str) -> Result<bool> {
+    let address = core::normalized(address);
+    let mut statement = connection
+        .prepare(&format!(
+            "SELECT n.body
+             FROM notes n JOIN note_folders f ON f.id = n.folder_id
+             WHERE {IN_LINKS} AND n.deleted_at IS NULL AND f.deleted_at IS NULL"
+        ))
+        .map_err(sql)?;
+    let bodies = statement
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(sql)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql)?;
+    Ok(bodies
+        .iter()
+        .any(|body| core::link_of(body) == Some(address.as_str())))
+}
+
+/// Saves a web address as a link, with a few words about it or none.
+///
+/// This is the one way a link is saved, whatever handed the address over: it
+/// takes text and touches only the database, so the clipboard, a paste and
+/// anything later (a browser) all end here.
+///
+/// An address already saved is not saved twice. That link moves to the top,
+/// comes out of the Trash if it was there, and stays in the folder it is in
+/// unless `folder` names another; `words`, when there are any, replace its
+/// words and nothing else in the note, and with none it keeps what it had.
+pub fn save_link(
+    connection: &mut Connection,
+    address: &str,
+    words: &str,
+    folder: Option<&str>,
+    now: DateTime<Utc>,
+) -> Result<LinkSaved> {
+    // As a note stores it, so the same address always compares equal.
+    let address = core::normalized(core::web_address(address).map_err(|error| error.to_string())?);
+    let words = core::clean_words(&core::normalized(words));
+    let tx = connection.transaction().map_err(sql)?;
+    links_folder(&tx, now)?;
+    if let Some(folder) = folder
+        && !links_folder_is(&tx, folder)?
+    {
+        return Err("That folder no longer exists.".to_owned());
+    }
+
+    // Kept ones before trashed ones, so a link deleted and saved again
+    // doesn't hide the copy still on the page.
+    let existing: Option<(String, String, bool, String, bool)> = {
+        let mut statement = tx
+            .prepare(&format!(
+                "SELECT n.id, n.body, f.deleted_at IS NULL, n.folder_id,
+                        n.deleted_at IS NOT NULL
+                 FROM notes n JOIN note_folders f ON f.id = n.folder_id
+                 WHERE {IN_LINKS}
+                 ORDER BY n.deleted_at IS NOT NULL, n.updated_at DESC"
+            ))
+            .map_err(sql)?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
+            })
+            .map_err(sql)?
+            .collect::<rusqlite::Result<Vec<(String, String, bool, String, bool)>>>()
+            .map_err(sql)?;
+        rows.into_iter()
+            .find(|(_, body, ..)| core::link_of(body) == Some(address.as_str()))
+    };
+
+    let saved = if let Some((id, old_body, folder_live, old_folder, restored)) = existing {
+        let body = if words.is_empty() {
+            old_body.clone()
+        } else {
+            clean_body(&core::with_words(&old_body, &words))
+        };
+        let folder_id = match folder {
+            Some(folder) => folder.to_owned(),
+            None if folder_live => old_folder,
+            None => LINKS_FOLDER.to_owned(),
+        };
+        if body != old_body {
+            keep_revision(&tx, &id, &old_body, now)?;
+        }
+        tx.execute(
+            "UPDATE notes SET body = ?2, folder_id = ?3, updated_at = ?4, deleted_at = NULL,
+                 revision = revision + ?5
+             WHERE id = ?1",
+            params![id, body, folder_id, stamp(now), i64::from(body != old_body)],
+        )
+        .map_err(sql)?;
+        if body != old_body {
+            derive(&tx, &id, &body)?;
+        }
+        LinkSaved {
+            words: core::link_words(&body).to_owned(),
+            id,
+            address,
+            folder_id,
+            created: false,
+            restored,
+        }
+    } else {
+        let folder_id = folder.unwrap_or(LINKS_FOLDER).to_owned();
+        let id = insert_note(
+            &tx,
+            &folder_id,
+            &core::link_body(&words, &address),
+            None,
+            now,
+        )?;
+        LinkSaved {
+            id,
+            address,
+            words,
+            folder_id,
+            created: true,
+            restored: false,
+        }
+    };
+    tx.commit().map_err(sql)?;
+    Ok(saved)
+}
+
+/// Changes a saved link: its address, its words, or both. Only those two
+/// lines of the note change. Clearing the words leaves the link bare; an
+/// address another link already has is refused rather than made a second
+/// copy of it.
+pub fn edit_link(
+    connection: &mut Connection,
+    id: &str,
+    address: &str,
+    words: &str,
+    now: DateTime<Utc>,
+) -> Result<LinkSaved> {
+    let address = core::normalized(core::web_address(address).map_err(|error| error.to_string())?);
+    let words = core::clean_words(&core::normalized(words));
+    let tx = connection.transaction().map_err(sql)?;
+    let gone = || "That link no longer exists.".to_owned();
+    let (old_body, folder_id): (String, String) = tx
+        .query_row(
+            &format!(
+                "SELECT n.body, n.folder_id FROM notes n
+                 JOIN note_folders f ON f.id = n.folder_id
+                 WHERE n.id = ?1 AND n.deleted_at IS NULL AND f.deleted_at IS NULL AND {IN_LINKS}"
+            ),
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .map_err(sql)?
+        .ok_or_else(gone)?;
+    if core::link_of(&old_body).is_none() {
+        return Err(gone());
+    }
+    let taken = core::link_of(&old_body) != Some(address.as_str()) && {
+        let mut statement = tx
+            .prepare(&format!(
+                "SELECT n.body FROM notes n JOIN note_folders f ON f.id = n.folder_id
+                 WHERE n.id <> ?1 AND n.deleted_at IS NULL AND f.deleted_at IS NULL AND {IN_LINKS}"
+            ))
+            .map_err(sql)?;
+        let bodies = statement
+            .query_map([id], |row| row.get::<_, String>(0))
+            .map_err(sql)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(sql)?;
+        bodies
+            .iter()
+            .any(|body| core::link_of(body) == Some(address.as_str()))
+    };
+    if taken {
+        return Err("That link is already saved.".to_owned());
+    }
+
+    let body = clean_body(&core::with_words(
+        &core::with_address(&old_body, &address),
+        &words,
+    ));
+    if body != old_body {
+        keep_revision(&tx, id, &old_body, now)?;
+        tx.execute(
+            "UPDATE notes SET body = ?2, updated_at = ?3, revision = revision + 1 WHERE id = ?1",
+            params![id, body, stamp(now)],
+        )
+        .map_err(sql)?;
+        derive(&tx, id, &body)?;
+    }
+    tx.commit().map_err(sql)?;
+    Ok(LinkSaved {
+        id: id.to_owned(),
+        words: core::link_words(&body).to_owned(),
+        address,
+        folder_id,
+        created: false,
+        restored: false,
     })
 }
 
@@ -1341,7 +1779,8 @@ const TASK_GROUPS: [(&str, &str, &str); 6] = [
     ("none", "No date", "मिति नतोकिएका"),
 ];
 
-/// Every open checklist item in every note out of the Trash: overdue first,
+/// Every open checklist item in every note out of the Trash (saved links
+/// aside: Tasks opens its notes in Notes, where links aren't): overdue first,
 /// then by the day each is due, then those with no date, each heading's items
 /// in the order of the notes' list (pinned, then newest).
 pub fn tasks(connection: &Connection, clock: &Clock) -> Result<Vec<NoteTask>> {
@@ -1350,6 +1789,7 @@ pub fn tasks(connection: &Connection, clock: &Clock) -> Result<Vec<NoteTask>> {
             "SELECT n.id, n.folder_id, n.title, n.body
              FROM notes n JOIN note_folders f ON f.id = n.folder_id
              WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL AND n.open_tasks > 0
+               AND NOT {IN_LINKS}
              ORDER BY n.pinned_at IS NULL, {PINNED_ORDER}"
         ))
         .map_err(sql)?;
@@ -1462,8 +1902,8 @@ pub fn toggle_task(
 
 // ------------------------------------------------------------------- search
 
-/// Notes matching every word of `query`, best first, optionally within one
-/// folder. Each word also matches as the start of a longer one, so `काठ`
+/// Notes and saved links matching every word of `query`, best first,
+/// optionally within one folder (and the folders inside it). Each word also matches as the start of a longer one, so `काठ`
 /// finds `काठमाडौं` and `budg` finds `budget`.
 pub fn search(
     connection: &Connection,
@@ -1488,25 +1928,28 @@ pub fn search(
         .collect::<Vec<_>>()
         .join(" ");
     let mut statement = connection
-        .prepare(
+        .prepare(&format!(
             "SELECT n.id, n.folder_id,
                     highlight(note_search, 1, char(1), char(2)),
-                    snippet(note_search, 2, char(1), char(2), '…', 14)
+                    snippet(note_search, 2, char(1), char(2), '…', 14),
+                    CASE WHEN {IN_LINKS} THEN n.body END
              FROM note_search s JOIN notes n ON n.id = s.note_id
              JOIN note_folders f ON f.id = n.folder_id
              WHERE note_search MATCH ?1 AND n.deleted_at IS NULL AND f.deleted_at IS NULL
-               AND (?2 IS NULL OR n.folder_id = ?2)
+               AND (?2 IS NULL OR n.folder_id = ?2 OR f.parent_id = ?2)
              ORDER BY bm25(note_search, 0.0, 6.0, 1.0, 3.0)
-             LIMIT ?3",
-        )
+             LIMIT ?3"
+        ))
         .map_err(sql)?;
     let hits = statement
         .query_map(params![match_expr, folder_id, SEARCH_LIMIT], |row| {
+            let link_body: Option<String> = row.get(4)?;
             Ok(NoteSearchHit {
                 id: row.get(0)?,
                 folder_id: row.get(1)?,
                 title: marked(&row.get::<_, String>(2)?),
                 snippet: marked(&row.get::<_, String>(3)?),
+                link: link_body.and_then(|body| core::link_of(&body).map(str::to_owned)),
             })
         })
         .map_err(sql)?
@@ -1728,7 +2171,7 @@ mod tests {
     #[test]
     fn folders_are_unique_ignoring_case_and_never_lose_notes() {
         let mut connection = fresh();
-        assert!(create_folder(&mut connection, "office", now()).is_err());
+        assert!(create_folder(&mut connection, "office", None, now()).is_err());
         let office = folder(&connection, "Office");
         assert!(delete_folder(&connection, &office, now()).is_ok(), "empty");
         let daily = folder(&connection, "Daily");
@@ -1739,7 +2182,7 @@ mod tests {
             delete_folder(&connection, &personal, now()).is_err(),
             "holds the welcome note"
         );
-        let work = create_folder(&mut connection, "Work", now()).unwrap();
+        let work = create_folder(&mut connection, "Work", None, now()).unwrap();
         let id = create_note(&mut connection, &work, "Plan", now()).unwrap();
         trash_note(&connection, &id, now()).unwrap();
         delete_folder(&connection, &work, now()).unwrap();
@@ -2046,6 +2489,636 @@ mod tests {
             "same titles don't overwrite"
         );
         assert!(all.join("images").join(format!("{picture}.jpg")).exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    // ---------------------------------------------------------------- links
+
+    const FLAT: &str = "https://example.com/flats/12";
+
+    fn link(connection: &Connection, id: &str) -> LinkSummary {
+        links(connection, &clock())
+            .unwrap()
+            .links
+            .into_iter()
+            .find(|link| link.id == id)
+            .unwrap()
+    }
+
+    fn body(connection: &Connection, id: &str) -> String {
+        connection
+            .query_row("SELECT body FROM notes WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })
+            .unwrap()
+    }
+
+    #[test]
+    fn a_link_saves_with_words_and_without() {
+        let mut connection = fresh();
+        let with = save_link(
+            &mut connection,
+            FLAT,
+            "Flat for rent, Baneshwor",
+            None,
+            now(),
+        )
+        .unwrap();
+        assert!(with.created);
+        assert_eq!(with.folder_id, LINKS_FOLDER);
+        assert_eq!(
+            body(&connection, &with.id),
+            format!("Flat for rent, Baneshwor\n{FLAT}\n")
+        );
+        let listed = link(&connection, &with.id);
+        assert_eq!(listed.address.as_deref(), Some(FLAT));
+        assert_eq!(listed.words, "Flat for rent, Baneshwor");
+
+        let bare = save_link(
+            &mut connection,
+            "  https://example.org/form  ",
+            "",
+            None,
+            now(),
+        )
+        .unwrap();
+        assert_eq!(
+            bare.address, "https://example.org/form",
+            "only the space around it goes"
+        );
+        assert_eq!(body(&connection, &bare.id), "https://example.org/form\n");
+        let listed = link(&connection, &bare.id);
+        assert_eq!(listed.address.as_deref(), Some("https://example.org/form"));
+        assert_eq!(listed.words, "", "its address is not its words");
+    }
+
+    #[test]
+    fn an_address_comes_back_exactly_as_it_was_saved() {
+        let mut connection = fresh();
+        let address = "https://example.com/a_b/~user/x*y?q=one_two&v=a=b#part_2";
+        let saved = save_link(
+            &mut connection,
+            address,
+            "With _marks_ and ~tildes~",
+            None,
+            now(),
+        )
+        .unwrap();
+        assert_eq!(saved.address, address);
+        assert_eq!(
+            link(&connection, &saved.id).address.as_deref(),
+            Some(address)
+        );
+        // The title loses its Markdown; the address must never be read from it.
+        assert_eq!(link(&connection, &saved.id).words, "With marks and tildes");
+
+        let bare = save_link(
+            &mut connection,
+            &format!("{address}&again=1"),
+            "",
+            None,
+            now(),
+        )
+        .unwrap();
+        assert_eq!(
+            link(&connection, &bare.id).address,
+            Some(format!("{address}&again=1"))
+        );
+    }
+
+    #[test]
+    fn a_long_or_non_web_address_is_refused() {
+        let mut connection = fresh();
+        let long = format!("https://example.com/{}", "a".repeat(limits::LINK));
+        let refused = save_link(&mut connection, &long, "", None, now()).unwrap_err();
+        assert!(refused.contains("too long"), "{refused}");
+        for not_web in [
+            "",
+            "flat for rent",
+            "example.com",
+            "ftp://example.com/file",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "mailto:someone@example.com",
+            "https://one.example https://two.example",
+        ] {
+            assert!(
+                save_link(&mut connection, not_web, "", None, now()).is_err(),
+                "{not_web}"
+            );
+        }
+        assert!(
+            links(&connection, &clock()).unwrap().links.is_empty(),
+            "nothing was saved"
+        );
+    }
+
+    #[test]
+    fn the_same_link_saved_again_is_one_link_moved_to_the_top() {
+        let mut connection = fresh();
+        let first = save_link(&mut connection, FLAT, "Flat for rent", None, now()).unwrap();
+        save_link(
+            &mut connection,
+            "https://example.org/other",
+            "",
+            None,
+            now() + Duration::minutes(1),
+        )
+        .unwrap();
+        let newest =
+            |connection: &Connection| links(connection, &clock()).unwrap().links[0].id.clone();
+        assert_ne!(newest(&connection), first.id);
+
+        // No new words: it keeps the ones it had, and they come back to edit.
+        let again = save_link(
+            &mut connection,
+            FLAT,
+            "",
+            None,
+            now() + Duration::minutes(2),
+        )
+        .unwrap();
+        assert!(!again.created);
+        assert_eq!(again.id, first.id);
+        assert_eq!(again.words, "Flat for rent");
+        assert_eq!(
+            links(&connection, &clock()).unwrap().links.len(),
+            2,
+            "no second copy"
+        );
+        assert_eq!(newest(&connection), first.id, "moved to the top");
+
+        // The user wrote more in the note; new words change the first line only.
+        let revision = revision(&connection, &first.id).unwrap();
+        save_note(
+            &mut connection,
+            &first.id,
+            &format!("Flat for rent\n{FLAT}\n\nOwner: Ram, 98xxxxxxxx\n- [ ] ask about parking\n"),
+            revision,
+            now() + Duration::minutes(3),
+        )
+        .unwrap();
+        let again = save_link(
+            &mut connection,
+            FLAT,
+            "2BHK, Baneshwor",
+            None,
+            now() + Duration::minutes(4),
+        )
+        .unwrap();
+        assert_eq!(again.words, "2BHK, Baneshwor");
+        assert_eq!(
+            body(&connection, &first.id),
+            format!("2BHK, Baneshwor\n{FLAT}\n\nOwner: Ram, 98xxxxxxxx\n- [ ] ask about parking\n")
+        );
+        assert_eq!(link(&connection, &first.id).words, "2BHK, Baneshwor");
+
+        // A link saved bare gains words the same way.
+        let bare = save_link(
+            &mut connection,
+            "https://example.org/other",
+            "The other one",
+            None,
+            now(),
+        )
+        .unwrap();
+        assert_eq!(
+            body(&connection, &bare.id),
+            "The other one\nhttps://example.org/other\n"
+        );
+    }
+
+    #[test]
+    fn editing_a_link_changes_its_address_or_words_and_nothing_else() {
+        let mut connection = fresh();
+        let saved = save_link(&mut connection, FLAT, "Flat for rent", None, now()).unwrap();
+        let other = save_link(
+            &mut connection,
+            "https://example.org/other",
+            "",
+            None,
+            now(),
+        )
+        .unwrap();
+        let revision = revision(&connection, &saved.id).unwrap();
+        save_note(
+            &mut connection,
+            &saved.id,
+            &format!("Flat for rent\n{FLAT}\n\nOwner: Ram\n"),
+            revision,
+            now(),
+        )
+        .unwrap();
+
+        let moved = "https://example.com/flats/12?ref=a_b#photos";
+        let edited = edit_link(&mut connection, &saved.id, moved, "Flat for rent", now()).unwrap();
+        assert_eq!(
+            (edited.address.as_str(), edited.words.as_str()),
+            (moved, "Flat for rent")
+        );
+        assert_eq!(
+            body(&connection, &saved.id),
+            format!("Flat for rent\n{moved}\n\nOwner: Ram\n")
+        );
+        assert_eq!(link(&connection, &saved.id).address.as_deref(), Some(moved));
+
+        // Words alone; and cleared, the link is bare again.
+        edit_link(&mut connection, &saved.id, moved, "2BHK", now()).unwrap();
+        assert_eq!(
+            body(&connection, &saved.id),
+            format!("2BHK\n{moved}\n\nOwner: Ram\n")
+        );
+        let bare = edit_link(&mut connection, &saved.id, moved, "", now()).unwrap();
+        assert_eq!(bare.words, "");
+        assert_eq!(
+            body(&connection, &saved.id),
+            format!("{moved}\n\nOwner: Ram\n")
+        );
+
+        // Never a second copy of another link, never something that isn't one.
+        let refused = edit_link(
+            &mut connection,
+            &saved.id,
+            "https://example.org/other",
+            "",
+            now(),
+        );
+        assert!(refused.unwrap_err().contains("already saved"));
+        assert!(edit_link(&mut connection, &saved.id, "not a link", "", now()).is_err());
+        let long = format!("https://example.com/{}", "a".repeat(limits::LINK));
+        assert!(edit_link(&mut connection, &saved.id, &long, "", now()).is_err());
+        assert_eq!(
+            link(&connection, &saved.id).address.as_deref(),
+            Some(moved),
+            "left as it was"
+        );
+        assert_eq!(
+            link(&connection, &other.id).address.as_deref(),
+            Some("https://example.org/other")
+        );
+
+        // A note is not a link to edit.
+        let office = folder(&connection, "Office");
+        let note =
+            create_note(&mut connection, &office, &format!("Note\n{FLAT}\n"), now()).unwrap();
+        assert!(edit_link(&mut connection, &note, "https://example.org/x", "", now()).is_err());
+    }
+
+    #[test]
+    fn a_trashed_link_can_be_restored_and_saving_it_again_brings_it_back() {
+        let mut connection = fresh();
+        let saved = save_link(&mut connection, FLAT, "Flat for rent", None, now()).unwrap();
+        trash_note(&connection, &saved.id, now()).unwrap();
+        assert!(links(&connection, &clock()).unwrap().links.is_empty());
+        assert_eq!(trash(&connection, now()).unwrap().len(), 1);
+
+        restore_note(&mut connection, &saved.id, now()).unwrap();
+        assert_eq!(link(&connection, &saved.id).address.as_deref(), Some(FLAT));
+
+        trash_note(&connection, &saved.id, now()).unwrap();
+        let again = save_link(&mut connection, FLAT, "", None, now()).unwrap();
+        assert!(!again.created);
+        assert_eq!(again.id, saved.id);
+        assert_eq!(again.words, "Flat for rent");
+        assert_eq!(links(&connection, &clock()).unwrap().links.len(), 1);
+        assert!(
+            trash(&connection, now()).unwrap().is_empty(),
+            "out of the Trash"
+        );
+    }
+
+    #[test]
+    fn links_stay_out_of_notes_and_tasks_and_search_still_finds_them() {
+        let mut connection = fresh();
+        let before = list(&connection, &clock()).unwrap();
+        let saved = save_link(
+            &mut connection,
+            FLAT,
+            "[] Call the owner of the Baneshwor flat",
+            None,
+            now(),
+        )
+        .unwrap();
+        let after = list(&connection, &clock()).unwrap();
+        assert_eq!(
+            after.notes.len(),
+            before.notes.len(),
+            "not among the notes, so not in All's count"
+        );
+        assert!(after.notes.iter().all(|note| note.id != saved.id));
+        assert!(after.folders.iter().all(|folder| folder.id != LINKS_FOLDER));
+        assert_eq!(
+            after
+                .folders
+                .iter()
+                .map(|f| f.name.as_str())
+                .collect::<Vec<_>>(),
+            ["Daily", "Office", "Personal"]
+        );
+        assert!(
+            tasks(&connection, &clock())
+                .unwrap()
+                .iter()
+                .all(|task| task.note_id != saved.id)
+        );
+
+        let hits = search(&connection, "baneshwor", None).unwrap();
+        let hit = hits
+            .iter()
+            .find(|hit| hit.id == saved.id)
+            .expect("found by its words");
+        assert_eq!(hit.link.as_deref(), Some(FLAT));
+        let by_site = search(&connection, "example flats", None).unwrap();
+        assert!(
+            by_site.iter().any(|hit| hit.id == saved.id),
+            "found by its address"
+        );
+        // A note is not a link, even one with an address in it.
+        let office = folder(&connection, "Office");
+        let note = create_note(
+            &mut connection,
+            &office,
+            &format!("Baneshwor notes\n{FLAT}\n"),
+            now(),
+        )
+        .unwrap();
+        let hits = search(&connection, "baneshwor", None).unwrap();
+        assert_eq!(hits.iter().find(|hit| hit.id == note).unwrap().link, None);
+        // Searching one of Notes' folders leaves links out.
+        assert!(
+            search(&connection, "baneshwor", Some(&office))
+                .unwrap()
+                .iter()
+                .all(|hit| hit.id != saved.id)
+        );
+    }
+
+    #[test]
+    fn the_links_folder_stays_and_never_takes_a_name_the_user_wants() {
+        let mut connection = fresh();
+        let stored = |connection: &Connection| -> String {
+            connection
+                .query_row(
+                    "SELECT name FROM note_folders WHERE id = ?1",
+                    [LINKS_FOLDER],
+                    |row| row.get(0),
+                )
+                .unwrap()
+        };
+        assert_eq!(stored(&connection), "Links");
+        assert!(rename_folder(&mut connection, LINKS_FOLDER, "Mine", now()).is_err());
+        assert!(delete_folder(&connection, LINKS_FOLDER, now()).is_err());
+        let saved = save_link(&mut connection, FLAT, "", None, now()).unwrap();
+
+        // Creating a folder called "Links" works: the built-in one steps aside.
+        let mine = create_folder(&mut connection, "links", None, now()).unwrap();
+        assert_eq!(stored(&connection), "Saved links");
+        assert_eq!(folder(&connection, "links"), mine);
+        // So does renaming one to the name it moved to.
+        let office = folder(&connection, "Office");
+        rename_folder(&mut connection, &office, "Saved Links", now()).unwrap();
+        assert_eq!(stored(&connection), "Saved links 2");
+        // Their own folders still can't share a name with each other.
+        assert!(create_folder(&mut connection, "LINKS", None, now()).is_err());
+        assert_eq!(
+            link(&connection, &saved.id).address.as_deref(),
+            Some(FLAT),
+            "the link is untouched"
+        );
+    }
+
+    #[test]
+    fn a_folder_the_user_already_called_links_is_left_alone() {
+        // As it was before Links existed: their own "Links" folder, with a note.
+        let mut connection = Connection::open_in_memory().unwrap();
+        crate::db::prepare(&connection).unwrap();
+        connection
+            .execute_batch(
+                "INSERT INTO schema_meta (key, value) VALUES ('notes_seeded', 1);
+                 INSERT INTO note_folders (id, name, name_key, role, position, created_at, updated_at)
+                 VALUES ('mine', 'Links', 'links', 'user', 1, 'c', 'u');",
+            )
+            .unwrap();
+        let note = create_note(
+            &mut connection,
+            "mine",
+            "Useful sites\nhttps://example.com\n",
+            now(),
+        )
+        .unwrap();
+
+        ensure_ready(&mut connection, Language::En, now()).unwrap();
+        let listed = list(&connection, &clock()).unwrap();
+        assert!(
+            listed
+                .folders
+                .iter()
+                .any(|f| f.id == "mine" && f.name == "Links" && f.count == 1)
+        );
+        assert!(
+            listed.notes.iter().any(|n| n.id == note),
+            "their note is still in All"
+        );
+        assert!(
+            links(&connection, &clock()).unwrap().links.is_empty(),
+            "and is not a saved link"
+        );
+
+        let saved = save_link(&mut connection, FLAT, "", None, now()).unwrap();
+        assert_eq!(saved.folder_id, LINKS_FOLDER);
+        assert_eq!(
+            list(&connection, &clock()).unwrap().notes.len(),
+            listed.notes.len()
+        );
+    }
+
+    #[test]
+    fn a_restored_backup_gets_the_links_folder_and_keeps_its_links() {
+        let dir = std::env::temp_dir().join(format!("sajilo-links-{}", new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        // A backup from before Links: no Links folder in it.
+        let mut old = fresh();
+        let office = folder(&old, "Office");
+        let note = create_note(&mut old, &office, "Kept note", now()).unwrap();
+        old.execute("DELETE FROM note_folders WHERE id = ?1", [LINKS_FOLDER])
+            .unwrap();
+        let old_file = dir.join("old.db");
+        old.execute("VACUUM INTO ?1", [old_file.to_str().unwrap()])
+            .unwrap();
+
+        let mut restored = Connection::open(&old_file).unwrap();
+        crate::db::prepare(&restored).unwrap();
+        ensure_ready(&mut restored, Language::En, now()).unwrap();
+        assert!(
+            list(&restored, &clock())
+                .unwrap()
+                .notes
+                .iter()
+                .any(|n| n.id == note)
+        );
+        let saved = save_link(&mut restored, FLAT, "", None, now()).unwrap();
+        assert_eq!(link(&restored, &saved.id).address.as_deref(), Some(FLAT));
+
+        // A backup with links in it: they are still there, once each.
+        let new_file = dir.join("new.db");
+        restored
+            .execute("VACUUM INTO ?1", [new_file.to_str().unwrap()])
+            .unwrap();
+        let mut again = Connection::open(&new_file).unwrap();
+        crate::db::prepare(&again).unwrap();
+        ensure_ready(&mut again, Language::En, now()).unwrap();
+        ensure_ready(&mut again, Language::En, now()).unwrap();
+        let listed = links(&again, &clock()).unwrap();
+        assert_eq!(listed.links.len(), 1);
+        assert_eq!(listed.links[0].address.as_deref(), Some(FLAT));
+        let folders: i64 = again
+            .query_row(
+                "SELECT COUNT(*) FROM note_folders WHERE id = ?1",
+                [LINKS_FOLDER],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(folders, 1);
+        drop((restored, again));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn folders_inside_links_hold_links_and_nothing_else_nests() {
+        let mut connection = fresh();
+        let papers = create_folder(
+            &mut connection,
+            "Research papers",
+            Some(LINKS_FOLDER),
+            now(),
+        )
+        .unwrap();
+        // Its own names: "Office" inside Links doesn't clash with Notes' Office.
+        let office = create_folder(&mut connection, "Office", Some(LINKS_FOLDER), now()).unwrap();
+        assert!(
+            create_folder(
+                &mut connection,
+                "research PAPERS",
+                Some(LINKS_FOLDER),
+                now()
+            )
+            .is_err()
+        );
+        assert!(
+            create_folder(&mut connection, "Deeper", Some(&papers), now()).is_err(),
+            "one level only"
+        );
+        let notes_office = folder(&connection, "Office");
+        assert!(create_folder(&mut connection, "In Office", Some(&notes_office), now()).is_err());
+
+        let listed = links(&connection, &clock()).unwrap();
+        assert_eq!(listed.folder_id, LINKS_FOLDER);
+        assert_eq!(
+            listed
+                .folders
+                .iter()
+                .map(|f| f.name.as_str())
+                .collect::<Vec<_>>(),
+            ["Research papers", "Office"]
+        );
+        assert!(
+            list(&connection, &clock())
+                .unwrap()
+                .folders
+                .iter()
+                .all(|f| f.id != papers && f.id != office)
+        );
+
+        let paper = "https://example.edu/paper.pdf";
+        let saved = save_link(
+            &mut connection,
+            paper,
+            "Monsoon study",
+            Some(&papers),
+            now(),
+        )
+        .unwrap();
+        assert_eq!(saved.folder_id, papers);
+        assert_eq!(links(&connection, &clock()).unwrap().folders[0].count, 1);
+        // Saved again with no folder picked, it stays where it is.
+        let again = save_link(&mut connection, paper, "", None, now()).unwrap();
+        assert_eq!(
+            (again.id.as_str(), again.folder_id.as_str()),
+            (saved.id.as_str(), papers.as_str())
+        );
+        // Picking another moves it; still one link.
+        let moved = save_link(&mut connection, paper, "", Some(&office), now()).unwrap();
+        assert_eq!(moved.folder_id, office);
+        assert_eq!(links(&connection, &clock()).unwrap().links.len(), 1);
+        move_note(&mut connection, &saved.id, &papers).unwrap();
+        // A folder of Notes' is not somewhere a link can be saved.
+        assert!(
+            save_link(
+                &mut connection,
+                "https://example.org/x",
+                "",
+                Some(&notes_office),
+                now()
+            )
+            .is_err()
+        );
+
+        assert!(
+            delete_folder(&connection, &papers, now()).is_err(),
+            "holds a link"
+        );
+        // Search within Links reaches into its folders.
+        assert!(
+            search(&connection, "monsoon", Some(LINKS_FOLDER))
+                .unwrap()
+                .iter()
+                .any(|hit| hit.id == saved.id)
+        );
+
+        // Its folder deleted while it was in the Trash, a link comes back to Links.
+        trash_note(&connection, &saved.id, now()).unwrap();
+        delete_folder(&connection, &papers, now()).unwrap();
+        restore_note(&mut connection, &saved.id, now()).unwrap();
+        assert_eq!(link(&connection, &saved.id).folder_id, LINKS_FOLDER);
+        // And so does one saved again from there.
+        let papers = create_folder(&mut connection, "Papers", Some(LINKS_FOLDER), now()).unwrap();
+        move_note(&mut connection, &saved.id, &papers).unwrap();
+        trash_note(&connection, &saved.id, now()).unwrap();
+        delete_folder(&connection, &papers, now()).unwrap();
+        let back = save_link(&mut connection, paper, "", None, now()).unwrap();
+        assert_eq!(
+            (back.id.as_str(), back.folder_id.as_str()),
+            (saved.id.as_str(), LINKS_FOLDER)
+        );
+    }
+
+    #[test]
+    fn an_export_puts_folders_inside_links_inside_its_directory() {
+        let mut connection = fresh();
+        let papers = create_folder(
+            &mut connection,
+            "Research papers",
+            Some(LINKS_FOLDER),
+            now(),
+        )
+        .unwrap();
+        save_link(
+            &mut connection,
+            "https://example.edu/paper.pdf",
+            "Monsoon study",
+            Some(&papers),
+            now(),
+        )
+        .unwrap();
+        save_link(&mut connection, FLAT, "Flat for rent", None, now()).unwrap();
+        let dir = std::env::temp_dir().join(format!("sajilo-export-{}", new_id()));
+        export_all(&connection, &dir).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.join("Links/Flat for rent.md")).unwrap(),
+            format!("Flat for rent\n{FLAT}\n")
+        );
+        assert!(dir.join("Links/Research papers/Monsoon study.md").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import useSWR from "swr";
 import { useHeaderInner } from "../../shared/components/header-slot";
 import { type Toast, ToastBar } from "../../shared/components/toast";
@@ -45,6 +45,11 @@ export function Notes() {
   });
   const { tasks } = useNoteTasks();
   const [toast, setToast] = useState<Toast | null>(null);
+  const navigate = useNavigate();
+  // A saved link is a note too, and its reminder leads here like any
+  // note's. It opens on the Links page, where links live.
+  const { data: links } = useSWR("links-list", () => api.linksList());
+  const isLink = open !== null && (links?.links.some((link) => link.id === open) ?? false);
 
   const setOpen = useCallback((id: string | null) => {
     openInSession = id;
@@ -54,6 +59,12 @@ export function Notes() {
     folderInSession = id;
     setFolderState(id);
   };
+
+  useEffect(() => {
+    if (!isLink || !open) return;
+    setOpen(null);
+    navigate(`/links?open=${encodeURIComponent(open)}`, { replace: true });
+  }, [isLink, open, setOpen, navigate]);
 
   const folders = list?.folders ?? [];
   const current = open ? list?.notes.find((note) => note.id === open) : undefined;
@@ -116,6 +127,8 @@ export function Notes() {
     },
     [list, newNote, setOpen],
   );
+
+  if (isLink) return null;
 
   if (open) {
     return (

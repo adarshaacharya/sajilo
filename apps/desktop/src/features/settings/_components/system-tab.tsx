@@ -7,6 +7,7 @@ import { DOWNLOAD_URL, STALLED, useUpdater } from "../../../shared/context/updat
 import { openExternalLink } from "../../../shared/lib/external-link";
 import { api, type NotificationOptions } from "../../../shared/lib/ipc";
 import { progressLabel } from "../../../shared/lib/update-progress";
+import { useLinkOffer } from "../../../shared/lib/use-link-offer";
 import { triggerSetupPreview } from "../../calendar/_components/setup-card";
 import { SOURCES } from "../notifications";
 import { ContentSection } from "./content-section";
@@ -30,6 +31,7 @@ export function SystemTab() {
   const [options, setOptions] = useState<NotificationOptions | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [usageInsightsEnabled, setUsageInsightsEnabled] = useState(false);
+  const [linkOffer, setLinkOffer] = useLinkOffer();
 
   useEffect(() => {
     api
@@ -192,6 +194,14 @@ export function SystemTab() {
           checked={usageInsightsEnabled}
           onChange={setUsageInsights}
         />
+        {linkOffer !== null && (
+          <Toggle
+            label={t("settings.link-offer")}
+            note={t("settings.link-offer-note")}
+            checked={linkOffer}
+            onChange={setLinkOffer}
+          />
+        )}
       </SettingsSection>
 
       {import.meta.env.DEV && (

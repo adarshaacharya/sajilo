@@ -87,6 +87,8 @@ pub fn import_backup(app: AppHandle<Wry>, source: String) -> Result<ImportSummar
     // two installs report as one. Dropped here; the next daily count mints a
     // fresh id, and a restore onto the same machine simply gets a new one.
     let _ = db::delete_json(&app, crate::prefs::USAGE_INSIGHTS_INSTALL_ID);
+    crate::commands::notes::after_restore(&app);
+    crate::commands::link_watch::sync(&app);
     crate::tray::refresh_title(&app);
     Ok(ImportSummary { database: true })
 }

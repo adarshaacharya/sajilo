@@ -28,6 +28,7 @@ export const TABS: readonly {
     | "jobsEnabled"
     | "billsEnabled"
     | "gamesEnabled"
+    | "linksEnabled"
     | null;
 }[] = [
   { to: "/", labelKey: "tab.today", icon: "today", module: null },
@@ -42,6 +43,7 @@ export const TABS: readonly {
   { to: "/jobs", labelKey: "tab.jobs", icon: "briefcase", module: "jobsEnabled" },
   { to: "/bills", labelKey: "tab.bills", icon: "bills", module: "billsEnabled" },
   { to: "/games", labelKey: "tab.games", icon: "games", module: "gamesEnabled" },
+  { to: "/links", labelKey: "tab.links", icon: "link", module: "linksEnabled" },
 ];
 
 export function TabBar() {

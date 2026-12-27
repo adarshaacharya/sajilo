@@ -6888,6 +6888,399 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 10.5px;
 }
 
+/* What "Save copied link" shows: a card like a break's, on the same plate,
+   but calmer. It was asked for, so it slides in and never shakes. */
+.save-card {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  background: var(--color-break-card);
+  padding: 15px;
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.4;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  animation: update-window-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.save-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.save-card__mark {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+}
+.save-card__tick {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  /* Cut out of the mark's corner by the card's own colour. */
+  border: 2px solid var(--color-break-card);
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-ink);
+}
+.save-card__names {
+  min-width: 0;
+  flex: 1;
+}
+/* Tall enough lines for Devanagari's marks above and below the letters. */
+.save-card__title,
+.save-card__under {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.45;
+}
+.save-card__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.save-card__under {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+/* Words rather than an address: they wrap, so none are lost. */
+.save-card__under.is-words {
+  white-space: normal;
+}
+.save-card__close {
+  display: grid;
+  flex-shrink: 0;
+  align-self: flex-start;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px 0 0;
+  border-radius: 9px;
+  color: var(--color-text-secondary);
+}
+.save-card__box {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin-top: 14px;
+  padding: 0 13px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 10px;
+  background: var(--color-control-bg);
+  color: var(--color-text);
+  font-size: 15px;
+  outline: none;
+  user-select: text;
+}
+.save-card__box:focus {
+  border-color: var(--color-accent-mark);
+}
+.save-card__box::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+.save-card__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+/* Undo, while there is something to undo, and Done. */
+.save-card__end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.save-card__end .save-card__undo {
+  padding: 0 10px;
+  color: var(--color-text-secondary);
+}
+.save-card__end .save-card__button {
+  padding: 0 14px;
+}
+/* The folder and the reminder: quiet until set or open. */
+.save-card__pick {
+  display: inline-flex;
+  min-width: 0;
+  height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--color-text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+/* Only a long folder name gives way; the reminder is always read whole. */
+.save-card__pick:not(.save-card__pick--folder) {
+  flex-shrink: 0;
+  max-width: 168px;
+}
+.save-card__pick.is-set,
+.save-card__pick[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--color-accent-mark) 15%, transparent);
+  color: var(--color-accent);
+}
+.save-card__undo,
+.save-card__button {
+  flex-shrink: 0;
+  height: 36px;
+  margin-left: auto;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.save-card__undo {
+  padding: 0 12px;
+  font-weight: 500;
+}
+.save-card__button {
+  padding: 0 18px;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+}
+.save-card__button:hover {
+  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
+}
+.save-card__button:disabled {
+  opacity: 0.5;
+}
+.save-card__list {
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  outline: none;
+}
+.save-card__item {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+}
+.save-card__item[aria-checked="true"] {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.save-card__close:hover,
+.save-card__pick:not(.is-set, [aria-expanded="true"]):hover,
+.save-card__undo:hover,
+.save-card__item:hover,
+.save-card__item:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+}
+.save-card__time {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.save-card__name {
+  height: 40px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.save-card__error {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-negative);
+}
+.save-card__close:focus-visible,
+.save-card__pick:focus-visible,
+.save-card__undo:focus-visible,
+.save-card__item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -1px;
+}
+.save-card__button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-card {
+    animation: none;
+  }
+}
+
+/* Links: saved web addresses, each a row that opens its site. */
+.link-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+  transition: background 120ms ease;
+}
+.link-row:hover,
+.link-row:focus-within {
+  background: var(--color-surface-hover);
+}
+.link-row__open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  padding: 8px 0 8px 8px;
+  border-radius: 9px;
+  text-align: left;
+  color: var(--color-text);
+}
+/* The site's mark, in a quiet tile so every row starts at the same edge
+   whether or not the site has one. */
+.link-row__mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+.link-row__folder {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 45%;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+/* Always there for the keyboard and for touch; quiet until the row is
+   pointed at. */
+.link-row__more {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 4px;
+  border-radius: 7px;
+  color: var(--color-text-muted);
+  opacity: 0.55;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+}
+.link-row:hover .link-row__more,
+.link-row__more:focus-visible,
+.link-row__more[aria-expanded="true"] {
+  opacity: 1;
+}
+.link-row__more:hover,
+.link-row__more[aria-expanded="true"] {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+/* Under the link just saved: a line for a few words about it. */
+.links-words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 6px 46px;
+  animation: notes-pop 140ms ease-out;
+}
+.links-words__input {
+  min-width: 0;
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-mark) 60%, var(--color-control-border));
+  background: var(--color-control-bg);
+  color: var(--color-text);
+  font-size: 12.5px;
+  outline: none;
+}
+/* Edit: a card in place of the row, its name and link each labelled. */
+.links-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0 6px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  animation: notes-pop 140ms ease-out;
+}
+.links-edit__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.links-edit__label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.links-edit .links-words__input {
+  flex: none;
+  width: 100%;
+  border-color: var(--color-control-border);
+}
+.links-edit .links-words__input:focus {
+  border-color: color-mix(in srgb, var(--color-accent-mark) 60%, var(--color-control-border));
+}
+.links-edit .links-words__input[aria-invalid="true"] {
+  border-color: var(--color-negative);
+}
+.links-edit__error {
+  font-size: 11.5px;
+  color: var(--color-negative);
+}
+.links-words__input::placeholder {
+  color: var(--color-text-muted);
+}
+.links-words__undo {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-accent-mark);
+}
+/* The switch for offering links as they are copied, over the list. */
+.links-offer {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.links-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 24px 12px;
+  text-align: center;
+}
 /* Note tags: a quiet row of filters under the folders. */
 .notes-tags {
   display: flex;

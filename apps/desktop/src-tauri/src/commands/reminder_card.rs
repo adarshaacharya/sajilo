@@ -126,6 +126,7 @@ pub fn dismiss_reminder(app: AppHandle<Wry>, open: Option<String>) {
             },
         );
     }
+    let opened = open.is_some();
     if let Some(route) = open
         && let Some(window) = crate::window::main_window(&app)
     {
@@ -138,7 +139,7 @@ pub fn dismiss_reminder(app: AppHandle<Wry>, open: Option<String>) {
     if remaining > 0 {
         let _ = card.emit(CHANGED_EVENT, ());
     } else {
-        card_window::dismiss(&card);
+        card_window::dismiss(&card, opened);
     }
 }
 

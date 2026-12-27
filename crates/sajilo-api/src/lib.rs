@@ -60,6 +60,7 @@ pub mod internet;
 pub mod ipos;
 pub mod jobs;
 pub mod labels;
+pub mod links;
 pub mod load_state;
 pub mod meta;
 pub mod mutual_funds;
