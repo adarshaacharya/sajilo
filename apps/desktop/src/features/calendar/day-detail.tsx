@@ -8,7 +8,7 @@ import {
   type DayPlan,
   type Panchanga,
 } from "../../shared/lib/ipc";
-import { digits } from "../../shared/lib/numerals";
+import { daysBetween, relativeText } from "../../shared/lib/relative-day";
 import { AlmanacPanel } from "./_components/almanac-panel";
 import { DateSummaryPanel } from "./_components/date-summary-panel";
 import { DayPlanSection } from "./_components/day-plan-section";
@@ -124,23 +124,4 @@ export function DayDetail() {
       <DayPlanSection date={date} plans={plans} startAdding={params.get("add") === "1"} />
     </div>
   );
-}
-
-/** Whole days from one ISO date to another. */
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
-
-function relativeText(
-  offset: number,
-  t: ReturnType<typeof useSettings>["t"],
-  numerals: ReturnType<typeof useSettings>["numerals"],
-): string {
-  if (offset === 0) return t("relative.today");
-  if (offset === 1) return t("relative.tomorrow");
-  if (offset === -1) return t("relative.yesterday");
-  const n = digits(Math.abs(offset), numerals);
-  return offset > 0
-    ? t("relative.in-days").replace("{n}", n)
-    : t("relative.days-ago").replace("{n}", n);
 }

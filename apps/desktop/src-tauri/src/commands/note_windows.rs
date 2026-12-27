@@ -8,15 +8,16 @@
 //! [`crate::commands::notes::CHANGED`].
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
-use sajilo_api::notes::{NoteSticky, QuickNoteShortcut};
+use sajilo_api::notes::NoteSticky;
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
+use crate::commands::float_window::{self, Floating, monitor_under_pointer};
 use crate::db;
 
 type Result<T> = std::result::Result<T, String>;
@@ -483,13 +484,6 @@ fn new_sticky_place(app: &AppHandle<Wry>) -> Option<(f64, f64)> {
     ))
 }
 
-fn monitor_under_pointer(app: &AppHandle<Wry>) -> Option<tauri::Monitor> {
-    app.cursor_position()
-        .ok()
-        .and_then(|at| app.monitor_from_point(at.x, at.y).ok().flatten())
-        .or_else(|| app.primary_monitor().ok().flatten())
-}
-
 // ---------------------------------------------------------------- quick note
 
 /// The quick note's label: one small window, hidden between uses so it comes
@@ -497,90 +491,37 @@ fn monitor_under_pointer(app: &AppHandle<Wry>) -> Option<tauri::Monitor> {
 pub const QUICK_NOTE: &str = "quick-note";
 /// Tells the quick note it's been brought up, so it starts empty and focused.
 const QUICK_NOTE_SHOWN: &str = "sajilo://quick-note-shown";
-const QUICK_SIZE: (f64, f64) = (560.0, 116.0);
-/// When it was last shown, in milliseconds: a focus lost in the first moments
-/// is the window still arriving, not the user clicking away.
-static SHOWN_AT: AtomicU64 = AtomicU64::new(0);
-const SETTLING_MS: u64 = 400;
-
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
-        })
-}
+const QUICK_HEIGHT: f64 = 116.0;
 
 /// Brings the quick note up over whatever app is in front, or puts it away
 /// if it's already up: the same key opens and closes it.
 pub fn toggle_quick_note(app: &AppHandle<Wry>) {
-    if let Some(window) = app.get_webview_window(QUICK_NOTE)
-        && window.is_visible().unwrap_or(false)
-        && window.is_focused().unwrap_or(false)
-    {
-        let _ = window.hide();
-        return;
+    if float_window::is_up(app, QUICK_NOTE) {
+        float_window::hide(app, QUICK_NOTE);
+    } else {
+        show_quick_note(app);
     }
-    show_quick_note(app);
 }
 
 fn show_quick_note(app: &AppHandle<Wry>) {
     crate::commands::telemetry::record(app, "action.quick-note-open");
-    let place = monitor_under_pointer(app).map(|monitor| {
-        let scale = monitor.scale_factor();
-        let area = monitor.work_area();
-        let left = f64::from(area.position.x) / scale;
-        let top = f64::from(area.position.y) / scale;
-        let width = f64::from(area.size.width) / scale;
-        let height = f64::from(area.size.height) / scale;
-        (left + (width - QUICK_SIZE.0) / 2.0, top + height * 0.22)
-    });
-    SHOWN_AT.store(now_ms(), Ordering::SeqCst);
-    if let Some(window) = app.get_webview_window(QUICK_NOTE) {
-        if let Some((x, y)) = place {
-            let _ = window.set_position(tauri::LogicalPosition::new(x, y));
-        }
-        let _ = window.emit_to(QUICK_NOTE, QUICK_NOTE_SHOWN, ());
-        let _ = window.show();
-        let _ = window.set_focus();
-        return;
-    }
-    let mut builder = WebviewWindowBuilder::new(
+    let again = float_window::show(
         app,
-        QUICK_NOTE,
-        WebviewUrl::App("index.html?surface=quick-note".into()),
-    )
-    .title("Sajilo — Quick note")
-    .inner_size(QUICK_SIZE.0, QUICK_SIZE.1)
-    .resizable(cfg!(target_os = "linux"))
-    .maximizable(false)
-    .minimizable(false)
-    .decorations(false)
-    .transparent(true)
-    .shadow(true)
-    .always_on_top(true)
-    .skip_taskbar(true)
-    .visible_on_all_workspaces(true)
-    .focused(true);
-    if let Some((x, y)) = place {
-        builder = builder.position(x, y);
-    }
-    match builder.build() {
-        Ok(window) => {
-            let _ = window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
-            #[cfg(target_os = "macos")]
-            crate::window::polish_macos_chrome(&window);
-            #[cfg(target_os = "windows")]
-            crate::window::fit_windows_shadow(&window);
-            let _ = window.set_focus();
-        }
-        Err(error) => eprintln!("sajilo: could not open the quick note: {error}"),
+        &Floating {
+            label: QUICK_NOTE,
+            title: "Sajilo — Quick note",
+            query: "surface=quick-note",
+            height: QUICK_HEIGHT,
+        },
+    );
+    if again {
+        let _ = app.emit_to(QUICK_NOTE, QUICK_NOTE_SHOWN, ());
     }
 }
 
 /// Puts the quick note away when the user clicks somewhere else.
 pub fn quick_note_focus(window: &tauri::Window<Wry>, focused: bool) {
-    if !focused && now_ms().saturating_sub(SHOWN_AT.load(Ordering::SeqCst)) > SETTLING_MS {
+    if float_window::clicked_away(QUICK_NOTE, focused) {
         let _ = window.hide();
     }
 }
@@ -588,199 +529,7 @@ pub fn quick_note_focus(window: &tauri::Window<Wry>, focused: bool) {
 /// Puts the quick note away: saved, or Escape.
 #[tauri::command]
 pub fn quick_note_hide(app: AppHandle<Wry>) {
-    if let Some(window) = app.get_webview_window(QUICK_NOTE) {
-        let _ = window.hide();
-    }
-}
-
-// ------------------------------------------------------- quick note shortcut
-
-/// The quick note's shortcut, as Settings stores it: keys joined by `+`,
-/// modifiers first (`Control+Alt+KeyN`), as recorded in Settings › System;
-/// or `off`.
-const SHORTCUT_KEY: &str = "notes.quickShortcut";
-const OFF: &str = "off";
-/// Longer than any real combination; a guard on what's stored.
-const MAX_SHORTCUT: usize = 64;
-/// Off until someone picks one in Settings › System: a key combination that
-/// works over every app shouldn't start taking keys from other apps the day
-/// Sajilo updates.
-const DEFAULT_SHORTCUT: &str = OFF;
-
-/// Whether a shortcut is registered now, so a failure to register is
-/// reported once and then left quiet.
-static REGISTERED: AtomicBool = AtomicBool::new(false);
-
-fn stored_shortcut(app: &AppHandle<Wry>) -> String {
-    db::get_json(app, SHORTCUT_KEY)
-        .ok()
-        .flatten()
-        .and_then(|value| value.as_str().map(str::to_owned))
-        .filter(|value| value == OFF || check_shortcut(value).is_ok())
-        .unwrap_or_else(|| DEFAULT_SHORTCUT.to_owned())
-}
-
-/// Registers the stored shortcut at launch. Another app may hold the same
-/// keys; then the quick note is still there from the Notes tab and the
-/// `--quick-note` flag.
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-pub fn register_shortcut(app: &AppHandle<Wry>) {
-    if let Err(error) = apply_shortcut(app, &stored_shortcut(app)) {
-        eprintln!("sajilo: quick note shortcut: {error}");
-    }
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn apply_shortcut(app: &AppHandle<Wry>, value: &str) -> Result<()> {
-    use tauri_plugin_global_shortcut::GlobalShortcutExt;
-    let shortcuts = app.global_shortcut();
-    if REGISTERED.swap(false, Ordering::SeqCst) {
-        let _ = shortcuts.unregister_all();
-    }
-    if value == OFF {
-        return Ok(());
-    }
-    shortcuts.register(value).map_err(|_| TAKEN.to_owned())?;
-    REGISTERED.store(true, Ordering::SeqCst);
-    Ok(())
-}
-
-#[tauri::command]
-pub fn quick_note_shortcut(app: AppHandle<Wry>) -> QuickNoteShortcut {
-    let current = stored_shortcut(&app);
-    QuickNoteShortcut {
-        working: current == OFF || REGISTERED.load(Ordering::SeqCst),
-        current,
-        wayland: cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some(),
-    }
-}
-
-/// Why a recorded shortcut can't be used. Settings shows each in words; the
-/// codes are what it matches on.
-const TAKEN: &str = "taken";
-const UNREADABLE: &str = "unreadable";
-const NEEDS_MODIFIER: &str = "needs-modifier";
-const RESERVED: &str = "reserved";
-const ALTGR: &str = "altgr";
-
-/// Whether `value` is a shortcut Sajilo will listen for over every app, on
-/// this computer.
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn check_shortcut(value: &str) -> std::result::Result<(), &'static str> {
-    check_shortcut_on(value, cfg!(target_os = "windows"))
-}
-
-/// Whether `value` is a shortcut Sajilo will listen for over every app. It
-/// mustn't take keys people type with or that other apps rely on:
-///
-/// - Two of Ctrl, Alt, Shift and ⌘/Win. With Shift alone a letter is a
-///   capital everywhere; Ctrl+C, ⌘W, Alt+F4 or a bare F5 are other apps'
-///   and the desktop's own. Only F13–F24, which hardly any app uses, do with one.
-/// - Never Esc, Enter, Tab or Backspace, which every window needs, and never
-///   Ctrl+Alt with F1–F12, which switches the screen to a text console on
-///   Linux.
-/// - On Windows, not Ctrl+Alt with a typing key and nothing else held:
-///   Windows sends AltGr as Ctrl+Alt, which is how many keyboards type
-///   accents and symbols (AltGr+N is ń on a Polish one), so the shortcut
-///   would take those characters from every app.
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn check_shortcut_on(value: &str, windows: bool) -> std::result::Result<(), &'static str> {
-    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
-    if value.len() > MAX_SHORTCUT {
-        return Err(UNREADABLE);
-    }
-    let shortcut: Shortcut = value.parse().map_err(|_| UNREADABLE)?;
-    let key = shortcut.key;
-    let mods = shortcut.mods;
-    let low_function_key = matches!(
-        key,
-        Code::F1
-            | Code::F2
-            | Code::F3
-            | Code::F4
-            | Code::F5
-            | Code::F6
-            | Code::F7
-            | Code::F8
-            | Code::F9
-            | Code::F10
-            | Code::F11
-            | Code::F12
-    );
-    let high_function_key = matches!(
-        key,
-        Code::F13
-            | Code::F14
-            | Code::F15
-            | Code::F16
-            | Code::F17
-            | Code::F18
-            | Code::F19
-            | Code::F20
-            | Code::F21
-            | Code::F22
-            | Code::F23
-            | Code::F24
-    );
-    let ctrl_alt = mods.contains(Modifiers::CONTROL | Modifiers::ALT);
-    if matches!(
-        key,
-        Code::Escape | Code::Enter | Code::Tab | Code::Backspace
-    ) || (ctrl_alt && low_function_key)
-    {
-        return Err(RESERVED);
-    }
-    let held = (mods & (Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT | Modifiers::SUPER))
-        .bits()
-        .count_ones();
-    if held < if high_function_key { 1 } else { 2 } {
-        return Err(NEEDS_MODIFIER);
-    }
-    if windows
-        && ctrl_alt
-        && !mods.intersects(Modifiers::SHIFT | Modifiers::SUPER)
-        && !low_function_key
-        && !high_function_key
-    {
-        return Err(ALTGR);
-    }
-    Ok(())
-}
-
-#[cfg(any(target_os = "android", target_os = "ios"))]
-fn check_shortcut(_value: &str) -> std::result::Result<(), &'static str> {
-    Err(UNREADABLE)
-}
-
-/// Lets go of the shortcut while Settings listens for a new one, so pressing
-/// the current keys records them instead of opening the quick note; takes it
-/// back when listening ends.
-#[tauri::command]
-pub fn quick_note_shortcut_listening(app: AppHandle<Wry>, listening: bool) {
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    {
-        let value = if listening {
-            OFF.to_owned()
-        } else {
-            stored_shortcut(&app)
-        };
-        let _ = apply_shortcut(&app, &value);
-    }
-}
-
-#[tauri::command]
-pub fn set_quick_note_shortcut(app: AppHandle<Wry>, value: String) -> Result<()> {
-    if value != OFF {
-        check_shortcut(&value).map_err(str::to_owned)?;
-    }
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    let applied = apply_shortcut(&app, &value);
-    #[cfg(any(target_os = "android", target_os = "ios"))]
-    let applied = Ok(());
-    // Kept even when another app holds it, so Settings says which one was
-    // picked and that it isn't working.
-    db::set_json(&app, SHORTCUT_KEY, &serde_json::Value::String(value))?;
-    applied
+    float_window::hide(&app, QUICK_NOTE);
 }
 
 /// Opens the quick note from the Notes tab, for anyone without the
@@ -793,71 +542,6 @@ pub fn quick_note_open(app: AppHandle<Wry>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_recorded_shortcut_must_leave_typing_and_other_apps_alone() {
-        for fine in [
-            "Control+Alt+KeyN",
-            "Alt+Shift+KeyN",
-            "Super+Shift+Space",
-            "Control+Shift+Digit1",
-            "Alt+Shift+F9",
-            "Shift+F20",
-            "CommandOrControl+Shift+Space",
-        ] {
-            assert_eq!(check_shortcut_on(fine, false), Ok(()), "{fine}");
-        }
-        for (taken_from_typing, why) in [
-            ("KeyN", NEEDS_MODIFIER),
-            ("Shift+KeyN", NEEDS_MODIFIER),
-            ("Control+KeyC", NEEDS_MODIFIER),
-            ("Super+KeyW", NEEDS_MODIFIER),
-            ("Alt+Space", NEEDS_MODIFIER),
-            ("F5", NEEDS_MODIFIER),
-            ("F13", NEEDS_MODIFIER),
-            ("Alt+F4", NEEDS_MODIFIER),
-            ("Shift+F10", NEEDS_MODIFIER),
-            ("Control+Shift+Escape", RESERVED),
-            ("Alt+Shift+Tab", RESERVED),
-            ("Control+Alt+Enter", RESERVED),
-            ("Control+Alt+F1", RESERVED),
-            ("Control+Alt+F12", RESERVED),
-            ("Control+Alt+Shift+F2", RESERVED),
-            ("Control+Alt", UNREADABLE),
-            ("Control+Alt+NotAKey", UNREADABLE),
-            ("", UNREADABLE),
-        ] {
-            assert_eq!(
-                check_shortcut_on(taken_from_typing, false),
-                Err(why),
-                "{taken_from_typing}"
-            );
-        }
-        assert_eq!(
-            check_shortcut_on(&"Control+".repeat(20), false),
-            Err(UNREADABLE)
-        );
-    }
-
-    #[test]
-    fn on_windows_ctrl_alt_with_a_typing_key_is_altgr() {
-        for altgr in [
-            "Control+Alt+KeyN",
-            "Control+Alt+Digit2",
-            "Control+Alt+BracketLeft",
-        ] {
-            assert_eq!(check_shortcut_on(altgr, true), Err(ALTGR), "{altgr}");
-        }
-        for fine in [
-            "Control+Alt+Shift+KeyN",
-            "Control+Alt+Super+KeyN",
-            "Control+Shift+KeyN",
-            "Alt+Shift+KeyN",
-            "Control+Alt+F13",
-        ] {
-            assert_eq!(check_shortcut_on(fine, true), Ok(()), "{fine}");
-        }
-    }
 
     #[test]
     fn stickies_take_turns_with_colours_and_fold_to_their_title() {

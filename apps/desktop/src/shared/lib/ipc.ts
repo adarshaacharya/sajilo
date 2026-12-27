@@ -1,5 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { AnnouncementResponse } from "../../types/api/AnnouncementResponse";
+import type { AssistantHeard } from "../../types/api/AssistantHeard";
+import type { AssistantInfo } from "../../types/api/AssistantInfo";
+import type { AssistantReply } from "../../types/api/AssistantReply";
 import type { BaghLevel } from "../../types/api/BaghLevel";
 import type { BaghPiece } from "../../types/api/BaghPiece";
 import type { BaghView } from "../../types/api/BaghView";
@@ -17,6 +20,7 @@ import type { ElectricityStatement } from "../../types/api/ElectricityStatement"
 import type { ForexHistory } from "../../types/api/ForexHistory";
 import type { ForexSnapshot } from "../../types/api/ForexSnapshot";
 import type { FuelPriceSnapshot } from "../../types/api/FuelPriceSnapshot";
+import type { GlobalShortcut } from "../../types/api/GlobalShortcut";
 import type { IndexIntraday } from "../../types/api/IndexIntraday";
 import type { InternetAccount } from "../../types/api/InternetAccount";
 import type { InternetStatus } from "../../types/api/InternetStatus";
@@ -48,18 +52,20 @@ import type { NotesList } from "../../types/api/NotesList";
 import type { NoteTask } from "../../types/api/NoteTask";
 import type { NoteTrashed } from "../../types/api/NoteTrashed";
 import type { Place } from "../../types/api/Place";
+import type { PlanTime } from "../../types/api/PlanTime";
 import type { PriceAlert } from "../../types/api/PriceAlert";
 import type { PriceAlertInput } from "../../types/api/PriceAlertInput";
-import type { QuickNoteShortcut } from "../../types/api/QuickNoteShortcut";
 import type { QuizCategory } from "../../types/api/QuizCategory";
 import type { QuizDaily } from "../../types/api/QuizDaily";
 import type { QuizView } from "../../types/api/QuizView";
 import type { RadioDirectory } from "../../types/api/RadioDirectory";
 import type { RashifalPeriod } from "../../types/api/RashifalPeriod";
 import type { RashifalSnapshot } from "../../types/api/RashifalSnapshot";
+import type { Recurrence } from "../../types/api/Recurrence";
 import type { RemoteConfigStatus } from "../../types/api/RemoteConfigStatus";
 import type { SaapView } from "../../types/api/SaapView";
 import type { ShabdaView } from "../../types/api/ShabdaView";
+import type { ShortcutTarget } from "../../types/api/ShortcutTarget";
 import type { SipStatus } from "../../types/api/SipStatus";
 import type { StockAcquisitionSource } from "../../types/api/StockAcquisitionSource";
 import type { StockChart } from "../../types/api/StockChart";
@@ -215,17 +221,8 @@ export interface Panchanga {
   chaughadiyaNight?: Chaughadiya[];
 }
 
-export interface PlanTime {
-  hour: number;
-  minute: number;
-}
-
-export type PlanRecurrence =
-  | "none"
-  | "daily"
-  | "weekly"
-  | "monthlyBikramSambat"
-  | "yearlyBikramSambat";
+export type { PlanTime };
+export type PlanRecurrence = Recurrence;
 
 export interface DayPlan {
   id: string;
@@ -934,11 +931,24 @@ export const api = {
     }),
   quickNoteOpen: () => invoke<void>("quick_note_open"),
   quickNoteHide: () => invoke<void>("quick_note_hide"),
-  quickNoteShortcut: () => invoke<QuickNoteShortcut>("quick_note_shortcut"),
-  /** One of the shortcut's `choices`, or `off`; refused when another app holds it. */
-  setQuickNoteShortcut: (value: string) => invoke<void>("set_quick_note_shortcut", { value }),
-  quickNoteShortcutListening: (listening: boolean) =>
-    invoke<void>("quick_note_shortcut_listening", { listening }),
+  globalShortcut: (target: ShortcutTarget) => invoke<GlobalShortcut>("global_shortcut", { target }),
+  /** Keys as recorded, or `off`; refused with a code when they can't be used. */
+  setGlobalShortcut: (target: ShortcutTarget, keys: string) =>
+    invoke<void>("set_global_shortcut", { target, keys }),
+  /** While Settings records keys, pressing ones in use mustn't open anything. */
+  globalShortcutsRecording: (recording: boolean) =>
+    invoke<void>("global_shortcuts_recording", { recording }),
+
+  /** What the assistant can do; null in a build without one. */
+  assistantInfo: () => invoke<AssistantInfo | null>("assistant_info"),
+  assistantOpen: () => invoke<void>("assistant_open"),
+  /** Listens for one spoken request; answers once it has ended. */
+  assistantListen: () => invoke<AssistantHeard>("assistant_listen"),
+  /** Ends it early: keep what was said, or forget it. */
+  assistantListenEnd: (keep: boolean) => invoke<void>("assistant_listen_end", { keep }),
+  assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),
+  assistantHide: () => invoke<void>("assistant_hide"),
+  assistantFit: (height: number) => invoke<void>("assistant_fit", { height }),
   finishFocusBreak: (outcome: BreakOutcome) =>
     invoke<FocusSnapshot>("finish_focus_break", { outcome }),
 

@@ -4,6 +4,7 @@
 //! dismisses, and nothing product-specific. The screens arrive in M6.
 
 pub mod article_dates;
+pub mod assistant;
 pub mod background_refresh;
 pub mod commands;
 pub mod db;
@@ -113,6 +114,8 @@ pub fn run() {
             }
             if has(system::autostart::QUICK_NOTE_FLAG) {
                 commands::note_windows::toggle_quick_note(app);
+            } else if has(system::autostart::ASK_FLAG) && assistant::engine().is_some() {
+                commands::assistant::shortcut_pressed(app);
             } else if has(system::autostart::TOGGLE_FLAG) {
                 window::toggle(app);
             } else if let Some(main) = window::main_window(app) {
@@ -140,10 +143,8 @@ pub fn run() {
         builder = register_updater(builder);
         builder = builder.plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        commands::note_windows::toggle_quick_note(app);
-                    }
+                .with_handler(|app, shortcut, event| {
+                    commands::shortcuts::fired(app, shortcut, event.state);
                 })
                 .build(),
         );
@@ -230,10 +231,9 @@ pub fn run() {
             commands::focus::spawn(app.handle().clone());
             commands::rashifal::reminder::spawn(app.handle().clone());
             // Notes left on the desktop come back where they were, and the
-            // quick note's shortcut starts listening.
+            // shortcuts that work over any app start listening.
             commands::note_windows::restore_stickies(app.handle());
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            commands::note_windows::register_shortcut(app.handle());
+            commands::shortcuts::register_stored(app.handle());
 
             // Opened on purpose, Sajilo shows itself; started at login, it
             // waits in the tray. Before this, only the very first launch
@@ -303,6 +303,9 @@ pub fn run() {
                 if window.label() == commands::note_windows::QUICK_NOTE =>
             {
                 commands::note_windows::quick_note_focus(window, *focused);
+            }
+            WindowEvent::Focused(focused) if window.label() == commands::assistant::ASSISTANT => {
+                commands::assistant::focus_changed(window, *focused);
             }
             WindowEvent::Focused(focused) if window.label() == window::MAIN => {
                 if let Some(main) = window.get_webview_window(window::MAIN) {
@@ -436,9 +439,16 @@ pub fn run() {
             commands::note_windows::notes_sticky_update,
             commands::note_windows::quick_note_hide,
             commands::note_windows::quick_note_open,
-            commands::note_windows::quick_note_shortcut,
-            commands::note_windows::set_quick_note_shortcut,
-            commands::note_windows::quick_note_shortcut_listening,
+            commands::shortcuts::global_shortcut,
+            commands::shortcuts::set_global_shortcut,
+            commands::shortcuts::global_shortcuts_recording,
+            commands::assistant::assistant_info,
+            commands::assistant::assistant_open,
+            commands::assistant::assistant_listen,
+            commands::assistant::assistant_listen_end,
+            commands::assistant::assistant_ask,
+            commands::assistant::assistant_hide,
+            commands::assistant::assistant_fit,
             commands::news::news_sources,
             commands::tips::break_tip,
             commands::news_follow::news_follows,

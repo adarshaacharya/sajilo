@@ -109,6 +109,29 @@ import { SFXmark } from "sf-symbols-lib/monochrome/SFXmark";
 
 type SFComp = ComponentType<{ size?: number; className?: string }>;
 
+/** The assistant: a speech bubble with a voice in it. SF Symbols' nearest is
+ * a waveform alone, which reads as the radio. Drawn on the same 24-unit box,
+ * stroked in `currentColor`. */
+function AskGlyph({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+      <path d="M8.5 9.5v2M12 8v5M15.5 9.5v2" />
+    </svg>
+  );
+}
+
 /** A chungi in the air over a kicking foot: SF Symbols has none. Drawn on
  * the same 24-unit box, stroked in `currentColor`. */
 function ChungiGlyph({ size = 16, className }: { size?: number; className?: string }) {
@@ -327,6 +350,7 @@ const GLYPHS: Record<IconName, SFComp> = {
   katakuti: TicTacToe,
   saapSidhi: SnakesLadders,
   chungi: ChungiGlyph,
+  ask: AskGlyph,
   jhandi: JhandiGlyph,
 };
 
@@ -448,6 +472,7 @@ export type IconName =
   | "katakuti"
   | "saapSidhi"
   | "chungi"
+  | "ask"
   | "jhandi";
 
 function sizeFromClass(className: string | undefined): number | undefined {

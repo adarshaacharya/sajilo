@@ -284,6 +284,11 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     #[cfg(not(target_os = "linux"))]
     app.manage(DateItem(date));
     app.manage(StickiesItem(stickies));
+    // Above the stickies, in a build that has an assistant.
+    if crate::assistant::engine().is_some() {
+        let ask = MenuItem::with_id(app, "ask", "Ask Sajilo", true, None::<&str>)?;
+        menu.insert(&ask, if cfg!(target_os = "linux") { 1 } else { 2 })?;
+    }
     Ok(menu)
 }
 
@@ -334,6 +339,7 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
             // The date row on macOS and Windows; Open or Hide on Linux.
             "open" => window::toggle(app),
             "settings" => open_settings(app),
+            "ask" => crate::commands::assistant::assistant_open(app.clone()),
             "stickies" => crate::commands::note_windows::toggle_stickies(app),
             // The update is already installed; a restart is all that is left.
             "update-restart" => app.restart(),

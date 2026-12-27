@@ -15,6 +15,11 @@ use crate::calendar::nepali_date::NepaliDate;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export, export_to = "api/")
+)]
 pub enum Recurrence {
     #[default]
     None,
@@ -39,6 +44,11 @@ impl Recurrence {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export, export_to = "api/")
+)]
 pub struct PlanTime {
     pub hour: u32,
     pub minute: u32,

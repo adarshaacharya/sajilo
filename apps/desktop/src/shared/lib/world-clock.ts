@@ -94,6 +94,17 @@ export function searchTimezones(query: string): ClockCity[] {
   ).slice(0, RESULT_LIMIT);
 }
 
+/** The places called exactly `name`, or failing that, the ones whose name has
+ * it: none when no clock is kept for it, several when it could be more than
+ * one. Never a near miss presented as the place asked for. */
+export function placesNamed(name: string): ClockCity[] {
+  const needle = name.trim().toLowerCase();
+  if (!needle) return [];
+  const exact = ALL_TIMEZONES.filter((place) => place.city.toLowerCase() === needle);
+  if (exact.length > 0) return exact;
+  return ALL_TIMEZONES.filter((place) => place.city.toLowerCase().includes(needle));
+}
+
 const NEPAL_TIME_ZONE = "Asia/Kathmandu";
 
 function formatTime(timeZone: string, h24: boolean): string {
@@ -126,6 +137,31 @@ function dayOffsetFromNepal(timeZone: string, at: Date): number {
   const here = new Date(`${dateKey(timeZone, at)}T00:00:00Z`);
   const nepal = new Date(`${dateKey(NEPAL_TIME_ZONE, at)}T00:00:00Z`);
   return Math.round((here.getTime() - nepal.getTime()) / 86_400_000);
+}
+
+/** The wall clock in a timezone as minutes on one line, so two can be
+ * subtracted. */
+function wallMinutes(timeZone: string, at: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  }).formatToParts(at);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((found) => found.type === type)?.value ?? 0);
+  return (
+    Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute")) / 60_000
+  );
+}
+
+/** Minutes a timezone's clock is ahead of (+) or behind (-) Nepal's now. */
+export function minutesFromNepal(timeZone: string): number {
+  const now = new Date();
+  return wallMinutes(timeZone, now) - wallMinutes(NEPAL_TIME_ZONE, now);
 }
 
 export interface WorldClockReading {

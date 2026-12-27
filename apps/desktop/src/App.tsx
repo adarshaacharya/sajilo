@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { SWRConfig } from "swr";
+import { AssistantWindow } from "./features/assistant/assistant-window";
 import { Bazar } from "./features/bazar/bazar";
 import { Bills } from "./features/bills/bills";
 import { Converter } from "./features/calendar/converter";
@@ -250,6 +251,17 @@ export function App({ initialEntries }: { initialEntries?: string[] } = {}) {
           ) : (
             <QuickNote />
           )}
+        </SettingsProvider>
+      </ErrorBoundary>
+    );
+  }
+
+  // A request, typed or spoken, over any app; see `commands::assistant`.
+  if (surface === "assistant") {
+    return (
+      <ErrorBoundary>
+        <SettingsProvider>
+          <AssistantWindow />
         </SettingsProvider>
       </ErrorBoundary>
     );

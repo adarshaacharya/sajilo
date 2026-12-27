@@ -4,7 +4,8 @@ import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 import { api } from "../../../shared/lib/ipc";
 import { isLinux, isWindows } from "../../../shared/lib/platform";
-import type { QuickNoteShortcut } from "../../../types/api/QuickNoteShortcut";
+import type { GlobalShortcut } from "../../../types/api/GlobalShortcut";
+import type { ShortcutTarget } from "../../../types/api/ShortcutTarget";
 import { SettingsSection } from "./settings-section";
 
 const isMac = !isWindows && !isLinux;
@@ -99,14 +100,31 @@ function Keys({ keys }: { keys: string[] }) {
   );
 }
 
+/** What each shortcut is called here. */
+const WORDS = {
+  quickNote: {
+    title: "notes.quick-note",
+    label: "settings.quick-note-shortcut",
+    hint: "settings.quick-note-hint",
+    wayland: "settings.quick-note-wayland",
+  },
+  assistant: {
+    title: "assistant.ask",
+    label: "settings.ask-shortcut",
+    hint: "settings.ask-hint",
+    wayland: "settings.ask-wayland",
+  },
+} as const satisfies Record<ShortcutTarget, object>;
+
 /**
- * Which keys open the quick note from any app, recorded by pressing them, or
+ * Which keys open something from any app, recorded by pressing them, or
  * none. Off until someone records one. The shell decides what's allowed (two
  * modifiers, or one with a function key) and says why when it isn't.
  */
-export function QuickNoteShortcutSection() {
+export function ShortcutSection({ target }: { target: ShortcutTarget }) {
   const { t } = useSettings();
-  const [shortcut, setShortcut] = useState<QuickNoteShortcut | null>(null);
+  const words = WORDS[target];
+  const [shortcut, setShortcut] = useState<GlobalShortcut | null>(null);
   const [recording, setRecording] = useState(false);
   const [held, setHeld] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -118,13 +136,13 @@ export function QuickNoteShortcutSection() {
   const load = useCallback(
     () =>
       api
-        .quickNoteShortcut()
+        .globalShortcut(target)
         .then((current) => {
           setShortcut(current);
-          if (!current.working) setProblem(t("settings.quick-note-taken"));
+          if (!current.working) setProblem(t("settings.shortcut-taken"));
         })
         .catch(() => {}),
-    [t],
+    [t, target],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on open
@@ -135,11 +153,12 @@ export function QuickNoteShortcutSection() {
   const why = useCallback(
     (error: unknown) => {
       const code = String(error);
-      if (code === "needs-modifier") return t("settings.quick-note-needs-modifier");
-      if (code === "reserved") return t("settings.quick-note-reserved");
-      if (code === "altgr") return t("settings.quick-note-altgr");
-      if (code === "unreadable") return t("settings.quick-note-unreadable");
-      return t("settings.quick-note-taken");
+      if (code === "needs-modifier") return t("settings.shortcut-needs-modifier");
+      if (code === "in-use") return t("settings.shortcut-in-use");
+      if (code === "reserved") return t("settings.shortcut-reserved");
+      if (code === "altgr") return t("settings.shortcut-altgr");
+      if (code === "unreadable") return t("settings.shortcut-unreadable");
+      return t("settings.shortcut-taken");
     },
     [t],
   );
@@ -148,7 +167,7 @@ export function QuickNoteShortcutSection() {
     listening.current = false;
     setRecording(false);
     setHeld([]);
-    void api.quickNoteShortcutListening(false).catch(() => {});
+    void api.globalShortcutsRecording(false).catch(() => {});
   }, []);
 
   const start = () => {
@@ -156,8 +175,8 @@ export function QuickNoteShortcutSection() {
     listening.current = true;
     setRecording(true);
     // Let go of the current keys, so pressing them again records them
-    // rather than opening the quick note.
-    void api.quickNoteShortcutListening(true).catch(() => {});
+    // rather than opening something.
+    void api.globalShortcutsRecording(true).catch(() => {});
     field.current?.focus();
   };
 
@@ -166,7 +185,7 @@ export function QuickNoteShortcutSection() {
       if (saving.current) return;
       saving.current = true;
       api
-        .setQuickNoteShortcut(value)
+        .setGlobalShortcut(target, value)
         .then(() => setProblem(null))
         .catch((error) => setProblem(why(error)))
         .finally(() => {
@@ -175,7 +194,7 @@ export function QuickNoteShortcutSection() {
           void load();
         });
     },
-    [load, stop, why],
+    [load, stop, target, why],
   );
 
   useEffect(() => {
@@ -210,7 +229,7 @@ export function QuickNoteShortcutSection() {
   // Leaving Settings mid-recording gives the old keys back.
   useEffect(
     () => () => {
-      if (listening.current) void api.quickNoteShortcutListening(false).catch(() => {});
+      if (listening.current) void api.globalShortcutsRecording(false).catch(() => {});
     },
     [],
   );
@@ -220,18 +239,18 @@ export function QuickNoteShortcutSection() {
 
   return (
     <SettingsSection
-      title={t("notes.quick-note")}
+      title={t(words.title)}
       footnote={
         problem ??
         (recording
-          ? t("settings.quick-note-recording-hint")
+          ? t("settings.shortcut-recording-hint")
           : shortcut.wayland
-            ? t("settings.quick-note-wayland")
-            : t("settings.quick-note-hint"))
+            ? t(words.wayland)
+            : t(words.hint))
       }
     >
       <div>
-        <span className={CONTROL_LABEL}>{t("settings.quick-note-shortcut")}</span>
+        <span className={CONTROL_LABEL}>{t(words.label)}</span>
         <div className="flex items-center gap-1.5">
           <button
             ref={field}
@@ -246,17 +265,17 @@ export function QuickNoteShortcutSection() {
               held.length > 0 ? (
                 <Keys keys={held} />
               ) : (
-                <span className="text-accent-mark">{t("settings.quick-note-press")}</span>
+                <span className="text-accent-mark">{t("settings.shortcut-press")}</span>
               )
             ) : on ? (
               <Keys keys={shortcut.current.split("+")} />
             ) : (
-              <span className="text-text-muted">{t("settings.quick-note-off")}</span>
+              <span className="text-text-muted">{t("settings.shortcut-off")}</span>
             )}
             <span className="flex-1" />
             {!recording && (
               <span className="text-[10px] text-text-muted">
-                {on ? t("settings.quick-note-change") : t("settings.quick-note-record")}
+                {on ? t("settings.shortcut-change") : t("settings.shortcut-record")}
               </span>
             )}
           </button>
@@ -265,8 +284,8 @@ export function QuickNoteShortcutSection() {
               type="button"
               className="icon-btn shrink-0"
               onClick={() => save(OFF)}
-              aria-label={t("settings.quick-note-turn-off")}
-              title={t("settings.quick-note-turn-off")}
+              aria-label={t("settings.shortcut-turn-off")}
+              title={t("settings.shortcut-turn-off")}
             >
               <Icon name="close" className="size-3" />
             </button>

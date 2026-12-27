@@ -4,18 +4,20 @@ import { Icon } from "../../../shared/components/icon";
 import { Toggle } from "../../../shared/components/toggle";
 import { useSettings } from "../../../shared/context/settings-context";
 import { DOWNLOAD_URL, STALLED, useUpdater } from "../../../shared/context/updater-context";
+import { useAssistant } from "../../../shared/lib/assistant";
 import { openExternalLink } from "../../../shared/lib/external-link";
 import { api, type NotificationOptions } from "../../../shared/lib/ipc";
 import { progressLabel } from "../../../shared/lib/update-progress";
 import { triggerSetupPreview } from "../../calendar/_components/setup-card";
 import { SOURCES } from "../notifications";
 import { ContentSection } from "./content-section";
-import { QuickNoteShortcutSection } from "./quick-note-shortcut";
 import { SettingsSection } from "./settings-section";
+import { ShortcutSection } from "./shortcut-section";
 
 export function SystemTab() {
   const { t, numerals } = useSettings();
   const navigate = useNavigate();
+  const assistant = useAssistant();
   const {
     enabled: updaterEnabled,
     installKind,
@@ -184,7 +186,8 @@ export function SystemTab() {
         </button>
       </SettingsSection>
 
-      <QuickNoteShortcutSection />
+      <ShortcutSection target="quickNote" />
+      {assistant && <ShortcutSection target="assistant" />}
 
       <SettingsSection title={t("settings.privacy")}>
         <Toggle

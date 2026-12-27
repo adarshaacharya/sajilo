@@ -10,6 +10,7 @@
     "reminder",
     "notes",
     "quick-note",
+    "assistant",
     "sticky-*"
   ],
   "permissions": [
