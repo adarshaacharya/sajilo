@@ -8,13 +8,14 @@
 //! show" stays a title).
 //!
 //! English and Nepali both: `3pm`, `3:30 pm`, `15:00`, `बेलुका ५ बजे`;
-//! `remind 15m`, `remind 1h`, `remind day before`; `every month`, `monthly`,
-//! `हरेक महिना`, `वार्षिक`.
+//! `remind 15m`, `remind 1h`, `remind day before`; `every day`, `weekly`,
+//! `every month`, `हरेक महिना`, `वार्षिक`.
 //!
 //! And the day, read against today: `tomorrow`, `भोलि`, `parsi`, `Friday`,
 //! `शुक्रबार`, `Asoj 5`, `५ असोज`. A weekday is the next one on or after
 //! today; a month and day the next one on or after today, so `Baishakh 1`
-//! typed in Chaitra is next year's.
+//! typed in Chaitra is next year's. `every Friday` is both: a weekly repeat,
+//! from the next Friday on.
 
 use serde::{Deserialize, Serialize};
 
@@ -140,7 +141,10 @@ pub fn quick_plan(line: &str, ignore: &[QuickKind], today: NepaliDate) -> QuickP
             } else {
                 range.start
             };
-        plan.date = (date != today).then_some(date);
+        // A weekly plan's weekday is what it repeats on, so it is said even
+        // when it is today's: the line may be typed on another day's page.
+        let says_which = date != today || plan.recurrence == Recurrence::Weekly;
+        plan.date = says_which.then_some(date);
         take(QuickKind::Day, start..range.end, &mut used, &mut plan.parts);
     }
     if plan.reminder.is_some() && plan.time.is_none() {
@@ -312,6 +316,8 @@ fn find_repeat(words: &[Word], used: &[bool]) -> Option<(std::ops::Range<usize>,
             continue;
         }
         let single = match word.lower.as_str() {
+            "daily" | "everyday" | "दैनिक" => Some(Recurrence::Daily),
+            "weekly" | "साप्ताहिक" => Some(Recurrence::Weekly),
             "monthly" | "मासिक" => Some(Recurrence::MonthlyBikramSambat),
             "yearly" | "annually" | "वार्षिक" => Some(Recurrence::YearlyBikramSambat),
             _ => None,
@@ -322,7 +328,14 @@ fn find_repeat(words: &[Word], used: &[bool]) -> Option<(std::ops::Range<usize>,
         if matches!(word.lower.as_str(), "every" | "each" | "हरेक" | "प्रत्येक")
             && let Some(next) = words.get(index + 1)
         {
-            let recurrence = match next.lower.trim_end_matches(['.', ',']) {
+            let next = next.lower.trim_end_matches(['.', ',']);
+            // "every Friday": the Friday is left for `find_day` to read.
+            if weekday(next).is_some() {
+                return Some((index..index + 1, Recurrence::Weekly));
+            }
+            let recurrence = match next {
+                "day" | "दिन" => Some(Recurrence::Daily),
+                "week" | "हप्ता" | "साता" => Some(Recurrence::Weekly),
                 "month" | "महिना" => Some(Recurrence::MonthlyBikramSambat),
                 "year" | "वर्ष" | "साल" => Some(Recurrence::YearlyBikramSambat),
                 _ => None,
@@ -584,6 +597,42 @@ mod tests {
             quick_plan("३ बजे मिटिङ", &[]).time,
             at(15, 0),
             "no part of day: the afternoon"
+        );
+    }
+
+    #[test]
+    fn reads_daily_and_weekly_repeats() {
+        for (line, recurrence) in [
+            ("Medicine 8am every day", Recurrence::Daily),
+            ("Medicine daily", Recurrence::Daily),
+            ("औषधि हरेक दिन", Recurrence::Daily),
+            ("Water plants weekly", Recurrence::Weekly),
+            ("Report every week", Recurrence::Weekly),
+            ("सरसफाइ हरेक हप्ता", Recurrence::Weekly),
+        ] {
+            let plan = quick_plan(line, &[]);
+            assert_eq!((plan.recurrence, plan.date), (recurrence, None), "{line}");
+        }
+        assert_eq!(quick_plan("Medicine 8am every day", &[]).title, "Medicine");
+    }
+
+    #[test]
+    fn reads_every_weekday_as_a_weekly_repeat_from_the_next_one() {
+        let plan = quick_plan("Gym every Friday 6pm", &[]);
+        assert_eq!(plan.title, "Gym");
+        assert_eq!(
+            (plan.recurrence, plan.date),
+            (Recurrence::Weekly, on(6, 16))
+        );
+        let nepali = quick_plan("हरेक शनिबार मन्दिर", &[]);
+        assert_eq!(
+            (nepali.recurrence, nepali.date),
+            (Recurrence::Weekly, on(6, 17))
+        );
+        assert_eq!(
+            quick_plan("Class every Thursday", &[]).date,
+            on(6, 15),
+            "today's weekday is said, as it is what repeats"
         );
     }
 

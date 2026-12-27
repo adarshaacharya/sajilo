@@ -49,6 +49,15 @@ pub async fn get_news(app: AppHandle<Wry>, refresh: Option<bool>) -> LoadState<N
     state
 }
 
+/// The headlines about `query`, from the same digest the News screen shows.
+#[tauri::command]
+pub async fn search_news(app: AppHandle<Wry>, query: String) -> LoadState<NewsDigest> {
+    let query = sajilo_core::limits::clip(&query, sajilo_core::limits::TITLE);
+    get_news(app, Some(false))
+        .await
+        .map(|digest| digest.search(&query))
+}
+
 /// The last digest fetched, without fetching.
 pub fn cached(app: &AppHandle<Wry>) -> Option<(NewsDigest, chrono::DateTime<Utc>)> {
     app.try_state::<NewsCache>()?.feed.peek(app)

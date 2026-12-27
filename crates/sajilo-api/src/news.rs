@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
+use sajilo_core::sound::sound_words;
 
 use crate::load_state::Freshness;
 
@@ -280,7 +281,65 @@ impl sajilo_core::config::Pack for NewsSourcesPack {
     }
 }
 
+impl NewsItem {
+    /// Whether this story is about `words`, each as its sound: every one of
+    /// them is in the headline, the section its link is filed under, the
+    /// office or labels it came with, or what its newsroom covers.
+    fn is_about(&self, words: &[String]) -> bool {
+        // The site's own name is in every link it publishes, so only the path
+        // after it counts.
+        let path = self.link.splitn(4, '/').nth(3).unwrap_or_default();
+        let said: Vec<String> = [self.title.as_str(), path, self.source.beat()]
+            .into_iter()
+            .chain(self.department.as_deref())
+            .chain(self.tags.iter().map(String::as_str))
+            .flat_map(sound_words)
+            .collect();
+        words
+            .iter()
+            .all(|word| said.iter().any(|heard| is_word_or_form(heard, word)))
+    }
+}
+
+/// `heard` is `word`, or `word` with an ending on it: `थापाको`, `banks`. A
+/// short sound starts many unrelated words, so only a case ending may follow
+/// one.
+fn is_word_or_form(heard: &str, word: &str) -> bool {
+    const SHORT: usize = 4;
+    // को का की ले मा लाई बाट
+    const ENDINGS: [&str; 8] = ["", "ko", "k", "ki", "le", "m", "li", "bt"];
+    heard
+        .strip_prefix(word)
+        .is_some_and(|ending| word.len() >= SHORT || ENDINGS.contains(&ending))
+}
+
+impl NewsDigest {
+    /// The stories about `query`, newest first as they came, in either script:
+    /// `Balen` finds `बालेन`. It reads the headlines already fetched, so it
+    /// covers the last day or so and not an archive, and it matches words, not
+    /// meanings. `failed_sources` stays, as a missing newsroom may have had
+    /// the story.
+    #[must_use]
+    pub fn search(mut self, query: &str) -> Self {
+        let words = sound_words(query);
+        self.items
+            .retain(|item| !words.is_empty() && item.is_about(&words));
+        self
+    }
+}
+
 impl NewsSource {
+    /// The one thing a newsroom covers, in English, for those that cover one.
+    /// Its headlines rarely say it: a match report doesn't mention `sports`.
+    pub fn beat(self) -> &'static str {
+        match self {
+            Self::HamroKhelkud => "sports",
+            Self::TechPana => "technology",
+            Self::Bizkhabar | Self::ArthaSansar => "business",
+            _ => "",
+        }
+    }
+
     pub const ALL: [Self; 14] = [
         Self::NepalGovernment,
         Self::OnlineKhabar,
@@ -392,5 +451,92 @@ impl NewsSource {
     /// than fetched: no extra request, and nothing invented.
     pub fn dates_from_link_path(self) -> bool {
         self == Self::KathmanduPost
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn story(source: NewsSource, title: &str, link: &str) -> NewsItem {
+        NewsItem {
+            id: None,
+            title: title.to_owned(),
+            link: link.to_owned(),
+            source,
+            source_key: None,
+            source_name: source.display_name().to_owned(),
+            published: None,
+            precision: DatePrecision::Exact,
+            content: None,
+            department: None,
+            tags: Vec::new(),
+            attachments: Vec::new(),
+        }
+    }
+
+    fn found(query: &str) -> Vec<String> {
+        let items = vec![
+            story(
+                NewsSource::Ratopati,
+                "गगन थापाको प्रश्नः बजेट कहाँ गयो ?",
+                "https://www.ratopati.com/story/1",
+            ),
+            story(
+                NewsSource::OnlineKhabar,
+                "त्रिभुवन विमानस्थलमा उडान प्रभावित",
+                "https://www.onlinekhabar.com/2026/12/2",
+            ),
+            story(
+                NewsSource::KathmanduPost,
+                "Dengue cases fall in the capital",
+                "https://kathmandupost.com/health/2026/12/20/dengue-cases-fall",
+            ),
+            story(
+                NewsSource::HamroKhelkud,
+                "नेपाल ५ विकेटले विजयी",
+                "https://www.hamrokhelkud.com/3",
+            ),
+        ];
+        NewsDigest {
+            items,
+            failed_sources: vec!["Kantipur".to_owned()],
+            freshness: Freshness::new(DateTime::UNIX_EPOCH),
+        }
+        .search(query)
+        .items
+        .into_iter()
+        .map(|item| item.source_name)
+        .collect()
+    }
+
+    #[test]
+    fn finds_a_headline_in_either_script() {
+        assert_eq!(found("Gagan Thapa"), ["Ratopati"]);
+        assert_eq!(found("गगन थापा"), ["Ratopati"]);
+        assert_eq!(found("tribhuvan bimansthal"), ["OnlineKhabar"]);
+    }
+
+    #[test]
+    fn finds_a_section_and_a_newsrooms_subject() {
+        assert_eq!(found("health"), ["The Kathmandu Post"]);
+        assert_eq!(found("sports"), ["Hamro Khelkud"]);
+    }
+
+    #[test]
+    fn every_word_has_to_be_there_and_a_site_name_does_not_count() {
+        assert!(found("gagan dengue").is_empty());
+        assert!(found("ratopati").is_empty());
+        assert!(found("onlinekhabar").is_empty());
+        assert!(found("").is_empty());
+        assert!(found("?").is_empty());
+    }
+
+    #[test]
+    fn a_short_sound_takes_only_a_case_ending() {
+        assert!(is_word_or_form("thpko", "thp"));
+        assert!(!is_word_or_form("thpli", "th"));
+        assert!(!is_word_or_form("bskt", "bs"));
+        assert!(is_word_or_form("bimnsthlm", "bimnsthl"));
     }
 }

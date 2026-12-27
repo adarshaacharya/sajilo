@@ -27,6 +27,7 @@ fn event(day: u32, name: &str, holiday: bool) -> UpcomingEvent {
         gregorian: sajilo_core::calendar::bikram_sambat::gregorian_date_from(date).unwrap(),
         name: name.to_owned(),
         is_public_holiday: holiday,
+        is_extra_day_off: holiday,
         days_away: 0,
     }
 }
@@ -282,6 +283,25 @@ fn a_monthly_plan_rolls_forward_to_next_month() {
         "next BS month, same BS day"
     );
     assert!(planned[0].id.ends_with(".2083.6"), "got {}", planned[0].id);
+}
+
+/// A daily plan reminds again each day, under an id of its own, and skips a
+/// day already ticked off.
+#[test]
+fn a_daily_plan_moves_on_to_tomorrow() {
+    let mut plan = timed_plan("pills", 15, 9, 0);
+    plan.recurrence = Recurrence::Daily;
+    // 2083 Shrawan 16 is 1 August 2026.
+    let ids = |plan: &DayPlan, hour| -> Vec<String> {
+        plan_day_plans(std::slice::from_ref(plan), nepal(2026, 8, 1, hour))
+            .into_iter()
+            .map(|n| n.id)
+            .collect()
+    };
+    assert_eq!(ids(&plan, 8), ["sajilo.plan.pills.2083.4.16"]);
+    assert_eq!(ids(&plan, 20), ["sajilo.plan.pills.2083.4.17"]);
+    plan.set_done_on(NepaliDate::new(2083, 4, 16), true);
+    assert_eq!(ids(&plan, 8), ["sajilo.plan.pills.2083.4.17"]);
 }
 
 /// The body says when the plan is, from where the reminder stands, then the

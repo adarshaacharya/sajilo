@@ -6,6 +6,7 @@
 
 use sajilo_core::calendar::bikram_sambat as bs;
 use sajilo_core::calendar::events::{CalendarEvent, events};
+use sajilo_core::calendar::festivals::{self, FestivalAnswer};
 use sajilo_core::calendar::month::{CalendarMonth, month};
 use sajilo_core::calendar::panchanga::{self, Panchanga};
 use sajilo_core::calendar::upcoming::{self, UpcomingEvent};
@@ -123,6 +124,21 @@ pub fn upcoming_events(
         limit.unwrap_or(upcoming::DEFAULT_LIMIT),
         horizon_days.unwrap_or(upcoming::DEFAULT_HORIZON_DAYS),
     ))
+}
+
+/// When a festival next falls, by its name in either script.
+#[tauri::command]
+pub fn find_festival(name: String) -> Result<FestivalAnswer> {
+    let today = bs::nepali_date_from(nepal_time::today()).map_err(|e| e.to_string())?;
+    Ok(festivals::find_festival(&name, today))
+}
+
+/// The next public holiday that isn't simply a Saturday, or `None` when the
+/// calendar for it isn't published yet.
+#[tauri::command]
+pub fn next_holiday() -> Result<Option<UpcomingEvent>> {
+    let today = bs::nepali_date_from(nepal_time::today()).map_err(|e| e.to_string())?;
+    Ok(upcoming::next_holiday(today))
 }
 
 /// The range the bundled table actually covers, so the UI can bound its pickers

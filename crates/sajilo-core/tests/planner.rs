@@ -28,7 +28,7 @@ fn a_one_time_plan_occurs_only_on_its_own_date() {
 
     assert!(plan.occurs_on(date));
     assert!(!plan.occurs_on(NepaliDate::new(2084, 4, 15)));
-    assert_eq!(plan.occurrence_in(2084, 4), None);
+    assert!(plan.occurrences_in(2084, 4).is_empty());
 }
 
 /// A yearly date keeps its BS month and day and is resolved per year, rather
@@ -42,7 +42,7 @@ fn a_yearly_plan_recurs_on_the_same_bikram_sambat_day() {
     assert!(plan.occurs_on(NepaliDate::new(2083, 4, 15)));
     assert!(!plan.occurs_on(NepaliDate::new(2083, 4, 16)));
     // Never before the year it was created in.
-    assert_eq!(plan.occurrence_in(2079, 4), None);
+    assert!(plan.occurrences_in(2079, 4).is_empty());
 }
 
 /// BS months vary between 29 and 32 days. A plan on the 32nd must still fire in
@@ -59,7 +59,10 @@ fn a_yearly_plan_is_clamped_to_a_shorter_month() {
         .expect("some later year has a shorter month 3");
     let length = days_in_month(shorter, 3).unwrap() as u32;
 
-    let occurrence = plan.occurrence_in(shorter, 3).expect("it still occurs");
+    let occurrence = plan
+        .occurrences_in(shorter, 3)
+        .pop()
+        .expect("it still occurs");
     assert_eq!(occurrence.day, length, "clamped to the last real day");
     assert!(plan.occurs_on(occurrence));
 }
@@ -79,8 +82,8 @@ fn a_monthly_plan_recurs_on_the_same_bikram_sambat_day() {
     );
     assert!(!plan.occurs_on(NepaliDate::new(2083, 5, 16)));
     // Never before the month it was created in.
-    assert_eq!(plan.occurrence_in(2083, 3), None);
-    assert_eq!(plan.occurrence_in(2082, 12), None);
+    assert!(plan.occurrences_in(2083, 3).is_empty());
+    assert!(plan.occurrences_in(2082, 12).is_empty());
 }
 
 /// "The 30th of every month" must still fire in a 29-day month, on its last
@@ -94,7 +97,7 @@ fn a_monthly_plan_is_clamped_to_each_shorter_month() {
         .flat_map(|year| (1..=12).map(move |month| (year, month)))
         .find(|(year, month)| days_in_month(*year, *month) == Some(29))
         .expect("a 29-day month within two years");
-    let occurrence = plan.occurrence_in(short_year, short_month).unwrap();
+    let occurrence = plan.occurrences_in(short_year, short_month)[0];
     assert_eq!(occurrence.day, 29, "clamped to the last real day");
     assert!(plan.occurs_on(occurrence));
 
@@ -109,7 +112,7 @@ fn a_monthly_plan_is_clamped_to_each_shorter_month() {
         .find(|(year, month)| days_in_month(*year, *month).is_some_and(|days| days >= 30))
         .unwrap();
     assert_eq!(
-        plan.occurrence_in(year, month).unwrap().day,
+        plan.occurrences_in(year, month)[0].day,
         30,
         "the anchor day is kept"
     );
@@ -254,4 +257,74 @@ fn upcoming_plans_list_what_is_left_soonest_first() {
         [NepaliDate::new(2083, 7, 1), NepaliDate::new(2083, 8, 1)]
     );
     assert!(shown.windows(2).all(|pair| pair[0].1 <= pair[1].1));
+}
+
+fn repeating(id: &str, date: NepaliDate, recurrence: Recurrence) -> DayPlan {
+    DayPlan {
+        recurrence,
+        ..plan(id, date, None, 0)
+    }
+}
+
+#[test]
+fn a_daily_plan_falls_on_every_day_from_its_own() {
+    let plan = repeating("pills", NepaliDate::new(2083, 4, 30), Recurrence::Daily);
+    let length = days_in_month(2083, 4).unwrap() as u32;
+
+    let first: Vec<u32> = plan.occurrences_in(2083, 4).iter().map(|d| d.day).collect();
+    assert_eq!(first, (30..=length).collect::<Vec<_>>());
+    assert_eq!(
+        plan.occurrences_in(2084, 1).len(),
+        days_in_month(2084, 1).unwrap() as usize
+    );
+    assert!(!plan.occurs_on(NepaliDate::new(2083, 4, 29)));
+}
+
+/// 2083 Asoj 16 is Friday, 2 October 2026.
+#[test]
+fn a_weekly_plan_keeps_its_weekday_across_months() {
+    let plan = repeating("gym", NepaliDate::new(2083, 6, 16), Recurrence::Weekly);
+    let days = |month| -> Vec<u32> {
+        plan.occurrences_in(2083, month)
+            .iter()
+            .map(|d| d.day)
+            .collect()
+    };
+    assert!(days(5).is_empty());
+    assert_eq!(days(6), [16, 23, 30]);
+    // Asoj has 31 days, so the next Friday is Kartik 6.
+    assert_eq!(days_in_month(2083, 6), Some(31));
+    assert_eq!(days(7), [6, 13, 20, 27]);
+}
+
+/// The grid marks days worth a look; a daily plan says that of none of them.
+#[test]
+fn the_grid_marks_weekly_plans_but_not_daily_ones() {
+    let start = NepaliDate::new(2083, 6, 16);
+    let plans = [
+        repeating("pills", start, Recurrence::Daily),
+        repeating("gym", start, Recurrence::Weekly),
+    ];
+    assert_eq!(plan_days_in_month(&plans, 2083, 6), [16, 23, 30]);
+    assert_eq!(plans_on(&plans, NepaliDate::new(2083, 6, 17)).len(), 1);
+}
+
+/// "My plans" would be sixty rows of the same pills otherwise.
+#[test]
+fn a_daily_plan_is_listed_once_on_the_next_day_to_do() {
+    let start = NepaliDate::new(2083, 6, 16);
+    let mut pills = repeating("pills", start, Recurrence::Daily);
+    let gym = repeating("gym", start, Recurrence::Weekly);
+    let listed = |plans: &[DayPlan]| -> Vec<(String, i64)> {
+        upcoming_plans(plans, start, 60)
+            .into_iter()
+            .map(|entry| (entry.plan.id, entry.days_away))
+            .collect()
+    };
+    let expected = |days: i64| vec![("gym".to_owned(), 0), ("pills".to_owned(), days)];
+    let mut both = listed(&[pills.clone(), gym.clone()]);
+    both.sort();
+    assert_eq!(both, expected(0));
+    pills.set_done_on(start, true);
+    assert_eq!(listed(&[pills, gym]), expected(1));
 }
