@@ -23,6 +23,7 @@ pub mod portfolio;
 pub mod quick_plan;
 pub mod rashifal;
 pub mod sip;
+pub mod sound;
 pub mod tools;
 
 pub use calendar::nepali_date::{NepaliDate, NepaliMonth};

@@ -7,8 +7,9 @@ use serde::{Deserialize, Serialize};
 use crate::calendar::bikram_sambat::{
     adding_months, days_in_month, gregorian_date_from, is_supported_year,
 };
-use crate::calendar::events;
+use crate::calendar::events::{self, CalendarEvent};
 use crate::calendar::nepali_date::NepaliDate;
+use crate::calendar::weekly_holiday::{WeeklyHoliday, weekly_holiday};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UpcomingEvent {
@@ -16,6 +17,11 @@ pub struct UpcomingEvent {
     pub gregorian: NaiveDate,
     pub name: String,
     pub is_public_holiday: bool,
+    /// A public holiday that isn't simply a Saturday. The almanac marks every
+    /// Saturday as one, so half of its named holidays are days that were off
+    /// anyway; "the next holiday" means one of these.
+    #[serde(default)]
+    pub is_extra_day_off: bool,
     /// Whole days from today. 0 is today, 1 tomorrow.
     pub days_away: i64,
 }
@@ -63,16 +69,39 @@ impl UpcomingEventFilter {
     }
 }
 
+/// `event` as one on the way, if its day has a name.
+pub(crate) fn upcoming_event(
+    date: NepaliDate,
+    event: &CalendarEvent,
+    today: NepaliDate,
+) -> Option<UpcomingEvent> {
+    let name = event.name.as_deref()?;
+    let gregorian = gregorian_date_from(date).ok()?;
+    Some(UpcomingEvent {
+        date,
+        gregorian,
+        name: name.to_owned(),
+        is_public_holiday: event.is_public_holiday,
+        is_extra_day_off: event.is_public_holiday
+            && weekly_holiday(gregorian) != Some(WeeklyHoliday::Saturday),
+        days_away: (gregorian - gregorian_date_from(today).ok()?).num_days(),
+    })
+}
+
+/// The next named public holiday that isn't simply a Saturday, today included.
+/// `None` once the festival data runs out.
+pub fn next_holiday(today: NepaliDate) -> Option<UpcomingEvent> {
+    events(today, usize::MAX, DEFAULT_HORIZON_DAYS)
+        .into_iter()
+        .find(|event| event.is_extra_day_off)
+}
+
 /// Walks forward month by month from `today`.
 ///
 /// Only days carrying a name are returned. Plain Saturdays are public holidays
 /// in Nepal but appear 52 times a year, so listing them would bury the
 /// festivals this is meant to surface.
 pub fn events(today: NepaliDate, limit: usize, horizon_days: i64) -> Vec<UpcomingEvent> {
-    let Ok(today_gregorian) = gregorian_date_from(today) else {
-        return Vec::new();
-    };
-
     let mut results = Vec::new();
     let mut cursor = NepaliDate::new(today.year, today.month, 1);
 
@@ -90,32 +119,19 @@ pub fn events(today: NepaliDate, limit: usize, horizon_days: i64) -> Vec<Upcomin
             let Some(event) = month_events.get(&day) else {
                 continue;
             };
-            let Some(name) = event.name.as_deref() else {
-                continue;
-            };
-
             let date = NepaliDate::new(cursor.year, cursor.month, day);
             if date < today {
                 continue;
             }
-            let Ok(gregorian) = gregorian_date_from(date) else {
+            let Some(event) = upcoming_event(date, event, today) else {
                 continue;
             };
-
-            let days_away = (gregorian - today_gregorian).num_days();
             // The list is chronological, so the first date past the horizon
             // ends the walk rather than merely being skipped.
-            if days_away > horizon_days {
+            if event.days_away > horizon_days {
                 return results;
             }
-
-            results.push(UpcomingEvent {
-                date,
-                gregorian,
-                name: name.to_owned(),
-                is_public_holiday: event.is_public_holiday,
-                days_away,
-            });
+            results.push(event);
             if results.len() >= limit {
                 return results;
             }

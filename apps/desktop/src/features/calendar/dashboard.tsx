@@ -218,7 +218,7 @@ export function Dashboard() {
 
   const provisional = cursorYear !== undefined && PROVISIONAL_YEARS.has(cursorYear);
   const upNext = upcoming[0];
-  const nextHoliday = upcoming.find((event) => event.is_public_holiday);
+  const nextHoliday = upcoming.find((event) => event.is_extra_day_off);
   const eventSlides = [
     upNext,
     nextHoliday && nextHoliday.name !== upNext?.name ? nextHoliday : null,

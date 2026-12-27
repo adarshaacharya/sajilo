@@ -153,7 +153,12 @@ export function UpNext({
       when: dueLabel(t, first.days),
       // Today, tomorrow, or already late: lead with it.
       urgent: first.days <= 1,
-      open: () => navigate(first.item ? "/bills" : "/keeper"),
+      open: () => {
+        if (first.item) return navigate("/bills");
+        // One document due opens it; several open the list they are in.
+        const only = due.length === 1 ? first.record : undefined;
+        navigate(only ? `/keeper?open=${encodeURIComponent(only.id)}` : "/keeper");
+      },
     };
   }
 

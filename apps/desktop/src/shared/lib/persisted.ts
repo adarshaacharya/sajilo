@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { api } from "./ipc";
 
+/** Lists saved by `savePersistedList`, each under its key. */
+const saved = new EventTarget();
+
+/** Saves a list from outside the screen that shows it, which picks it up at
+ * once if it is open. */
+export async function savePersistedList(key: string, items: string[]): Promise<void> {
+  await api.setSetting(key, items);
+  saved.dispatchEvent(new CustomEvent(key, { detail: items }));
+}
+
 /**
  * The third value turns true once the stored list has been read (or failed
  * to be). Screens that hide something *because* it is in the list wait for it,
@@ -16,8 +26,8 @@ export function usePersistedList(
     let cancelled = false;
     api
       .getSetting<string[]>(key)
-      .then((saved) => {
-        if (!cancelled && Array.isArray(saved)) setItems(saved);
+      .then((stored) => {
+        if (!cancelled && Array.isArray(stored)) setItems(stored);
       })
       .catch(() => {})
       .finally(() => {
@@ -26,6 +36,12 @@ export function usePersistedList(
     return () => {
       cancelled = true;
     };
+  }, [key]);
+
+  useEffect(() => {
+    const accept = (event: Event) => setItems((event as CustomEvent<string[]>).detail);
+    saved.addEventListener(key, accept);
+    return () => saved.removeEventListener(key, accept);
   }, [key]);
 
   const update = (next: string[] | ((current: string[]) => string[])) => {
@@ -47,8 +63,8 @@ export function usePersistedString(key: string): [string | null, (next: string |
     let cancelled = false;
     api
       .getSetting<string>(key)
-      .then((saved) => {
-        if (!cancelled && saved) setValue(saved);
+      .then((stored) => {
+        if (!cancelled && stored) setValue(stored);
       })
       .catch(() => {});
     return () => {

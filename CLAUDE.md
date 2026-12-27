@@ -46,6 +46,7 @@ Linux.
 | `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, announcements): bundled defaults and the live override. See its README. |
 | `apps/config/` | Static-assets-only Cloudflare Worker serving the signed packs at `config.sajilo.fyi` (free plan, no script). |
 | `apps/config-publish/` | Validates, builds and signs `data/config/` (`check`, `build`, `keygen`). |
+| `data/festivals/` | Each festival's everyday name in English and Nepali, and how the almanac names its days, so one can be found by name. Never a date. |
 | `data/places/` | Every district headquarters plus major towns (English/Nepali names, coordinates, elevation) that weather can be shown for, embedded into `sajilo-core`. |
 | `fixtures/` | Recorded upstream HTML/JSON so provider parser tests never touch the network. |
 

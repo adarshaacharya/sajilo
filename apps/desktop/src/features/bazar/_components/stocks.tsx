@@ -30,6 +30,7 @@ import {
   searchQuotes,
   shortSectorName,
 } from "../_lib/stock-tone";
+import { WATCHLIST_KEY, WATCHLIST_LIMIT } from "../_lib/watchlist";
 import { BoidPage, BoidRow } from "./boid";
 import { CompanyDetail } from "./company-detail";
 import { DividendCard } from "./dividend-card";
@@ -44,12 +45,10 @@ import { QuoteRow } from "./quote-row";
 import { StatementRow } from "./statement";
 import { StocksSkeleton } from "./stocks-skeleton";
 
-const WATCHLIST_KEY = "stockWatchlist";
 /** Which half of NEPSE was last looked at: the market, or your own shares. */
 const SECTION_KEY = "stocksNepseSection";
 
 type Section = "market" | "mine";
-const WATCHLIST_LIMIT = 12;
 
 /**
  * What the stocks tab is drilled into, if anything. One stack for every

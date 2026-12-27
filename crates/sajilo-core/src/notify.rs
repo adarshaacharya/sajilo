@@ -544,8 +544,9 @@ fn next_for_plan(plan: &DayPlan, now: DateTime<Utc>) -> Option<PlannedNotificati
     let (mut year, mut month) = previous.max((plan.date.year, plan.date.month));
     while year <= LAST_YEAR {
         if let Some(notification) = plan
-            .occurrence_in(year, month)
-            .and_then(|occurrence| notification_for(plan, occurrence, now))
+            .occurrences_in(year, month)
+            .into_iter()
+            .find_map(|occurrence| notification_for(plan, occurrence, now))
         {
             return Some(notification);
         }
@@ -581,6 +582,9 @@ fn notification_for(
     // reminder would replace this one's.
     let suffix = match plan.recurrence {
         Recurrence::None => String::new(),
+        Recurrence::Daily | Recurrence::Weekly => {
+            format!(".{}.{}.{}", date.year, date.month, date.day)
+        }
         Recurrence::MonthlyBikramSambat => format!(".{}.{}", date.year, date.month),
         Recurrence::YearlyBikramSambat => format!(".{}", date.year),
     };

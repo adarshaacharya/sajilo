@@ -45,6 +45,8 @@ const QUICK_REMINDERS = [0, 15, 60, 1440];
 
 const REPEATS = [
   { id: "none", labelKey: "planner.repeat.none" as const },
+  { id: "daily", labelKey: "planner.repeat.daily" as const },
+  { id: "weekly", labelKey: "planner.repeat.weekly" as const },
   { id: "monthlyBikramSambat", labelKey: "planner.repeat.monthly" as const },
   { id: "yearlyBikramSambat", labelKey: "planner.repeat.yearly" as const },
 ] satisfies readonly { id: PlanRecurrence; labelKey: string }[];
@@ -384,14 +386,8 @@ function QuickAdd({
     const key = reminderKey(reminder);
     if (key) chips.push({ kind: "reminder", label: t(key) });
   }
-  if (recurrence !== "none") {
-    chips.push({
-      kind: "repeat",
-      label: t(
-        recurrence === "monthlyBikramSambat" ? "planner.repeat.monthly" : "planner.repeat.yearly",
-      ),
-    });
-  }
+  const repeat = REPEATS.find((item) => item.id === recurrence);
+  if (repeat && repeat.id !== "none") chips.push({ kind: "repeat", label: t(repeat.labelKey) });
 
   const tool = (
     kind: Exclude<Menu, null>,

@@ -133,7 +133,21 @@ export interface UpcomingEvent {
   gregorian: string;
   name: string;
   is_public_holiday: boolean;
+  /** A public holiday that isn't simply a Saturday. */
+  is_extra_day_off: boolean;
   days_away: number;
+}
+
+/** When a festival falls; mirrors `FestivalAnswer` in `sajilo-core`. */
+export interface FestivalAnswer {
+  /** `notPublished`: it has passed, and next year's calendar isn't out. */
+  status: "found" | "notPublished" | "notInCalendar";
+  name: string;
+  nameNe: string | null;
+  /** The next one; for `notPublished`, the last there was. */
+  date: UpcomingEvent | null;
+  /** Every day of it still to come, for a festival that lasts several. */
+  days: UpcomingEvent[];
 }
 
 export interface Conversion {
@@ -206,7 +220,12 @@ export interface PlanTime {
   minute: number;
 }
 
-export type PlanRecurrence = "none" | "monthlyBikramSambat" | "yearlyBikramSambat";
+export type PlanRecurrence =
+  | "none"
+  | "daily"
+  | "weekly"
+  | "monthlyBikramSambat"
+  | "yearlyBikramSambat";
 
 export interface DayPlan {
   id: string;
@@ -792,6 +811,10 @@ export const api = {
     invoke<CalendarEvent | null>("events_for", { year, monthNumber, day }),
   upcomingEvents: (limit?: number, horizonDays?: number) =>
     invoke<UpcomingEvent[]>("upcoming_events", { limit, horizonDays }),
+  /** By name in either script: "Dashain", "दशैं". */
+  findFestival: (name: string) => invoke<FestivalAnswer>("find_festival", { name }),
+  /** The next holiday that isn't simply a Saturday; `null` past the calendar. */
+  nextHoliday: () => invoke<UpcomingEvent | null>("next_holiday"),
   supportedRange: () => invoke<SupportedRange>("supported_range"),
   panchangaFor: (isoDate: string) => invoke<Panchanga>("panchanga_for", { isoDate }),
 
@@ -1215,6 +1238,8 @@ export const api = {
     invoke<LoadState<ForexHistory>>("get_forex_history", { refresh }),
 
   getNews: (refresh = false) => invoke<LoadState<NewsDigest>>("get_news", { refresh }),
+  /** The current headlines about `query`, typed in either script. */
+  searchNews: (query: string) => invoke<LoadState<NewsDigest>>("search_news", { query }),
   getAnnouncement: (refresh = false) =>
     invoke<LoadState<AnnouncementResponse>>("get_announcement", { refresh }),
   dismissAnnouncement: (id: string) => invoke<void>("dismiss_announcement", { id }),

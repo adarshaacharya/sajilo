@@ -18,6 +18,8 @@ type Result<T> = std::result::Result<T, String>;
 fn recurrence_name(recurrence: Recurrence) -> &'static str {
     match recurrence {
         Recurrence::None => "none",
+        Recurrence::Daily => "daily",
+        Recurrence::Weekly => "weekly",
         Recurrence::MonthlyBikramSambat => "monthlyBikramSambat",
         Recurrence::YearlyBikramSambat => "yearlyBikramSambat",
     }
@@ -26,6 +28,8 @@ fn recurrence_name(recurrence: Recurrence) -> &'static str {
 /// Anything unrecognised reads as one-time rather than failing the whole load.
 fn recurrence_from(name: &str) -> Recurrence {
     match name {
+        "daily" => Recurrence::Daily,
+        "weekly" => Recurrence::Weekly,
         "monthlyBikramSambat" => Recurrence::MonthlyBikramSambat,
         "yearlyBikramSambat" => Recurrence::YearlyBikramSambat,
         _ => Recurrence::None,

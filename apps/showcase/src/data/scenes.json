@@ -87441,6 +87441,7 @@
         },
         "days_away": 1,
         "gregorian": "2026-08-27",
+        "is_extra_day_off": false,
         "is_public_holiday": false,
         "name": "पूर्णिमाव्रत, बाजुरा बडिमालिका मेला"
       },
@@ -87452,6 +87453,7 @@
         },
         "days_away": 2,
         "gregorian": "2026-08-28",
+        "is_extra_day_off": true,
         "is_public_holiday": true,
         "name": "ऋषितर्पणी, रक्षाबन्धन"
       },
@@ -87463,6 +87465,7 @@
         },
         "days_away": 3,
         "gregorian": "2026-08-29",
+        "is_extra_day_off": false,
         "is_public_holiday": true,
         "name": "गाईजात्रा (सापारू)(काठमाडौं उपत्यकालाई र देशभरका नेवार समुदायका लागि मात्र बिदा)"
       },
@@ -87474,6 +87477,7 @@
         },
         "days_away": 4,
         "gregorian": "2026-08-30",
+        "is_extra_day_off": false,
         "is_public_holiday": false,
         "name": "रोपाइँ जात्रा, यल मत्या"
       },
@@ -87485,6 +87489,7 @@
         },
         "days_away": 6,
         "gregorian": "2026-09-01",
+        "is_extra_day_off": false,
         "is_public_holiday": false,
         "name": "मंगल चौथी, ललितपुर नृसिंह यात्रा"
       },
@@ -87496,6 +87501,7 @@
         },
         "days_away": 9,
         "gregorian": "2026-09-04",
+        "is_extra_day_off": true,
         "is_public_holiday": true,
         "name": "श्रीकृष्णजन्माष्टमी, गौरा पर्व"
       },
@@ -87507,6 +87513,7 @@
         },
         "days_away": 10,
         "gregorian": "2026-09-05",
+        "is_extra_day_off": false,
         "is_public_holiday": true,
         "name": "मानव वेचविखन विरुद्धको राष्ट्रिय दिवस"
       },
@@ -87518,6 +87525,7 @@
         },
         "days_away": 12,
         "gregorian": "2026-09-07",
+        "is_extra_day_off": false,
         "is_public_holiday": false,
         "name": "अजा एकादशी, निजामती सेवा दिवस"
       },
@@ -87529,6 +87537,7 @@
         },
         "days_away": 13,
         "gregorian": "2026-09-08",
+        "is_extra_day_off": false,
         "is_public_holiday": false,
         "name": "स्वयम्भूको छायाँ दर्शन, जेनजी सहिद दिवस"
       },
@@ -87540,6 +87549,7 @@
         },
         "days_away": 14,
         "gregorian": "2026-09-09",
+        "is_extra_day_off": false,
         "is_public_holiday": false,
         "name": "यें पञ्चदान, जुगःचह्रे: पुजा"
       },
@@ -87551,6 +87561,7 @@
         },
         "days_away": 16,
         "gregorian": "2026-09-11",
+        "is_extra_day_off": false,
         "is_public_holiday": false,
         "name": "कुशे औँसी, बाबुको मुख हेर्ने दिन"
       },
@@ -87562,6 +87573,7 @@
         },
         "days_away": 17,
         "gregorian": "2026-09-12",
+        "is_extra_day_off": false,
         "is_public_holiday": true,
         "name": "गुँलाधर्म समाप्ति"
       }
