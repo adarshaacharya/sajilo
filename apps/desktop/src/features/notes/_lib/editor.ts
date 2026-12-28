@@ -377,7 +377,10 @@ function livePreview(loadImage: ImageLoader, openUrl: (url: string) => void) {
         this.drawn = decorate(view, loadImage, openUrl);
       }
       update(update: ViewUpdate) {
-        if (update.docChanged || update.selectionSet || update.viewportChanged) {
+        // On a slow computer the Markdown is still being read when the note
+        // first draws, so draw again once more of it has been.
+        const read = syntaxTree(update.startState) !== syntaxTree(update.state);
+        if (update.docChanged || update.selectionSet || update.viewportChanged || read) {
           this.drawn = decorate(update.view, loadImage, openUrl);
         }
       }

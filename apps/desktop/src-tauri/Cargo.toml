@@ -107,3 +107,6 @@ tray-icon = { version = "0.25", default-features = false, features = ["ksni"] }
 # extension, i3bar, polybar. Both already in the build through Tauri.
 gtk = "0.18"
 x11-dl = "2"
+# Marks the popover as just used when it opens, so X11 gives it the keyboard.
+# Already in the build through Tauri.
+gdkx11 = "0.18"
