@@ -26,12 +26,6 @@ const copy = {
     meta: "Free and open source. No account.",
     guideBefore: "How to install on ",
     guideAfter: " →",
-    copyLabel: "Copy",
-    copied: "Copied",
-    selectIt: "Select it",
-    copyAria: "Copy the install command",
-    macNote:
-      'Downloading. Drag Sajilo to Applications, open it, then choose <b>Open Anyway</b> in System Settings → Privacy &amp; Security. <a href="/docs/install-macos">Screenshots</a>',
     download: {
       "macos-arm64": "Download for macOS",
       "macos-x64": "Download for macOS (Intel)",
@@ -51,12 +45,6 @@ const copy = {
     meta: "निःशुल्क र खुला स्रोत। खाता चाहिँदैन।",
     guideBefore: "",
     guideAfter: " मा कसरी इन्स्टल गर्ने →",
-    copyLabel: "कपी",
-    copied: "कपी भयो",
-    selectIt: "छानेर कपी गर्नुहोस्",
-    copyAria: "इन्स्टल गर्ने कमान्ड कपी गर्नुहोस्",
-    macNote:
-      'डाउनलोड हुँदैछ। Sajilo लाई Applications मा तान्नुहोस्, खोल्नुहोस्, अनि System Settings → Privacy &amp; Security मा <b>Open Anyway</b> छान्नुहोस्। <a href="/docs/install-macos">स्क्रिनसटसहित हेर्नुहोस्</a>',
     download: {
       "macos-arm64": "macOS का लागि डाउनलोड",
       "macos-x64": "macOS (Intel) का लागि डाउनलोड",
@@ -141,23 +129,6 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
           >{copy.guideBefore}<span id="install-guide-os">macOS</span>{copy.guideAfter}</a
         >
       </p>
-
-      <!-- After a Linux download starts: the one-line install as an alternative,
-           since the script picks the right package itself. -->
-      <div class="linux-cmd" id="linux-cmd" hidden>
-        <code>curl -fsSL https://sajilo.fyi/install/linux | sh</code>
-        <button
-          type="button"
-          class="linux-cmd-copy"
-          aria-label={copy.copyAria}
-          data-copy={copy.copyLabel}
-          data-copied={copy.copied}
-          data-select={copy.selectIt}>{copy.copyLabel}</button
-        >
-      </div>
-      <!-- After a macOS download starts. Builds are unsigned, so macOS blocks
-           the first open; the next step is said where people clicked. -->
-      <p class="hero-note" id="mac-note" hidden aria-live="polite" set:html={copy.macNote} />
     </div>
 
     <div class="hero-stage" aria-hidden="true">
@@ -334,10 +305,6 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     display: none;
   }
 
-  .linux-cmd[hidden],
-  .hero-note[hidden] {
-    display: none;
-  }
   .hero-meta {
     margin-top: 18px;
     font-size: 14px;
@@ -353,58 +320,6 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   .hero-guide:hover {
     color: var(--accent);
     text-decoration-color: rgb(212 168 74 / 0.4);
-  }
-
-  .linux-cmd {
-    display: flex;
-    min-width: 0;
-    animation: enter 0.4s var(--ease);
-    align-items: center;
-    gap: 6px;
-    margin-top: 18px;
-    padding: 6px 6px 6px 14px;
-    max-width: 100%;
-    border-radius: 12px;
-    background: var(--ink-2);
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-  .linux-cmd code {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--paper-2);
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-  .linux-cmd-copy {
-    flex: none;
-    height: 30px;
-    padding: 0 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    color: var(--paper);
-    background: var(--ink-4);
-  }
-  .linux-cmd-copy:hover {
-    background: var(--line-2);
-  }
-
-  .hero-note {
-    margin-top: 18px;
-    max-width: 50ch;
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: var(--paper-2);
-    animation: enter 0.4s var(--ease);
-  }
-  .hero-note b {
-    font-weight: 550;
-    color: var(--paper-2);
-  }
-  .hero-note a {
-    color: var(--accent);
-    text-decoration: underline;
-    text-decoration-color: rgb(212 168 74 / 0.4);
-    text-underline-offset: 3px;
   }
 
   /* ---------- The desk: a menu bar with the app hanging from it ---------- */
@@ -611,7 +526,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 </style>
 
 <script>
-  import { detectPlatform, DOWNLOAD_STARTED } from "../../scripts/platform";
+  import { detectPlatform } from "../../scripts/platform";
   import { finePointer, motion } from "../../scripts/motion";
 
   // Which download the big button offers; see `detectPlatform`.
@@ -637,32 +552,9 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   };
   guideFor(detected.platform);
 
-  // Next steps appear under the buttons only once a download has started, so
-  // the first screen stays clean: on a Mac, how to get past the unsigned-app
-  // warning; on Linux, the one-line install as an alternative.
-  const linuxCmd = document.getElementById("linux-cmd");
-  const macNote = document.getElementById("mac-note");
-  const started = (href: string) => {
-    guideFor(href.replace("/dl/", ""));
-    if (/\/dl\/macos-/.test(href) && macNote) macNote.hidden = false;
-    if (/\/dl\/linux-/.test(href) && linuxCmd) linuxCmd.hidden = false;
-  };
-  [btn, ...document.querySelectorAll<HTMLAnchorElement>(".platforms a")].forEach((a) =>
-    a.addEventListener("click", () => started(a.getAttribute("href") ?? "")),
+  document.querySelectorAll<HTMLAnchorElement>(".platforms a").forEach((a) =>
+    a.addEventListener("click", () => guideFor(a.dataset.platform ?? "")),
   );
-  // The nav's Download starts the same file from further down the page.
-  addEventListener(DOWNLOAD_STARTED, () => started(`/dl/${detected.platform}`));
-
-  const copy = linuxCmd?.querySelector<HTMLButtonElement>(".linux-cmd-copy");
-  copy?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(linuxCmd?.querySelector("code")?.textContent ?? "");
-      copy.textContent = copy.dataset.copied ?? "Copied";
-    } catch {
-      copy.textContent = copy.dataset.select ?? "Select it";
-    }
-    window.setTimeout(() => (copy.textContent = copy.dataset.copy ?? "Copy"), 1600);
-  });
 
   // A menu, not a disclosure: it closes on a click elsewhere, on Escape, and
   // once a platform is picked.
