@@ -93,6 +93,18 @@ export const ridges = {
 /** Where the stupa stands: its dome's foot, just sunk into the near hill. */
 export const STUPA: Point = [1430, 728];
 
+/** Where the sun comes up: the gap left of the highest peaks, whose lit faces
+ * look towards it. */
+export const SUN: Point = [957, 442];
+
+/** The sun's twelve rays, as on the flag of Nepal, around 0,0. */
+export const rays = Array.from({ length: 12 }, (_, i) => {
+  const at = (turn: number, reach: number) =>
+    `${(Math.sin(turn) * reach).toFixed(1)} ${(-Math.cos(turn) * reach).toFixed(1)}`;
+  const middle = (i * Math.PI) / 6;
+  return `M${at(middle - 0.2, 50)}L${at(middle, 74)}L${at(middle + 0.2, 50)}Z`;
+}).join("");
+
 /** Prayer flags strung from the stupa's crown to the hill on either side, in
  * the order they are always hung: blue, white, red, green, yellow. */
 export const flags = (() => {

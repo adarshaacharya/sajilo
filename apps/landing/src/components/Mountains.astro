@@ -3,7 +3,7 @@
 // page's desktop, and the horizon every page ends on. Its colours are the
 // `--mt-*` tokens in global.css, which `mist` swaps for ones that thin out
 // into the footer's own ground.
-import { flags, RIDGE_HEIGHT, RIDGE_WIDTH, ridges, STUPA } from "../lib/ridges";
+import { flags, rays, RIDGE_HEIGHT, RIDGE_WIDTH, ridges, STUPA, SUN } from "../lib/ridges";
 
 interface Props {
   /** Names this drawing's gradients, so two on a page don't share them. */
@@ -13,13 +13,15 @@ interface Props {
   bottom?: number;
   /** Lowland mist, for a drawing that melts into the ground under it. */
   mist?: boolean;
+  /** A sun that comes up from behind the range as the page scrolls to it. */
+  sun?: boolean;
 }
 
-const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false } = Astro.props;
+const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false } = Astro.props;
 ---
 
 <svg
-  class:list={["mountains", { mist }]}
+  class:list={["mountains", { mist, dawn: sun }]}
   viewBox={`0 ${top} ${RIDGE_WIDTH} ${bottom - top}`}
   preserveAspectRatio="xMidYMax slice"
   aria-hidden="true"
@@ -33,17 +35,36 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false } = Astro.props;
       <stop offset="0" stop-color="var(--mt-lit)"></stop>
       <stop offset="1" stop-color="var(--mt-lit)" stop-opacity="0"></stop>
     </linearGradient>
+    {sun && (
+      <radialGradient id={`${id}-glow`}>
+        <stop offset="0" stop-color="var(--mt-sun)" stop-opacity="0.5"></stop>
+        <stop offset="0.35" stop-color="var(--mt-sun)" stop-opacity="0.17"></stop>
+        <stop offset="0.7" stop-color="var(--mt-sun)" stop-opacity="0.04"></stop>
+        <stop offset="1" stop-color="var(--mt-sun)" stop-opacity="0"></stop>
+      </radialGradient>
+    )}
   </defs>
+  {sun && (
+    <g transform={`translate(${SUN[0]} ${SUN[1]})`}>
+      <g class="sun">
+        <circle class="glow" r="330" fill={`url(#${id}-glow)`}></circle>
+        <path class="rays" d={rays}></path>
+        <circle class="disc" r="43"></circle>
+      </g>
+    </g>
+  )}
   <g class="snow">
     <path d={ridges.range} fill={`url(#${id}-snow)`}></path>
-    <path d={ridges.faces} fill={`url(#${id}-lit)`}></path>
+    <path class="lit" d={ridges.faces} fill={`url(#${id}-lit)`}></path>
   </g>
   <path class="far" d={ridges.far}></path>
   <path class="middle" d={ridges.middle}></path>
   <g class="near">
     <g transform={`translate(${STUPA[0]} ${STUPA[1]})`}>
       <path class="string" d={flags.strings}></path>
-      {flags.cloths.map((cloth) => <path d={cloth.d} fill={`var(--mt-flag-${cloth.colour})`}></path>)}
+      {flags.cloths.map((cloth, i) => (
+        <path class="cloth" style={`--i:${i}`} d={cloth.d} fill={`var(--mt-flag-${cloth.colour})`}></path>
+      ))}
       <!-- Plinths, dome, the square with the eyes, thirteen steps, the crown. -->
       <path class="stone" d="M-92 40V22H-78V10H-64V0H64V10H78V22H92V40Z"></path>
       <path class="stone" d="M-56 0C-56 -40 -34 -56 0 -56C34 -56 56 -40 56 0Z"></path>
@@ -64,17 +85,18 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false } = Astro.props;
     height: 100%;
   }
   /* Nearer hills move more, a little: `--px` is the pointer's place across the
-     drawing and `--closed` how far a frame around it has yet to open. */
+     drawing, `--closed` how far a frame around it has yet to open, and `--sun`
+     how far the page has scrolled to it: the range rises out of the hills. */
   .snow {
-    transform: translate(calc(var(--px, 0) * 5px), calc(var(--closed, 0) * 46px));
+    transform: translate(calc(var(--px, 0) * 5px), calc(var(--closed, 0) * 46px + (1 - var(--sun, 1)) * 190px));
   }
   .far {
     fill: var(--mt-far);
-    transform: translate(calc(var(--px, 0) * 10px), calc(var(--closed, 0) * 30px));
+    transform: translate(calc(var(--px, 0) * 10px), calc(var(--closed, 0) * 30px + (1 - var(--sun, 1)) * 120px));
   }
   .middle {
     fill: var(--mt-middle);
-    transform: translate(calc(var(--px, 0) * 17px), calc(var(--closed, 0) * 14px));
+    transform: translate(calc(var(--px, 0) * 17px), calc(var(--closed, 0) * 14px + (1 - var(--sun, 1)) * 60px));
   }
   .near {
     transform: translate(calc(var(--px, 0) * 26px), 0);
@@ -106,6 +128,62 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false } = Astro.props;
     stroke: var(--mt-string);
     stroke-width: 1;
   }
+
+  /* A breeze along the string: each flag swings a beat after the one before. */
+  .cloth {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: wave 1.9s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.31s);
+  }
+  @keyframes wave {
+    from {
+      transform: skewX(-20deg) scaleY(1.06);
+    }
+    45% {
+      transform: skewX(4deg) scaleY(0.9);
+    }
+    to {
+      transform: skewX(26deg) scaleY(1.02);
+    }
+  }
+
+  /* `--sun` runs 0 to 1; without the script everything is already up. */
+  .dawn {
+    overflow: visible;
+  }
+  .sun {
+    transform: translateY(calc((1 - var(--sun, 1)) * 380px));
+  }
+  .disc,
+  .rays {
+    fill: var(--mt-sun);
+  }
+  .rays {
+    animation: turn 80s linear infinite;
+  }
+  .glow {
+    opacity: var(--sun, 1);
+  }
+  .dawn .lit {
+    opacity: calc(0.25 + 0.75 * var(--sun, 1));
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  /* Nothing moves out of sight. */
+  .mountains:not(:global(.in-view)) :is(.cloth, .rays) {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cloth,
+    .rays {
+      animation: none;
+    }
+  }
+
   .mist {
     --mt-haze: var(--mist-haze);
     --mt-far: var(--mist-far);
@@ -113,3 +191,39 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false } = Astro.props;
     --mt-near: var(--ink-2);
   }
 </style>
+
+<script>
+  const drawings = document.querySelectorAll<SVGElement>(".mountains");
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) target.classList.toggle("in-view", isIntersecting);
+  });
+  for (const drawing of drawings) seen.observe(drawing);
+
+  // The range and its sun follow the scroll, a little behind it, fully up by the
+  // time the hills are well into the window or the page has ended.
+  const dawn = document.querySelector<SVGElement>(".dawn");
+  if (dawn && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let up = 0;
+    let frame = 0;
+    const goal = () => {
+      const box = dawn.getBoundingClientRect();
+      const page = document.documentElement;
+      const start = box.top + scrollY - innerHeight * 0.85;
+      const end = Math.min(box.bottom + scrollY - innerHeight * 0.62, page.scrollHeight - innerHeight);
+      return Math.min(1, Math.max(0, (scrollY - start) / Math.max(1, end - start)));
+    };
+    const step = () => {
+      const left = goal() - up;
+      up = Math.abs(left) < 0.002 ? up + left : up + left * 0.09;
+      dawn.style.setProperty("--sun", up.toFixed(3));
+      frame = left === 0 ? 0 : requestAnimationFrame(step);
+    };
+    const wake = () => {
+      frame ||= requestAnimationFrame(step);
+    };
+    dawn.style.setProperty("--sun", "0");
+    addEventListener("scroll", wake, { passive: true });
+    addEventListener("resize", wake);
+    wake();
+  }
+</script>

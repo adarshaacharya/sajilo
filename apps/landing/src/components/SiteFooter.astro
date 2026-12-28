@@ -6,7 +6,7 @@ const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeri
 
 <footer class="footer">
   <!-- The page ends on the hills: the nearest is the footer's own ground. -->
-  <div class="footer-hills"><Mountains id="foot" top={256} bottom={812} mist /></div>
+  <div class="footer-hills"><Mountains id="foot" top={256} bottom={812} mist sun /></div>
   <div class="footer-ground">
     <div class="wrap footer-grid">
       <div class="footer-brand">
@@ -54,7 +54,8 @@ const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeri
     justify-content: flex-end;
     /* Under the ground's edge, so no hairline shows between them. */
     margin-bottom: -1px;
-    overflow: hidden;
+    /* The sun's glow may reach above the hills, never past the sides. */
+    overflow-x: clip;
     pointer-events: none;
   }
   /* A phone sees the right of the range, where the stupa is, not all of it
@@ -65,6 +66,7 @@ const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeri
     height: auto;
   }
   .footer-ground {
+    position: relative;
     background: var(--ink-2);
   }
   .footer-grid {

@@ -57,6 +57,7 @@
   --mt-snow: #4b5266;
   --mt-haze: #2b2a30;
   --mt-lit: #e3b768;
+  --mt-sun: #f0c56c;
   --mt-far: #211f25;
   --mt-middle: #17161b;
   --mt-near: #0e0e11;
@@ -106,6 +107,7 @@
   --mt-snow: #8b9bb0;
   --mt-haze: #cbbfae;
   --mt-lit: #fff6e6;
+  --mt-sun: #eda92f;
   --mt-far: #a9a596;
   --mt-middle: #7f8270;
   --mt-near: #575d4c;
@@ -150,6 +152,7 @@
     --mt-snow: #8b9bb0;
     --mt-haze: #cbbfae;
     --mt-lit: #fff6e6;
+    --mt-sun: #eda92f;
     --mt-far: #a9a596;
     --mt-middle: #7f8270;
     --mt-near: #575d4c;
@@ -196,6 +199,10 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
+  overflow-x: clip;
+}
+/* On the content too: a phone widens the page for what the body only hides. */
+main {
   overflow-x: clip;
 }
 
