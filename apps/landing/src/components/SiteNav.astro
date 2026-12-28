@@ -56,7 +56,7 @@ const links = [
     </div>
   </nav>
 
-  <!-- Phones only: the same links, which the row above hides below 800px. -->
+  <!-- Phones only: the same links, which the row above hides below 880px. -->
   <div class="nav-menu" id="nav-menu" hidden>
     <ul class="wrap">
       {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
@@ -223,7 +223,7 @@ const links = [
     color: var(--paper);
   }
 
-  @media (max-width: 800px) {
+  @media (max-width: 880px) {
     .nav-links {
       display: none;
     }
@@ -249,7 +249,7 @@ const links = [
   }
   /* A menu opened on a phone must not linger once the window is wide enough
      for the real link row. */
-  @media (min-width: 801px) {
+  @media (min-width: 881px) {
     .nav-menu {
       display: none;
     }
@@ -325,7 +325,7 @@ const links = [
   addEventListener("click", (e) => {
     if (menu && !menu.hidden && !shell?.contains(e.target as Node)) setOpen(false);
   });
-  matchMedia("(min-width: 801px)").addEventListener("change", (e) => {
+  matchMedia("(min-width: 881px)").addEventListener("change", (e) => {
     if (e.matches) setOpen(false);
   });
 </script>

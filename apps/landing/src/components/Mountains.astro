@@ -1,0 +1,115 @@
+---
+// The Himalaya, with a stupa on the near hill: the wallpaper of the home
+// page's desktop, and the horizon every page ends on. Its colours are the
+// `--mt-*` tokens in global.css, which `mist` swaps for ones that thin out
+// into the footer's own ground.
+import { flags, RIDGE_HEIGHT, RIDGE_WIDTH, ridges, STUPA } from "../lib/ridges";
+
+interface Props {
+  /** Names this drawing's gradients, so two on a page don't share them. */
+  id: string;
+  /** The rows of the drawing to show: less sky, or less of the near hill. */
+  top?: number;
+  bottom?: number;
+  /** Lowland mist, for a drawing that melts into the ground under it. */
+  mist?: boolean;
+}
+
+const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false } = Astro.props;
+---
+
+<svg
+  class:list={["mountains", { mist }]}
+  viewBox={`0 ${top} ${RIDGE_WIDTH} ${bottom - top}`}
+  preserveAspectRatio="xMidYMax slice"
+  aria-hidden="true"
+>
+  <defs>
+    <linearGradient id={`${id}-snow`} x1="0" y1="270" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--mt-snow)"></stop>
+      <stop offset="1" stop-color="var(--mt-haze)"></stop>
+    </linearGradient>
+    <linearGradient id={`${id}-lit`} x1="0" y1="270" x2="0" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--mt-lit)"></stop>
+      <stop offset="1" stop-color="var(--mt-lit)" stop-opacity="0"></stop>
+    </linearGradient>
+  </defs>
+  <g class="snow">
+    <path d={ridges.range} fill={`url(#${id}-snow)`}></path>
+    <path d={ridges.faces} fill={`url(#${id}-lit)`}></path>
+  </g>
+  <path class="far" d={ridges.far}></path>
+  <path class="middle" d={ridges.middle}></path>
+  <g class="near">
+    <g transform={`translate(${STUPA[0]} ${STUPA[1]})`}>
+      <path class="string" d={flags.strings}></path>
+      {flags.cloths.map((cloth) => <path d={cloth.d} fill={`var(--mt-flag-${cloth.colour})`}></path>)}
+      <!-- Plinths, dome, the square with the eyes, thirteen steps, the crown. -->
+      <path class="stone" d="M-92 40V22H-78V10H-64V0H64V10H78V22H92V40Z"></path>
+      <path class="stone" d="M-56 0C-56 -40 -34 -56 0 -56C34 -56 56 -40 56 0Z"></path>
+      <path class="gold" d="M-15 -53H15V-76H-15ZM-18 -76H18V-80H-18Z"></path>
+      <path class="gold" d="M-13 -80H13L3 -122H-3ZM-9 -122H9V-126H-9ZM-3 -126H3L0 -144Z"></path>
+      <path class="eyes" d="M-12.5 -70Q-7.5 -73.5 -2.5 -69.5M12.5 -70Q7.5 -73.5 2.5 -69.5M1 -62.5Q-2.4 -61 -0.6 -58.6Q1.6 -57 2 -59.4"></path>
+      <path class="pupils" d="M-12 -65.5Q-7.5 -69.5 -3 -65.5Q-7.5 -63.6 -12 -65.5ZM12 -65.5Q7.5 -69.5 3 -65.5Q7.5 -63.6 12 -65.5Z"></path>
+      <path class="steps" d="M-11.5 -86H11.5M-10 -92H10M-8.6 -98H8.6M-7.2 -104H7.2M-5.8 -110H5.8M-4.4 -116H4.4"></path>
+    </g>
+    <path class="hill" d={ridges.near}></path>
+  </g>
+</svg>
+
+<style>
+  .mountains {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* Nearer hills move more, a little: `--px` is the pointer's place across the
+     drawing and `--closed` how far a frame around it has yet to open. */
+  .snow {
+    transform: translate(calc(var(--px, 0) * 5px), calc(var(--closed, 0) * 46px));
+  }
+  .far {
+    fill: var(--mt-far);
+    transform: translate(calc(var(--px, 0) * 10px), calc(var(--closed, 0) * 30px));
+  }
+  .middle {
+    fill: var(--mt-middle);
+    transform: translate(calc(var(--px, 0) * 17px), calc(var(--closed, 0) * 14px));
+  }
+  .near {
+    transform: translate(calc(var(--px, 0) * 26px), 0);
+  }
+  .hill {
+    fill: var(--mt-near);
+  }
+  .stone {
+    fill: var(--mt-stone);
+  }
+  .gold {
+    fill: var(--mt-gold);
+  }
+  .eyes,
+  .steps,
+  .string {
+    fill: none;
+    stroke: var(--mt-ink);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+  .eyes {
+    stroke-width: 1.1;
+  }
+  .pupils {
+    fill: var(--mt-ink);
+  }
+  .string {
+    stroke: var(--mt-string);
+    stroke-width: 1;
+  }
+  .mist {
+    --mt-haze: var(--mist-haze);
+    --mt-far: var(--mist-far);
+    --mt-middle: var(--mist-middle);
+    --mt-near: var(--ink-2);
+  }
+</style>

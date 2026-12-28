@@ -51,6 +51,31 @@
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* The home page's desktop picture and the horizon above the footer: the
+     Himalaya after sunset, or by morning in the light theme. */
+  --mt-sky: linear-gradient(180deg, #0b0e17 0%, #161a27 30%, #2b2932 48%, #55402a 64%);
+  --mt-snow: #4b5266;
+  --mt-haze: #2b2a30;
+  --mt-lit: #e3b768;
+  --mt-far: #211f25;
+  --mt-middle: #17161b;
+  --mt-near: #0e0e11;
+  --mt-stone: #6b6d78;
+  --mt-gold: #d4a84a;
+  --mt-ink: #17161b;
+  --mt-string: #6b6d78;
+  --mt-flag-1: #4a6da3;
+  --mt-flag-2: #b9bac2;
+  --mt-flag-3: #b5493a;
+  --mt-flag-4: #4b8a62;
+  --mt-flag-5: #d0a545;
+  --mist-haze: #1b1b20;
+  --mist-far: #17171b;
+  --mist-middle: #121215;
+  --desk-bar: rgb(10 11 16 / 0.55);
+  --desk-bar-text: rgb(245 245 247 / 0.88);
+  --desk-app: #0e0e10;
+  --desk-edge: rgb(255 255 255 / 0.1);
   color-scheme: dark;
 }
 
@@ -77,6 +102,29 @@
   --gilt-2: #a07718;
   --accent-ink: #fffaf0;
   --leaf: #17844b;
+  --mt-sky: linear-gradient(180deg, #b9c9d8 0%, #d7dcdc 34%, #f0dfc4 58%, #f6d3a0 74%);
+  --mt-snow: #8b9bb0;
+  --mt-haze: #cbbfae;
+  --mt-lit: #fff6e6;
+  --mt-far: #a9a596;
+  --mt-middle: #7f8270;
+  --mt-near: #575d4c;
+  --mt-stone: #fbf7ee;
+  --mt-gold: #c79a3c;
+  --mt-ink: #5a4a26;
+  --mt-string: #8d8878;
+  --mt-flag-1: #3f68a8;
+  --mt-flag-2: #fffdf8;
+  --mt-flag-3: #c4483a;
+  --mt-flag-4: #3f8a5c;
+  --mt-flag-5: #e0b03c;
+  --mist-haze: #dcd9d2;
+  --mist-far: #d6d2c8;
+  --mist-middle: #e2ddd3;
+  --desk-bar: rgb(255 253 248 / 0.6);
+  --desk-bar-text: rgb(23 21 15 / 0.86);
+  --desk-app: #f5f5f7;
+  --desk-edge: rgb(23 21 15 / 0.12);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -98,6 +146,29 @@
     --gilt-2: #a07718;
     --accent-ink: #fffaf0;
     --leaf: #17844b;
+    --mt-sky: linear-gradient(180deg, #b9c9d8 0%, #d7dcdc 34%, #f0dfc4 58%, #f6d3a0 74%);
+    --mt-snow: #8b9bb0;
+    --mt-haze: #cbbfae;
+    --mt-lit: #fff6e6;
+    --mt-far: #a9a596;
+    --mt-middle: #7f8270;
+    --mt-near: #575d4c;
+    --mt-stone: #fbf7ee;
+    --mt-gold: #c79a3c;
+    --mt-ink: #5a4a26;
+    --mt-string: #8d8878;
+    --mt-flag-1: #3f68a8;
+    --mt-flag-2: #fffdf8;
+    --mt-flag-3: #c4483a;
+    --mt-flag-4: #3f8a5c;
+    --mt-flag-5: #e0b03c;
+    --mist-haze: #dcd9d2;
+    --mist-far: #d6d2c8;
+    --mist-middle: #e2ddd3;
+    --desk-bar: rgb(255 253 248 / 0.6);
+    --desk-bar-text: rgb(23 21 15 / 0.86);
+    --desk-app: #f5f5f7;
+    --desk-edge: rgb(23 21 15 / 0.12);
     color-scheme: light;
   }
 }
