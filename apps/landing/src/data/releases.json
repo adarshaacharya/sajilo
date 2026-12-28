@@ -1,5 +1,57 @@
 [
   {
+    "version": "v0.1.51",
+    "name": "Sajilo v0.1.51",
+    "publishedAt": "2026-12-28T05:04:40Z",
+    "body": "## New\n\n- **Links.** A place under More for web addresses you want to come back to. Copy a link in any app, then choose **Save copied link** on the Links page, or in the tray menu on macOS and Windows. From the tray, a small card opens to add a few words, pick a folder, set a reminder, or undo.\n- **Folders for links.** Sort links into folders of their own, edit a link's name or address, and find links in search along with your notes.\n- **Offer to save as you copy.** Switch on **When I copy a link, ask to save it** and a card appears beside the mouse whenever you copy one. On macOS and Windows, off by default.\n- **Links stay on your computer.** Sajilo never contacts a site because you saved it. The page's title, pictures and icon are never fetched.\n- **Daily and weekly plans.** Pick **Every day** or **Every week**, or type it: `Medicine 8am every day`, `Gym every Friday 6pm`, `हरेक शनिबार मन्दिर`. Each is listed once in My plans.\n- **Documents open directly.** A document's reminder opens that document, and so does its row on Today when it is the only one due.\n\n## Fixes\n\n- **The next holiday is a real one.** Today no longer counts an ordinary Saturday as the next holiday.\n- **Month-end days are complete.** 62 days between 2066 and 2083 were missing their tithi and festivals.\n",
+    "prerelease": false,
+    "htmlUrl": "https://github.com/adarshaacharya/sajilo/releases/tag/v0.1.51",
+    "assets": [
+      {
+        "platform": "macos-arm64",
+        "label": "macOS (Apple Silicon)",
+        "filename": "Sajilo-macos-arm64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.51/Sajilo-macos-arm64.dmg",
+        "size": 13215011
+      },
+      {
+        "platform": "macos-x64",
+        "label": "macOS (Intel)",
+        "filename": "Sajilo-macos-x64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.51/Sajilo-macos-x64.dmg",
+        "size": 13995390
+      },
+      {
+        "platform": "windows",
+        "label": "Windows",
+        "filename": "Sajilo-windows-x64.exe",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.51/Sajilo-windows-x64.exe",
+        "size": 9790124
+      },
+      {
+        "platform": "linux-deb",
+        "label": "Linux (.deb)",
+        "filename": "Sajilo-linux-amd64.deb",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.51/Sajilo-linux-amd64.deb",
+        "size": 17593014
+      },
+      {
+        "platform": "linux-appimage",
+        "label": "Linux (AppImage)",
+        "filename": "Sajilo-linux-x86_64.AppImage",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.51/Sajilo-linux-x86_64.AppImage",
+        "size": 162675192
+      },
+      {
+        "platform": "linux-rpm",
+        "label": "Linux (.rpm)",
+        "filename": "Sajilo-linux-x86_64.rpm",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v0.1.51/Sajilo-linux-x86_64.rpm",
+        "size": 17598826
+      }
+    ]
+  },
+  {
     "version": "v0.1.50",
     "name": "Sajilo v0.1.50",
     "publishedAt": "2026-12-21T18:30:22Z",
