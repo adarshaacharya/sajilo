@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 
 <Base
   title="Privacy policy: Sajilo"
-  description="Sajilo stores your data on your device. There is no account. An anonymous daily count of which features are used can be switched off."
+  description="Sajilo stores your data on your device. There is no account. Anonymous counts of features used and computer types can be switched off."
   path="/privacy"
 >
   <main class="wrap policy" id="main">
@@ -13,7 +13,7 @@ import Base from "../layouts/Base.astro";
       Sajilo is a menu-bar app with no account. What you write stays on your computer. This page is
       the whole policy.
     </p>
-    <p class="policy-updated">Last updated 26 September 2026: the daily count now includes which features were used (see below).</p>
+    <p class="policy-updated">Last updated 28 December 2026: from version 0.1.52, Sajilo also counts what kind of computers people use (see below).</p>
 
     <section class="policy-block">
       <h2>On your device</h2>
@@ -77,6 +77,35 @@ import Base from "../layouts/Base.astro";
         Cloudflare derives an approximate country from the connection. The service does not store an
         account, your name, an email address, an IP address, or anything identifying your device.
         What you search for, read, play and save is never sent anywhere.
+      </p>
+    </section>
+
+    <section class="policy-block">
+      <h2>What kind of computer you use</h2>
+      <p>
+        From version 0.1.52, Sajilo also counts what kinds of computers people have, so that
+        anything it offers to download later is a size those computers can handle. It is sent once
+        for each version of the app, not every day:
+      </p>
+      <ul>
+        <li>total memory (RAM), in whole GB</li>
+        <li>free disk space as a range: under 5, 5 to 20, 20 to 50, or over 50 GB</li>
+        <li>processor name and number of cores</li>
+        <li>graphics card name, when it is easy to read</li>
+        <li>computer model, such as “Dell Inspiron 15 3511”</li>
+        <li>operating system and its version, such as Windows 11 24H2</li>
+        <li>the app version</li>
+      </ul>
+      <p>
+        This is a separate message. It does not carry the random id from the daily count, and it is
+        kept in a separate table that has no id at all: only the month, the details above, and how
+        many computers matched them. The day, the time, your country and your IP address are not
+        stored with it. Anything Sajilo can’t read is left out.
+      </p>
+      <p>
+        Sajilo never collects your computer’s name, your user name, a serial number, a hardware or
+        disk ID, or a MAC address. The same switch in Settings › System › Privacy covers this: while
+        it is off, these details are neither read nor sent.
       </p>
     </section>
 

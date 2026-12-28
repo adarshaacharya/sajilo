@@ -191,6 +191,7 @@ export function SystemTab() {
       <SettingsSection title={t("settings.privacy")}>
         <Toggle
           label={t("settings.usage-insights")}
+          note={t("settings.usage-insights-note")}
           checked={usageInsightsEnabled}
           onChange={setUsageInsights}
         />

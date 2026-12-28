@@ -143,6 +143,10 @@ pub const NOTIFICATION_OPTIONS: &str = "notificationOptions";
 pub const USAGE_INSIGHTS_ENABLED: &str = "usageInsightsEnabled";
 pub const USAGE_INSIGHTS_LAST_PING_DAY: &str = "usageInsightsLastPingDay";
 pub const USAGE_INSIGHTS_LAST_PING_VERSION: &str = "usageInsightsLastPingVersion";
+/// The app version this computer's specs were last counted under. They go once
+/// per version, without the id below. Dropped from backups along with that id,
+/// so a backup restored onto another computer still counts that computer.
+pub const USAGE_INSIGHTS_LAST_COMPUTER_VERSION: &str = "usageInsightsLastComputerVersion";
 /// A random v4 uuid, minted on the first ping that carries one, so the daily
 /// counts can tell one install returning for a month from thirty installs
 /// arriving once. Nothing about the machine or the user goes into it, and

@@ -1,3 +1,4 @@
+import { computerSpecs, utcMonth } from "./computer";
 import { usageEvents, usageSettings } from "./usage";
 
 type Environment = {
@@ -39,6 +40,7 @@ const DAY_MILLISECONDS = 24 * 60 * 60 * 1_000;
 const MAX_BODY_BYTES = 4_096;
 
 const MAX_GAP_DAYS = 45;
+const MAX_VERSION = 32;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // v4 specifically: the version nibble and variant bits are pinned, so a v1
@@ -98,24 +100,71 @@ function empty(status: number, headers?: HeadersInit): Response {
   return new Response(null, { status, headers });
 }
 
+/** The request's JSON object, or the response that refuses it. */
+async function readPayload(request: Request): Promise<Record<string, unknown> | Response> {
+  if (Number(request.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) return empty(413);
+
+  // A chunked body carries no content-length, so the header check alone is
+  // not a limit. The body is measured after reading as well.
+  const body = await request.text();
+  if (body.length > MAX_BODY_BYTES) return empty(413);
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    return empty(400);
+  }
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return empty(422);
+  return payload as Record<string, unknown>;
+}
+
+/**
+ * Adds one computer's specs to the month's count.
+ *
+ * Deliberately knows nothing else: the app sends no install id here, and the
+ * day, the time, the country and the address the request came from are neither
+ * stored nor logged. See migration 0006 for why the table keeps no order either.
+ */
+async function countComputer(payload: Record<string, unknown>, env: Environment): Promise<Response> {
+  const { version } = payload;
+  if (typeof version !== "string" || version.length > MAX_VERSION || !VERSION_PATTERN.test(version)) {
+    return empty(422);
+  }
+  const specs = computerSpecs(payload);
+  if (specs !== null) {
+    await env.DB.prepare(
+      `INSERT INTO computer_specs
+        (month, version, system, model, processor, cores, graphics, ram_gb, free_disk, computers)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+       ON CONFLICT(month, version, system, model, processor, cores, graphics, ram_gb, free_disk)
+       DO UPDATE SET computers = computers + 1`,
+    )
+      .bind(
+        utcMonth(),
+        version,
+        specs.system,
+        specs.model,
+        specs.processor,
+        specs.cores,
+        specs.graphics,
+        specs.ramGb,
+        specs.freeDisk,
+      )
+      .run();
+  }
+  return empty(204, { "cache-control": "no-store" });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname !== "/v1/ping") return empty(404);
+    if (url.pathname !== "/v1/ping" && url.pathname !== "/v1/computer") return empty(404);
     if (request.method !== "POST") return empty(405, { allow: "POST" });
-    if (Number(request.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) return empty(413);
 
-    // A chunked body carries no content-length, so the header check alone is
-    // not a limit. The body is measured after reading as well.
-    const body = await request.text();
-    if (body.length > MAX_BODY_BYTES) return empty(413);
-
-    let payload: unknown;
-    try {
-      payload = JSON.parse(body);
-    } catch {
-      return empty(400);
-    }
+    const payload = await readPayload(request);
+    if (payload instanceof Response) return payload;
+    if (url.pathname === "/v1/computer") return countComputer(payload, env);
     if (!isPing(payload)) return empty(422);
 
     const country = request.cf?.country ?? "XX";

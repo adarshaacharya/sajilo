@@ -3,6 +3,7 @@ pub mod autostart;
 pub mod card_probe;
 pub mod card_window;
 pub mod chime;
+pub mod computer;
 #[cfg(target_os = "linux")]
 pub mod dbus;
 pub mod display;

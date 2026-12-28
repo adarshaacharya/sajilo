@@ -10,8 +10,14 @@
 //! last report — screens opened, tabs picked, a handful of actions, all names
 //! from [`EVENTS`] and nothing else — and a few display choices (language,
 //! digits, theme, text size, reminder style, which modules are on). It never
-//! sees an account, a name, anything about the machine, anything typed,
-//! searched or saved, which story was read or which station played.
+//! sees an account, a name, anything typed, searched or saved, which story was
+//! read or which station played.
+//!
+//! From 0.1.52 it also learns what kind of computer this is: memory, a range
+//! of free disk space, processor, graphics, model and system version, never
+//! anything that names this one computer. That goes once per app version as a
+//! message of its own, without the id, so it can't be joined to the counts.
+//! See [`send_computer_specs`] and `system::computer`.
 //!
 //! The id is a v4 uuid: random, not derived from hardware, and never sent once
 //! the count is switched off. Builds before 0.1.28 send no id at all and are
@@ -27,15 +33,18 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Wry};
 use uuid::Uuid;
 
+use crate::system::computer::{self, ComputerSpecs};
 use crate::{db, prefs};
 
 const ENDPOINT: &str = "https://sajilo-telemetry.adarshx.workers.dev/v1/ping";
+const COMPUTER_ENDPOINT: &str = "https://sajilo-telemetry.adarshx.workers.dev/v1/computer";
 const SOURCE_NAME: &str = "Sajilo usage insights";
 const MAX_GAP_DAYS: i64 = 45;
 static USAGE_PING_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
+static COMPUTER_SPECS_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
 /// Every event the app may count. A name not listed is dropped before it is
-/// stored, so this list is the whole of what can leave the machine: names of
+/// stored, so this list is the whole of what can be counted: names of
 /// screens, tabs and actions, never anything a person typed or chose.
 pub const EVENTS: &[&str] = &[
     // Screens, as each is opened.
@@ -178,6 +187,16 @@ struct UsagePing {
     events: BTreeMap<String, u32>,
     /// A few display choices, each a short word. See [`settings_snapshot`].
     settings: BTreeMap<&'static str, String>,
+}
+
+/// The computer's specs, and the version they are counted under. Never add an
+/// install id, a day or a time here: having none is what keeps the specs from
+/// being tied to a person.
+#[derive(Serialize)]
+struct ComputerReport {
+    version: String,
+    #[serde(flatten)]
+    specs: ComputerSpecs,
 }
 
 /// "other" is still a count: a build for an unplanned target is in use too.
@@ -499,6 +518,62 @@ async fn send_usage_ping_inner(app: AppHandle<Wry>) -> bool {
     true
 }
 
+/// Sends what kind of computer this is, once per app version, unless the count
+/// is switched off, in which case nothing is even read.
+///
+/// Called only from the background refresh, which first runs a while after
+/// launch, and read on a blocking thread, so it never holds up the app. A
+/// failure is silent and the next refresh tries again.
+pub async fn send_computer_specs(app: AppHandle<Wry>) {
+    if COMPUTER_SPECS_IN_FLIGHT
+        .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+        .is_err()
+    {
+        return;
+    }
+    send_computer_specs_inner(&app).await;
+    COMPUTER_SPECS_IN_FLIGHT.store(false, Ordering::Release);
+}
+
+async fn send_computer_specs_inner(app: &AppHandle<Wry>) {
+    if !enabled(app) {
+        return;
+    }
+    let version = app.package_info().version.to_string();
+    if read_string(app, prefs::USAGE_INSIGHTS_LAST_COMPUTER_VERSION).as_ref() == Some(&version) {
+        return;
+    }
+    let Some(data_dir) = db::database_file(app)
+        .ok()
+        .and_then(|file| file.parent().map(std::path::Path::to_path_buf))
+    else {
+        return;
+    };
+    let Ok(specs) = tauri::async_runtime::spawn_blocking(move || computer::read(&data_dir)).await
+    else {
+        return;
+    };
+    // It may have been switched off while the specs were being read.
+    if !enabled(app) {
+        return;
+    }
+    let report = ComputerReport {
+        version: version.clone(),
+        specs,
+    };
+    if sajilo_providers::HttpClient::new()
+        .post_json(SOURCE_NAME, COMPUTER_ENDPOINT, &report)
+        .await
+        .is_ok()
+    {
+        let _ = db::set_json(
+            app,
+            prefs::USAGE_INSIGHTS_LAST_COMPUTER_VERSION,
+            &json!(version),
+        );
+    }
+}
+
 #[tauri::command]
 pub fn usage_insights_enabled(app: AppHandle<Wry>) -> bool {
     enabled(&app)
@@ -528,8 +603,8 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::{
-        EVENTS, UsagePing, already_counted, gap_days, is_enabled, remove_sent, sendable,
-        upgraded_from, valid_install_id,
+        ComputerReport, ComputerSpecs, EVENTS, UsagePing, already_counted, gap_days, is_enabled,
+        remove_sent, sendable, upgraded_from, valid_install_id,
     };
 
     #[test]
@@ -607,6 +682,38 @@ mod tests {
         assert!(json.get("upgradedFromVersion").is_none());
         assert!(json.get("events").is_none(), "no events, no field");
         assert_eq!(json["dayUtc"], "2026-09-14");
+    }
+
+    #[test]
+    fn the_computer_report_carries_nothing_to_join_it_by() {
+        let report = ComputerReport {
+            version: "0.1.52".to_owned(),
+            specs: ComputerSpecs {
+                system: Some("Windows 11 24H2".to_owned()),
+                model: Some("Dell Inspiron 15 3511".to_owned()),
+                processor: Some("Intel(R) Core(TM) i5-1135G7 @ 2.40GHz".to_owned()),
+                cores: Some(4),
+                graphics: Some("Intel(R) Iris(R) Xe Graphics".to_owned()),
+                ram_gb: Some(8),
+                free_disk: Some("20-50"),
+            },
+        };
+        let json = serde_json::to_value(report).unwrap();
+        let mut fields: Vec<_> = json.as_object().unwrap().keys().cloned().collect();
+        fields.sort_unstable();
+        assert_eq!(
+            fields,
+            [
+                "cores",
+                "freeDisk",
+                "graphics",
+                "model",
+                "processor",
+                "ramGb",
+                "system",
+                "version"
+            ]
+        );
     }
 
     #[test]

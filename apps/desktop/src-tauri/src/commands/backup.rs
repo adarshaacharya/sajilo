@@ -63,8 +63,11 @@ pub fn export_backup(app: AppHandle<Wry>, destination: String) -> Result<()> {
     let exported = Connection::open(destination_path).map_err(|error| error.to_string())?;
     exported
         .execute(
-            "DELETE FROM settings WHERE key = ?1",
-            [crate::prefs::USAGE_INSIGHTS_INSTALL_ID],
+            "DELETE FROM settings WHERE key IN (?1, ?2)",
+            [
+                crate::prefs::USAGE_INSIGHTS_INSTALL_ID,
+                crate::prefs::USAGE_INSIGHTS_LAST_COMPUTER_VERSION,
+            ],
         )
         .map_err(|error| error.to_string())?;
     Ok(())
@@ -87,6 +90,8 @@ pub fn import_backup(app: AppHandle<Wry>, source: String) -> Result<ImportSummar
     // two installs report as one. Dropped here; the next daily count mints a
     // fresh id, and a restore onto the same machine simply gets a new one.
     let _ = db::delete_json(&app, crate::prefs::USAGE_INSIGHTS_INSTALL_ID);
+    // Whether this computer's specs were counted is about this computer too.
+    let _ = db::delete_json(&app, crate::prefs::USAGE_INSIGHTS_LAST_COMPUTER_VERSION);
     crate::commands::notes::after_restore(&app);
     crate::commands::link_watch::sync(&app);
     crate::tray::refresh_title(&app);
