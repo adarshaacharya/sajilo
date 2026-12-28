@@ -1,0 +1,227 @@
+---
+// A stop on the way up the page: the place, a stone with its height, someone
+// asking what the next part of the page answers, and the road past them. The
+// tempo goes along it as the page scrolls.
+import Tempo from "../Tempo.astro";
+import { ne as neDigits } from "../../lib/format";
+import { hill, roadAt, roadLine, SCENE_HEIGHT, SCENE_WIDTH, stopAt, type StopId, tiltAt } from "../../lib/journey";
+import { ridges } from "../../lib/ridges";
+import Landmark from "./Landmark.astro";
+import Person from "./Person.astro";
+
+interface Props {
+  place: StopId;
+  lang?: "en" | "ne";
+}
+
+const { place, lang = "en" } = Astro.props;
+const stop = stopAt(place);
+const { back } = stop;
+
+// The middle of the drawing is what a phone sees, so all of it is there.
+const LANDMARK = 590;
+const SPEAKER = 790;
+const STONE = 925;
+const REST = 1180;
+const ground = (x: number) => roadAt(x, back) - 5;
+---
+
+<figure
+  class="stop"
+  data-back={back ? "" : undefined}
+  data-place={place}
+  style={`--speaker:${(SPEAKER - SCENE_WIDTH / 2) / SCENE_HEIGHT};--mouth:${(SCENE_HEIGHT - ground(SPEAKER) + 88) / SCENE_HEIGHT}`}
+>
+  <figcaption class="sr-only">
+    {lang === "ne" ? `${stop.nameNe}, ${neDigits(stop.elevation)} मिटर` : `${stop.name}, ${stop.elevation} metres`}
+  </figcaption>
+  <p class="say">
+    <span lang="ne">{stop.ask}</span>
+    {lang === "en" && <small>{stop.askEn}</small>}
+  </p>
+  <svg viewBox={`0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    {stop.snow > 0 && (
+      <!-- Cut off behind the hills, so none of it shows under the road. -->
+      <clipPath id={`sky-${place}`}><rect x="-40" y="-200" width={SCENE_WIDTH + 80} height="470"></rect></clipPath>
+      <g clip-path={`url(#sky-${place})`}>
+        <g transform={`translate(${back ? 0 : -60} ${250 - 540 * stop.snow}) scale(${back ? 0.95 : 1} ${stop.snow})`}>
+          <path class="range" d={ridges.range}></path>
+          <path class="lit" d={ridges.faces}></path>
+        </g>
+      </g>
+    )}
+    <path class="far" d={hill(stop.rise, stop.elevation)}></path>
+    <path class="middle" d={hill(stop.rise * 0.5, stop.elevation + 2)}></path>
+    <path class="ground" d={`${roadLine(back)}V${SCENE_HEIGHT}H-40Z`}></path>
+    <g transform={`translate(${LANDMARK} ${ground(LANDMARK)})`}><Landmark place={place} /></g>
+    <Person
+      x={SPEAKER}
+      y={ground(SPEAKER)}
+      wears={place === "kathmandu" ? "var(--mt-flag-1)" : place === "ilam" ? "var(--mt-flag-4)" : "var(--mt-flag-3)"}
+      sari={!["kathmandu", "ilam"].includes(place)}
+      topi={place === "ilam"}
+      doko={place === "dharan" || place === "namche-bazaar"}
+      phone={place === "charikot"}
+      flip={place !== "charikot"}
+    />
+    <g transform={`translate(${STONE} ${ground(STONE)})`} text-anchor="middle">
+      <path class="stone" d="M-46 2V-62Q-46 -92 0 -92Q46 -92 46 -62V2Z"></path>
+      <path class="stone-top" d="M-46 -60V-62Q-46 -92 0 -92Q46 -92 46 -62V-60Z"></path>
+      <text class="stone-ne" y="-38" lang="ne">{stop.nameNe}</text>
+      <text class="stone-m" y="-15">{lang === "ne" ? `${neDigits(stop.elevation)} मि` : `${stop.elevation} m`}</text>
+    </g>
+    <path class="road" d={roadLine(back)}></path>
+    <path class="dashes" d={roadLine(back)}></path>
+    <g class="ride" transform={`translate(${REST} ${roadAt(REST, back) + 7}) rotate(${tiltAt(REST, back)}) scale(${back ? -1.2 : 1.2} 1.2)`}>
+      <Tempo />
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .stop {
+    /* The drawing's own shape on a wide window; taller than that on a phone,
+       which sees its middle. */
+    --h: max(250px, calc(100vw * 340 / 1440));
+    --brick: color-mix(in oklab, var(--mt-flag-3) 62%, #6b4a30);
+    --wood: color-mix(in oklab, var(--mt-gold) 34%, #4a3024);
+    --straw: color-mix(in oklab, var(--mt-gold) 70%, #a89468);
+    --dark: #35291f;
+    --hair: color-mix(in oklab, var(--paper-4) 30%, #2b211c);
+    --tint: var(--mt-flag-4);
+    position: relative;
+    margin: clamp(72px, 7vw, 120px) 0 clamp(-90px, -5vw, -50px);
+    overflow-x: clip;
+  }
+  [data-place="janakpur"] { --tint: var(--mt-flag-5); }
+  [data-place="kathmandu"] { --tint: var(--mt-flag-1); }
+  [data-place="charikot"] { --tint: var(--mt-gold); }
+  [data-place="namche-bazaar"] { --tint: var(--mt-snow); }
+  svg {
+    display: block;
+    width: 100%;
+    height: var(--h);
+    /* Towers and peaks may reach over the top. */
+    overflow: visible;
+  }
+  .range { fill: var(--mt-snow); opacity: 0.75; }
+  .lit { fill: var(--mt-lit); opacity: 0.6; }
+  .far { fill: color-mix(in oklab, var(--tint) 24%, var(--ink-3)); }
+  .middle { fill: color-mix(in oklab, var(--tint) 42%, var(--ink-3)); }
+  .ground { fill: var(--ink); }
+  .road {
+    fill: none;
+    stroke: var(--ink-4);
+    stroke-width: 20;
+    transform: translateY(5px);
+  }
+  .dashes {
+    fill: none;
+    stroke: var(--paper-4);
+    stroke-width: 1.5;
+    stroke-dasharray: 16 14;
+    transform: translateY(6px);
+  }
+  .stone { fill: var(--mt-stone); }
+  .stone-top { fill: var(--mt-flag-5); }
+  text { fill: #1d1a14; }
+  .stone-ne { font: 700 17px var(--deva); }
+  .stone-m { font: 500 15px var(--mono); }
+
+  /* Set over whoever is asking. */
+  .say {
+    position: absolute;
+    z-index: 1;
+    left: calc(50% + var(--speaker) * var(--h));
+    bottom: calc(var(--mouth) * var(--h));
+    transform: translateX(-50%);
+    display: grid;
+    justify-items: center;
+    width: max-content;
+    margin: 0;
+    color: var(--paper);
+    text-align: center;
+  }
+  .say [lang="ne"] {
+    font-family: var(--deva);
+    font-size: clamp(25px, 2.9vw, 44px);
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .say small {
+    font-size: clamp(13px, 1.1vw, 16px);
+    color: var(--paper-2);
+  }
+  .say::after {
+    content: "";
+    width: 2px;
+    height: 14px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: var(--paper-3);
+    transform: rotate(14deg);
+  }
+  .stop:not(:global(.in-view)) :global(.tempo-body) {
+    animation-play-state: paused;
+  }
+</style>
+
+<script>
+  import { roadAt, SCENE_HEIGHT, SCENE_WIDTH, tiltAt } from "../../lib/journey";
+
+  const stops = [...document.querySelectorAll<HTMLElement>(".stop[data-place]")].map((scene) => ({
+    scene,
+    ride: scene.querySelector<SVGGElement>(".ride")!,
+    back: scene.dataset.back !== undefined,
+    at: -1,
+    ahead: true,
+  }));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const near = new Set<(typeof stops)[number]>();
+  let frame = 0;
+
+  /** Moves each tempo in view towards where the scroll puts it, a little
+   * behind, and turns it round when the page is scrolled back up. */
+  function step() {
+    let moving = false;
+    for (const stop of near) {
+      const box = stop.scene.getBoundingClientRect();
+      const goal = Math.min(1, Math.max(0, (innerHeight - box.top) / (innerHeight + box.height)));
+      const left = stop.at < 0 ? 0 : goal - stop.at;
+      const settled = Math.abs(left) < 0.0006;
+      stop.at = stop.at < 0 || settled ? goal : stop.at + left * 0.1;
+      if (!settled) {
+        stop.ahead = left > 0;
+        moving = true;
+      }
+      // From just out of sight on one side to just out of sight on the other.
+      const scale = Math.max(box.width / SCENE_WIDTH, box.height / SCENE_HEIGHT);
+      const reach = box.width / scale / 2 + 70;
+      const x = SCENE_WIDTH / 2 + (stop.back ? -1 : 1) * (stop.at * 2 - 1) * reach;
+      const facing = stop.back === stop.ahead ? -1.2 : 1.2;
+      stop.ride.setAttribute(
+        "transform",
+        `translate(${x.toFixed(1)} ${(roadAt(x, stop.back) + 7).toFixed(1)}) rotate(${tiltAt(x, stop.back).toFixed(2)}) scale(${facing} 1.2)`,
+      );
+    }
+    frame = moving ? requestAnimationFrame(step) : 0;
+  }
+  const wake = () => {
+    frame ||= requestAnimationFrame(step);
+  };
+
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      target.classList.toggle("in-view", isIntersecting);
+      const stop = stops.find(({ scene }) => scene === target)!;
+      if (isIntersecting) near.add(stop);
+      else near.delete(stop);
+    }
+    if (!still) wake();
+  });
+  for (const { scene } of stops) seen.observe(scene);
+  if (!still) {
+    addEventListener("scroll", wake, { passive: true });
+    addEventListener("resize", wake);
+  }
+</script>

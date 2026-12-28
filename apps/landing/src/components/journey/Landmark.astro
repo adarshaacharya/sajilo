@@ -1,0 +1,235 @@
+---
+// What stands at each stop, drawn around 0,0 on the ground at its middle.
+import { type StopId } from "../../lib/journey";
+
+interface Props {
+  place: StopId;
+}
+const { place } = Astro.props;
+const span = (from: number, to: number, step: number) =>
+  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+const flagColour = (i: number) => `var(--mt-flag-${(i % 5) + 1})`;
+---
+
+{place === "janakpur" && (
+  <g>
+    <!-- Janaki Mandir: a white front of arches under rows of domes. -->
+    <path class="white" d="M-132 0V-54H132V0ZM-44 -54V-92H44V-54ZM-150 0V-72H-118V0ZM118 0V-72H150V0Z"></path>
+    {[-134, 134].map((x) => (
+      <path class="red" d={`M${x - 16} -72Q${x - 16} -94 ${x} -98Q${x + 16} -94 ${x + 16} -72Z`}></path>
+      <path class="gold" d={`M${x - 1.5} -96H${x + 1.5}L${x} -110Z`}></path>
+    ))}
+    {[-92, -66, 66, 92].map((x, i) => (
+      <path class={i % 2 ? "green" : "yellow"} d={`M${x - 11} -54Q${x - 11} -70 ${x} -74Q${x + 11} -70 ${x + 11} -54Z`}></path>
+    ))}
+    <path class="yellow" d="M-26 -92Q-28 -122 0 -130Q28 -122 26 -92Z"></path>
+    <path class="gold" d="M-2 -128H2L0 -150Z"></path>
+    {[-37, 37].map((x) => <path class="blue" d={`M${x - 8} -92Q${x - 8} -106 ${x} -109Q${x + 8} -106 ${x + 8} -92Z`}></path>)}
+    <path class="red" d="M-132 -54H132V-50H-132ZM-44 -92H44V-88H-44Z"></path>
+    {span(-112, 112, 28).filter((x) => x !== 0).map((x) => (
+      <path class="door" d={`M${x - 8} 0V-26Q${x - 8} -36 ${x} -40Q${x + 8} -36 ${x + 8} -26V0Z`}></path>
+    ))}
+    <path class="door" d="M-14 0V-36Q-14 -50 0 -56Q14 -50 14 -36V0ZM-30 -62V-74Q-30 -80 -25 -82Q-20 -80 -20 -74V-62ZM20 -62V-74Q20 -80 25 -82Q30 -80 30 -74V-62Z"></path>
+  </g>
+)}
+
+{place === "dharan" && (
+  <g>
+    <!-- The clock tower, and the haat below it. -->
+    <path class="white" d="M-104 0V-132H-72V0Z"></path>
+    <path class="red" d="M-108 -132H-68V-137H-108ZM-104 -98H-72V-94H-104ZM-104 -50H-72V-46H-104ZM-102 -137L-88 -160L-74 -137Z"></path>
+    <circle class="yellow" cx="-88" cy="-115" r="11"></circle>
+    <path class="line" d="M-88 -122V-115L-83 -112"></path>
+    {[-40, 62].map((x, stall) => (
+      <g transform={`translate(${x} 0)`}>
+        <path class="line" d="M-42 0V-62M42 0V-54"></path>
+        {span(0, 5, 1).map((i) => (
+          <path class={i % 2 ? "white" : stall ? "blue" : "red"} d={`M${-50 + i * 16.7} ${-68 + i * 1.6}H${-33.3 + i * 16.7}V${-52 + i * 1.6}Q${-41.6 + i * 16.7} ${-46 + i * 1.6} ${-50 + i * 16.7} ${-52 + i * 1.6}Z`}></path>
+        ))}
+        <path class="wood" d="M-44 -20H44V0H-44Z"></path>
+        {[-28, 0, 28].map((bx, i) => (
+          <g>
+            {[-8, 0, 8, -4, 4].map((v, n) => (
+              <circle class={["potato", "red", "green", "green", "yellow", "red"][i + stall * 3]} cx={bx + v} cy={n > 2 ? -30 : -24} r="4.8"></circle>
+            ))}
+            <path class="straw" d={`M${bx - 14} -22H${bx + 14}L${bx + 10} -14H${bx - 10}Z`}></path>
+          </g>
+        ))}
+      </g>
+    ))}
+  </g>
+)}
+
+{place === "ilam" && (
+  <g>
+    <!-- Clipped tea in rows up the slope, and the shop at the bottom of it. -->
+    {span(0, 4, 1).map((row) => (
+      <path
+        class="tea"
+        style={`opacity:${1 - row * 0.13}`}
+        d={span(0, 21 - row * 2, 1).map((i) => {
+          const x = -330 + row * 14 + i * (20 - row);
+          const y = -row * 17 - Math.sin(i / (21 - row * 2) * Math.PI) * 30;
+          return `M${x} ${y + 12}Q${x} ${y} ${x + 9} ${y}Q${x + 18} ${y} ${x + 18} ${y + 12}Z`;
+        }).join("")}
+      ></path>
+    ))}
+    <path class="wood" d="M20 0V-58H112V0Z"></path>
+    <path class="straw" d="M8 -56L30 -86H104L124 -56Z"></path>
+    <path class="door" d="M30 -20V-48H78V-20Z"></path>
+    <path class="straw" d="M24 -20H86V-15H24Z"></path>
+    <path class="door" d="M88 0V-46H106V0Z"></path>
+    <!-- The kettle on the counter, on the boil. -->
+    <path class="white" d="M42 -20Q40 -34 50 -35Q60 -34 58 -20ZM57 -26L65 -33L66 -31L58 -22Z"></path>
+    <path class="line" d="M43 -32Q50 -44 57 -32"></path>
+    <path class="steam" d="M67 -36Q72 -44 67 -51Q62 -59 68 -68"></path>
+    <path class="steam late" d="M73 -38Q78 -46 73 -54Q69 -60 73 -66"></path>
+  </g>
+)}
+
+{place === "kathmandu" && (
+  <g>
+    <!-- Dharahara, a pagoda, and the town's brick between them. -->
+    <path class="brick" d="M-150 0V-46H-112V-62H-84V0ZM86 0V-54H124V-40H152V0Z"></path>
+    <path class="door" d="M-142 -34H-134V-22H-142ZM-126 -34H-118V-22H-126ZM-104 -50H-94V-36H-104ZM96 -42H104V-28H96ZM110 -42H118V-28H110ZM132 -30H140V-18H132Z"></path>
+    <path class="white" d="M-76 0L-70 -150H-52L-46 0ZM-74 -150H-48V-156H-74ZM-69 -156V-172H-53V-156ZM-61 -172Z"></path>
+    <path class="white" d="M-71 -172Q-70 -186 -61 -190Q-52 -186 -51 -172Z"></path>
+    <path class="gold" d="M-62.5 -188H-59.5L-61 -208Z"></path>
+    <path class="door" d="M-64 -132H-58V-122H-64ZM-64 -96H-58V-86H-64ZM-64 -60H-58V-50H-64ZM-66 0V-20Q-61 -28 -56 -20V0Z"></path>
+    <path class="stone" d="M-34 0V-8H78V0ZM-24 -8V-16H68V-8Z"></path>
+    <path class="brick" d="M-6 -16V-48H50V-16ZM2 -66V-84H42V-66ZM10 -100V-114H34V-100Z"></path>
+    <path class="wood" d="M-26 -46L0 -68H44L70 -46ZM-14 -82L8 -102H36L58 -82ZM0 -112L18 -134H26L44 -112Z"></path>
+    <path class="gold" d="M-26 -46H70V-43H-26ZM-14 -82H58V-79H-14ZM0 -112H44V-109H0ZM20 -134H24L22 -152Z"></path>
+    <path class="door" d="M15 -16V-38H29V-16Z"></path>
+    <!-- A Dashain kite. -->
+    <g class="kite">
+      <path class="string" d="M-130 -62Q-180 -110 -232 -168"></path>
+      <path class="red" d="M-232 -196L-212 -176L-232 -152L-252 -174Z"></path>
+      <path class="yellow" d="M-232 -152L-237 -140H-227Z"></path>
+    </g>
+  </g>
+)}
+
+{place === "charikot" && (
+  <g>
+    <!-- A hill house: red mud below, white above, maize hung under the eaves. -->
+    <path class="white" d="M-90 0V-82H40V0Z"></path>
+    <path class="brick" d="M-90 0V-36H40V0Z"></path>
+    <path class="slate" d="M-108 -78L-78 -116H28L58 -78Z"></path>
+    <path class="wood" d="M-92 -40H42V-35H-92ZM-72 -46V-68H-54V-46ZM4 -46V-68H22V-46ZM-36 0V-30H-14V0Z"></path>
+    <path class="door" d="M-69 -49V-65H-57V-49ZM7 -49V-65H19V-49Z"></path>
+    {span(-44, -8, 9).map((x) => <path class="yellow" d={`M${x} -76H${x + 6}L${x + 5} -60H${x + 1}Z`}></path>)}
+    {[-80, -66, 0, 14, 28].map((x) => (
+      <path class="green" d={`M${x - 7} 0Q${x} -18 ${x + 7} 0Z`}></path>
+      <circle class="yellow" cx={x - 3} cy="-10" r="3.6"></circle>
+      <circle class="yellow" cx={x + 4} cy="-6" r="3.6"></circle>
+    ))}
+    <!-- A linge ping, up for Dashain. -->
+    <g transform="translate(-230 0)">
+      <path class="bamboo" d="M-52 0Q-30 -90 4 -146M-30 0Q-14 -90 -2 -146M52 0Q30 -90 -4 -146M30 0Q14 -90 2 -146"></path>
+      <g class="ping">
+        <path class="string" d="M-5 -138L-7 -34M5 -138L7 -34"></path>
+        <path class="blue" d="M-6 -62Q0 -66 6 -62L9 -36H-9Z"></path>
+        <circle cy="-72" r="6.5" fill="#a8714a"></circle>
+        <path class="hair" d="M-7 -70Q-8 -80 0 -80Q8 -80 7 -72Q0 -76 -7 -70Z"></path>
+        <path class="wood" d="M-12 -36H12V-32H-12Z"></path>
+      </g>
+    </g>
+  </g>
+)}
+
+{place === "namche-bazaar" && (
+  <g>
+    <!-- Stone houses in steps, a mani stone, flags, and a yak. -->
+    {[[-120, -34, "blue"], [-30, -30, "green"], [-78, 0, "red"], [18, 0, "blue"]].map(([x, y, roof]) => (
+      <g transform={`translate(${x} ${y})`}>
+        <path class="white" d={`M-38 ${y ? 34 : 0}V-42H38V${y ? 34 : 0}Z`}></path>
+        <path class={roof as string} d="M-45 -40L-32 -60H32L45 -40Z"></path>
+        {[-24, 0, 24].map((wx) => (
+          <path class="wood" d={`M${wx - 8} -32H${wx + 8}V-12H${wx - 8}Z`}></path>
+          <path class="door" d={`M${wx - 5} -29H${wx + 5}V-15H${wx - 5}Z`}></path>
+        ))}
+      </g>
+    ))}
+    <path class="string" d="M-340 -66Q-160 -84 -20 -150Q34 -78 122 -58"></path>
+    <path class="line" d="M-20 0V-152"></path>
+    {span(0, 23, 1).map((i) => {
+      const t = i < 16 ? (i + 0.5) / 16 : (i - 15.5) / 8;
+      const [a, c, b] = i < 16 ? [[-340, -66], [-160, -84], [-20, -150]] : [[-20, -150], [34, -78], [122, -58]];
+      const at = (n: 0 | 1) => (1 - t) ** 2 * a![n]! + 2 * t * (1 - t) * c![n]! + t ** 2 * b![n]!;
+      return <path class="cloth" style={`--i:${i};fill:${flagColour(i)}`} d={`M${(at(0) - 6).toFixed(1)} ${at(1).toFixed(1)}h12v13h-12Z`}></path>;
+    })}
+    <g transform="translate(-232 0)">
+      <path class="yak" d="M-44 -8Q-52 -44 -26 -48Q-10 -60 8 -50Q30 -52 38 -40L52 -36Q60 -30 56 -22L44 -20Q40 -8 34 -6V0H27V-8H-22V0H-29V-8ZM-44 -38Q-58 -34 -54 -12L-49 -12Q-51 -28 -42 -32Z"></path>
+      <path class="horn" d="M42 -38Q38 -54 48 -56M48 -37Q50 -50 58 -50"></path>
+      <path class="red" d="M-14 -53H14L18 -30H-18Z"></path>
+      <path class="yellow" d="M-16 -40H16L17 -36H-17Z"></path>
+    </g>
+  </g>
+)}
+
+<style>
+  .white { fill: var(--mt-stone); }
+  .stone, .slate { fill: var(--mt-snow); }
+  .gold { fill: var(--mt-gold); }
+  .blue { fill: var(--mt-flag-1); }
+  .red { fill: var(--mt-flag-3); }
+  .green, .tea { fill: var(--mt-flag-4); }
+  .yellow { fill: var(--mt-flag-5); }
+  .brick { fill: var(--brick); }
+  .wood { fill: var(--wood); }
+  .straw, .potato { fill: var(--straw); }
+  .door { fill: var(--dark); }
+  .hair { fill: var(--hair); }
+  .yak { fill: color-mix(in oklab, var(--wood) 70%, var(--paper-4)); }
+  .line, .string, .horn, .bamboo, .steam {
+    fill: none;
+    stroke: var(--wood);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .string { stroke: var(--mt-string); stroke-width: 1.2; }
+  .horn, .bamboo { stroke: var(--straw); stroke-width: 3; }
+  .steam {
+    stroke: var(--paper-3);
+    stroke-width: 2;
+    animation: rise 3.2s ease-in-out infinite;
+  }
+  .late { animation-delay: -1.6s; }
+  .kite {
+    transform-origin: -130px -62px;
+    animation: sway 5s ease-in-out infinite alternate;
+  }
+  .ping {
+    transform-origin: 0 -140px;
+    animation: swing 2.6s ease-in-out infinite alternate;
+  }
+  .cloth {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: wave 1.9s ease-in-out calc(var(--i) * -0.31s) infinite alternate;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    45% { opacity: 0.8; }
+    to { opacity: 0; transform: translateY(-10px); }
+  }
+  @keyframes sway {
+    from { transform: rotate(-5deg); }
+    to { transform: rotate(6deg); }
+  }
+  @keyframes swing {
+    from { transform: rotate(-24deg); }
+    to { transform: rotate(24deg); }
+  }
+  @keyframes wave {
+    from { transform: skewX(-18deg); }
+    to { transform: skewX(22deg) scaleY(0.94); }
+  }
+  :global(.stop:not(.in-view)) :is(.steam, .kite, .ping, .cloth) {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .steam, .kite, .ping, .cloth { animation: none; }
+  }
+</style>

@@ -5,7 +5,7 @@
 export const RIDGE_WIDTH = 1600;
 export const RIDGE_HEIGHT = 900;
 
-type Point = [x: number, y: number];
+export type Point = [x: number, y: number];
 
 /** A small seeded generator (mulberry32). */
 function random(seed: number): () => number {
@@ -83,15 +83,30 @@ function snowRange(): { range: string; faces: string } {
 const hills = (seed: number, points: Point[], rough: number) =>
   closed(line(points, rough, 4, random(seed)));
 
+/** The turns of the near hill, which the stupa stands on. */
+const NEAR: Point[] = [[-60, 800], [260, 742], [560, 806], [860, 768], [1180, 812], [1440, 752], [1660, 800]];
+
 export const ridges = {
   ...snowRange(),
   far: hills(1, [[-60, 600], [210, 540], [430, 622], [690, 560], [930, 632], [1180, 548], [1400, 618], [1660, 556]], 34),
   middle: hills(2, [[-60, 660], [150, 700], [400, 640], [640, 716], [900, 668], [1130, 720], [1370, 650], [1660, 706]], 26),
-  near: hills(3, [[-60, 800], [260, 742], [560, 806], [860, 768], [1180, 812], [1440, 752], [1660, 800]], 16),
+  near: hills(3, NEAR, 16),
 };
+
+/** The road along the near hill, smooth where the hill's own edge is rough:
+ * a curve through the hill's turns, from off one side to off the other. */
+export const road = NEAR.slice(1).reduce((drawn, [x, y], i) => {
+  const [fromX, fromY] = NEAR[i]!;
+  const middle = (fromX + x) / 2;
+  return `${drawn}C${middle} ${fromY - 4} ${middle} ${y - 4} ${x} ${y - 4}`;
+}, `M${NEAR[0]![0]} ${NEAR[0]![1] - 4}`);
 
 /** Where the stupa stands: its dome's foot, just sunk into the near hill. */
 export const STUPA: Point = [1430, 728];
+
+/** Where it stands on the home page's desktop: the rise on the left, which the
+ * app hanging from the menu bar leaves in view. */
+export const STUPA_LEFT: Point = [292, 722];
 
 /** Where the sun comes up: the gap left of the highest peaks, whose lit faces
  * look towards it. */

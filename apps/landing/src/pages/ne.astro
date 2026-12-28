@@ -5,6 +5,8 @@
 // the questions people ask before installing, answered in Nepali. The docs
 // stay in English, so links into them say so.
 import Base from "../layouts/Base.astro";
+import Stop from "../components/journey/Stop.astro";
+import Dhaka from "../components/Dhaka.astro";
 import Hero from "../components/home/Hero.astro";
 import Everything from "../components/home/Everything.astro";
 import Songs from "../components/home/Songs.astro";
@@ -83,6 +85,8 @@ const faqLd = {
 
   <main lang="ne">
     <Hero lang="ne" />
+    <Dhaka />
+    <Stop place="namche-bazaar" lang="ne" />
     <Everything lang="ne" />
 
     <section class="chapter principles" aria-label="Sajilo कसरी बनेको छ">

@@ -6,7 +6,9 @@
 import { today, recordedAt } from "../../data/showcase";
 import { latestVersion } from "../../lib/releases";
 import { ne } from "../../lib/format";
+import { STUPA_LEFT } from "../../lib/ridges";
 import Mountains from "../Mountains.astro";
+import NepalFlag from "../NepalFlag.astro";
 
 interface Props {
   /** Which language the copy is in: the English homepage or the Nepali one at /ne. */
@@ -23,6 +25,7 @@ const copy = {
     kickerOtherLang: "ne",
     title: "Nepal, in your menu bar.",
     lead: "A Nepali calendar for Mac, Windows and Linux: today's Bikram Sambat date beside your clock. One click for festivals, NEPSE, gold and fuel prices, Kalimati, weather, news, rashifal and FM radio.",
+    kathmandu: "Kathmandu",
     otherPlatforms: "Other platforms",
     meta: "Free and open source. No account.",
     guideBefore: "How to install on ",
@@ -42,6 +45,7 @@ const copy = {
     kickerOtherLang: "en",
     title: "नेपाल, तपाईंको मेनु बारमा।",
     lead: "Mac, Windows र Linux का लागि नेपाली पात्रो: घडीको छेउमै आजको विक्रम संवत् मिति। एक क्लिकमा चाडपर्व, नेप्से, सुन र इन्धनको भाउ, कालीमाटी, मौसम, समाचार, राशिफल र एफएम रेडियो।",
+    kathmandu: "काठमाडौं",
     otherPlatforms: "अन्य प्लेटफर्म",
     meta: "निःशुल्क र खुला स्रोत। खाता चाहिँदैन।",
     guideBefore: "",
@@ -134,10 +138,14 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 
     <div class="hero-stage" id="hero-stage" aria-hidden="true">
       <div class="desk-tilt" id="desk-tilt">
-        <div class="desk" id="desk">
-          <div class="wall"><Mountains id="desk-wall" /></div>
+        <div class="desk" id="desk" data-sky="day">
+          <div class="wall" id="desk-wall-box" data-stupa={STUPA_LEFT[0]}>
+            <Mountains id="desk-wall" stupa={STUPA_LEFT} sky />
+          </div>
+          <p class="ktm">{copy.kathmandu} <span id="ktm-time"></span></p>
           <div class="menubar">
             <span class="mb-menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></span>
+            <span class="mb-flag"><NepalFlag /></span>
             <span class="mb-pill" id="mb-pill" lang="ne">{pill}</span>
             <span class="mb-glyph mb-wifi"></span>
             <span class="mb-glyph mb-batt"></span>
@@ -161,6 +169,22 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     </div>
   </div>
 </section>
+
+<!-- Before first paint, so the desk never opens on the wrong sky. -->
+<script is:inline>
+  (() => {
+    const desk = document.getElementById("desk");
+    const label = document.getElementById("ktm-time");
+    const sky = () => {
+      const time = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" });
+      const hour = Number(time.slice(0, 2));
+      desk.dataset.sky = hour < 5 || hour >= 19 ? "night" : hour < 7 ? "dawn" : hour < 17 ? "day" : "dusk";
+      label.textContent = time;
+    };
+    sky();
+    setInterval(sky, 10_000);
+  })();
+</script>
 
 <style>
   .hero {
@@ -365,9 +389,109 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     position: absolute;
     bottom: 0;
     left: 50%;
-    width: var(--wall-w, 100%);
+    width: var(--wall-w, 1240px);
     height: var(--wall-h, 100%);
-    transform: translateX(-50%);
+    transform: translate(calc(-50% + var(--wall-x, 0px)), var(--wall-y, 0));
+    transition: filter 0.4s;
+  }
+
+  /* The hour in Kathmandu picks the light, whichever theme the page wears. */
+  .desk[data-sky="dawn"] {
+    --mt-sky: linear-gradient(180deg, #8fa6c4 0%, #c9c6cf 30%, #f2cfae 52%, #f7b98a 70%);
+    --mt-snow: #8c93ad;
+    --mt-haze: #cdb3a6;
+    --mt-lit: #ffe3c2;
+    --mt-sun: #f6b352;
+    --mt-far: #a2939a;
+    --mt-middle: #75707a;
+    --mt-near: #4a4a4f;
+    --orb-y: 96px;
+  }
+  .desk[data-sky="day"] {
+    --mt-sky: linear-gradient(180deg, #6ea6d6 0%, #a3c8e4 34%, #d4e3ea 62%, #ece8d8 78%);
+    --mt-snow: #8fa6c0;
+    --mt-haze: #c3cfd2;
+    --mt-lit: #ffffff;
+    --mt-sun: #f4b83a;
+    --mt-far: #9db0a4;
+    --mt-middle: #728a6c;
+    --mt-near: #4b6146;
+    --orb-y: -26px;
+  }
+  .desk[data-sky="dusk"] {
+    --mt-sky: linear-gradient(180deg, #2c2f55 0%, #6a4a6c 30%, #c06a56 54%, #eda257 70%);
+    --mt-snow: #625d7c;
+    --mt-haze: #8a5f62;
+    --mt-lit: #ffc27a;
+    --mt-sun: #ffc65c;
+    --mt-far: #54425a;
+    --mt-middle: #382f45;
+    --mt-near: #221f30;
+    --orb-y: 104px;
+  }
+  .desk[data-sky="night"] {
+    --mt-sky: linear-gradient(180deg, #070b1a 0%, #101a36 40%, #223052 70%);
+    --mt-snow: #46557a;
+    --mt-haze: #27324f;
+    --mt-lit: #a9bbdf;
+    --mt-sun: #f3e6bd;
+    --mt-far: #1c2540;
+    --mt-middle: #141b30;
+    --mt-near: #0c1120;
+  }
+  .desk {
+    --mt-stone: #f4efe4;
+    --mt-gold: #dba63a;
+    --mt-ink: #4a3b20;
+    --mt-string: rgb(255 255 255 / 0.55);
+    --mt-flag-1: #3f6fb5;
+    --mt-flag-2: #fffdf8;
+    --mt-flag-3: #cf4636;
+    --mt-flag-4: #3f9462;
+    --mt-flag-5: #ecb93c;
+  }
+  .desk:is([data-sky="dusk"], [data-sky="night"]) {
+    --desk-bar: rgb(10 11 16 / 0.55);
+    --desk-bar-text: rgb(245 245 247 / 0.88);
+  }
+  .desk[data-sky="night"] {
+    --mt-stone: #aeb4c6;
+    --mt-gold: #cfa040;
+    --mt-flag-2: #cfd3df;
+  }
+  /* A daylit window in a dark page, turned down so it doesn't glare. */
+  :global(:root[data-theme="dark"]) .desk:is([data-sky="dawn"], [data-sky="day"]) {
+    --glare: brightness(0.74);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .desk:is([data-sky="dawn"], [data-sky="day"]) {
+      --glare: brightness(0.74);
+    }
+  }
+  .desk::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mt-sky);
+    filter: var(--glare, none);
+  }
+  .wall {
+    filter: var(--glare, none);
+  }
+  .ktm {
+    position: absolute;
+    bottom: 12px;
+    left: 18px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: rgb(255 255 255 / 0.82);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mb-flag {
+    height: 21px;
+    margin-right: -7px;
+    translate: var(--pill-x, 0) 0;
   }
   .menubar {
     position: relative;
@@ -536,10 +660,16 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     .hero-stage {
       height: 600px;
     }
+    .wall {
+      width: 1100px;
+    }
   }
   @media (max-width: 480px) {
     .hero-stage {
-      height: 520px;
+      height: 620px;
+    }
+    .wall {
+      --wall-y: 62px;
     }
     .mb-glyph {
       display: none;
@@ -613,11 +743,17 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   const stage = document.getElementById("hero-stage")!;
   const hero = document.getElementById("main")!;
 
+  const wall = document.getElementById("desk-wall-box")!;
+  /** The drawing's size, and how far across it the stupa stands. */
+  const SCENE = { width: 1600, height: 900, stupa: Number(wall.dataset.stupa) };
+
   const APP = { width: 380, height: 560 };
   const NAV = 60;
   /** Where the popover hangs, below the menu bar, and its least side margin. */
   const DROP = 50;
   const EDGE = 16;
+  /** On a phone the app fills the width, so the hills get the room below it. */
+  const HILLS = 140;
   /** The opened desk's margin to the window. */
   const INSET = 20;
 
@@ -647,7 +783,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
       y: 0,
       width,
       height,
-      scale: Math.min(1, fits(height), (width - 2 * EDGE) / APP.width),
+      scale: Math.min(1, fits(height - (width < 480 ? HILLS : 0)), (width - 2 * EDGE) / APP.width),
     };
     pillFromRight = desk.offsetWidth - pill.offsetLeft - pill.offsetWidth / 2;
 
@@ -677,13 +813,22 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     desk.style.width = `${width}px`;
     desk.style.height = `${at(closed.height, wide.height)}px`;
 
-    // The pill walks from its place by the clock to the middle of the bar, and
-    // the app hangs centred under it wherever the desk leaves room.
+    // The pill, and the flag beside it, walk from their place by the clock to
+    // the middle of the bar, and the app comes to hang centred under them.
     const rest = width - pillFromRight;
     const centre = at(closed.width - pillFromRight, wide.width / 2);
-    const left = Math.max(EDGE, Math.min(centre - app / 2, width - app - EDGE));
+    // Closed, it keeps to the right of the bar, so the stupa stands clear of it.
+    const right = width - app - EDGE;
+    const left = Math.max(EDGE, Math.min(at(right, centre - app / 2), right));
     desk.style.setProperty("--pill-x", `${centre - rest}px`);
     desk.style.setProperty("--closed", String(1 - opening));
+
+    // The drawing slides so the stupa stands in the middle of that clear side.
+    const sceneScale = Math.max(wall.offsetWidth / SCENE.width, wall.offsetHeight / SCENE.height);
+    const stands = width / 2 + (SCENE.stupa - SCENE.width / 2) * sceneScale;
+    const slide = Math.max(left / 2, 84) - stands;
+    const spare = (wall.offsetWidth - width) / 2;
+    desk.style.setProperty("--wall-x", `${Math.max(-spare, Math.min(slide, spare)) * (1 - opening)}px`);
     popover.style.left = "0";
     popover.style.right = "auto";
     popover.style.transform = `translate(${left}px, ${DROP}px) scale(${scale})`;

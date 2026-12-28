@@ -70,6 +70,16 @@
   --mt-flag-3: #b5493a;
   --mt-flag-4: #4b8a62;
   --mt-flag-5: #d0a545;
+  --tempo-shell: #d5d7dc;
+  --tempo-stripe: #2f8a63;
+  --tempo-glass: #2a2f3a;
+  --tempo-tyre: #050506;
+  --dhaka-ground: #141216;
+  --dhaka-red: #b3392f;
+  --dhaka-marigold: #d4a84a;
+  --dhaka-green: #3c7a58;
+  --sign: #e8b84f;
+  --sign-shade: #a5322a;
   --mist-haze: #1b1b20;
   --mist-far: #17171b;
   --mist-middle: #121215;
@@ -120,6 +130,16 @@
   --mt-flag-3: #c4483a;
   --mt-flag-4: #3f8a5c;
   --mt-flag-5: #e0b03c;
+  --tempo-shell: #fffdf8;
+  --tempo-stripe: #2c8a5e;
+  --tempo-glass: #5d6b78;
+  --tempo-tyre: #2a2822;
+  --dhaka-ground: #fffaf0;
+  --dhaka-red: #b8342a;
+  --dhaka-marigold: #dc9f2c;
+  --dhaka-green: #2f7a50;
+  --sign: #c4392c;
+  --sign-shade: #e6b34a;
   --mist-haze: #dcd9d2;
   --mist-far: #d6d2c8;
   --mist-middle: #e2ddd3;
@@ -165,6 +185,16 @@
     --mt-flag-3: #c4483a;
     --mt-flag-4: #3f8a5c;
     --mt-flag-5: #e0b03c;
+    --tempo-shell: #fffdf8;
+    --tempo-stripe: #2c8a5e;
+    --tempo-glass: #5d6b78;
+    --tempo-tyre: #2a2822;
+    --dhaka-ground: #fffaf0;
+    --dhaka-red: #b8342a;
+    --dhaka-marigold: #dc9f2c;
+    --dhaka-green: #2f7a50;
+    --sign: #c4392c;
+    --sign-shade: #e6b34a;
     --mist-haze: #dcd9d2;
     --mist-far: #d6d2c8;
     --mist-middle: #e2ddd3;
@@ -419,20 +449,6 @@ button {
   background: var(--ink-3);
   box-shadow: inset 0 0 0 1px var(--line);
   overflow: hidden;
-}
-.panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -20%), rgb(212 168 74 / 0.07), transparent 60%);
-  opacity: 0;
-  transition: opacity 0.4s;
-  pointer-events: none;
-}
-.panel:hover::before {
-  opacity: 1;
 }
 
 /* Small grey label at the top of a panel, with the Nepali word beside it. */

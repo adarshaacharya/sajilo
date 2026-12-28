@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import Hero from "../components/home/Hero.astro";
+import Stop from "../components/journey/Stop.astro";
+import Dhaka from "../components/Dhaka.astro";
 import Film, { YOUTUBE_ID } from "../components/home/Film.astro";
 import Calendar from "../components/home/Calendar.astro";
 import Markets from "../components/home/Markets.astro";
@@ -95,27 +97,21 @@ const videoLd = {
   <main>
     <Hero />
     <Film />
+    <Dhaka />
+    <Stop place="janakpur" />
     <Calendar />
+    <Stop place="dharan" />
     <Markets />
+    <Stop place="ilam" />
     <Everyday />
+    <Stop place="kathmandu" />
     <Workday />
+    <Stop place="charikot" />
     <Tools />
     <Themes />
+    <Stop place="namche-bazaar" />
     <Everything />
     <Close />
   </main>
   <Songs />
-
-  <script>
-    // A soft light follows the pointer across whichever panel it is over.
-    if (matchMedia("(hover: hover)").matches) {
-      document.querySelectorAll<HTMLElement>(".panel").forEach((panel) => {
-        panel.addEventListener("pointermove", (event) => {
-          const box = panel.getBoundingClientRect();
-          panel.style.setProperty("--mx", `${event.clientX - box.left}px`);
-          panel.style.setProperty("--my", `${event.clientY - box.top}px`);
-        });
-      });
-    }
-  </script>
 </Base>

@@ -3,7 +3,8 @@
 // page's desktop, and the horizon every page ends on. Its colours are the
 // `--mt-*` tokens in global.css, which `mist` swaps for ones that thin out
 // into the footer's own ground.
-import { flags, rays, RIDGE_HEIGHT, RIDGE_WIDTH, ridges, STUPA, SUN } from "../lib/ridges";
+import Tempo from "./Tempo.astro";
+import { flags, type Point, rays, RIDGE_HEIGHT, RIDGE_WIDTH, ridges, road, STUPA, SUN } from "../lib/ridges";
 
 interface Props {
   /** Names this drawing's gradients, so two on a page don't share them. */
@@ -15,9 +16,20 @@ interface Props {
   mist?: boolean;
   /** A sun that comes up from behind the range as the page scrolls to it. */
   sun?: boolean;
+  /** Where the stupa stands. */
+  stupa?: Point;
+  /** A sun, a moon and stars, shown by the `data-sky` of the frame around it. */
+  sky?: boolean;
+  /** A Safa tempo, making its way along the near hill. */
+  tempo?: boolean;
 }
 
-const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false } = Astro.props;
+const stars = [
+  [60, 330], [150, 268], [214, 352], [392, 246], [452, 318], [560, 262], [640, 372], [742, 250], [860, 340],
+  [938, 236], [1040, 300], [1118, 380], [1190, 246], [1420, 232], [1500, 330], [1560, 262],
+];
+
+const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false, stupa = STUPA, sky = false, tempo = false } = Astro.props;
 ---
 
 <svg
@@ -53,6 +65,19 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false } = Astro.
       </g>
     </g>
   )}
+  {sky && (
+    <g class="stars">
+      {stars.map(([x, y], i) => <circle style={`--i:${i}`} cx={x} cy={y} r={i % 3 ? 1.5 : 2.2}></circle>)}
+    </g>
+    <g transform="translate(262 330)">
+      <g class="orb-sun">
+        <path d={rays}></path>
+        <circle r="43"></circle>
+      </g>
+      <!-- The crescent lies on its back, as it does on the flag. -->
+      <path class="orb-moon" d="M-40 -14A41 41 0 0 0 40 -14A46 46 0 0 1 -40 -14Z"></path>
+    </g>
+  )}
   <g class="snow">
     <path d={ridges.range} fill={`url(#${id}-snow)`}></path>
     <path class="lit" d={ridges.faces} fill={`url(#${id}-lit)`}></path>
@@ -60,7 +85,7 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false } = Astro.
   <path class="far" d={ridges.far}></path>
   <path class="middle" d={ridges.middle}></path>
   <g class="near">
-    <g transform={`translate(${STUPA[0]} ${STUPA[1]})`}>
+    <g transform={`translate(${stupa[0]} ${stupa[1]})`}>
       <path class="string" d={flags.strings}></path>
       {flags.cloths.map((cloth, i) => (
         <path class="cloth" style={`--i:${i}`} d={cloth.d} fill={`var(--mt-flag-${cloth.colour})`}></path>
@@ -75,6 +100,15 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false } = Astro.
       <path class="steps" d="M-11.5 -86H11.5M-10 -92H10M-8.6 -98H8.6M-7.2 -104H7.2M-5.8 -110H5.8M-4.4 -116H4.4"></path>
     </g>
     <path class="hill" d={ridges.near}></path>
+    {tempo && (
+      <>
+        <path class="road" d={`${road}V${RIDGE_HEIGHT}H-60Z`}></path>
+        <g class="tempo" style={`offset-path:path("${road}")`}>
+          <Tempo />
+          <text class="t-call" x="-44" y="-62" text-anchor="middle" lang="ne">रत्नपार्क! रत्नपार्क!</text>
+        </g>
+      </>
+    )}
   </g>
 </svg>
 
@@ -173,13 +207,96 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false } = Astro.
       transform: rotate(1turn);
     }
   }
+  /* ---------- The desktop's sky, by the hour in Kathmandu ---------- */
+  .orb-sun {
+    fill: var(--mt-sun);
+    transform: translateY(var(--orb-y, 0px)) scale(0.72);
+    transition: transform 1.2s var(--ease);
+  }
+  .orb-moon {
+    display: none;
+    fill: var(--mt-sun);
+  }
+  .stars {
+    display: none;
+    fill: #fff;
+  }
+  :global([data-sky="night"]) :is(.orb-moon, .stars) {
+    display: block;
+  }
+  :global([data-sky="night"]) .orb-sun {
+    display: none;
+  }
+  .stars circle {
+    opacity: 0.75;
+    animation: twinkle 3.4s ease-in-out calc(var(--i) * -0.7s) infinite alternate;
+  }
+  @keyframes twinkle {
+    to {
+      opacity: 0.2;
+    }
+  }
+
+  /* ---------- The Safa tempo ---------- */
+  .road {
+    fill: var(--mt-near);
+  }
+  .tempo {
+    offset-rotate: auto;
+    offset-distance: 60%;
+    transform-origin: 0 0;
+    animation: drive 34s linear infinite;
+  }
+  @keyframes drive {
+    0% {
+      offset-distance: 0%;
+    }
+    88%,
+    100% {
+      offset-distance: 100%;
+    }
+  }
+  .t-call {
+    fill: var(--paper);
+    font-family: var(--deva);
+    font-size: 19px;
+    font-weight: 600;
+    animation: call-out 34s linear infinite;
+  }
+  @keyframes call-out {
+    0%,
+    24%,
+    36%,
+    58%,
+    70%,
+    100% {
+      opacity: 0;
+    }
+    25%,
+    35%,
+    59%,
+    69% {
+      opacity: 1;
+    }
+  }
+  /* The drawing is half size there, and the words with it. */
+  @media (max-width: 960px) {
+    .t-call {
+      display: none;
+    }
+  }
+
   /* Nothing moves out of sight. */
-  .mountains:not(:global(.in-view)) :is(.cloth, .rays) {
+  .mountains:not(:global(.in-view)) :is(.cloth, .rays, .stars circle, .tempo, .t-call),
+  .mountains:not(:global(.in-view)) :global(.tempo-body) {
     animation-play-state: paused;
   }
   @media (prefers-reduced-motion: reduce) {
     .cloth,
-    .rays {
+    .rays,
+    .stars circle,
+    .tempo,
+    .t-call {
       animation: none;
     }
   }
