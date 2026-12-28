@@ -1,6 +1,6 @@
 ---
 title: Day plans
-description: Add a note or a to-do to any day, with an optional time, a reminder, and a monthly or yearly repeat in the Nepali calendar.
+description: Add a note or a to-do to any day, with an optional time, a reminder, and a repeat every day, week, or month or year of the Nepali calendar.
 section: features
 order: 3
 screen: /
@@ -16,7 +16,7 @@ A **day plan** is anything you want to remember on a date: a meeting, a bill, a 
 4. Optionally:
    - turn on **Add a time** and pick the **Time**;
    - choose a **Reminder**: it starts at *10 min before*. You can pick *At time*; 5, 10, 15 or 30 minutes before; 1 or 2 hours before; *1 day before*; or *No reminder*;
-   - choose **Repeat**: *One-time*, *Every BS month* or *Every BS year*;
+   - choose **Repeat**: *One-time*, *Every day*, *Every week*, *Every BS month* or *Every BS year*;
    - add a **short note**.
 5. Click **Save plan**.
 
@@ -26,7 +26,9 @@ The day now shows a small dot in the calendar, and a plan with a reminder shows 
 
 ## Repeating plans
 
-Repeats follow the **Nepali calendar**. *Every BS year* suits birthdays and anniversaries kept by the Nepali date, and *Every BS month* suits monthly bills. If a monthly plan is on a day some months don't have, like the 32nd, it falls on the last day of shorter months.
+*Every day* suits medicine or a daily walk, and *Every week* repeats on the same weekday. You can also type the repeat in the quick line on **Today**, like `Medicine 8am every day`, `Gym every Friday 6pm` or `हरेक शनिबार मन्दिर`. A daily or weekly plan is listed once in **My plans**, on the next day it's still to do.
+
+Monthly and yearly repeats follow the **Nepali calendar**. *Every BS year* suits birthdays and anniversaries kept by the Nepali date, and *Every BS month* suits monthly bills. If a monthly plan is on a day some months don't have, like the 32nd, it falls on the last day of shorter months.
 
 ## Change or delete a plan
 
