@@ -47,6 +47,7 @@ Linux.
 | `apps/config/` | Static-assets-only Cloudflare Worker serving the signed packs at `config.sajilo.fyi` (free plan, no script). |
 | `apps/config-publish/` | Validates, builds and signs `data/config/` (`check`, `build`, `keygen`). |
 | `data/festivals/` | Each festival's everyday name in English and Nepali, and how the almanac names its days, so one can be found by name. Never a date. |
+| `data/typing/` | Word lists behind Nepali typing (written and spoken Nepali, verbs, chat spellings, English to leave alone), embedded into `sajilo-core`. See its README for sources and licences. |
 | `data/places/` | Every district headquarters plus major towns (English/Nepali names, coordinates, elevation) that weather can be shown for, embedded into `sajilo-core`. |
 | `fixtures/` | Recorded upstream HTML/JSON so provider parser tests never touch the network. |
 

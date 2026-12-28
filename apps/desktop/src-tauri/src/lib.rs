@@ -13,6 +13,7 @@ pub mod prefs;
 pub mod remote_config;
 pub mod system;
 pub mod tray;
+pub mod typing_picks;
 mod update_kind;
 pub mod window;
 
@@ -436,7 +437,6 @@ pub fn run() {
             commands::notes::notes_create_folder,
             commands::notes::notes_rename_folder,
             commands::notes::notes_delete_folder,
-            commands::notes::notes_transliterate,
             commands::notes::notes_add_line,
             commands::links::links_list,
             commands::links::links_save,
@@ -535,7 +535,14 @@ pub fn run() {
             commands::tools::land_breakdown,
             commands::tools::convert_weight,
             commands::tools::compute_vat,
-            commands::tools::convert_typing,
+            commands::typing::typing_read,
+            commands::typing::typing_choices,
+            commands::typing::typing_remember,
+            commands::typing::typing_remembered,
+            commands::typing::typing_forget,
+            commands::typing::notes_transliterate,
+            commands::typing::convert_preeti,
+            commands::typing::spell_name,
             commands::tools::compute_interest,
             commands::tools::group_number,
             commands::backup::export_backup,

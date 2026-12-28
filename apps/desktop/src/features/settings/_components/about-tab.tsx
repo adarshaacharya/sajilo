@@ -12,6 +12,7 @@ import { progressPercent } from "../../../shared/lib/update-progress";
 import { runSetupAgain } from "../../calendar/_components/setup-card";
 
 const REPO_URL = "https://github.com/adarshaacharya/sajilo";
+const CREDITS_URL = `${REPO_URL}/blob/main/THIRD_PARTY_ATTRIBUTIONS.md`;
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 const WEBSITE_URL = "https://sajilo.fyi";
 const REPORT_URL = `${WEBSITE_URL}/report`;
@@ -236,6 +237,14 @@ export function AboutTab() {
           className="text-text-secondary underline decoration-dotted decoration-[color:var(--color-text-muted)] underline-offset-2 transition-colors hover:text-[color:var(--color-accent-mark)] hover:decoration-[color:var(--color-accent-mark)]"
         >
           {t("about.privacy")}
+        </button>
+        {" · "}
+        <button
+          type="button"
+          onClick={() => openExternalLink(CREDITS_URL)}
+          className="text-text-secondary underline decoration-dotted decoration-[color:var(--color-text-muted)] underline-offset-2 transition-colors hover:text-[color:var(--color-accent-mark)] hover:decoration-[color:var(--color-accent-mark)]"
+        >
+          {t("about.credits")}
         </button>
       </p>
     </div>

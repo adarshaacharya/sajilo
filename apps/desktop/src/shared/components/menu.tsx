@@ -2,7 +2,15 @@ import { useEffect, useRef } from "react";
 import { Icon } from "./icon";
 
 /** A small menu under whatever opened it; any click outside closes it. */
-export function Menu({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+export function Menu({
+  children,
+  onClose,
+  label,
+}: {
+  children: React.ReactNode;
+  onClose: () => void;
+  label?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -22,7 +30,7 @@ export function Menu({ children, onClose }: { children: React.ReactNode; onClose
     };
   }, [onClose]);
   return (
-    <div ref={ref} role="menu" className="notes-menu">
+    <div ref={ref} role="menu" aria-label={label} className="notes-menu">
       {children}
     </div>
   );

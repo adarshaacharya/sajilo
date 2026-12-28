@@ -78,6 +78,7 @@ import type { StockTradeEstimate } from "../../types/api/StockTradeEstimate";
 import type { StockTransactionKind } from "../../types/api/StockTransactionKind";
 import type { SudokuLevel } from "../../types/api/SudokuLevel";
 import type { SudokuView } from "../../types/api/SudokuView";
+import type { TypingPiece } from "../../types/api/TypingPiece";
 import type { VegetableMarketSnapshot } from "../../types/api/VegetableMarketSnapshot";
 import type { WeatherSnapshot } from "../../types/api/WeatherSnapshot";
 import type { WorldLinkAccount } from "../../types/api/WorldLinkAccount";
@@ -678,8 +679,8 @@ export interface KeeperSnapshot {
   records: KeeperRecord[];
 }
 
-/** Mirrors `sajilo_core::tools::TypingMode`. */
-export type TypingMode = "romanized" | "preetiToUnicode" | "unicodeToPreeti";
+/** Mirrors `sajilo_core::tools::PreetiMode`. */
+export type PreetiMode = "preetiToUnicode" | "unicodeToPreeti";
 
 /** Mirrors `sajilo_core::tools::land::LandUnit`. */
 export type LandUnit =
@@ -920,9 +921,10 @@ export const api = {
   notesRenameFolder: (id: string, name: string) =>
     invoke<void>("notes_rename_folder", { id, name }),
   notesDeleteFolder: (id: string) => invoke<void>("notes_delete_folder", { id }),
-  /** Romanized Nepali to Devanagari; unfinished words are left alone. */
-  notesTransliterate: (text: string, finished: boolean) =>
-    invoke<string>("notes_transliterate", { text, finished }),
+  /** Romanized Nepali to Devanagari; unfinished words are left alone.
+   * `before` is the line up to `text`, when `text` is only part of it. */
+  notesTransliterate: (text: string, finished: boolean, before = "") =>
+    invoke<string>("notes_transliterate", { text, finished, before }),
   /** Adds a line to the end of a note (the quick note, aimed past today's). */
   notesAddLine: (id: string, text: string) => invoke<void>("notes_add_line", { id, text }),
   /** The Notes window, opened on `id` if given. */
@@ -1044,9 +1046,23 @@ export const api = {
     invoke<LandBreakdown>("land_breakdown", { value, from }),
   convertWeight: (value: number, from: WeightUnit, to: WeightUnit) =>
     invoke<number>("convert_weight", { value, from, to }),
-  /** The Nepali typing tool's whole answer for `text`. */
-  convertTyping: (text: string, mode: TypingMode) =>
-    invoke<string>("convert_typing", { text, mode }),
+  /** Text in English letters as Nepali, word by word. `here` holds the
+   * spellings chosen for single words of it, by their key. */
+  typingRead: (text: string, keepEnglish: boolean, here: Record<string, string>) =>
+    invoke<TypingPiece[]>("typing_read", { text, keepEnglish, here }),
+  /** The spellings a word typed in English letters can be changed to. */
+  typingChoices: (typed: string, keepEnglish: boolean) =>
+    invoke<string[]>("typing_choices", { typed, keepEnglish }),
+  /** Remembers the spelling chosen for a word, for next time. */
+  typingRemember: (typed: string, spelling: string, keepEnglish: boolean) =>
+    invoke<void>("typing_remember", { typed, spelling, keepEnglish }),
+  /** How many chosen spellings are remembered. */
+  typingRemembered: () => invoke<number>("typing_remembered"),
+  typingForget: () => invoke<void>("typing_forget"),
+  convertPreeti: (text: string, mode: PreetiMode) =>
+    invoke<string>("convert_preeti", { text, mode }),
+  /** A name in English letters, spelled in Devanagari letter by letter. */
+  spellName: (name: string) => invoke<string>("spell_name", { name }),
   computeVat: (amount: number, inclusive: boolean) =>
     invoke<VatBreakdown>("compute_vat", { amount, inclusive }),
   computeInterest: (principal: number, annualRatePercent: number, years: number) =>

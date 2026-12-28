@@ -39,4 +39,5 @@ pub mod telemetry;
 pub mod tips;
 pub mod tools;
 pub mod tray;
+pub mod typing;
 pub mod weather;

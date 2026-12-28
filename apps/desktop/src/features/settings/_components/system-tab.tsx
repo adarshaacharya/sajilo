@@ -13,6 +13,7 @@ import { SOURCES } from "../notifications";
 import { ContentSection } from "./content-section";
 import { QuickNoteShortcutSection } from "./quick-note-shortcut";
 import { SettingsSection } from "./settings-section";
+import { TypingSection } from "./typing-section";
 
 export function SystemTab() {
   const { t, numerals } = useSettings();
@@ -187,6 +188,8 @@ export function SystemTab() {
       </SettingsSection>
 
       <QuickNoteShortcutSection />
+
+      <TypingSection />
 
       <SettingsSection title={t("settings.privacy")}>
         <Toggle

@@ -70,6 +70,7 @@ pub mod radio;
 pub mod rashifal;
 pub mod remote_config;
 pub mod stocks;
+pub mod typing;
 pub mod weather;
 
 pub use bundle::{BundleRequest, BundleResponse, ModuleKey};

@@ -3316,6 +3316,40 @@ input[type="search"]::-webkit-search-decoration {
   position: static;
 }
 
+/* A word of the typing tool's Nepali, and the menu of its other spellings.
+   The dots show under every word once the pointer is over the text. */
+.typed-word {
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline dotted transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition:
+    background-color 120ms ease-out,
+    text-decoration-color 120ms ease-out;
+}
+.typed-words:hover .typed-word {
+  text-decoration-color: var(--color-text-muted);
+}
+.typed-word:hover,
+.typed-word.is-open {
+  background: var(--color-surface-hover);
+}
+.typed-word:focus-visible {
+  outline: 1.5px solid var(--color-accent-mark);
+  outline-offset: 1px;
+}
+.typing-menu {
+  position: fixed;
+  z-index: 45;
+}
+.typing-menu > .notes-menu {
+  position: static;
+}
+.typing-menu .notes-menu__item {
+  font-size: 14px;
+}
+
 .app-toast {
   position: fixed;
   z-index: 40;
@@ -3807,6 +3841,36 @@ input[type="search"]::-webkit-search-decoration {
 }
 .cm-note-slash .cm-completionMatchedText {
   text-decoration: none;
+}
+
+/* A word just turned to Nepali, and the menu of its other spellings. */
+.cm-note-turned {
+  border-radius: 4px;
+  text-decoration: underline dotted transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 120ms ease-out;
+}
+.cm-note-turned:hover {
+  text-decoration-color: var(--color-text-muted);
+}
+.cm-tooltip.cm-note-spellings {
+  min-width: 150px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.35);
+}
+.cm-note-spellings .notes-menu__item {
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+.cm-note-spellings .notes-menu__item.is-active {
+  background: var(--color-surface-hover);
+}
+.cm-note-spellings .notes-menu__item[aria-checked="true"] {
+  color: var(--color-accent-mark);
 }
 
 /* Find and replace, along the note's top. */

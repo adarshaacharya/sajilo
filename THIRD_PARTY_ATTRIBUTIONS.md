@@ -21,8 +21,7 @@ Dealers' Association (FENEGOSIDA).
 Development Board.
 - **Weather and air quality:** [Open-Meteo](https://open-meteo.com), licensed [CC BY 4.0](https://open-meteo.com/en/license).
 - **Crypto prices:** Data provided by [CoinGecko](https://www.coingecko.com), with [Kraken](https://www.kraken.com)'s public ticker as a backup when CoinGecko is unreachable.
-
-
+- **Nepali typing:** the most common words of [Nepali Wikipedia](https://ne.wikipedia.org), by its contributors, counted by Sajilo and shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); English words from [SCOWL](http://wordlist.aspell.net/), copyright 2000-2019 Kevin Atkinson ([notice](data/typing/SCOWL-COPYRIGHT.txt)). See [data/typing](data/typing/README.md).
 
 ## Thank you
 

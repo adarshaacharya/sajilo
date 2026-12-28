@@ -343,13 +343,6 @@ pub fn notes_delete_folder(app: AppHandle<Wry>, id: String) -> Result<()> {
     Ok(())
 }
 
-/// Romanized Nepali to Devanagari: `mero naam` → `मेरो नाम`. With `finished`
-/// false only the words already ended are turned.
-#[tauri::command]
-pub fn notes_transliterate(text: String, finished: bool) -> String {
-    sajilo_core::tools::nepali::transliterate(&text, finished)
-}
-
 #[tauri::command]
 pub fn notes_trash_list(app: AppHandle<Wry>) -> Result<Vec<NoteTrashed>> {
     notes::trash(&connection(&app)?, Utc::now())
