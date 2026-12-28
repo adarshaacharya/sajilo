@@ -18,6 +18,7 @@ pub mod keeper;
 pub mod link_card;
 pub mod link_watch;
 pub mod links;
+pub mod momo;
 pub mod mutual_funds;
 pub mod nepse_intraday;
 pub mod news;

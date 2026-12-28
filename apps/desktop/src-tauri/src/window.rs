@@ -574,6 +574,7 @@ pub fn hide(window: &WebviewWindow) {
 
 pub fn show(window: &WebviewWindow) {
     crate::commands::telemetry::record(window.app_handle(), "action.popover-open");
+    crate::commands::momo::popover_opened(window.app_handle());
     // The first open comes at launch, before macOS has finished placing the
     // menu-bar icon: its frame first reads as a corner of the screen, then
     // moves as the date beside it is drawn and widens it leftwards. Showing

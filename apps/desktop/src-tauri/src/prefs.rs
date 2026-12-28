@@ -123,6 +123,9 @@ pub const AUTOSTART_DEFAULTED: &str = "autostartDefaulted";
 pub const TRAY_PIN_TIP_DISMISSED: &str = "trayPinTipDismissed";
 /// Set once the matching one-time Windows notification has been sent.
 pub const TRAY_PIN_NOTIFIED: &str = "trayPinNotified";
+/// Days of use so far, and whether the one ask for momo was answered. Travels
+/// in backups, so a restored copy never asks again. See `commands::momo`.
+pub const MOMO_ASK: &str = "momoAsk";
 /// Set once a Mac copy running where it can't update itself has offered to
 /// move into Applications.
 pub const MOVE_TO_APPLICATIONS_ASKED: &str = "moveToApplicationsAsked";

@@ -1936,6 +1936,28 @@ button.rashi-pin:hover {
   color: var(--color-text);
 }
 
+/* The one ask on Today: a band of Dhaka over an ordinary card. */
+.momo-ask {
+  overflow: hidden;
+  padding: 0;
+}
+.dhaka-strip {
+  display: block;
+  width: 100%;
+  height: 10px;
+  background: color-mix(in srgb, #d4a84a 14%, var(--color-surface));
+}
+.momo-ask-no {
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  transition: color 0.15s ease;
+}
+.momo-ask-no:hover {
+  color: var(--color-text);
+}
+
 /* About's one ask: a card of its own, tinted, never louder than that. */
 .about-momo {
   border-radius: var(--radius-card);

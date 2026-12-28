@@ -24,6 +24,7 @@ import { DateHeader } from "./_components/date-header";
 import { DayPlanSection } from "./_components/day-plan-section";
 import { FocusGlance } from "./_components/focus-glance";
 import { GlanceCards } from "./_components/glance-cards";
+import { MomoAsk } from "./_components/momo-ask";
 import { useSetupCard } from "./_components/setup-card";
 import { UpNext } from "./_components/up-next";
 
@@ -299,6 +300,8 @@ export function Dashboard() {
           </div>
         </div>
       )}
+
+      <MomoAsk />
 
       {todayPlans && (
         <DayPlanSection

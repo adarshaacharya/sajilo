@@ -548,6 +548,8 @@ pub fn run() {
             commands::reminder_card::dismiss_reminder,
             commands::reminder_card::open_screen,
             commands::reminder_card::preview_reminder_card,
+            commands::momo::momo_ask,
+            commands::momo::momo_ask_answered,
             commands::notify::get_notification_options,
             commands::notify::set_notification_options,
             commands::notify::pause_reminders,

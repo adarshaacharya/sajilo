@@ -177,7 +177,7 @@ export function AboutTab() {
         <LinkRow icon="link" label="GitHub" href={REPO_URL} />
       </section>
 
-      {/* Said once, here, where people look for it: never a prompt or a badge. */}
+      {/* Always here, where people look for it. Today asks too, once: see MomoAsk. */}
       <button
         type="button"
         onClick={() => openExternalLink(SUPPORT_URL)}

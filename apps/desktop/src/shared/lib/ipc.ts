@@ -1024,6 +1024,10 @@ export const api = {
   setSetting: (key: string, value: unknown) => invoke<void>("set_setting", { key, value }),
   deleteSetting: (key: string) => invoke<void>("delete_setting", { key }),
 
+  /** Days of use, while the one ask for momo is due. */
+  momoAsk: () => invoke<number | null>("momo_ask"),
+  momoAskAnswered: () => invoke<void>("momo_ask_answered"),
+
   usageInsightsEnabled: () => invoke<boolean>("usage_insights_enabled"),
   setUsageInsightsEnabled: (enabled: boolean) =>
     invoke<boolean>("set_usage_insights_enabled", { enabled }),
