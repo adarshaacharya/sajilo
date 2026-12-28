@@ -8,6 +8,7 @@
     "build": "bun run scripts/fetch-releases.mjs --soft && astro build && bun run scripts/generate-sitemap.mjs",
     "preview": "astro preview",
     "check": "astro check",
+    "test": "bun test worker",
     "deploy": "wrangler deploy",
     "og": "./scripts/og.sh",
     "releases": "bun run scripts/fetch-releases.mjs"

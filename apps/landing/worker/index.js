@@ -11,10 +11,12 @@
  * What is written down is a running count per UTC hour, platform, country and
  * referring site. There
  * is no row per person: no address, no user agent, no identifier, nothing that
- * describes who downloaded, only how many did.
+ * describes who downloaded, only how many did. Crawlers are left out
+ * (`visitor.js`); before 2026-12-28 they were counted too.
  */
 
 import { handleReport } from "./report.js";
+import { isPerson } from "./visitor.js";
 
 const OWNER_REPO = "adarshaacharya/sajilo";
 const RELEASES_LATEST = `https://github.com/${OWNER_REPO}/releases/latest`;
@@ -58,7 +60,7 @@ export default {
     // stale link on a shared post silently costing a download.
     const target = asset ? assetUrl(asset) : RELEASES_LATEST;
 
-    if (asset) {
+    if (asset && isPerson(request)) {
       // `waitUntil` keeps the redirect immediate, and keeps a database that is
       // down or over quota from ever standing between a visitor and the file.
       ctx.waitUntil(record(env, platform, request));
