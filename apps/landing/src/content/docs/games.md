@@ -15,6 +15,7 @@ Each game shows your record so far and one button: **Play**, or **Continue the g
 - **बाघचाल · Bagh-Chal:** tigers against goats, the Nepali board game. Choose to play the **Goats** or the **Tigers** against the computer. Tigers win by capturing five goats; goats win by trapping every tiger.
 - **साँप-सिँढी · Snakes & Ladders:** race the computer to 100. A six rolls again, and reaching 100 needs the exact number.
 - **काटाकुटी · Tic-Tac-Toe:** three in a row against the computer, seconds a round.
+- **Rock Paper Scissors:** against the computer, first to three. The computer locks its hand before you pick yours. On **Easy** it often repeats itself, **Medium** is pure chance, and **Hard** learns your habits, which stay on your computer. Click a hand, or press **1**, **2** or **3**.
 - **चुङ्गी · Chungi:** keep the chungi in the air. Tap anywhere, or press **Space**, as it falls into the glow by your foot. You have three lives.
 - **झन्डी बुर्जा · Jhandi Burja:** Tihar's six-dice game. Bet on faces, then **Roll the dice**; a face pays when it shows on two dice or more. **Pretend coins only**, never real money.
 

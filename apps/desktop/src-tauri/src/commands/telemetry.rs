@@ -103,6 +103,7 @@ pub const EVENTS: &[&str] = &[
     "tab.games.sudoku",
     "tab.games.bagh",
     "tab.games.kata",
+    "tab.games.rps",
     "tab.games.saap",
     "tab.games.chungi",
     "tab.games.jhandi",

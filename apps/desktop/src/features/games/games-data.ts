@@ -26,6 +26,11 @@ export function useKata() {
   return useSWR("kata", () => api.kataGet());
 }
 
+/** Rock Paper Scissors: the match under way, if any, and the record. */
+export function useRps() {
+  return useSWR("rps", () => api.rpsGet());
+}
+
 /** साँप-सिँढी: the game under way, if any, and the record. */
 export function useSaap() {
   return useSWR("saap", () => api.saapGet());

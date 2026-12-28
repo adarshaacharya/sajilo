@@ -10,14 +10,25 @@ import { JhandiBurja } from "./_components/jhandi-burja";
 import { Katakuti } from "./_components/katakuti";
 import { type Game, Lobby, useUnderway } from "./_components/lobby";
 import { Quiz } from "./_components/quiz";
+import { Rps } from "./_components/rps";
 import { SaapSidhi } from "./_components/saap-sidhi";
 import { Shabda } from "./_components/shabda";
 import { Sudoku } from "./_components/sudoku";
 
-const GAMES: Game[] = ["kata", "saap", "chungi", "jhandi", "bagh", "quiz", "shabda", "sudoku"];
+const GAMES: Game[] = [
+  "kata",
+  "rps",
+  "saap",
+  "chungi",
+  "jhandi",
+  "bagh",
+  "quiz",
+  "shabda",
+  "sudoku",
+];
 /** The list in two short groups: games to play, and ones to think through. */
 const GROUPS = [
-  { label: "games.group.play", games: ["kata", "saap", "chungi", "jhandi", "bagh"] },
+  { label: "games.group.play", games: ["kata", "rps", "saap", "chungi", "jhandi", "bagh"] },
   { label: "games.group.puzzles", games: ["quiz", "shabda", "sudoku"] },
 ] as const satisfies readonly { label: string; games: readonly Game[] }[];
 const TITLES = {
@@ -26,6 +37,7 @@ const TITLES = {
   sudoku: "sudoku.title",
   bagh: "bagh.title",
   kata: "kata.title",
+  rps: "rps.title",
   saap: "saap.title",
   chungi: "chungi.title",
   jhandi: "jhandi.title",
@@ -34,6 +46,7 @@ const TITLES = {
 /** Each game's start-screen icon and one-line description. */
 const LOBBY = {
   kata: { icon: "katakuti", about: "kata.card" },
+  rps: { icon: "rockPaperScissors", about: "rps.card" },
   saap: { icon: "saapSidhi", about: "saap.card" },
   chungi: { icon: "chungi", about: "chungi.card" },
   jhandi: { icon: "jhandi", about: "jhandi.card" },
@@ -92,6 +105,7 @@ export function Games() {
   if (open === "sudoku") return <Sudoku t={t} />;
   if (open === "bagh") return <BaghChal t={t} />;
   if (open === "kata") return <Katakuti t={t} />;
+  if (open === "rps") return <Rps t={t} />;
   if (open === "saap") return <SaapSidhi t={t} />;
   if (open === "chungi") return <Chungi t={t} />;
   if (open === "jhandi") return <JhandiBurja t={t} />;

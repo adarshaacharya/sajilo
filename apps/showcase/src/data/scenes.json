@@ -86987,6 +86987,34 @@
       ]
     },
     "request_notification_permission": "unknown",
+    "rps_get": {
+      "game": {
+        "computer": 0,
+        "level": "medium",
+        "outcome": null,
+        "rounds": [
+          {
+            "computer": "rock",
+            "result": "draw",
+            "you": "rock"
+          },
+          {
+            "computer": "rock",
+            "result": "won",
+            "you": "paper"
+          }
+        ],
+        "you": 1
+      },
+      "habit": null,
+      "stats": {
+        "bestRun": 1,
+        "lost": [],
+        "run": 1,
+        "won": []
+      },
+      "toWin": 3
+    },
     "saap_get": {
       "computerStarts": true,
       "game": {

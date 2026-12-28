@@ -62,6 +62,9 @@ import type { RadioDirectory } from "../../types/api/RadioDirectory";
 import type { RashifalPeriod } from "../../types/api/RashifalPeriod";
 import type { RashifalSnapshot } from "../../types/api/RashifalSnapshot";
 import type { RemoteConfigStatus } from "../../types/api/RemoteConfigStatus";
+import type { RpsHand } from "../../types/api/RpsHand";
+import type { RpsLevel } from "../../types/api/RpsLevel";
+import type { RpsView } from "../../types/api/RpsView";
 import type { SaapView } from "../../types/api/SaapView";
 import type { ShabdaView } from "../../types/api/ShabdaView";
 import type { SipStatus } from "../../types/api/SipStatus";
@@ -1188,6 +1191,12 @@ export const api = {
   kataNew: (level: KataLevel) => invoke<KataView>("kata_new", { level }),
   /** The player's move (cell 0–8) and the computer's answer. */
   kataPlay: (cell: number) => invoke<KataView>("kata_play", { cell }),
+
+  rpsGet: () => invoke<RpsView>("rps_get"),
+  /** A new match at `level`, the computer's first hand already locked. */
+  rpsNew: (level: RpsLevel) => invoke<RpsView>("rps_new", { level }),
+  /** Throws your hand against the one the computer had locked. */
+  rpsThrow: (hand: RpsHand) => invoke<RpsView>("rps_throw", { hand }),
 
   saapGet: () => invoke<SaapView>("saap_get"),
   /** A new game; the computer's opening rolls come back to replay. */

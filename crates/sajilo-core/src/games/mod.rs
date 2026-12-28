@@ -7,6 +7,7 @@ pub mod chungi;
 pub mod jhandi_burja;
 pub mod katakuti;
 pub mod quiz;
+pub mod rps;
 pub mod saap_sidhi;
 pub mod shabda;
 pub mod sudoku;

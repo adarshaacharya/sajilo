@@ -5692,6 +5692,213 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 
+/* Games — Rock Paper Scissors: two arms over a blue table, seen from above
+   with hard shadows. The table is printed, the same in either theme. */
+.rps-table {
+  --table: #23408e;
+  --shade: #162a61;
+  position: relative;
+  height: 292px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--table);
+  color: #fff;
+}
+.rps-table::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  border-radius: 9px;
+}
+.rps-hand {
+  display: block;
+  overflow: visible;
+}
+.rps-arm {
+  position: absolute;
+  left: 50%;
+  width: 138px;
+  height: 198px;
+  filter: drop-shadow(5px 6px 0 var(--shade));
+  transition: transform 0.15s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.rps-arm .rps-hand {
+  width: 100%;
+  height: 100%;
+}
+/* The computer's arm is yours turned about: `--in` is toward the middle
+   of the table for each, `--side` toward the other's line. */
+.rps-arm--you {
+  --in: -1px;
+  --side: -1px;
+  bottom: -40px;
+  margin-left: -42px;
+}
+.rps-arm--computer {
+  --in: 1px;
+  --side: 1px;
+  top: -40px;
+  margin-left: -96px;
+}
+.rps-arm--computer .rps-hand {
+  transform: rotate(180deg);
+}
+.rps-arm--up {
+  transform: translateY(calc(var(--in) * -28));
+}
+.rps-arm--wins {
+  z-index: 1;
+  transform: translateY(calc(var(--in) * 14)) scale(1.06);
+}
+.rps-arm--beaten {
+  transform: translateY(calc(var(--in) * -30)) rotate(9deg);
+}
+/* The same hand: fists bump, palms clap, scissors cross. */
+.rps-arm--meet {
+  transition-duration: 0.2s;
+}
+.rps-arm--meet-rock {
+  transform: translate(calc(var(--side) * 27), calc(var(--in) * 60));
+}
+.rps-arm--meet-paper {
+  transform: translate(calc(var(--side) * 25), calc(var(--in) * 40));
+}
+.rps-arm--meet-scissors {
+  transform: translate(calc(var(--side) * 12), calc(var(--in) * 40)) rotate(-14deg);
+}
+.rps-side {
+  position: absolute;
+  right: 18px;
+  left: 18px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.rps-side--computer {
+  top: 17px;
+  align-items: flex-start;
+}
+.rps-side--you {
+  bottom: 17px;
+  align-items: flex-end;
+}
+.rps-score {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.rps-side--you .rps-score {
+  flex-direction: column-reverse;
+}
+.rps-pips {
+  display: flex;
+  gap: 4px;
+}
+.rps-pips i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  transition:
+    background 0.15s ease,
+    transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+.rps-pips i.is-won {
+  border-color: #ffd25e;
+  background: #ffd25e;
+  transform: scale(1.15);
+}
+/* Past hands, the newest nearest the middle of the row's end. */
+.rps-past {
+  display: flex;
+  gap: 2px;
+}
+.rps-past .rps-hand {
+  width: 19px;
+  height: 27px;
+  overflow: hidden;
+}
+.rps-past .is-beaten {
+  opacity: 0.45;
+}
+.rps-say {
+  display: flex;
+  height: 42px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.rps-say__title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.rps-say__title--won {
+  color: var(--color-positive);
+}
+.rps-say__title--lost {
+  color: var(--color-negative);
+}
+.rps-say__why {
+  min-height: 15px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+.rps-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rps-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 8px 4px 7px;
+  background: var(--color-surface);
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease;
+}
+.rps-card .rps-hand {
+  width: 38px;
+  height: 54px;
+  overflow: hidden;
+}
+.rps-card:hover {
+  border-color: var(--color-control-border);
+  transform: translateY(-2px);
+}
+.rps-card--picked,
+.rps-card--picked:hover {
+  border-color: var(--color-accent-mark);
+  transform: translateY(-3px);
+}
+.rps-card__key {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rps-arm,
+  .rps-card,
+  .rps-pips i {
+    transition: none;
+  }
+}
+
 /* Games — the end of a game: a card over the board, the same in every
    game. The board stays faintly visible behind; a win rains confetti. */
 .game-over {
@@ -6300,6 +6507,9 @@ input[type="search"]::-webkit-search-decoration {
 .game-tint--kata {
   --tile-tint: var(--color-holiday);
 }
+.game-tint--rps {
+  --tile-tint: #b9c942;
+}
 .game-tint--saap {
   --tile-tint: var(--color-positive);
 }
@@ -6322,6 +6532,9 @@ input[type="search"]::-webkit-search-decoration {
   --tile-tint: #f0913f;
 }
 @media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .game-tint--rps {
+    --tile-tint: #626f0e;
+  }
   :root:not([data-theme="dark"]) .game-tint--jhandi {
     --tile-tint: #b5266a;
   }
@@ -6331,6 +6544,9 @@ input[type="search"]::-webkit-search-decoration {
   :root:not([data-theme="dark"]) .game-tint--bagh {
     --tile-tint: #b05410;
   }
+}
+:root[data-theme="light"] .game-tint--rps {
+  --tile-tint: #626f0e;
 }
 :root[data-theme="light"] .game-tint--jhandi {
   --tile-tint: #b5266a;
