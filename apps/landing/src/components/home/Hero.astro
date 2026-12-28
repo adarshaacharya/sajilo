@@ -7,6 +7,8 @@ import { today, recordedAt } from "../../data/showcase";
 import { latestVersion } from "../../lib/releases";
 import { ne } from "../../lib/format";
 import { STUPA_LEFT } from "../../lib/ridges";
+import { MOMO_URL } from "../../lib/support";
+import MomoPlate from "../MomoPlate.astro";
 import Mountains from "../Mountains.astro";
 import NepalFlag from "../NepalFlag.astro";
 
@@ -30,6 +32,8 @@ const copy = {
     meta: "Free and open source. No account.",
     guideBefore: "How to install on ",
     guideAfter: " →",
+    momoWhy: "Sajilo is free, and I make it alone. One plate is Rs. 100.",
+    momo: "Send me momo",
     download: {
       "macos-arm64": "Download for macOS",
       "macos-x64": "Download for macOS (Intel)",
@@ -50,6 +54,8 @@ const copy = {
     meta: "निःशुल्क र खुला स्रोत। खाता चाहिँदैन।",
     guideBefore: "",
     guideAfter: " मा कसरी इन्स्टल गर्ने →",
+    momoWhy: "सजिलो निःशुल्क छ, म एक्लै बनाउँछु। एक प्लेट रु. १००।",
+    momo: "मम खुवाउनुहोस्",
     download: {
       "macos-arm64": "macOS का लागि डाउनलोड",
       "macos-x64": "macOS (Intel) का लागि डाउनलोड",
@@ -134,6 +140,16 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
           >{copy.guideBefore}<span id="install-guide-os">macOS</span>{copy.guideAfter}</a
         >
       </p>
+
+      <!-- After the download, and quieter than it: asked the way a friend
+           would, in Nepali on both pages. -->
+      <a class="hero-momo" href={MOMO_URL} target="_blank" rel="noopener">
+        <span class="hero-momo-plate"><MomoPlate /></span>
+        <span>
+          <span class="hero-momo-ask" lang="ne">खाजा खानुभयो? मैले त खाएको छैन।</span>
+          <span class="hero-momo-why">{copy.momoWhy} <span class="hero-momo-go">{copy.momo}&nbsp;→</span></span>
+        </span>
+      </a>
     </div>
 
     <div class="hero-stage" id="hero-stage" aria-hidden="true">
@@ -349,6 +365,49 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
   .hero-guide:hover {
     color: var(--accent);
     text-decoration-color: rgb(212 168 74 / 0.4);
+  }
+
+  .hero-momo {
+    display: flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 18px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .hero-momo-plate {
+    flex: none;
+    width: 84px;
+    transition: transform 0.35s var(--spring);
+  }
+  .hero-momo:hover .hero-momo-plate {
+    transform: rotate(-4deg) scale(1.06);
+  }
+  .hero-momo-ask,
+  .hero-momo-why {
+    display: block;
+  }
+  .hero-momo-ask {
+    font-family: var(--deva);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .hero-momo-why {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--paper-3);
+  }
+  .hero-momo-go {
+    color: var(--paper);
+    text-decoration: underline;
+    text-decoration-color: var(--line-2);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.2s;
+  }
+  .hero-momo:hover .hero-momo-go {
+    text-decoration-color: var(--accent);
   }
 
   /* ---------- The desk: a desktop with the app hanging from its menu bar ----------
@@ -653,6 +712,12 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     }
   }
 
+  /* A short laptop screen: up a little, so the plate isn't cut off. */
+  @media (min-width: 961px) and (max-height: 840px) {
+    .hero {
+      padding-block: 36px;
+    }
+  }
   @media (max-width: 960px) {
     .hero-grid {
       grid-template-columns: minmax(0, 1fr);
