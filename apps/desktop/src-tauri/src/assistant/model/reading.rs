@@ -60,14 +60,15 @@ const LOOKING_FOR: Duration = Duration::from_secs(2);
 /// model then only repeats it.
 ///
 /// When it makes nothing of a request in English letters, it is asked again
-/// with the same words in Devanagari, which it reads better. This second look
-/// may only show something: a guess at what to save or change is no better for
-/// being the second one.
+/// with the same words in Devanagari, which it reads better. What it makes of
+/// those counts like a first answer: they are the user's own words, and a
+/// change waits for a yes either way. Only a plan that isn't there is no
+/// answer.
 ///
 /// Words in Devanagari were most often spoken, and one of them may have been
 /// heard wrong: "गति" for "गते". Then it is asked about sentences that sound
 /// like this one, and the first that it is nearly certain of is taken. That
-/// too may only show something.
+/// may only show something, as nobody said those words.
 ///
 /// If all of it comes to nothing, it has to say what the words are closest to.
 /// Where Sajilo can answer that, it does, and says that it is a guess; a page
@@ -85,9 +86,14 @@ pub fn understood(
         };
         if turned.is_some() {
             let second = ask(request.text, Shown::All)?;
+            let missing = second
+                .calls
+                .iter()
+                .any(|call| missing_plan(call, &request).is_some());
             match read(&second, &request) {
-                Understood::Act(meant) if meant.only_shows() => return Ok(Understood::Act(meant)),
-                Understood::Together(all) => return Ok(Understood::Together(all)),
+                found @ (Understood::Act(_) | Understood::Together(_)) if !missing => {
+                    return Ok(found);
+                }
                 _ => {}
             }
         } else if let Some(meant) = misheard(&request, &mut ask)? {
@@ -1468,7 +1474,7 @@ mod tests {
     }
 
     /// The words the model makes nothing of in English letters, once more in
-    /// Devanagari, and only to show something.
+    /// Devanagari.
     #[test]
     fn a_request_it_makes_nothing_of_is_asked_again_in_devanagari() {
         let nothing = |word: &str| Said {
@@ -1501,9 +1507,20 @@ mod tests {
             assert_eq!(got, Understood::Act(Meant::Day { date: poush(13) }));
             assert_eq!(asked, ["bholi kati gate ho", "भोलि कति गते हो"]);
         }
-        // Nothing to save comes out of a second guess.
-        assert_eq!(
+        // A change, which still has to be said yes to.
+        assert!(matches!(
             run("bholi meeting", nothing("unclear"), add()).0,
+            Understood::Act(Meant::SavePlan { .. })
+        ));
+        // But not to a plan that isn't there.
+        let gone = || {
+            calls(vec![call(
+                "remove_item",
+                json!({ "kind": "plan", "title": "मिटिङ" }),
+            )])
+        };
+        assert_eq!(
+            run("meeting hatau", nothing("unclear"), gone()).0,
             Understood::Unclear
         );
         // Not asked twice: already in Devanagari, understood, or two things.

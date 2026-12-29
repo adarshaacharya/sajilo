@@ -17,11 +17,11 @@ export function ContactAnswer({
 }) {
   const { t, language, numerals } = useWords();
   const directory = useDirectory();
-  const { contacts, websites, closest } = findContact(directory, name, website);
+  const { contacts, websites, closest, handles } = findContact(directory, name, website);
   const [first] = contacts;
   useSaid(
     first
-      ? spoken.contact(first.nameNe, first.number, contacts.length, closest)
+      ? spoken.contact(first.nameNe, first.number, contacts.length, closest, handles?.titleNe)
       : websites.length > 0
         ? spoken.website(websites.length, !website)
         : spoken.noContact,
@@ -59,7 +59,13 @@ export function ContactAnswer({
   if (contacts.length === 1) {
     return (
       <AnswerCard
-        about={[near, called(first)].filter(Boolean).join(" ")}
+        about={
+          near
+            ? `${near} ${called(first)}`
+            : [called(first), handles && (language === "ne" ? handles.titleNe : handles.title)]
+                .filter(Boolean)
+                .join(" · ")
+        }
         answer={inDigits(first.number, numerals)}
         note={about(first)}
       />

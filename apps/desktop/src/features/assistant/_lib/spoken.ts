@@ -262,9 +262,9 @@ export const spoken = {
       );
     return `${when} ${count} वटा योजना छ${count > 1 ? "न्" : ""}। ${some.join("। ")}।`.trim();
   },
-  contact: (name: string, number: string, count: number, closest: boolean) => {
+  contact: (name: string, number: string, count: number, closest: boolean, handles?: string) => {
     const digits = dialled(number);
-    const near = closest ? "ठ्याक्कै त्यो भेटिएन। नजिकको, " : "";
+    const near = closest ? "ठ्याक्कै त्यो भेटिएन। नजिकको, " : handles ? `${handles}: ` : "";
     return digits
       ? `${near}${name}को नम्बर ${digits}।`
       : `${near}${name}को नम्बर ${count > 1 ? "र अरू " : ""}स्क्रिनमा छ।`;

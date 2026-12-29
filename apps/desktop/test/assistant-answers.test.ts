@@ -34,6 +34,14 @@ describe("a number or a site from the directory", () => {
     expect(find("Suicide helpline")).toEqual({ numbers: ["1166"], sites: [], closest: true });
   });
 
+  test("a number for something else than its name says what it is for", () => {
+    const of = (name: string) =>
+      findContact(directory as DirectoryPack, name, false).handles?.title;
+    expect(find("hospital").numbers).toEqual(["1115"]);
+    expect(of("hospital")).toBe("Free hospital treatment");
+    expect(of("Police")).toBeUndefined();
+  });
+
   test("a site where there is no number, and nothing where there is neither", () => {
     expect(find("Passport application").sites).toEqual(["Passport application"]);
     expect(find("Nepal Electricity Authority", true).sites).toHaveLength(1);

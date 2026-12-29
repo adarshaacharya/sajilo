@@ -49,10 +49,12 @@ struct Question {
 }
 
 /// The questions, and what the model said to them. The second list was
-/// written to measure a change that was made without looking at it.
-const LISTS: [(&str, &str); 2] = [
+/// written to measure a change that was made without looking at it, the third
+/// to see that nothing is made of nothing.
+const LISTS: [(&str, &str); 3] = [
     ("everyday.tsv", "everyday-said.json"),
     ("everyday-new.tsv", "everyday-new-said.json"),
+    ("everyday-bare.tsv", "everyday-bare-said.json"),
 ];
 
 fn questions(list: &str) -> Vec<Question> {
