@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { LETTERING_HREF } from "../lib/goodbye";
 import { OG_IMAGE, OG_IMAGE_ALT } from "../lib/seo";
 import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -69,6 +70,7 @@ const canonical = new URL(path, Astro.site).href;
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&family=Noto+Sans+Devanagari:wght@400..700&display=swap"
       rel="stylesheet"
     />
+    <link href={LETTERING_HREF} rel="stylesheet" />
     <slot name="head" />
   </head>
   <body>

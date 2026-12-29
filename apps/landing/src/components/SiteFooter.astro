@@ -1,5 +1,6 @@
 ---
 import Mountains from "./Mountains.astro";
+import { BINDU, PAINTED } from "../lib/goodbye";
 ---
 
 <footer class="footer">
@@ -39,7 +40,10 @@ import Mountains from "./Mountains.astro";
     </div>
     <!-- What the back of a truck says as it pulls away. -->
     <div class="tailgate">
-      <p class="tailgate-words" lang="ne">फेरि भेटौँला</p>
+      <p class="tailgate-words" lang="ne">
+        <span class="sr-only">फेरि भेटौँला</span>
+        <span aria-hidden="true">{PAINTED[0]}<span class="bindu">{BINDU}</span>{PAINTED[1]}</span>
+      </p>
       <p class="tailgate-meaning">See you again</p>
     </div>
   </div>
@@ -144,8 +148,9 @@ import Mountains from "./Mountains.astro";
     text-align: center;
   }
   .tailgate-words {
-    font-family: var(--deva);
-    font-weight: 700;
+    font-family: "Yatra One", var(--deva);
+    /* Its only weight; bolder would be the browser smearing it. */
+    font-weight: 400;
     font-size: clamp(44px, 9vw, 112px);
     line-height: 1.36;
     color: var(--sign);
@@ -154,6 +159,10 @@ import Mountains from "./Mountains.astro";
       0.024em 0.024em 0 var(--sign-shade),
       0.036em 0.036em 0 var(--sign-shade),
       0.048em 0.048em 0 var(--sign-shade);
+  }
+  .bindu {
+    position: absolute;
+    margin-left: 0.28em;
   }
   .tailgate-meaning {
     font-size: 14px;
