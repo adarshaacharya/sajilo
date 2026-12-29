@@ -20,8 +20,9 @@
 //! so it takes no memory in between.
 
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Sender, channel};
-use std::time::Duration;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Mutex, PoisonError, TryLockError};
+use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
@@ -33,10 +34,15 @@ use crate::assistant::{End, Ends, Hearing, Result};
 
 /// How often it looks whether the request is over.
 const LOOK: Duration = Duration::from_millis(40);
+/// How long Sajilo waits, when it closes, for the model to be let go of. Only
+/// a request being turned into words right then takes any of it.
+const LETTING_GO: Duration = Duration::from_secs(5);
 
 pub struct Ears {
     model: PathBuf,
     names: Option<PathBuf>,
+    /// Held for as long as a model is loaded, so there is never a second one.
+    loaded: Mutex<()>,
 }
 
 impl Ears {
@@ -44,7 +50,32 @@ impl Ears {
         Some(Self {
             model: std::env::var_os("SAJILO_ASSISTANT_SPEECH")?.into(),
             names: std::env::var_os("SAJILO_ASSISTANT_NAMES").map(PathBuf::from),
+            loaded: Mutex::new(()),
         })
+    }
+
+    /// Waits until no model is loaded, once whoever listens was told to stop.
+    /// On a Mac the library ends the program with a crash when one still is.
+    pub fn rest(&self) {
+        let since = Instant::now();
+        while matches!(self.loaded.try_lock(), Err(TryLockError::WouldBlock))
+            && since.elapsed() < LETTING_GO
+        {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Loads the model, waits for what was said and turns it into words. The
+    /// model is gone again when this returns. No sound comes if it was
+    /// cancelled or nobody spoke.
+    fn understand(&self, ends: &Ends, said: &Receiver<Vec<f32>>) -> Result<AssistantHeard> {
+        let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+        if ends.wait(Duration::ZERO) == Some(End::Cancel) {
+            return Ok(AssistantHeard::Cancelled);
+        }
+        let mut listener = Listener::load(&self.model, self.names.as_deref())?;
+        said.recv()
+            .map_or(Ok(AssistantHeard::Nothing), |sound| listener.words(&sound))
     }
 }
 
@@ -99,9 +130,6 @@ impl Listener {
 
 impl Hearing for Ears {
     fn hear(&self, ends: &Ends, opened: &dyn Fn()) -> Result<AssistantHeard> {
-        let (model, names) = (self.model.clone(), self.names.clone());
-        let loading = std::thread::spawn(move || Listener::load(&model, names.as_deref()));
-
         let device = cpal::default_host()
             .default_input_device()
             .ok_or("There is no microphone.")?;
@@ -122,32 +150,42 @@ impl Hearing for Ears {
         }?;
         stream.play().map_err(|error| error.to_string())?;
 
-        let mut spoken = Spoken::new(config.sample_rate.0);
-        let mut hears = false;
-        loop {
-            let end = ends.wait(LOOK);
-            for sound in sounds.try_iter() {
-                if !std::mem::replace(&mut hears, true) {
-                    opened();
+        // The model is loaded once the microphone hears, not while the user is
+        // still being asked to allow it. The scope waits for it to be let go
+        // of, whichever way this ends.
+        std::thread::scope(|scope| {
+            // Moved in here, so the microphone closes first, light and all.
+            let stream = stream;
+            let mut spoken = Spoken::new(config.sample_rate.0);
+            let mut understanding = None;
+            loop {
+                let end = ends.wait(LOOK);
+                for sound in sounds.try_iter() {
+                    spoken.add(&sound?);
+                    if understanding.is_none() {
+                        opened();
+                        let (say, said) = channel();
+                        let thread = scope.spawn(move || self.understand(ends, &said));
+                        understanding = Some((say, thread));
+                    }
                 }
-                spoken.add(&sound?);
+                match (end, spoken.so_far()) {
+                    (Some(End::Cancel), _) => return Ok(AssistantHeard::Cancelled),
+                    (Some(End::Finish), _) | (None, Sofar::Finished) => break,
+                    (None, Sofar::Nobody) => return Ok(AssistantHeard::Nothing),
+                    (None, Sofar::Listening) => {}
+                }
             }
-            match (end, spoken.so_far()) {
-                (Some(End::Cancel), _) => return Ok(AssistantHeard::Cancelled),
-                (Some(End::Finish), _) | (None, Sofar::Finished) => break,
-                (None, Sofar::Nobody) => return Ok(AssistantHeard::Nothing),
-                (None, Sofar::Listening) => {}
-            }
-        }
-        // Closes the microphone before anything else, light and all.
-        drop(stream);
-        if !spoken.has_words() {
-            return Ok(AssistantHeard::Nothing);
-        }
-        loading
-            .join()
-            .map_err(|_| "The listening model couldn't be loaded.")??
-            .words(&spoken.into_sound())
+            drop(stream);
+            let Some((say, thread)) = understanding.filter(|_| spoken.has_words()) else {
+                return Ok(AssistantHeard::Nothing);
+            };
+            // Only fails when the model couldn't be loaded, which it says.
+            let _ = say.send(spoken.into_sound());
+            thread
+                .join()
+                .map_err(|_| "The listening model stopped working.")?
+        })
     }
 }
 

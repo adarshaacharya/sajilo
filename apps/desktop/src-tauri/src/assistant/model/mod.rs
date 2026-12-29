@@ -120,6 +120,10 @@ impl Engine for Model {
 
     fn rest(&self) {
         self.server.stop();
+        #[cfg(feature = "speech")]
+        if let Some(ears) = &self.ears {
+            ears.rest();
+        }
     }
 
     #[cfg(feature = "speech")]

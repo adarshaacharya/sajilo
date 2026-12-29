@@ -419,6 +419,7 @@ pub fn assistant_hide(app: AppHandle<Wry>) {
 
 /// Sajilo is closing.
 pub fn quitting() {
+    end_listening(End::Cancel);
     if let Some(engine) = engine() {
         engine.rest();
     }
