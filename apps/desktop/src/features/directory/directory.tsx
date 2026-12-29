@@ -1,23 +1,24 @@
 import { type ReactNode, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Icon, type IconName } from "../../../shared/components/icon";
-import { SearchField } from "../../../shared/components/search-field";
-import { Segmented } from "../../../shared/components/segmented";
-import { StateBanner } from "../../../shared/components/state-banner";
-import { useSettings } from "../../../shared/context/settings-context";
-import { useDirectory } from "../../../shared/lib/directory";
-import { searchDirectory } from "../../../shared/lib/directory-search";
-import { openExternalLink } from "../../../shared/lib/external-link";
-import { digits } from "../../../shared/lib/numerals";
-import { loadOffices, useOffices } from "../../../shared/lib/offices";
-import { usePlaces } from "../../../shared/lib/places";
-import { track } from "../../../shared/lib/usage";
-import type { Office } from "../../../types/api/Office";
-import type { Category, Contact, DirectorySection, Website, WebsiteType } from "../_lib/directory";
-import type { OfficeList } from "../_lib/office-lists";
-import { useDistrict } from "../_lib/use-district";
-import { DirectoryIcon } from "./directory-icon";
-import { OfficeRow } from "./office-row";
-import { OfficesBrowse } from "./offices-browse";
+import { useHeaderInner } from "../../shared/components/header-slot";
+import { Icon, type IconName } from "../../shared/components/icon";
+import { SearchField } from "../../shared/components/search-field";
+import { Segmented } from "../../shared/components/segmented";
+import { StateBanner } from "../../shared/components/state-banner";
+import { useSettings } from "../../shared/context/settings-context";
+import { useDirectory } from "../../shared/lib/directory";
+import { searchDirectory } from "../../shared/lib/directory-search";
+import { openExternalLink } from "../../shared/lib/external-link";
+import { digits } from "../../shared/lib/numerals";
+import { loadOffices, useOffices } from "../../shared/lib/offices";
+import { usePlaces } from "../../shared/lib/places";
+import { track } from "../../shared/lib/usage";
+import type { Office } from "../../types/api/Office";
+import { DirectoryIcon } from "./_components/directory-icon";
+import { OfficeRow } from "./_components/office-row";
+import { OfficesBrowse } from "./_components/offices-browse";
+import type { Category, Contact, DirectorySection, Website, WebsiteType } from "./_lib/directory";
+import type { OfficeList } from "./_lib/office-lists";
+import { useDistrict } from "./_lib/use-district";
 
 /** Search results shown before asking for the rest. */
 const RESULTS = 30;
@@ -28,19 +29,12 @@ const NO_OFFICES: Office[] = [];
  * government office. One search covers all three, so nobody has to know
  * which of them a thing is filed under.
  */
-export function DirectoryTab({
-  section,
-  onSection,
-  list,
-  onList,
-}: {
-  section: DirectorySection;
-  onSection: (section: DirectorySection) => void;
-  /** The list of offices open, whose title and back the app header carries. */
-  list: OfficeList | null;
-  onList: (list: OfficeList) => void;
-}) {
+export function Directory() {
   const { t } = useSettings();
+  const [section, setSection] = useState<DirectorySection>("phones");
+  // A list of offices is a step inside: back closes it first.
+  const [list, setList] = useState<OfficeList | null>(null);
+  useHeaderInner(list && { title: t(`offices.${list}`), onBack: () => setList(null) });
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
   useEffect(() => track(`tab.directory.${section}`), [section]);
@@ -48,7 +42,7 @@ export function DirectoryTab({
     if (searching) track("action.directory-search");
   }, [searching]);
 
-  if (list) return <Offices list={list} onList={onList} />;
+  if (list) return <Offices list={list} onList={setList} />;
   return (
     <div className="min-w-0 space-y-2.5">
       <SearchField value={query} onChange={setQuery} placeholder={t("directory.search")} />
@@ -63,12 +57,12 @@ export function DirectoryTab({
               { id: "offices", label: t("directory.offices") },
             ]}
             value={section}
-            onChange={onSection}
-            label={t("tools.directory")}
+            onChange={setSection}
+            label={t("screen.directory")}
           />
           {section === "phones" && <Phones />}
           {section === "websites" && <Websites />}
-          {section === "offices" && <Offices list={null} onList={onList} />}
+          {section === "offices" && <Offices list={null} onList={setList} />}
         </>
       )}
     </div>

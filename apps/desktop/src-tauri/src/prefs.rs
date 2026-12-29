@@ -85,6 +85,7 @@ pub const RADIO_ENABLED: &str = "radioEnabled";
 pub const KEEPER_ENABLED: &str = "keeperEnabled";
 pub const FOCUS_ENABLED: &str = "focusEnabled";
 pub const NOTES_ENABLED: &str = "notesEnabled";
+pub const DIRECTORY_ENABLED: &str = "directoryEnabled";
 pub const TOOLS_ENABLED: &str = "toolsEnabled";
 pub const JOBS_ENABLED: &str = "jobsEnabled";
 pub const BILLS_ENABLED: &str = "billsEnabled";

@@ -155,7 +155,7 @@ pub async fn send_waiting(app: AppHandle<Wry>) {
                 break;
             }
             update_outbox(&app, |outbox| {
-                outbox.waiting.retain(|other| *other != report)
+                outbox.waiting.retain(|other| *other != report);
             });
         }
     }

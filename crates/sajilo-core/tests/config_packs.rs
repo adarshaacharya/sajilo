@@ -178,9 +178,25 @@ fn the_bundled_offices_cover_every_district_and_local_level() {
         bad["offices"][0][field] = value.into();
         assert!(OfficesPack::parse(&bad.to_string()).is_err(), "{field}");
     }
-    let mut bad = bundled;
-    bad["offices"][0]["emails"] = serde_json::json!(["a@b.np?bcc=c@d.np"]);
-    assert!(OfficesPack::parse(&bad.to_string()).is_err());
+    for (field, value) in [
+        (
+            "emails",
+            serde_json::json!([{"address": "a@b.np?bcc=c@d.np"}]),
+        ),
+        // A page on some other site, dressed as the network's.
+        (
+            "social",
+            serde_json::json!([{"network": "facebook", "url": "https://notfacebook.com/dao"}]),
+        ),
+        (
+            "complaints",
+            serde_json::json!({"url": "javascript:alert(1)"}),
+        ),
+    ] {
+        let mut bad = bundled.clone();
+        bad["offices"][0][field] = value;
+        assert!(OfficesPack::parse(&bad.to_string()).is_err(), "{field}");
+    }
 }
 
 #[test]

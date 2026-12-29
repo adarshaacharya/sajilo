@@ -10,4 +10,8 @@ export type OfficePerson = { name: string, roles: Array<OfficeRole>,
 /**
  * The post as the office writes it.
  */
-post?: string, phones?: Array<OfficePhone>, email?: string, };
+post?: string, 
+/**
+ * Their rank, when the site gives one besides the post.
+ */
+title?: string, phones?: Array<OfficePhone>, email?: string, };

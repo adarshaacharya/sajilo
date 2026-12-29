@@ -275,7 +275,7 @@ refresh would undo it.
 - `http` links are allowed here, on `.np` sites only: many local governments
   have no working `https`.
 
-### A Directory search finds nothing, or the wrong thing
+### A Public Services search finds nothing, or the wrong thing
 
 `directory.json`, `needs`: each is something people come for ("Citizenship")
 and where it is handled. Add the words they used to its `phrases`, or add a

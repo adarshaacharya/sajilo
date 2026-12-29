@@ -55,6 +55,7 @@ export interface ModulePrefs {
   billsEnabled: boolean;
   gamesEnabled: boolean;
   linksEnabled: boolean;
+  directoryEnabled: boolean;
   /** The tabs on the tab bar after Today, in order (routes, `/news`). The
    * rest are under More; see `shared/lib/tab-layout`. */
   tabBar: string[];
@@ -86,6 +87,7 @@ const DEFAULT_MODULES: ModulePrefs = {
   billsEnabled: true,
   gamesEnabled: true,
   linksEnabled: true,
+  directoryEnabled: true,
   tabBar: ["/bazar", "/news", "/focus", "/rashifal", "/games"],
   moreOrder: [],
 };
@@ -202,6 +204,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       api.getSetting<boolean>("billsEnabled"),
       api.getSetting<boolean>("gamesEnabled"),
       api.getSetting<boolean>("linksEnabled"),
+      api.getSetting<boolean>("directoryEnabled"),
       api.getSetting<string[]>("tabBar"),
       api.getSetting<string[]>("moreOrder"),
       api.getSetting<string>("accent"),
@@ -235,6 +238,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           billsEnabled,
           gamesEnabled,
           linksEnabled,
+          directoryEnabled,
           tabBar,
           moreOrder,
           storedAccent,
@@ -288,6 +292,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
               ...(billsEnabled !== null && { billsEnabled }),
               ...(gamesEnabled !== null && { gamesEnabled }),
               ...(linksEnabled !== null && { linksEnabled }),
+              ...(directoryEnabled !== null && { directoryEnabled }),
               ...(Array.isArray(tabBar) && { tabBar: withoutOldDefault(tabBar) }),
               ...(Array.isArray(moreOrder) && { moreOrder }),
             }),
@@ -335,6 +340,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         persist("billsEnabled", next.billsEnabled);
         persist("gamesEnabled", next.gamesEnabled);
         persist("linksEnabled", next.linksEnabled);
+        persist("directoryEnabled", next.directoryEnabled);
         persist("tabBar", next.tabBar);
         persist("moreOrder", next.moreOrder);
         return next;

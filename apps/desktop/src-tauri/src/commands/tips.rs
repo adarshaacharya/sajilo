@@ -102,9 +102,9 @@ const FEATURES: [(&str, &str, &str, Option<&str>); 22] = [
     ),
     (
         "emergency",
-        "/tools?tab=emergency",
-        "tab.tools.emergency",
-        Some(prefs::TOOLS_ENABLED),
+        "/directory",
+        "directory",
+        Some(prefs::DIRECTORY_ENABLED),
     ),
 ];
 
