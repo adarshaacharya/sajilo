@@ -87,6 +87,7 @@ bun run tauri dev            # Full desktop app
 bun run build                # Frontend build
 bun run typecheck
 bun run lint
+bun run test                 # Directory search, over the bundled packs
 ```
 
 ## Conventions

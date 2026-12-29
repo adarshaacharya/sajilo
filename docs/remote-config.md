@@ -275,6 +275,24 @@ refresh would undo it.
 - `http` links are allowed here, on `.np` sites only: many local governments
   have no working `https`.
 
+### A Directory search finds nothing, or the wrong thing
+
+`directory.json`, `needs`: each is something people come for ("Citizenship")
+and where it is handled. Add the words they used to its `phrases`, or add a
+need.
+
+- A phrase counts when every one of its words is in the search. Write it in
+  English, Nepali and romanised Nepali; plurals, case endings and most
+  spellings are already covered, and so are words like "how", "renew" and
+  "kasari".
+- `numbers` and `websites` point at this pack's own entries, by `number` and
+  `url`; `offices` at `offices.json`, by `id`. At most 8 in all.
+- `local` is for an office everyone has their own of: `districtOffice` or
+  `municipality`. The place in the search picks which, or the reader's own
+  district.
+- Try it with `bun run test` in `apps/desktop`, and add the search to
+  `test/directory-search.test.ts`.
+
 ### Change jokes
 
 `jokes.json`: `decks` has one list per break (`eyes`, `move`, `water`,

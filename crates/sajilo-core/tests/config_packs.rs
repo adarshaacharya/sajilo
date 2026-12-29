@@ -231,3 +231,34 @@ fn a_new_year_of_festivals_installs_from_the_pack() {
     CalendarYearsPack::reset();
     assert!(events(next, 1).is_empty());
 }
+
+#[test]
+fn every_need_leads_to_offices_that_exist() {
+    use sajilo_core::config::directory::DirectoryPack;
+    use sajilo_core::config::offices::OfficesPack;
+
+    let offices: OfficesPack = serde_json::from_str(OfficesPack::bundled_json()).unwrap();
+    let ids: std::collections::BTreeSet<_> =
+        offices.offices.iter().map(|o| o.id.as_str()).collect();
+    let directory: DirectoryPack = serde_json::from_str(DirectoryPack::bundled_json()).unwrap();
+    assert!(!directory.needs.is_empty());
+    for need in &directory.needs {
+        for office in &need.offices {
+            assert!(ids.contains(office.as_str()), "{}: no {office}", need.id);
+        }
+    }
+}
+
+#[test]
+fn a_need_that_leads_nowhere_is_refused() {
+    use sajilo_core::config::directory::DirectoryPack;
+
+    let mut pack: DirectoryPack = serde_json::from_str(DirectoryPack::bundled_json()).unwrap();
+    pack.needs[0].numbers = vec!["999999".to_owned()];
+    assert!(pack.validate().is_err());
+    pack.needs[0].numbers.clear();
+    pack.needs[0].offices.clear();
+    pack.needs[0].websites.clear();
+    pack.needs[0].local = None;
+    assert!(pack.validate().is_err());
+}

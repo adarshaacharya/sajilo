@@ -16,7 +16,7 @@ Phone numbers, websites and every government office, in one place.
 
 - Switch between **Phone numbers**, **Online services** and **Offices**.
 - Filter phone numbers by **Emergency**, **Government**, **Health** and **Utilities**; online services by **Checkers**, **Portals** and **Apps**.
-- **Search** all three at once, in English or Nepali.
+- **Search** all three at once, by name or by what you need: "renew licence", "nagarikta kasari banaune", "passport office in Chitwan". English, Nepali and Nepali in English letters all work.
 - Click a number to call it (with a calling app), or a service to open its site.
 
 **Offices** lists every ministry, department, commission, embassy, provincial office, district office and municipality.
