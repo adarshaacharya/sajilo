@@ -89,102 +89,104 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 });
 ---
 
-<section class="hero" id="main">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      {version && (
-        <a class="hero-release" href={`/releases/${version}`}>
-          <span class="hero-release-tag">{copy.releaseTag}</span>
-          <span>{copy.release(version)}</span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z"/></svg>
+<div class="hero-runway" id="hero-runway">
+  <section class="hero" id="main">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        {version && (
+          <a class="hero-release" href={`/releases/${version}`}>
+            <span class="hero-release-tag">{copy.releaseTag}</span>
+            <span>{copy.release(version)}</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </a>
+        )}
+
+        <!-- The kicker says what Sajilo is in the words people search for, in
+             English and Nepali; the line under it says it the Sajilo way. -->
+        <h1 class="hero-h1">
+          <span class="hero-kicker">{copy.kicker} <span aria-hidden="true">·</span> <span lang={copy.kickerOtherLang}>{copy.kickerOther}</span></span>
+          {copy.title}
+        </h1>
+
+        <p class="hero-lead">{copy.lead}</p>
+
+        <div class="cta" id="download">
+          <a
+            id="primary-download"
+            class="btn btn--accent"
+            href="/dl/macos-arm64"
+            data-labels={JSON.stringify(copy.download)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
+            <span id="primary-download-label">{copy.download["macos-arm64"]}</span>
+          </a>
+          <details class="platforms">
+            <summary class="btn btn--ghost">
+              {copy.otherPlatforms}
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"/></svg>
+            </summary>
+            <ul>
+              {platforms.map((p) => (
+                <li><a href={`/dl/${p.id}`} data-platform={p.id}>{p.short}</a></li>
+              ))}
+            </ul>
+          </details>
+        </div>
+
+        <!-- The install guide for whatever the big button offers; the script
+             points it at Windows or Linux, and follows a pick from the menu. -->
+        <p class="hero-meta">
+          {copy.meta}
+          <a id="install-guide" class="hero-guide" href="/docs/install-macos"
+            >{copy.guideBefore}<span id="install-guide-os">macOS</span>{copy.guideAfter}</a
+          >
+        </p>
+
+        <!-- After the download, and quieter than it: asked the way a friend
+             would, in Nepali on both pages. -->
+        <a class="hero-momo" href={MOMO_URL} target="_blank" rel="noopener">
+          <span class="hero-momo-plate"><MomoPlate /></span>
+          <span>
+            <span class="hero-momo-ask" lang="ne">खाजा खानुभयो? मैले त खाएको छैन।</span>
+            <span class="hero-momo-why">{copy.momoWhy} <span class="hero-momo-go">{copy.momo}&nbsp;→</span></span>
+          </span>
         </a>
-      )}
-
-      <!-- The kicker says what Sajilo is in the words people search for, in
-           English and Nepali; the line under it says it the Sajilo way. -->
-      <h1 class="hero-h1">
-        <span class="hero-kicker">{copy.kicker} <span aria-hidden="true">·</span> <span lang={copy.kickerOtherLang}>{copy.kickerOther}</span></span>
-        {copy.title}
-      </h1>
-
-      <p class="hero-lead">{copy.lead}</p>
-
-      <div class="cta" id="download">
-        <a
-          id="primary-download"
-          class="btn btn--accent"
-          href="/dl/macos-arm64"
-          data-labels={JSON.stringify(copy.download)}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
-          <span id="primary-download-label">{copy.download["macos-arm64"]}</span>
-        </a>
-        <details class="platforms">
-          <summary class="btn btn--ghost">
-            {copy.otherPlatforms}
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"/></svg>
-          </summary>
-          <ul>
-            {platforms.map((p) => (
-              <li><a href={`/dl/${p.id}`} data-platform={p.id}>{p.short}</a></li>
-            ))}
-          </ul>
-        </details>
       </div>
 
-      <!-- The install guide for whatever the big button offers; the script
-           points it at Windows or Linux, and follows a pick from the menu. -->
-      <p class="hero-meta">
-        {copy.meta}
-        <a id="install-guide" class="hero-guide" href="/docs/install-macos"
-          >{copy.guideBefore}<span id="install-guide-os">macOS</span>{copy.guideAfter}</a
-        >
-      </p>
-
-      <!-- After the download, and quieter than it: asked the way a friend
-           would, in Nepali on both pages. -->
-      <a class="hero-momo" href={MOMO_URL} target="_blank" rel="noopener">
-        <span class="hero-momo-plate"><MomoPlate /></span>
-        <span>
-          <span class="hero-momo-ask" lang="ne">खाजा खानुभयो? मैले त खाएको छैन।</span>
-          <span class="hero-momo-why">{copy.momoWhy} <span class="hero-momo-go">{copy.momo}&nbsp;→</span></span>
-        </span>
-      </a>
-    </div>
-
-    <div class="hero-stage" id="hero-stage" aria-hidden="true">
-      <div class="desk-tilt" id="desk-tilt">
-        <div class="desk" id="desk" data-sky="day">
-          <div class="wall" id="desk-wall-box" data-stupa={STUPA_LEFT[0]}>
-            <Mountains id="desk-wall" stupa={STUPA_LEFT} sky />
-          </div>
-          <p class="ktm">{copy.kathmandu} <span id="ktm-time"></span></p>
-          <div class="menubar">
-            <span class="mb-menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></span>
-            <span class="mb-flag"><NepalFlag /></span>
-            <span class="mb-pill" id="mb-pill" lang="ne">{pill}</span>
-            <span class="mb-glyph mb-wifi"></span>
-            <span class="mb-glyph mb-batt"></span>
-            <span class="mb-clock">{clockDay}<span class="mb-time" id="mb-time">{clockTime}</span></span>
-          </div>
-          <div class="popover" id="popover">
-            <div class="popover-in">
-              <span class="nib"></span>
-              <iframe
-                class="popover-app"
-                id="hero-app"
-                title="Sajilo open from the menu bar, on its Today screen"
-                tabindex="-1"
-                scrolling="no"
-                data-src="/assets/app/index.html?route=%2F&inert=1"
-              ></iframe>
+      <div class="hero-stage" id="hero-stage" aria-hidden="true">
+        <div class="desk-tilt" id="desk-tilt">
+          <div class="desk" id="desk" data-sky="day">
+            <div class="wall" id="desk-wall-box" data-stupa={STUPA_LEFT[0]}>
+              <Mountains id="desk-wall" stupa={STUPA_LEFT} sky />
+            </div>
+            <p class="ktm">{copy.kathmandu} <span id="ktm-time"></span></p>
+            <div class="menubar">
+              <span class="mb-menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></span>
+              <span class="mb-flag"><NepalFlag /></span>
+              <span class="mb-pill" id="mb-pill" lang="ne">{pill}</span>
+              <span class="mb-glyph mb-wifi"></span>
+              <span class="mb-glyph mb-batt"></span>
+              <span class="mb-clock">{clockDay}<span class="mb-time" id="mb-time">{clockTime}</span></span>
+            </div>
+            <div class="popover" id="popover">
+              <div class="popover-in">
+                <span class="nib"></span>
+                <iframe
+                  class="popover-app"
+                  id="hero-app"
+                  title="Sajilo open from the menu bar, on its Today screen"
+                  tabindex="-1"
+                  scrolling="no"
+                  data-src="/assets/app/index.html?route=%2F&inert=1"
+                ></iframe>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
+</div>
 
 <!-- Before first paint, so the desk never opens on the wrong sky. -->
 <script is:inline>
@@ -203,6 +205,18 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 </script>
 
 <style>
+  /* While the desk opens, the hero stays put for one more window's scroll. Held
+     by CSS, not by ScrollTrigger's `pin`: that moves the section into a spacer,
+     again on every refresh, and an iframe reloads each time it is moved. */
+  .hero-runway.is-held::after {
+    content: "";
+    display: block;
+    height: 100vh;
+  }
+  .hero-runway.is-held .hero {
+    position: sticky;
+    top: 60px;
+  }
   .hero {
     position: relative;
     z-index: 2;
@@ -810,6 +824,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 
   const stage = document.getElementById("hero-stage")!;
   const hero = document.getElementById("main")!;
+  const runway = document.getElementById("hero-runway")!;
 
   const wall = document.getElementById("desk-wall-box")!;
   /** The drawing's size, and how far across it the stupa stands. */
@@ -999,6 +1014,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     // Wide screens only, where the desk sits beside the words.
     const mm = gsap.matchMedia();
     mm.add("(min-width: 961px) and (min-height: 620px)", () => {
+      runway.classList.add("is-held");
       const progress = { at: 0 };
       const size = () => {
         measure();
@@ -1010,7 +1026,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
       addEventListener("resize", size);
 
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: hero, start: `top ${NAV}px`, end: "+=100%", pin: true, scrub: 0.5 },
+        scrollTrigger: { trigger: runway, start: `top ${NAV}px`, end: "+=100%", scrub: 0.5 },
       });
       // From an explicit start: the words may still be mid-entrance when
       // this is measured, and that half-faded state must not become "at rest".
@@ -1039,6 +1055,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
 
       return () => {
         removeEventListener("resize", size);
+        runway.classList.remove("is-held");
         opening = 0;
         desk.style.removeProperty("--wall-w");
         desk.style.removeProperty("--wall-h");
