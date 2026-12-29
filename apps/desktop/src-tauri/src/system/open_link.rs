@@ -13,27 +13,22 @@ pub fn open_link(url: &str) -> Result<(), String> {
     tauri_plugin_opener::open_url(url, None::<&str>).map_err(|error| error.to_string())
 }
 
-/// Linux has no call for this, only programs that do it, and an AppImage
-/// breaks them: it starts Sajilo with `LD_LIBRARY_PATH` and a dozen more
-/// variables pointing at the libraries it carries, every program Sajilo
-/// starts inherits them, and the system's `xdg-open` or the browser behind it
-/// then loads libraries it wasn't built for and dies. So the launcher runs
-/// with those variables as they were before the AppImage.
+/// Linux has no call for this, only programs that do it, run with the
+/// system's own environment; see `system::host_env`.
 ///
 /// Compiled for tests on macOS too, where everything but the real launcher
 /// behaves the same.
 #[cfg(any(target_os = "linux", all(test, unix)))]
 mod linux {
-    use std::collections::BTreeMap;
     use std::ffi::{OsStr, OsString};
     use std::fs::File;
     use std::io::{Read, Seek};
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
     use std::process::{Child, Command, ExitStatus, Stdio};
     use std::sync::atomic::{AtomicU32, Ordering};
     use std::time::{Duration, Instant};
 
-    type Env = BTreeMap<OsString, OsString>;
+    use crate::system::host_env::{Env, host_env};
 
     const LAUNCHERS: [(&str, &[&str]); 2] = [("xdg-open", &[]), ("gio", &["open"])];
 
@@ -153,44 +148,6 @@ mod linux {
             .find(|program| program.is_file())
     }
 
-    /// The environment without what the AppImage, or Sajilo itself, put there.
-    fn host_env(vars: impl IntoIterator<Item = (OsString, OsString)>) -> Env {
-        let mut env: Env = vars.into_iter().collect();
-        // Sajilo runs under XWayland (`prefer_x11_backend`); a browser
-        // shouldn't have to.
-        env.remove(OsStr::new("GDK_BACKEND"));
-
-        let Some(mounted) = env.get(OsStr::new("APPDIR")).map(PathBuf::from) else {
-            return env;
-        };
-        // Set by the AppImage, but not to a path in it.
-        for name in ["APPDIR", "APPIMAGE", "ARGV0", "OWD", "GTK_THEME"] {
-            env.remove(OsStr::new(name));
-        }
-        env.into_iter()
-            .filter_map(|(name, value)| Some((name, outside(&value, &mounted)?)))
-            .collect()
-    }
-
-    /// `value` as it was before entries under `mounted` were added to it, or
-    /// `None` when that is all there was. Anything else is left untouched.
-    fn outside(value: &OsStr, mounted: &Path) -> Option<OsString> {
-        let entries: Vec<PathBuf> = std::env::split_paths(value).collect();
-        if mounted.as_os_str().is_empty() || !entries.iter().any(|e| e.starts_with(mounted)) {
-            return Some(value.to_owned());
-        }
-        let kept: Vec<PathBuf> = entries
-            .into_iter()
-            // An empty entry means "the current folder" to the linker, and is
-            // only what the AppImage leaves after a list that was empty.
-            .filter(|entry| !entry.starts_with(mounted) && !entry.as_os_str().is_empty())
-            .collect();
-        if kept.is_empty() {
-            return None;
-        }
-        std::env::join_paths(kept).ok()
-    }
-
     #[cfg(test)]
     mod tests {
         use std::os::unix::fs::PermissionsExt;
@@ -214,57 +171,6 @@ mod linux {
             std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
             std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
             dir
-        }
-
-        #[test]
-        fn what_the_appimage_added_is_taken_out() {
-            let env = host_env(vars(&[
-                ("APPDIR", APPDIR),
-                ("APPIMAGE", "/home/me/Sajilo.AppImage"),
-                (
-                    "LD_LIBRARY_PATH",
-                    "/tmp/.mount_SajiloAb12/usr/lib/:/tmp/.mount_SajiloAb12/lib/:",
-                ),
-                ("PATH", "/tmp/.mount_SajiloAb12/usr/bin/:/usr/bin:/bin"),
-                (
-                    "XDG_DATA_DIRS",
-                    "/tmp/.mount_SajiloAb12/usr/share:/usr/share",
-                ),
-                ("GTK_PATH", "/tmp/.mount_SajiloAb12/usr/lib/gtk-3.0"),
-                ("GTK_THEME", "Adwaita:dark"),
-                ("GDK_BACKEND", "x11"),
-                ("HOME", "/home/me"),
-                ("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1000/bus"),
-            ]));
-            assert_eq!(
-                env,
-                vars(&[
-                    ("PATH", "/usr/bin:/bin"),
-                    ("XDG_DATA_DIRS", "/usr/share"),
-                    ("HOME", "/home/me"),
-                    ("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1000/bus"),
-                ])
-                .into_iter()
-                .collect()
-            );
-        }
-
-        #[test]
-        fn the_users_own_library_path_is_kept() {
-            let env = host_env(vars(&[
-                ("APPDIR", APPDIR),
-                (
-                    "LD_LIBRARY_PATH",
-                    "/tmp/.mount_SajiloAb12/usr/lib:/opt/cuda/lib",
-                ),
-            ]));
-            assert_eq!(env[OsStr::new("LD_LIBRARY_PATH")], "/opt/cuda/lib");
-        }
-
-        #[test]
-        fn a_deb_install_keeps_its_environment() {
-            let installed = vars(&[("PATH", "/usr/bin"), ("LD_LIBRARY_PATH", "/opt/lib:")]);
-            assert_eq!(host_env(installed.clone()), installed.into_iter().collect());
         }
 
         /// What broke: a launcher that can't live with the bundled libraries.
