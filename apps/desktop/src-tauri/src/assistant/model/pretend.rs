@@ -57,17 +57,28 @@ pub fn word(word: &str) -> Answer {
     reply("stop", json!({ "role": "assistant", "content": word }))
 }
 
-/// The envelope llama.cpp's server puts around a reply.
+/// A reply of one word, with how likely each piece of it was.
+pub fn sure(word: &str, logprobs: &Value) -> Answer {
+    let message = json!({ "role": "assistant", "content": word });
+    let mut body = envelope("stop", message);
+    body["choices"][0]["logprobs"] = logprobs.clone();
+    Answer::Http(200, body.to_string())
+}
+
 pub fn reply(finish: &str, message: Value) -> Answer {
-    let body = json!({
+    Answer::Http(200, envelope(finish, message).to_string())
+}
+
+/// What llama.cpp's server puts around a reply.
+fn envelope(finish: &str, message: Value) -> Value {
+    json!({
         "id": "chatcmpl-1",
         "object": "chat.completion",
         "created": 1,
         "model": "model",
         "choices": [{ "index": 0, "finish_reason": finish, "message": message }],
         "usage": { "prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2 },
-    });
-    Answer::Http(200, body.to_string())
+    })
 }
 
 /// Answers every question with `answer` and leaves the line open for the next

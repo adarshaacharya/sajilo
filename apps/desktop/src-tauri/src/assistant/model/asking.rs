@@ -17,7 +17,7 @@ use rig::providers::openai::OpenAIConfig;
 use rig::providers::openai::wire::{BodyRewrite, Chat, Dialect, LLAMACPP};
 use rig::rig_reqwest::{ReqwestClient, reqwest};
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use tokio::runtime::Runtime;
 
 use super::server::Address;
@@ -45,6 +45,8 @@ pub enum Shown {
     /// All, and it has to name one of them: what it would pick if saying that
     /// it didn't understand weren't an answer.
     AllAndOneIsRight,
+    /// All, and how sure it is of its answer is wanted too.
+    AllAndHowSure,
 }
 
 /// An action the model named, with whatever it filled in.
@@ -60,6 +62,9 @@ pub struct Said {
     pub calls: Vec<Call>,
     /// What it said besides, or in place of, an action.
     pub word: String,
+    /// How likely it found the whole of its reply, from 0 to 1, where that was
+    /// asked for with [`Shown::AllAndHowSure`].
+    pub sure: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -146,7 +151,7 @@ impl Asker {
         config.base_url = format!("{}/v1", at.url);
         let model: Model<Chat> = config.connect(self.http.clone()).chat(llamacpp::LLAMA_CPP);
         let (slot, hidden): (_, &[&str]) = match shown {
-            Shown::All | Shown::AllAndOneIsRight => (0, &[]),
+            Shown::All | Shown::AllAndOneIsRight | Shown::AllAndHowSure => (0, &[]),
             Shown::NothingSaved => (1, &ON_SAVED),
         };
         let question = CompletionRequest::new(request)
@@ -162,6 +167,9 @@ impl Asker {
             .provider_option(LlamaCppOptions::new().id_slot(slot));
         let question = match shown {
             Shown::AllAndOneIsRight => question.tool_choice(ToolChoice::Required),
+            Shown::AllAndHowSure => {
+                question.additional_params(json!({ "logprobs": true, "top_logprobs": 1 }))
+            }
             Shown::All | Shown::NothingSaved => question,
         };
         let reply = self
@@ -183,6 +191,7 @@ impl Asker {
             return Ok(Said::default());
         }
         Ok(Said {
+            sure: how_sure(&reply.raw),
             calls: reply
                 .tool_calls()
                 .map(|call| Call {
@@ -195,10 +204,19 @@ impl Asker {
     }
 }
 
+/// How likely the model found every piece of the reply it gave, together. One
+/// piece it wavered over is one word of the request it wasn't sure of.
+fn how_sure(reply: &Value) -> Option<f64> {
+    let pieces = reply
+        .pointer("/choices/0/logprobs/content")?
+        .as_array()
+        .filter(|pieces| !pieces.is_empty())?;
+    let together: Option<f64> = pieces.iter().map(|piece| piece["logprob"].as_f64()).sum();
+    together.map(f64::exp)
+}
+
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::super::pretend::{self, Answer, Asked, calls, on_a_thread, word};
     use super::*;
 
@@ -279,6 +297,38 @@ mod tests {
         let choice = must.as_object_mut().unwrap().remove("tool_choice");
         assert_eq!(choice, Some(json!("required")));
         assert_eq!(must, all);
+    }
+
+    #[test]
+    fn asking_how_sure_it_is_changes_nothing_else() {
+        let (_, all) = sent(Shown::All);
+        let (_, mut sure) = sent(Shown::AllAndHowSure);
+        let sure_too = sure.as_object_mut().unwrap();
+        assert_eq!(sure_too.remove("logprobs"), Some(json!(true)));
+        assert_eq!(sure_too.remove("top_logprobs"), Some(json!(1)));
+        assert_eq!(sure, all);
+    }
+
+    #[test]
+    fn it_is_as_sure_as_all_the_pieces_together() {
+        let ask = |logprobs: Value| {
+            let (at, _) = on_a_thread(move |_| pretend::sure("none", &logprobs));
+            asker()
+                .ask(&at, "namaste", Shown::AllAndHowSure)
+                .unwrap()
+                .sure
+        };
+        let half = json!({ "token": "a", "logprob": 0.5_f64.ln() });
+        let sure = ask(json!({ "content": [half, half] })).unwrap();
+        assert!((sure - 0.25).abs() < 1e-9, "{sure}");
+        // Not known is never taken for sure.
+        for unknown in [
+            json!(null),
+            json!({ "content": [] }),
+            json!({ "content": [half, {}] }),
+        ] {
+            assert_eq!(ask(unknown), None);
+        }
     }
 
     /// Changed on purpose, with a model that knows the new words? Then change

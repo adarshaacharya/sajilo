@@ -6,6 +6,8 @@
 //! to be checked, or in the page where the user can do it, and never in a
 //! guess that looks certain.
 
+use std::time::{Duration, Instant};
+
 use sajilo_api::assistant::{
     AssistantBill, AssistantLook, AssistantPlan, AssistantPlanPart, AssistantWeight,
 };
@@ -38,6 +40,14 @@ const SEVERAL: &str = "several";
 /// And for one that no action fits.
 const NONE: &str = "none";
 
+/// So many sentences that sound like the request are tried.
+const MOST_ALIKE: usize = 6;
+/// Lower than this and it answers what wasn't asked. Measured with computer
+/// voices: the wrong ones reached 0.58, the right ones 0.86.
+const NEARLY_CERTAIN: f64 = 0.8;
+/// On a slow computer it says sooner that it didn't understand.
+const LOOKING_FOR: Duration = Duration::from_secs(2);
+
 /// What `request` comes to, asking with `ask`.
 ///
 /// When the model wants to change a plan that isn't there, it is asked the
@@ -50,9 +60,13 @@ const NONE: &str = "none";
 /// may only show something: a guess at what to save or change is no better for
 /// being the second one.
 ///
-/// If that comes to nothing too, the words were most likely misheard. Then it
-/// has to say what they are closest to, and the user is asked whether that is
-/// it.
+/// Words in Devanagari were most often spoken, and one of them may have been
+/// heard wrong: "गति" for "गते". Then it is asked about sentences that sound
+/// like this one, and the first that it is nearly certain of is taken. That
+/// too may only show something.
+///
+/// If all of it comes to nothing, it has to say what the words are closest to,
+/// and the user is asked whether that is it.
 pub fn understood(
     request: &Request,
     mut ask: impl FnMut(&str, Shown) -> Result<Said>,
@@ -71,6 +85,8 @@ pub fn understood(
                 Understood::Together(all) => return Ok(Understood::Together(all)),
                 _ => {}
             }
+        } else if let Some(meant) = misheard(&request, &mut ask)? {
+            return Ok(meant);
         }
         // Not where it said that nothing here does that.
         if first.word != NONE {
@@ -95,6 +111,38 @@ pub fn understood(
         }
     }
     Ok(read(&first, request))
+}
+
+/// What the request would be with one of its words heard a little differently.
+fn misheard(
+    request: &Request,
+    ask: &mut impl FnMut(&str, Shown) -> Result<Said>,
+) -> Result<Option<Understood>> {
+    let since = Instant::now();
+    for text in typing::sounding_like(request.text, MOST_ALIKE) {
+        if since.elapsed() > LOOKING_FOR {
+            break;
+        }
+        let said = ask(&text, Shown::AllAndHowSure)?;
+        if said.sure.is_none_or(|sure| sure < NEARLY_CERTAIN) {
+            continue;
+        }
+        let request = Request {
+            text: &text,
+            ..*request
+        };
+        match read(&said, &request) {
+            // Another page in place of the window is too much for a guess.
+            Understood::Act(meant @ Meant::OpenScreen { .. }) => {
+                return Ok(Some(Understood::Perhaps(meant)));
+            }
+            Understood::Act(meant) if meant.only_shows() => {
+                return Ok(Some(Understood::Act(meant)));
+            }
+            _ => {}
+        }
+    }
+    Ok(None)
 }
 
 /// `text` with every word in Devanagari, as Sajilo's typing writes it. `None`
@@ -723,6 +771,7 @@ mod tests {
     fn calls(calls: Vec<Call>) -> Said {
         Said {
             calls,
+            sure: None,
             word: String::new(),
         }
     }
@@ -1077,6 +1126,7 @@ mod tests {
             let said = Said {
                 calls: Vec::new(),
                 word: word.to_owned(),
+                sure: None,
             };
             assert_eq!(read(&said, &request("x", &[])), expected, "{word}");
         }
@@ -1099,6 +1149,7 @@ mod tests {
                         Said {
                             calls: Vec::new(),
                             word: word.clone(),
+                            sure: None,
                         }
                     })
                 },
@@ -1116,6 +1167,49 @@ mod tests {
         assert_eq!(run("unclear", save), Understood::Unclear);
     }
 
+    /// One letter heard wrong is put right, but only where the model is nearly
+    /// certain, and only to show something.
+    #[test]
+    fn a_word_heard_wrong_is_put_right_where_the_model_is_nearly_certain() {
+        let run = |sure: Option<f64>, name: &str, args: Value| {
+            let right = Said {
+                sure,
+                ..calls(vec![call(name, args)])
+            };
+            understood(
+                &request("आज कति गति हो", &[]),
+                |text, shown| {
+                    assert_ne!(shown, Shown::AllAndOneIsRight, "“none” isn't guessed at");
+                    Ok(match shown {
+                        Shown::AllAndHowSure if text == "आज कति गते हो" => {
+                            right.clone()
+                        }
+                        _ => Said {
+                            word: "none".into(),
+                            ..Said::default()
+                        },
+                    })
+                },
+            )
+            .unwrap()
+        };
+        let today = || json!({ "date": "आज = today" });
+        assert!(matches!(
+            run(Some(0.86), "day_info", today()),
+            Understood::Act(Meant::Day { date }) if date == TODAY
+        ));
+        for sure in [Some(0.6), None] {
+            assert_eq!(run(sure, "day_info", today()), Understood::Beyond);
+        }
+        let save = json!({ "title": "गते", "date": "आज = today" });
+        assert_eq!(run(Some(0.99), "add_plan", save), Understood::Beyond);
+        let page = run(Some(0.99), "latest_news", json!({}));
+        assert!(matches!(
+            page,
+            Understood::Perhaps(Meant::OpenScreen { .. })
+        ));
+    }
+
     /// The words the model makes nothing of in English letters, once more in
     /// Devanagari, and only to show something.
     #[test]
@@ -1123,6 +1217,7 @@ mod tests {
         let nothing = |word: &str| Said {
             calls: Vec::new(),
             word: word.to_owned(),
+            sure: None,
         };
         let add = || {
             calls(vec![call(
@@ -1133,8 +1228,10 @@ mod tests {
         let run = |text: &str, first: Said, second: Said| {
             let mut asked = Vec::new();
             let got = understood(&request(text, &doctor()), |text, shown| {
-                if shown == Shown::AllAndOneIsRight {
-                    return Ok(add());
+                match shown {
+                    Shown::AllAndOneIsRight => return Ok(add()),
+                    Shown::AllAndHowSure => return Ok(Said::default()),
+                    Shown::All | Shown::NothingSaved => {}
                 }
                 asked.push(text.to_owned());
                 Ok([&first, &second][asked.len() - 1].clone())

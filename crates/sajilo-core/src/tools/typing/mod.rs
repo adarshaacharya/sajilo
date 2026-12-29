@@ -5,11 +5,14 @@
 //! Nepali words that sound like what was typed and takes the likeliest,
 //! falling back to the letters when no word fits. Offline, no model.
 
+mod alike;
 mod sound;
 mod verbs;
 mod words;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+
+pub use alike::sounding_like;
 
 use super::nepali::word_to_devanagari;
 

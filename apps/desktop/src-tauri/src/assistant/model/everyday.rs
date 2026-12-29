@@ -189,13 +189,15 @@ fn days_from_today(date: NepaliDate) -> String {
 }
 
 /// Which of the times it was asked: see [`reading::understood`].
-fn which(question: &str, text: &str, shown: Shown) -> &'static str {
-    match shown {
+fn which(question: &str, text: &str, shown: Shown) -> String {
+    let which = match shown {
+        Shown::AllAndHowSure => return format!("sounding like {text}"),
         Shown::NothingSaved => "without the saved",
         Shown::AllAndOneIsRight => "the closest",
         Shown::All if text == question => "first",
         Shown::All => "in Devanagari",
-    }
+    };
+    which.to_owned()
 }
 
 fn from_json(said: &Value) -> Said {
@@ -210,6 +212,7 @@ fn from_json(said: &Value) -> Said {
             })
             .collect(),
         word: said["word"].as_str().unwrap().to_owned(),
+        sure: said["sure"].as_f64(),
     }
 }
 
@@ -219,7 +222,11 @@ fn to_json(said: &Said) -> Value {
         .iter()
         .map(|call| json!({ "name": call.name, "args": call.args }))
         .collect();
-    json!({ "calls": calls, "word": said.word })
+    let mut said_so = json!({ "calls": calls, "word": said.word });
+    if let Some(sure) = said.sure {
+        said_so["sure"] = json!((sure * 1000.0).round() / 1000.0);
+    }
+    said_so
 }
 
 /// What the window offers to ask is in the list, so it is known to work.
@@ -256,9 +263,11 @@ fn what_the_model_said_comes_to_the_right_thing() {
         for question in questions(list) {
             let came_to = outcome(&question.text, |text, shown| {
                 let which = which(&question.text, text, shown);
-                let answer = &said[&question.text][which];
+                let answer = &said[&question.text][&which];
                 // Until the lists are asked again with it.
-                if shown == Shown::AllAndOneIsRight && answer.is_null() {
+                if matches!(shown, Shown::AllAndOneIsRight | Shown::AllAndHowSure)
+                    && answer.is_null()
+                {
                     return Ok(Said::default());
                 }
                 assert!(
@@ -296,7 +305,7 @@ fn ask_all(model: &Model, list: &str, file: &str) {
         let came_to = outcome(&question.text, |text, shown| {
             let answer = model.ask(text, shown)?;
             let which = which(&question.text, text, shown);
-            said.insert(which.to_owned(), to_json(&answer));
+            said.insert(which, to_json(&answer));
             Ok(answer)
         });
         let fine = came_to == question.expected;

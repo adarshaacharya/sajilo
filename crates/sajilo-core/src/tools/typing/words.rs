@@ -8,7 +8,7 @@ use super::sound::{Sounds, typed_skeletons};
 use super::verbs;
 
 /// Common words of written Nepali with how often each appears.
-const WRITTEN: &str = include_str!("../../../../../data/typing/nepali-words.tsv");
+pub(super) const WRITTEN: &str = include_str!("../../../../../data/typing/nepali-words.tsv");
 /// Everyday spoken words, which the written list is short of.
 const EVERYDAY: &str = include_str!("../../../../../data/typing/everyday-words.txt");
 const VERBS: &str = include_str!("../../../../../data/typing/verbs.txt");
