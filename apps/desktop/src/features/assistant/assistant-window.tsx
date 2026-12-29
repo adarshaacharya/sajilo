@@ -79,6 +79,7 @@ const LINES: Partial<Record<Step["kind"], string>> = {
   failed: spoken.failed,
 };
 
+const SLOW_MS = 4000;
 /** Where it is over, and the next thing can be asked. */
 const ASK_NEXT: Step["kind"][] = ["answer", "time", "together", "noPlan", "done", "undone"];
 /** Where it may have been heard wrong, so saying it again is offered. */
@@ -289,6 +290,14 @@ export function AssistantWindow() {
   const listening = step.kind === "listening";
   const working = step.kind === "working";
   const typing = step.kind === "typing";
+  // The models are read from the disk for the first question, which can take
+  // a while: said, or it looks stuck.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!working) return setSlow(false);
+    const wait = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(wait);
+  }, [working]);
   // An empty bar goes away with a click elsewhere. An answer stays: it is
   // often wanted beside the work it was asked for.
   const keep = !typing && !listening;
@@ -460,7 +469,7 @@ export function AssistantWindow() {
             )}
             {working && (
               <p className="assistant__hint" role="status">
-                {t("assistant.working")}
+                {t(slow ? "assistant.first-time" : "assistant.working")}
               </p>
             )}
             {speaking && !listening && (

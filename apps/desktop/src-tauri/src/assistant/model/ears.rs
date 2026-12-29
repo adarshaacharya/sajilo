@@ -69,6 +69,18 @@ impl Ears {
         })
     }
 
+    /// Loads the model once and lets go of it. The first time on a computer,
+    /// and after an update of the library, a Mac builds what its graphics card
+    /// runs, which takes about 20 seconds: better now than while someone waits
+    /// for an answer. Any other time it takes a fraction of one.
+    pub fn prepare(&self) {
+        let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+        // If it fails, the first real request says so.
+        if let Ok(mut listener) = Listener::load(&self.model, None) {
+            listener.warm_up();
+        }
+    }
+
     /// Waits until no model is loaded, once whoever listens was told to stop.
     /// On a Mac the library ends the program with a crash when one still is.
     pub fn rest(&self) {
@@ -94,8 +106,7 @@ impl Ears {
             return Ok(AssistantHeard::Cancelled);
         }
         let mut listener = Listener::load(&self.model, self.names.as_deref())?;
-        // Its first time takes most of a second, whatever it hears.
-        let _ = listener.words(&vec![0.0; RATE as usize / 2]);
+        listener.warm_up();
         let mut sure = Sure::default();
         loop {
             match said.recv() {
@@ -144,6 +155,11 @@ impl Listener {
                 ..RunOptions::default()
             },
         })
+    }
+
+    /// Its first time takes most of a second, whatever it hears.
+    fn warm_up(&mut self) {
+        let _ = self.words(&vec![0.0; RATE as usize / 2]);
     }
 
     fn words(&mut self, sound: &[f32]) -> Result<AssistantHeard> {

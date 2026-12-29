@@ -55,7 +55,7 @@ pub struct Model {
     server: Arc<Server>,
     asker: Arc<Asker>,
     #[cfg(feature = "speech")]
-    ears: Option<ears::Ears>,
+    ears: Option<Arc<ears::Ears>>,
     voice: Option<voice::Voice>,
 }
 
@@ -67,9 +67,16 @@ impl Model {
             path("SAJILO_ASSISTANT_SERVER")?,
             path("SAJILO_ASSISTANT_MODEL")?,
         );
-        Self::new(start, PATIENCE, ANSWERING)
+        let model = Self::new(start, PATIENCE, ANSWERING)
             .inspect_err(|error| eprintln!("The assistant's model can't be used: {error}"))
-            .ok()
+            .ok()?;
+        #[cfg(feature = "speech")]
+        if !cfg!(test)
+            && let Some(ears) = model.ears.clone()
+        {
+            std::thread::spawn(move || ears.prepare());
+        }
+        Some(model)
     }
 
     fn new(start: Start, patience: Patience, answering: Duration) -> Result<Self> {
@@ -77,7 +84,7 @@ impl Model {
             server: Arc::new(Server::new(start, patience)),
             asker: Arc::new(Asker::new(answering)?),
             #[cfg(feature = "speech")]
-            ears: ears::Ears::from_env(),
+            ears: ears::Ears::from_env().map(Arc::new),
             voice: voice::Voice::from_env(),
         })
     }
@@ -135,7 +142,7 @@ impl Engine for Model {
 
     #[cfg(feature = "speech")]
     fn hearing(&self) -> Option<&dyn Hearing> {
-        self.ears.as_ref().map(|ears| ears as &dyn Hearing)
+        self.ears.as_deref().map(|ears| ears as &dyn Hearing)
     }
 
     fn speaking(&self) -> Option<&dyn Speaking> {

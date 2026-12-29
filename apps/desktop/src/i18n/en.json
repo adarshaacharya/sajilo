@@ -2051,6 +2051,7 @@
   "assistant.day-off": "A day off",
   "assistant.no-day-off": "Not a public holiday",
   "assistant.working": "Looking…",
+  "assistant.first-time": "Getting ready. The first time takes longer.",
   "assistant.fix": "Fix",
   "assistant.time-in": "Time in {place}",
   "assistant.hour": "{n} hour",

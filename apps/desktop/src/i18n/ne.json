@@ -2051,6 +2051,7 @@
   "assistant.day-off": "बिदाको दिन",
   "assistant.no-day-off": "सार्वजनिक बिदा होइन",
   "assistant.working": "खोज्दैछु…",
+  "assistant.first-time": "तयार हुँदैछ। पहिलो पटक अलि बढी समय लाग्छ।",
   "assistant.fix": "सच्याउनुहोस्",
   "assistant.time-in": "{place} मा अहिलेको समय",
   "assistant.hour": "{n} घण्टा",
