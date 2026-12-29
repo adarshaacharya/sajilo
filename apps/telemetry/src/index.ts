@@ -1,4 +1,5 @@
 import { computerSpecs, utcMonth } from "./computer";
+import { errorReport, KEEP_DAYS, MAX_PER_DAY } from "./errors";
 import { usageEvents, usageSettings } from "./usage";
 
 type Environment = {
@@ -35,9 +36,9 @@ type Ping = {
 };
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1_000;
-// Room for a day's feature counts and settings; still far too small to carry
-// anything like a document.
-const MAX_BODY_BYTES = 4_096;
+// Room for every feature on the app's list being used in a day, or for an
+// error and where it came from; still far too small to carry a document.
+const MAX_BODY_BYTES = 8_192;
 
 const MAX_GAP_DAYS = 45;
 const MAX_VERSION = 32;
@@ -51,6 +52,8 @@ const INSTALL_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]
 // planned for should still be counted rather than retry a rejection forever.
 const PLATFORMS = ["macos", "windows", "linux", "other"] as const;
 const ARCHITECTURES = ["arm64", "x64", "other"] as const;
+
+const PATHS = ["/v1/ping", "/v1/computer", "/v1/error"];
 
 function utcDay(now = Date.now()): string {
   return new Date(now).toISOString().slice(0, 10);
@@ -156,15 +159,47 @@ async function countComputer(payload: Record<string, unknown>, env: Environment)
   return empty(204, { "cache-control": "no-store" });
 }
 
+/**
+ * Adds one error to the day's count, and forgets those past keeping.
+ *
+ * Like the specs, it carries no install id, and neither the country nor the
+ * address the request came from is stored or logged.
+ */
+async function countError(payload: Record<string, unknown>, env: Environment): Promise<Response> {
+  const report = errorReport(payload);
+  if (report === null) return empty(422);
+  const today = utcDay();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM app_errors WHERE day < ?").bind(utcDay(Date.now() - KEEP_DAYS * DAY_MILLISECONDS)),
+    env.DB.prepare(
+      `INSERT INTO app_errors (day, version, system, package, place, message, trace, reports)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 1
+       WHERE (SELECT COUNT(*) FROM app_errors WHERE day = ?1) < ?8
+       ON CONFLICT(day, version, system, package, place, message) DO UPDATE SET reports = reports + 1`,
+    ).bind(
+      today,
+      report.version,
+      report.system,
+      report.package,
+      report.place,
+      report.message,
+      report.trace,
+      MAX_PER_DAY,
+    ),
+  ]);
+  return empty(204, { "cache-control": "no-store" });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname !== "/v1/ping" && url.pathname !== "/v1/computer") return empty(404);
+    if (!PATHS.includes(url.pathname)) return empty(404);
     if (request.method !== "POST") return empty(405, { allow: "POST" });
 
     const payload = await readPayload(request);
     if (payload instanceof Response) return payload;
     if (url.pathname === "/v1/computer") return countComputer(payload, env);
+    if (url.pathname === "/v1/error") return countError(payload, env);
     if (!isPing(payload)) return empty(422);
 
     const country = request.cf?.country ?? "XX";

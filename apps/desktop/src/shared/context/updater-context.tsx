@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { reportError } from "../lib/error-report";
 import { openExternalLink } from "../lib/external-link";
 import { api, type UpdateInstallKind } from "../lib/ipc";
 import { isWindows } from "../lib/platform";
@@ -87,7 +88,7 @@ const STUCK_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 /** When installs started failing, as epoch ms; any success clears it. */
 const FAILING_SINCE_KEY = "updateFailingSince";
 
-/** A rough cause for the usage report; the error itself never leaves. */
+/** A rough cause for the daily count. */
 function failureCause(error: string): "offline" | "stalled" | "permission" | "other" {
   if (error === STALLED) return "stalled";
   if (/permission|denied|not permitted|read-only|os error (1|13|30)\b/i.test(error)) {
@@ -169,7 +170,9 @@ export function UpdaterProvider({
   // ---- owner: the only window that checks, downloads and installs
 
   const noteFailure = useCallback((reason: string) => {
-    track(`action.update-fail.${failureCause(reason)}`);
+    const cause = failureCause(reason);
+    track(`action.update-fail.${cause}`);
+    if (cause === "permission" || cause === "other") reportError("update", reason);
     api
       .getSetting<number>(FAILING_SINCE_KEY)
       .then((since) => {

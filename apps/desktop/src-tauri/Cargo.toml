@@ -24,6 +24,7 @@ chrono.workspace = true
 futures-util = "0.3"
 # The random usage id, and nothing else. `v4` only: no node id, no MAC address,
 # no timestamp — a v1 uuid would embed both and stop being anonymous.
+regex = "1"
 uuid = { version = "1", default-features = false, features = ["v4", "std"] }
 # Memory, processor and core count for `system::computer`. Only `system`: the
 # parts that list processes, users, networks and disks are left out.

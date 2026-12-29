@@ -63,10 +63,11 @@ pub fn export_backup(app: AppHandle<Wry>, destination: String) -> Result<()> {
     let exported = Connection::open(destination_path).map_err(|error| error.to_string())?;
     exported
         .execute(
-            "DELETE FROM settings WHERE key IN (?1, ?2)",
+            "DELETE FROM settings WHERE key IN (?1, ?2, ?3)",
             [
                 crate::prefs::USAGE_INSIGHTS_INSTALL_ID,
                 crate::prefs::USAGE_INSIGHTS_LAST_COMPUTER_VERSION,
+                crate::prefs::ERROR_REPORTS,
             ],
         )
         .map_err(|error| error.to_string())?;

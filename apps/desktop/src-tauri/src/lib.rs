@@ -163,6 +163,7 @@ pub fn run() {
             // Create and migrate the single local database before any tray or
             // notification code reads user-owned state.
             db::open(app.handle()).map_err(std::io::Error::other)?;
+            commands::error_report::watch_crashes(app.handle());
             commands::keeper::move_medicine_to_plans(app.handle());
             // The last verified remote config, before any screen reads a
             // joke, a holiday or a source.
@@ -478,8 +479,6 @@ pub fn run() {
             remote_config::check_remote_config,
             remote_config::config_directory,
             remote_config::config_offices,
-            commands::telemetry::usage_insights_enabled,
-            commands::telemetry::set_usage_insights_enabled,
             commands::calendar::today,
             commands::calendar::month_grid,
             commands::calendar::shift_month,
@@ -550,6 +549,7 @@ pub fn run() {
             commands::backup::import_backup,
             commands::backup::is_first_run,
             commands::telemetry::record_usage,
+            commands::error_report::report_error,
             commands::backup::mark_launched,
             commands::notify::notification_permission,
             commands::notify::request_notification_permission,

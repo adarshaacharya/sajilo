@@ -1034,9 +1034,8 @@ export const api = {
   momoAsk: () => invoke<number | null>("momo_ask"),
   momoAskAnswered: () => invoke<void>("momo_ask_answered"),
 
-  usageInsightsEnabled: () => invoke<boolean>("usage_insights_enabled"),
-  setUsageInsightsEnabled: (enabled: boolean) =>
-    invoke<boolean>("set_usage_insights_enabled", { enabled }),
+  reportError: (place: string, message: string, trace: string | null) =>
+    invoke<void>("report_error", { place, message, trace }),
 
   groupNumber: (value: number, fractionDigits: number) =>
     invoke<string>("group_number", { value, fractionDigits }),

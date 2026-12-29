@@ -7,7 +7,8 @@
  * rather than failing the ping, so the install is still counted for the day.
  */
 
-const MAX_EVENTS = 80;
+// More than the app's whole list: over the limit, every count is dropped.
+const MAX_EVENTS = 250;
 const MAX_EVENT_COUNT = 100_000;
 const MAX_SETTINGS = 24;
 const EVENT_PATTERN = /^(?:screen|tab|action)\.[a-z0-9-]+(?:\.[a-z0-9-]+)?$/;

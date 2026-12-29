@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { reportError } from "../lib/error-report";
 import { translateStatic } from "../lib/i18n";
 
 /**
@@ -27,6 +28,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     // Kept in the console too: the message on screen has to stay short, and the
     // stack is what actually locates the fault.
     console.error("[Sajilo] render failed", error, info.componentStack);
+    reportError("screen", error);
   }
 
   render() {

@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
+import { watchErrors } from "./shared/lib/error-report";
 import { isWindows } from "./shared/lib/platform";
 import "./index.css";
 
@@ -15,6 +16,8 @@ if (!navigator.userAgent.includes("Macintosh")) {
 if (isWindows) {
   document.documentElement.dataset.platform = "windows";
 }
+
+watchErrors();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root");

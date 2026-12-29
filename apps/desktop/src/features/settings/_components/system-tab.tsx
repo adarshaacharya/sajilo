@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "../../../shared/components/icon";
-import { Toggle } from "../../../shared/components/toggle";
 import { useSettings } from "../../../shared/context/settings-context";
 import { DOWNLOAD_URL, STALLED, useUpdater } from "../../../shared/context/updater-context";
 import { openExternalLink } from "../../../shared/lib/external-link";
 import { api, type NotificationOptions } from "../../../shared/lib/ipc";
 import { progressLabel } from "../../../shared/lib/update-progress";
-import { useLinkOffer } from "../../../shared/lib/use-link-offer";
 import { triggerSetupPreview } from "../../calendar/_components/setup-card";
 import { SOURCES } from "../notifications";
 import { ContentSection } from "./content-section";
@@ -31,17 +29,11 @@ export function SystemTab() {
   } = useUpdater();
   const [options, setOptions] = useState<NotificationOptions | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [usageInsightsEnabled, setUsageInsightsEnabled] = useState(false);
-  const [linkOffer, setLinkOffer] = useLinkOffer();
 
   useEffect(() => {
     api
       .getNotificationOptions()
       .then(setOptions)
-      .catch(() => {});
-    api
-      .usageInsightsEnabled()
-      .then((enabled) => setUsageInsightsEnabled(enabled === true))
       .catch(() => {});
   }, []);
 
@@ -59,11 +51,6 @@ export function SystemTab() {
                 : "notifications.style-notification",
             ),
           );
-
-  const setUsageInsights = (enabled: boolean) => {
-    setUsageInsightsEnabled(enabled);
-    api.setUsageInsightsEnabled(enabled).catch(() => setUsageInsightsEnabled(!enabled));
-  };
 
   const exportData = async () => {
     const { save } = await import("@tauri-apps/plugin-dialog");
@@ -190,23 +177,6 @@ export function SystemTab() {
       <QuickNoteShortcutSection />
 
       <TypingSection />
-
-      <SettingsSection title={t("settings.privacy")}>
-        <Toggle
-          label={t("settings.usage-insights")}
-          note={t("settings.usage-insights-note")}
-          checked={usageInsightsEnabled}
-          onChange={setUsageInsights}
-        />
-        {linkOffer !== null && (
-          <Toggle
-            label={t("settings.link-offer")}
-            note={t("settings.link-offer-note")}
-            checked={linkOffer}
-            onChange={setLinkOffer}
-          />
-        )}
-      </SettingsSection>
 
       {import.meta.env.DEV && (
         <SettingsSection title={t("settings.developer")}>
