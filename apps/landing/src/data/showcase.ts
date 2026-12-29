@@ -15,6 +15,20 @@ const c: Commands = scenes.commands;
 
 export const recordedAt = scenes.recordedAt;
 
+/** The Nepali day an instant falls on, `YYYY-MM-DD`. */
+function nepalDate(instant: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date(instant));
+}
+
+/** A BS date's English date, `YYYY-MM-DD`, looked up in the recorded months. */
+function adDate({ year, month, day }: { year: number; month: number; day: number }): string {
+  const found = (calendarArchive.months as ArchiveMonth[])
+    .find((m) => m.year === year && m.month === month)
+    ?.days.find((d) => d.day === day);
+  if (!found) throw new Error(`No recorded day for BS ${year}-${month}-${day}`);
+  return found.ad;
+}
+
 // ---------- Calendar ----------
 
 export const today = c.today;
@@ -92,6 +106,7 @@ export const kathmandu = {
   sunrise: weather.sunrise,
   sunset: weather.sunset,
   days: weather.daily.length,
+  on: nepalDate(weather.observedAt),
 };
 
 const places = c.list_places as { name: string; district: string; elevation: number }[];
@@ -136,7 +151,8 @@ export const bazarPrices = {
   silver,
   fuel: fuelPrices,
   fuelEffectiveFrom: c.get_bazar.fuel.value.effectiveFrom,
-  vegetablesOn: c.get_bazar.vegetables.value.publishedOn,
+  metalsOn: nepalDate(c.get_bazar.metals.value.freshness.sourceTimestamp),
+  vegetablesOn: adDate(c.get_bazar.vegetables.value.publishedOn),
 };
 
 // ---------- Stocks ----------
@@ -152,6 +168,7 @@ export const nepse = {
   turnover: stocks.nepse.turnover,
   breadth: stocks.breadth,
   closedAt: stocks.marketStatus.asOf,
+  on: nepalDate(stocks.marketStatus.asOf),
   gainers: stocks.movers.filter((m) => m.board === "gainers").slice(0, 3),
   losers: stocks.movers.filter((m) => m.board === "losers").slice(0, 3),
 };
@@ -226,6 +243,23 @@ export const forexDate = forex.date;
 export const remittanceRates = ["USD", "QAR", "AED", "SAR", "MYR", "KRW", "INR"]
   .map((code) => forex.rates.find((r) => r.currencyCode === code))
   .filter((r) => r !== undefined);
+
+// ---------- When it was recorded ----------
+
+/** The oldest and newest of the sources' own dates: the fixtures were not all
+ * captured on one day, so no single date describes the page. */
+const sourceDates = [
+  today.gregorian,
+  kathmandu.on,
+  bazarPrices.metalsOn,
+  bazarPrices.vegetablesOn,
+  bazarPrices.fuelEffectiveFrom,
+  nepse.on,
+  forexDate,
+  ...mutualFunds.largest.map((fund) => fund.navDate),
+].sort();
+export const sampledFrom = sourceDates[0];
+export const sampledTo = sourceDates[sourceDates.length - 1];
 
 // ---------- News ----------
 

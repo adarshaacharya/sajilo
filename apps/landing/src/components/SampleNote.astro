@@ -1,0 +1,59 @@
+---
+// Across the top of both homepages: the dates and prices below are a
+// recording, not today's. The months come from the sources' own dates.
+import { sampledFrom, sampledTo } from "../data/showcase";
+import { ne as neDigits } from "../lib/format";
+
+interface Props {
+  lang?: "en" | "ne";
+}
+const { lang = "en" } = Astro.props;
+
+const month = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB", { month: "long", timeZone: "UTC" });
+const [fromYear, toYear] = [sampledFrom.slice(0, 4), sampledTo.slice(0, 4)];
+const from = `${month(sampledFrom)}${fromYear === toYear ? "" : ` ${fromYear}`}`;
+const to = `${month(sampledTo)} ${toYear}`;
+const when = from === month(sampledTo) ? to : `${from}${lang === "ne" ? "–" : " to "}${to}`;
+
+const copy = {
+  en: { note: `Dates and prices on this page are old, from ${when}.`, get: "Download the app for today's data" },
+  ne: { note: `यो पेजका मिति र भाउ पुराना हुन् (${neDigits(when)})।`, get: "आजको डाटाका लागि एप डाउनलोड गर्नुहोस्" },
+}[lang];
+---
+
+<aside class="sample-note">
+  <p class="wrap">{copy.note} <a href="#download" data-download>{copy.get}&nbsp;→</a></p>
+</aside>
+
+<style>
+  /* The first screen makes room for it; see `.hero`. */
+  :global(:root) {
+    --note-h: 40px;
+  }
+  .sample-note {
+    display: grid;
+    align-items: center;
+    min-height: var(--note-h);
+    padding-block: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+    color: var(--paper-2);
+    background: var(--ink-3);
+    border-bottom: 1px solid var(--line);
+  }
+  a {
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--gilt);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--gilt) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s;
+  }
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+</style>

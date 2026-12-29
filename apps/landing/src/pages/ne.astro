@@ -7,6 +7,7 @@
 import Base from "../layouts/Base.astro";
 import Stop from "../components/journey/Stop.astro";
 import Dhaka from "../components/Dhaka.astro";
+import SampleNote from "../components/SampleNote.astro";
 import Hero from "../components/home/Hero.astro";
 import Everything from "../components/home/Everything.astro";
 import Songs from "../components/home/Songs.astro";
@@ -83,6 +84,7 @@ const faqLd = {
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(faqLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(organizationLd)} />
 
+  <SampleNote slot="top" lang="ne" />
   <main lang="ne">
     <Hero lang="ne" />
     <Dhaka />

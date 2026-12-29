@@ -1,7 +1,5 @@
 ---
-import { recordedAt } from "../data/showcase";
 import Mountains from "./Mountains.astro";
-const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kathmandu" });
 ---
 
 <footer class="footer">
@@ -37,7 +35,6 @@ const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeri
       </nav>
     </div>
     <div class="wrap footer-bottom">
-      <p>Values on this page were recorded on {recorded}.</p>
       <p>By <a href="https://adarsha.dev" target="_blank" rel="noopener">Adarsha Acharya</a></p>
     </div>
     <!-- What the back of a truck says as it pulls away. -->

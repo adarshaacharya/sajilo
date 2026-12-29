@@ -17,7 +17,7 @@ import {
   vegetables,
   vegetableTags,
 } from "../../data/showcase";
-import { nepalClock, rs, signed } from "../../lib/format";
+import { nepalClock, rs, shortDate, signed } from "../../lib/format";
 import { sparkPath } from "../../lib/spark";
 
 // ---------- The session ----------
@@ -50,8 +50,6 @@ const series = JSON.stringify(
 const crore = (n: number) => `${(n / 1e7).toFixed(1)} crore`;
 
 // ---------- The board ----------
-const day = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const delta = (now: number, before: number) => (now === before ? null : now - before);
 const FUEL: Record<string, { en: string; unit: string }> = {
   petrol: { en: "Petrol", unit: "litre" },
@@ -74,7 +72,7 @@ const groups: { title: string; ne: string; source: string; rows: Row[] }[] = [
   {
     title: "Gold and silver",
     ne: "सुनचाँदी",
-    source: "FENEGOSIDA",
+    source: `FENEGOSIDA, ${shortDate(bazarPrices.metalsOn)}`,
     rows: [
       { name: "Fine gold", price: rs(bazarPrices.gold.price), unit: "tola", change: delta(bazarPrices.gold.price, bazarPrices.gold.previousPrice) },
       { name: "Silver", price: rs(bazarPrices.silver.price), unit: "tola", change: delta(bazarPrices.silver.price, bazarPrices.silver.previousPrice) },
@@ -83,7 +81,7 @@ const groups: { title: string; ne: string; source: string; rows: Row[] }[] = [
   {
     title: "Fuel",
     ne: "इन्धन",
-    source: `Nepal Oil Corporation, since ${day(bazarPrices.fuelEffectiveFrom)}`,
+    source: `Nepal Oil Corporation, since ${shortDate(bazarPrices.fuelEffectiveFrom)}`,
     rows: bazarPrices.fuel
       .filter((f) => f.fuel in FUEL)
       .map((f) => ({ name: FUEL[f.fuel].en, price: rs(f.price), unit: FUEL[f.fuel].unit, change: delta(f.price, f.previousPrice) })),
@@ -91,7 +89,7 @@ const groups: { title: string; ne: string; source: string; rows: Row[] }[] = [
   {
     title: "Kalimati",
     ne: "तरकारी",
-    source: `${vegetables.count} prices a day`,
+    source: `${vegetables.count} prices, ${shortDate(bazarPrices.vegetablesOn)}`,
     rows: vegetableTags.slice(0, 4).map((v) => ({
       name: vegName(v.name),
       ne: true,
@@ -103,7 +101,7 @@ const groups: { title: string; ne: string; source: string; rows: Row[] }[] = [
   {
     title: "Exchange rates",
     ne: "विदेशी मुद्रा",
-    source: `Nepal Rastra Bank, ${day(forexDate)}`,
+    source: `Nepal Rastra Bank, ${shortDate(forexDate)}`,
     rows: remittanceRates.slice(0, 4).map((r) => {
       const week = forexHistory[r.currencyCode] ?? [];
       return {
@@ -119,7 +117,7 @@ const groups: { title: string; ne: string; source: string; rows: Row[] }[] = [
 
 // ---------- Investing ----------
 const times = ipo && ipo.units > 0 ? Math.round(ipo.applied / ipo.units) : 0;
-const navAsOf = mutualFunds.largest[0] ? day(mutualFunds.largest[0].navDate) : "";
+const navAsOf = mutualFunds.largest[0] ? shortDate(mutualFunds.largest[0].navDate) : "";
 const dollars = (n: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -141,7 +139,7 @@ const dollars = (n: number) =>
   <div class:list={["session", up ? "is-up" : "is-down"]}>
     <div class="wrap session-head">
       <div>
-        <p class="session-name">NEPSE index <span lang="ne">नेप्से</span></p>
+        <p class="session-name">NEPSE index <span lang="ne">नेप्से</span> <time datetime={nepse.on}>{shortDate(nepse.on)}</time></p>
         <p class="session-value mono" id="nepse-value">{rs(nepse.value)}</p>
       </div>
       <dl class="session-facts">
@@ -199,7 +197,7 @@ const dollars = (n: number) =>
     <div class="invest">
       {ipo && (
         <div class="inv">
-          <p class="inv-title">IPOs</p>
+          <p class="inv-title">IPOs <span class="mono">closed {shortDate(ipo.closeDate)}</span></p>
           <p class="inv-lead"><span class="sym">{ipo.symbol}</span> {ipo.name}</p>
           <p class="inv-body">
             <span class="mono">{rs(ipo.applications)}</span> people applied for <span class="mono">{rs(ipo.units)}</span>
@@ -282,6 +280,10 @@ const dollars = (n: number) =>
   .session-name span {
     color: var(--paper-4);
     margin-left: 6px;
+  }
+  .session-name time::before {
+    content: "·";
+    margin-inline: 6px;
   }
   .session-value {
     margin-top: 8px;

@@ -208,7 +208,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     z-index: 2;
     display: grid;
     align-items: center;
-    min-height: calc(100svh - 60px);
+    min-height: calc(100svh - 60px - var(--note-h, 0px));
     padding-block: clamp(40px, 6vw, 88px) clamp(56px, 8vw, 120px);
   }
   .hero-grid {

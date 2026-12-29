@@ -14,7 +14,7 @@ import {
   rashifal,
   stationCount,
 } from "../../data/showcase";
-import { ne, nepalClock } from "../../lib/format";
+import { ne, nepalClock, shortDate } from "../../lib/format";
 
 // ---------- Weather ----------
 const CONDITION: Record<string, string> = {
@@ -96,7 +96,7 @@ const tuned = radioDial[Math.max(0, startAt)];
           <p class="w-temp mono">{kathmandu.temperature}°</p>
           <div>
             <p class="w-place">Kathmandu</p>
-            <p class="w-cond">{CONDITION[kathmandu.condition] ?? kathmandu.condition}</p>
+            <p class="w-cond">{CONDITION[kathmandu.condition] ?? kathmandu.condition}, {shortDate(kathmandu.on)}</p>
           </div>
         </div>
         <div class="aqi" style={`--tone:${band.tone}`}>

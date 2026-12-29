@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import SampleNote from "../components/SampleNote.astro";
 import Hero from "../components/home/Hero.astro";
 import Stop from "../components/journey/Stop.astro";
 import Dhaka from "../components/Dhaka.astro";
@@ -94,6 +95,7 @@ const videoLd = {
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(videoLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(siteLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(organizationLd)} />
+  <SampleNote slot="top" />
   <main>
     <Hero />
     <Film />
