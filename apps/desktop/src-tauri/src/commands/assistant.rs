@@ -4,7 +4,7 @@
 //! Everything here is a no-op in a build without an engine; see
 //! [`crate::assistant`].
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -42,6 +42,9 @@ const NO_ENGINE: &str = "This Sajilo has no assistant.";
 
 /// The request being spoken now, if any.
 static LISTENING: Mutex<Option<Arc<Ends>>> = Mutex::new(None);
+/// Whether the microphone gave any sound since launch. macOS asks to allow it
+/// the first time, and its question takes the focus as a click elsewhere does.
+static ALLOWED: AtomicBool = AtomicBool::new(!cfg!(target_os = "macos"));
 /// The changes on screen, waiting for a yes; see [`crate::assistant::gate`].
 static GATE: Mutex<Gate> = Mutex::new(Gate::new());
 /// How to take back the last change, while it is still offered.
@@ -263,6 +266,9 @@ pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Resul
                 .and_then(|engine| engine.hearing())
                 .ok_or(NO_ENGINE)?
                 .hear(&ends, &|now| {
+                    if matches!(now, AssistantMicrophone::Hears { loudness } if loudness > 0.0) {
+                        ALLOWED.store(true, Ordering::Relaxed);
+                    }
                     let _ = microphone.send(now);
                 })
         })
@@ -451,6 +457,13 @@ pub fn quitting() {
 /// Puts the window away when the user clicks somewhere else.
 pub fn focus_changed(window: &tauri::Window<Wry>, focused: bool) {
     if float_window::clicked_away(ASSISTANT, focused) {
+        let listening = LISTENING
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some();
+        if listening && !ALLOWED.load(Ordering::Relaxed) {
+            return;
+        }
         end_listening(End::Cancel);
         let _ = window.hide();
     }

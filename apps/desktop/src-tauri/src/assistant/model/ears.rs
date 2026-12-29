@@ -36,6 +36,9 @@ use crate::assistant::{End, Ends, Hearing, Result};
 const LOOK: Duration = Duration::from_millis(40);
 /// How often the window is told how loud it is.
 const SHOW: Duration = Duration::from_millis(80);
+/// People press Send on their last word, and the microphone is a moment
+/// behind: how much longer it listens after that.
+const LAST_WORD: Duration = Duration::from_millis(200);
 /// How long Sajilo waits, when it closes, for the model to be let go of. Only
 /// a request being turned into words right then takes any of it.
 const LETTING_GO: Duration = Duration::from_secs(5);
@@ -163,6 +166,9 @@ impl Hearing for Ears {
             let mut shown = Instant::now();
             loop {
                 let end = ends.wait(LOOK);
+                if end == Some(End::Finish) {
+                    std::thread::sleep(LAST_WORD);
+                }
                 for sound in sounds.try_iter() {
                     spoken.add(&sound?);
                     if understanding.is_none() {
