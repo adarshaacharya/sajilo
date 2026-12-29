@@ -8,7 +8,9 @@ order: 2
 
 Sajilo runs on Macs with **Apple Silicon** (M1 and newer) and on **Intel** Macs. Pick the matching download: if you're not sure, open  → **About This Mac** and look at **Chip** or **Processor**.
 
-Beta builds are not signed with an Apple certificate yet, so macOS asks you to confirm the app the first time. You do this once per update.
+**Honestly:** Apple charges $99 a year for a developer account, and I'm too broke for that right now. Without one, macOS doesn't recognise Sajilo and blocks it at first, so you have to allow it by hand, again after each update. The steps are below.
+
+That fee is a big part of why I'm asking for momo. If you'd like to help, [buy me a momo](https://buymemomo.com/adarsha).
 
 ## Install
 
