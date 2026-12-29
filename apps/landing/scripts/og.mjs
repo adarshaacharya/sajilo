@@ -1,11 +1,12 @@
-// Renders src/pages/og.astro to public/assets/og-<date>.png at 1200×630, from
+// Renders src/pages/og.astro to public/assets/og-<hash>.png at 1200×630, from
 // the production build so no dev toolbar ends up in the picture.
 //
-// The file is named by its date because Twitter and others keep an image by
+// The file is named by its contents because Twitter and others keep an image by
 // its address: a new picture under the old name goes on showing the old one.
 // Afterwards, point OG_IMAGE in src/lib/seo.ts at the new file. Older ones
 // stay, since posts already shared still load them.
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,7 +18,6 @@ const DEBUG_PORT = 9399;
 const SETTLE_MS = 5000;
 
 const root = join(import.meta.dirname, "..");
-const name = `og-${new Date().toLocaleDateString("en-CA")}.png`;
 const profile = mkdtempSync(join(tmpdir(), "sajilo-og-"));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -63,7 +63,9 @@ try {
   await send("Page.navigate", { url: `http://localhost:${SITE_PORT}/og` });
   await sleep(SETTLE_MS);
   const { data } = await send("Page.captureScreenshot", { format: "png" });
-  await Bun.write(join(root, "public/assets", name), Buffer.from(data, "base64"));
+  const png = Buffer.from(data, "base64");
+  const name = `og-${createHash("sha256").update(png).digest("hex").slice(0, 8)}.png`;
+  await Bun.write(join(root, "public/assets", name), png);
   console.log(`wrote public/assets/${name}; point OG_IMAGE in src/lib/seo.ts at it`);
 } finally {
   const closed = new Promise((resolve) => chrome.once("exit", resolve));

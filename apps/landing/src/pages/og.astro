@@ -1,37 +1,13 @@
 ---
 // The social card, drawn as a page so it stays in step with the site: the
-// headline, and pieces of the real app (the showcase build), one per feature.
-// Not linked anywhere; `bun run og` renders it to public/assets/ at exactly
-// 1200×630. It is mostly seen at about 500px wide, so the words are few and
-// large, and each piece has to read by its shape and colour.
+// name, the headline, and the real app (the showcase build) in one row, with
+// one screen in front. Not linked anywhere; `bun run og` renders it to
+// public/assets/ at exactly 1200×630. It is mostly seen at about 500px wide,
+// so it says one thing, large.
 import "../styles/global.css";
 
-/** Each column's width on the card; a piece is scaled to fill it. */
-const COLUMN = 306;
-
-interface Piece {
-  route: string;
-  /** The card to cut out of that screen, in the app's own 380×560 pixels. */
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  /** How tall to draw the screen, to reach a card further down it. */
-  tall?: number;
-}
-const columns: Piece[][] = [
-  [
-    { route: "/", x: 13, y: 93, width: 354, height: 262 },
-    // Four everyday headlines, from the end of the list's first page.
-    { route: "/news", x: 11, y: 1124, width: 358, height: 264, tall: 1500 },
-    { route: "/weather", x: 11, y: 90, width: 358, height: 134 },
-  ],
-  [
-    { route: "/rashifal", x: 17, y: 172, width: 346, height: 225 },
-    { route: "/bazar?tab=stocks&view=nepse", x: 11, y: 193, width: 358, height: 216 },
-    { route: "/radio", x: 31, y: 107, width: 275, height: 163 },
-  ],
-];
+/** Left to right. The middle one stands in front, the rest step back. */
+const screens = ["/weather", "/rashifal", "/", "/bazar?tab=stocks&view=nepse", "/radio"];
 ---
 
 <!doctype html>
@@ -47,30 +23,24 @@ const columns: Piece[][] = [
   </head>
   <body>
     <main class="card">
-      <div class="copy">
-        <p class="brand">
-          <img src="/assets/icon.png" alt="" width="64" height="64" />
-          <span lang="ne">सजिलो</span>
-        </p>
-        <h1>Nepal,<br />in your<br />menu bar.</h1>
-      </div>
-
-      <div class="wall" aria-hidden="true">
-        {columns.map((pieces) => (
-          <div class="column">
-            {pieces.map((p) => (
-              <div class="piece" style={`height:${(p.height * COLUMN) / p.width}px`}>
-                <iframe
-                  title=""
-                  tabindex="-1"
-                  scrolling="no"
-                  src={`/assets/app/index.html?route=${encodeURIComponent(p.route)}&inert=1&theme=dark`}
-                  style={`height:${p.tall ?? 560}px;transform:scale(${(COLUMN / p.width).toFixed(4)}) translate(${-p.x}px, ${-p.y}px)`}
-                ></iframe>
-              </div>
-            ))}
-          </div>
-        ))}
+      <p class="brand">
+        <img src="/assets/icon.png" alt="" width="56" height="56" />
+        <span lang="ne">सजिलो</span>
+      </p>
+      <h1>Nepal, in your menu bar.</h1>
+      <div class="row" aria-hidden="true">
+        {screens.map((route, i) => {
+          const back = Math.abs(i - 2);
+          return (
+            <iframe
+              title=""
+              tabindex="-1"
+              scrolling="no"
+              src={`/assets/app/index.html?route=${encodeURIComponent(route)}&inert=1&theme=dark`}
+              style={`--side:${i - 2};--back:${back};z-index:${3 - back}`}
+            ></iframe>
+          );
+        })}
       </div>
     </main>
   </body>
@@ -90,62 +60,52 @@ const columns: Piece[][] = [
     width: 1200px;
     height: 630px;
     overflow: hidden;
-    color: var(--paper);
-    background: var(--ink);
-  }
-  .copy {
-    position: absolute;
-    inset: 0 auto 0 64px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    width: 440px;
+    text-align: center;
+    color: #17150f;
+    background: var(--gilt);
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 18px;
+    justify-content: center;
+    gap: 16px;
+    padding-top: 44px;
     font-family: var(--deva);
-    font-size: 44px;
+    font-size: 38px;
     font-weight: 650;
     line-height: 1;
   }
   .brand img {
-    border-radius: 16px;
+    border-radius: 14px;
+    /* The icon is gold too: an edge and a shadow lift it off the ground. */
+    box-shadow:
+      0 0 0 1.5px rgb(23 21 15 / 0.28),
+      0 6px 14px -4px rgb(40 26 0 / 0.55);
   }
   h1 {
-    margin: 48px 0 0;
+    margin: 26px 0 0;
     font-family: var(--display);
-    font-size: 100px;
+    font-size: 92px;
     font-weight: 600;
-    line-height: 1;
+    line-height: 1.05;
     letter-spacing: -0.045em;
+    white-space: nowrap;
   }
-
-  .wall {
-    position: absolute;
-    inset: 0 0 0 540px;
-    display: flex;
-    gap: 16px;
-    padding: 16px;
-    background: var(--gilt);
-  }
-  .column {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 306px;
-  }
-  .piece {
-    overflow: hidden;
-    border-radius: 14px;
-    background: var(--desk-app);
-    box-shadow: 0 10px 24px -8px rgb(40 26 0 / 0.5);
-  }
+  /* Their feet run off the card: the row is one shape, not five to read. */
   iframe {
-    display: block;
+    position: absolute;
+    top: 268px;
+    left: calc(50% - 190px);
     width: 380px;
+    height: 560px;
     border: 0;
-    transform-origin: 0 0;
+    border-radius: 18px;
+    background: var(--desk-app);
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 24px 60px -8px rgb(0 0 0 / 0.7);
+    transform-origin: 50% 0;
+    transform: translate(calc(var(--side) * 296px), calc(var(--back) * 34px)) scale(calc(1 - var(--back) * 0.12));
+    filter: brightness(calc(1 - var(--back) * 0.2));
   }
 </style>
