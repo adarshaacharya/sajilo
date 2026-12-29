@@ -15,7 +15,7 @@ import Everything from "../components/home/Everything.astro";
 import Close from "../components/home/Close.astro";
 import Songs from "../components/home/Songs.astro";
 import { latestVersion } from "../lib/releases";
-import { author, organizationLd } from "../lib/seo";
+import { author, OG_IMAGE, organizationLd } from "../lib/seo";
 
 const description =
   "Free Nepali calendar (patro) for Mac, Windows and Linux. Bikram Sambat dates and holidays offline, plus NEPSE, gold, fuel, Kalimati, forex, weather and FM radio.";
@@ -36,7 +36,7 @@ const jsonLd = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   isAccessibleForFree: true,
   ...(version && { softwareVersion: version.replace(/^v/, "") }),
-  screenshot: "https://sajilo.fyi/assets/og-image.png",
+  screenshot: OG_IMAGE,
   image: "https://sajilo.fyi/assets/icon.png",
   inLanguage: ["en", "ne"],
   featureList: [
