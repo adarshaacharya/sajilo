@@ -1,0 +1,72 @@
+# What people ask every day, and what Sajilo should do with it, by the real
+# clock of `model/everyday.rs`: a Tuesday, 14 Poush 2083 (29 December 2026),
+# nine in the morning, with one saved plan called Dentist.
+#
+# The examples the window offers must all be here; a test checks that. Written
+# for this check: nobody's own messages, and never training text.
+#
+# question	what it comes to
+aaja kati gate ho	day today
+आज कति गते हो	day today
+आज कति गते हो?	day today
+qatar ma ahile kati bajyo	time Asia/Qatar
+कतारमा अहिले कति बज्यो	time Asia/Qatar
+bholi 5 baje aama lai phone garnu xa	plan +1 17:00
+भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ	plan +1 17:00
+aaja k bar ho	day today
+aja ko tithi k ho	day today
+aaja english date kati ho	day today
+what is today's nepali date	day today
+what day is it today	day today
+आजको मिति	day today
+aaja ko panchang	day today
+bholi kati gate ho	day +1
+bholi k bar parcha	day +1
+hijo kati gate thiyo	day -1
+parsi kun bar ho	day +2
+aaja bida ho	day today
+bholi chutti cha	day +1
+15 gate kun bar parcha	day +1
+kati bajyo	time Asia/Kathmandu
+ahile time kati bhayo	time Asia/Kathmandu
+japan ma kati bajyo	time Asia/Tokyo
+dubai ko time	time Asia/Dubai
+what time is it in london	time Europe/London
+dashain kahile ho	festival
+tihar kati gate parcha	festival
+holi kaile ho	festival
+शिवरात्री कहिले हो	festival
+arko bida kahile ho	page /events
+next public holiday	page /events
+aaja sun ko bhau kati cha	page /bazar?tab=metals
+आज सुनको भाउ कति छ	page /bazar?tab=metals
+chandi ko price	page /bazar?tab=metals
+petrol kati pugyo	page /bazar?tab=fuel
+golbheda ko bhau	page /bazar?tab=vegetables
+dollar ko rate aaja	page /bazar?tab=forex
+1 dollar kati ho	page /bazar?tab=forex
+nepse kati cha aaja	page /bazar?tab=stocks&view=nepse
+nabil ko share price	page /bazar?tab=stocks&view=nepse
+kathmandu ma pani parcha aaja	page /weather
+aaja mausam kasto cha	page /weather
+भोलि पानी पर्छ	page /weather
+mero rashifal	page /rashifal
+kanya rashi ko aaja ko rashifal	page /rashifal
+taja khabar sunau	page /news
+aaja ko news	page /news
+radio bajau	page /radio
+bijuli ko bill kati aayo	bill electricity
+internet ko bill kahile tirne	bill internet
+ambulance ko number	page /directory
+police lai phone kasari garne	page /directory
+bhare 7 baje ausadhi khana samjhau	plan today 19:00
+remind me to call the bank tomorrow at 11 am	plan +1 11:00
+sanibar ghar jane plan cha	plan +4
+भोलि बिहान ८ बजे डाक्टरकहाँ जानु छ	plan +1 08:00
+ek ghanta pachi meeting cha	plan today 10:00
+mero aaja ko plan k cha	page /day?y=2083&m=9&d=14
+mero plan haru dekhau	page /events
+dentist lai parsi sara	move
+note ma lekha wifi password sajilo123	page /notes
+5 ropani kati aana ho	page /tools?tab=land
+timi k k garna sakchau	help

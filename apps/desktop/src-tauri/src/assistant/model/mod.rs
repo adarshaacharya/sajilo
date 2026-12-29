@@ -18,6 +18,8 @@ mod asking;
 #[cfg(feature = "speech")]
 mod ears;
 #[cfg(test)]
+mod everyday;
+#[cfg(test)]
 mod pretend;
 mod reading;
 mod server;
