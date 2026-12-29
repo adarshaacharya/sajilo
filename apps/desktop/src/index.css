@@ -6904,8 +6904,22 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
-/* Settings › System › Quick note: the recorded keys, and the field that
-   listens for new ones. */
+/* Notes' quick note shortcut: the way in at the end of the jot box, the
+   recorded keys, and the field that listens for new ones. */
+.notes-shortcut {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  transition: background 120ms ease, color 120ms ease;
+}
+.notes-shortcut:hover,
+.notes-shortcut[aria-expanded="true"] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
 .shortcut-field {
   height: 24px;
 }

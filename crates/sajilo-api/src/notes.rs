@@ -162,10 +162,10 @@ dto! {
         pub height: u32,
     }
 
-    /// The quick note's shortcut, for Settings.
+    /// The quick note's shortcut.
     pub struct QuickNoteShortcut {
         /// The keys, joined by `+` with modifiers first (`Control+Alt+KeyN`),
-        /// as recorded in Settings; or `off`.
+        /// as recorded in Notes; or `off`.
         pub current: String,
         /// Whether it's actually listening: false when another app holds the
         /// same keys.

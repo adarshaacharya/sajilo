@@ -14,6 +14,7 @@ import { NoteDragProvider, NoteGroupRows, useNoteDrag, useNoteDrop } from "../_l
 import { useFolderEditing } from "../_lib/use-folder-editing";
 import { FolderNameInput } from "./folder-name-input";
 import { NepaliToggle } from "./nepali-toggle";
+import { QuickNoteShortcut, QuickNoteShortcutChip } from "./quick-note-shortcut";
 
 type FolderName = (folder: NoteFolder | undefined) => string;
 
@@ -339,6 +340,7 @@ function JotBox({
   const [text, setText] = useState("");
   const [nepali, setNepali] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [choosingKeys, setChoosingKeys] = useState(false);
 
   const change = (value: string) => {
     setText(value);
@@ -370,27 +372,41 @@ function JotBox({
   };
 
   return (
-    <div className={`notes-jot field-shell${text ? " is-active" : ""}`}>
-      <Icon name="bolt" className="size-3 shrink-0 text-accent-mark" />
-      <input
-        type="text"
-        value={text}
-        maxLength={LIMITS.NOTE}
-        onChange={(event) => change(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) void add();
-        }}
-        placeholder={nepali ? t("notes.jot-placeholder-ne") : t("notes.jot-placeholder")}
-        aria-label={t("notes.jot-placeholder")}
-        className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-text-muted"
-      />
-      <NepaliToggle on={nepali} onToggle={() => setNepali((on) => !on)} />
-      {text.trim() && (
-        <button type="button" onClick={() => void add()} className="notes-jot__add" disabled={busy}>
-          {t("notes.add")}
-        </button>
-      )}
-    </div>
+    <>
+      <div className={`notes-jot field-shell${text ? " is-active" : ""}`}>
+        <Icon name="bolt" className="size-3 shrink-0 text-accent-mark" />
+        <input
+          type="text"
+          value={text}
+          maxLength={LIMITS.NOTE}
+          onChange={(event) => change(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) void add();
+          }}
+          placeholder={nepali ? t("notes.jot-placeholder-ne") : t("notes.jot-placeholder")}
+          aria-label={t("notes.jot-placeholder")}
+          className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-text-muted"
+        />
+        {!text && (
+          <QuickNoteShortcutChip
+            open={choosingKeys}
+            onToggle={() => setChoosingKeys((open) => !open)}
+          />
+        )}
+        <NepaliToggle on={nepali} onToggle={() => setNepali((on) => !on)} />
+        {text.trim() && (
+          <button
+            type="button"
+            onClick={() => void add()}
+            className="notes-jot__add"
+            disabled={busy}
+          >
+            {t("notes.add")}
+          </button>
+        )}
+      </div>
+      {choosingKeys && <QuickNoteShortcut />}
+    </>
   );
 }
 
