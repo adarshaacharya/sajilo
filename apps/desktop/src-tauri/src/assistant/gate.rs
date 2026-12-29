@@ -61,13 +61,20 @@ impl Gate {
     }
 }
 
-/// A plan can be put right on its card, so any plan answers one; a move only
-/// to a day that was shown.
+/// A plan can be put right on its card, and so can a note's words; which
+/// plan, day or note it is about can't.
 fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
     match (yes, change) {
         (AssistantYes::SavePlan { .. }, AssistantChange::SavePlan { .. }) => true,
         (AssistantYes::MovePlan { id, date }, AssistantChange::MovePlan { moving }) => {
             moving.id == *id && moving.days.iter().any(|day| day.date == *date)
+        }
+        (AssistantYes::RemovePlan { id }, AssistantChange::RemovePlan { plan }) => plan.id == *id,
+        (AssistantYes::TickPlan { id, date }, AssistantChange::TickPlan { plan }) => {
+            plan.id == *id && plan.date == *date
+        }
+        (AssistantYes::AddNote { to, .. }, AssistantChange::AddNote { to: shown, .. }) => {
+            shown.as_ref().map(|note| &note.id) == to.as_ref()
         }
         _ => false,
     }
@@ -75,7 +82,9 @@ fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use sajilo_api::assistant::{AssistantLook, AssistantMove, AssistantPlan};
+    use sajilo_api::assistant::{
+        AssistantLook, AssistantMove, AssistantNote, AssistantPlan, AssistantSaved,
+    };
     use sajilo_core::NepaliDate;
     use sajilo_core::plan_move::{CountedFrom, MovedDay};
     use sajilo_core::planner::Recurrence;
@@ -160,6 +169,60 @@ mod tests {
                 .is_none()
         );
         assert!(gate.take(&move_to("a", DAY)).is_some());
+    }
+
+    fn act(change: AssistantChange) -> AssistantReply {
+        AssistantReply::Act {
+            action: AssistantAction::Change { change },
+            missing: None,
+        }
+    }
+
+    #[test]
+    fn a_yes_is_to_that_plan_that_day_and_that_note() {
+        let doctor = AssistantSaved {
+            id: "a".to_owned(),
+            title: "Doctor".to_owned(),
+            time: None,
+            date: DAY,
+            recurrence: Recurrence::Weekly,
+        };
+        let (remove, tick) = (
+            |id: &str| AssistantYes::RemovePlan { id: id.to_owned() },
+            |date| AssistantYes::TickPlan {
+                id: "a".to_owned(),
+                date,
+            },
+        );
+        let mut gate = Gate::new();
+        gate.offer(&act(AssistantChange::TickPlan {
+            plan: doctor.clone(),
+        }));
+        assert!(gate.take(&remove("a")).is_none(), "ticked, not removed");
+        assert!(
+            gate.take(&tick(NepaliDate::new(2083, 9, 17))).is_none(),
+            "another day of it"
+        );
+        assert!(gate.take(&tick(DAY)).is_some());
+
+        gate.offer(&act(AssistantChange::RemovePlan { plan: doctor }));
+        assert!(gate.take(&remove("b")).is_none());
+        assert!(gate.take(&remove("a")).is_some());
+
+        let add = |to: Option<&str>| AssistantYes::AddNote {
+            text: "Milk and eggs".to_owned(),
+            to: to.map(str::to_owned),
+        };
+        gate.offer(&act(AssistantChange::AddNote {
+            text: "Milk".to_owned(),
+            to: Some(AssistantNote {
+                id: "n".to_owned(),
+                title: "Shopping".to_owned(),
+            }),
+            missing: None,
+        }));
+        assert!(gate.take(&add(None)).is_none(), "today's, not that one");
+        assert!(gate.take(&add(Some("n"))).is_some(), "its words put right");
     }
 
     #[test]

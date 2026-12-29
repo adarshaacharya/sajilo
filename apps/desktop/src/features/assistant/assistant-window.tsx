@@ -45,6 +45,7 @@ type Step =
   | { kind: "listening" }
   | { kind: "working" }
   | { kind: "answer"; look: AssistantLook }
+  | { kind: "page"; route: string }
   | { kind: "time"; place: WorldPlace; look: AssistantLook }
   | { kind: "together"; looks: AssistantLook[] }
   | { kind: "chooseBill" }
@@ -72,6 +73,7 @@ const LINES: Partial<Record<Step["kind"], string>> = {
   chooseBill: spoken.whichBill,
   unknownPlace: spoken.unknownPlace,
   noPlan: spoken.noPlan,
+  page: spoken.onPage,
   several: spoken.several,
   help: spoken.help,
   unclear: spoken.unclear,
@@ -81,7 +83,7 @@ const LINES: Partial<Record<Step["kind"], string>> = {
 
 const SLOW_MS = 4000;
 /** Where it is over, and the next thing can be asked. */
-const ASK_NEXT: Step["kind"][] = ["answer", "time", "together", "noPlan", "done", "undone"];
+const ASK_NEXT: Step["kind"][] = ["answer", "time", "together", "page", "noPlan", "done", "undone"];
 /** Where it may have been heard wrong, so saying it again is offered. */
 const AGAIN: readonly Step["kind"][] = ["perhaps", "unknownPlace", "unclear", "beyond", "silent"];
 
@@ -114,6 +116,8 @@ export function AssistantWindow() {
   /** A plan that was to be changed and isn't there, above what the request
    * comes to without it. */
   const [missing, setMissing] = useState<string | null>(null);
+  /** What is shown is only the closest thing to what was asked. */
+  const [guess, setGuess] = useState(false);
   const [hearing, setHearing] = useState<Hearing>(NOT_YET);
   /** Which of the things ready to ask the arrow keys are on. */
   const [picked, setPicked] = useState(-1);
@@ -158,6 +162,7 @@ export function AssistantWindow() {
       hush();
       setPicked(-1);
       setMissing(null);
+      setGuess(false);
       setRequest(asked);
       setText(asked?.text ?? "");
       return ++turn.current;
@@ -176,14 +181,21 @@ export function AssistantWindow() {
         if (mine !== turn.current) return;
         if (reply.kind === "act") {
           setMissing(reply.missing);
-          act(reply.action);
+          const page = reply.action.kind === "look" && reply.action.look;
+          // Another window in place of an answer, unasked, is a surprise.
+          if (page && page.kind === "openScreen" && !page.asked) {
+            setStep({ kind: "page", route: page.route });
+          } else act(reply.action);
+        } else if (reply.kind === "perhaps" && isAnswered(reply.look)) {
+          setGuess(true);
+          look(reply.look);
         } else if (reply.kind === "unsure") setStep({ kind: "choose", actions: reply.choices });
         else setStep(reply);
       } catch {
         if (mine === turn.current) setStep({ kind: "failed" });
       }
     },
-    [act, begin],
+    [act, begin, look],
   );
 
   /** One of the things most open this for: there is nothing to make out. */
@@ -441,6 +453,9 @@ export function AssistantWindow() {
                       {t("assistant.no-plan").replace("{title}", missing)}
                     </p>
                   )}
+                  {guess && ["answer", "time"].includes(step.kind) && (
+                    <p className="assistant__muted mb-2">{t("assistant.guess")}</p>
+                  )}
                   <Say value={aloud ? say : null}>{result()}</Say>
                   {info?.standIn && (
                     <p className="assistant__stand-in">{t("assistant.stand-in")}</p>
@@ -528,7 +543,14 @@ export function AssistantWindow() {
         return first && one && <OpenPage key={request?.text} look={first} />;
       }
       case "noPlan":
-        return <OpenPage look={{ kind: "openScreen", route: "/events" }} />;
+        return <OpenPage look={{ kind: "openScreen", route: "/events", asked: true }} />;
+      case "page":
+        return (
+          <OpenPage
+            key={request?.text}
+            look={{ kind: "openScreen", route: step.route, asked: true }}
+          />
+        );
       case "done":
         return <Action label={t("notes.undo")} shortcut="undo" onPress={undo} />;
       case "failed":
@@ -610,6 +632,13 @@ export function AssistantWindow() {
           <p className="assistant__title" role="status">
             {step.text}
           </p>
+        );
+      case "page":
+        return (
+          <Told
+            title={t("assistant.on-page").replace("{screen}", screenName(step.route, t))}
+            hint={t("assistant.on-page-hint")}
+          />
         );
       case "noPlan":
         return (
@@ -770,16 +799,37 @@ function nameOf(
 ): Pick<Choice, "label" | "note" | "icon"> {
   if (action.kind === "change") {
     const { change } = action;
-    return change.kind === "savePlan"
-      ? {
+    switch (change.kind) {
+      case "savePlan":
+        return {
           icon: "calendar",
           label: t("assistant.save-as-plan").replace("{title}", change.plan.title),
-        }
-      : {
+        };
+      case "movePlan":
+        return {
           icon: "calendar",
           label: t("assistant.move").replace("{title}", change.moving.title),
-          note: <PlanWhen moving={change.moving} />,
+          note: <PlanWhen plan={change.moving} />,
         };
+      case "removePlan":
+      case "tickPlan":
+        return {
+          icon: "calendar",
+          label: t(
+            change.kind === "removePlan" ? "assistant.remove-this" : "assistant.tick-this",
+          ).replace("{title}", change.plan.title),
+          note: <PlanWhen plan={change.plan} />,
+        };
+      case "addNote":
+        return {
+          icon: "notes",
+          label: t("assistant.add-note").replace(
+            "{note}",
+            change.to?.title ?? t("assistant.todays-note"),
+          ),
+          note: change.text,
+        };
+    }
   }
   const { look } = action;
   switch (look.kind) {

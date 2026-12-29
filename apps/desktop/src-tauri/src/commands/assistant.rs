@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 
 use chrono::{Timelike, Utc};
 use sajilo_api::assistant::{
-    AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantPart, AssistantParts,
-    AssistantReply, AssistantYes,
+    AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantNote, AssistantPart,
+    AssistantParts, AssistantReply, AssistantYes,
 };
 use sajilo_core::numerals::to_devanagari_digits;
 use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
@@ -19,10 +19,12 @@ use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
+use crate::assistant::meant::Saved;
 use crate::assistant::parts::{self, Parts};
 use crate::assistant::{End, Ends, Engine, Request, engine, meant};
 use crate::commands::float_window::{self, Floating};
-use crate::commands::{ask_place, notify, plans, reminder_card};
+use crate::commands::{ask_place, notes as note_commands, notify, plans, reminder_card};
+use crate::notes;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -116,6 +118,7 @@ pub fn assistant_info() -> Option<AssistantInfo> {
         hears: hears(),
         speaks: speaks(),
         stand_in: engine.is_stand_in(),
+        build: option_env!("SAJILO_TRY_BUILD").map(str::to_owned),
     })
 }
 
@@ -331,6 +334,8 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
         .map_err(|error| error.to_string())?;
     let reply = tauri::async_runtime::spawn_blocking(move || {
         let plans = plans::load(&app)?;
+        // Without them only a note's name is missed.
+        let notes = note_names(&app).unwrap_or_default();
         let understood = engine().ok_or(NO_ENGINE)?.understand(&Request {
             text: &request,
             today,
@@ -340,7 +345,11 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
             },
             plans: &plans,
         })?;
-        Ok::<_, String>(meant::checked(understood, &plans, today))
+        let saved = Saved {
+            plans: &plans,
+            notes: &notes,
+        };
+        Ok::<_, String>(meant::checked(understood, saved, today))
     })
     .await
     .map_err(|error| error.to_string())??;
@@ -352,10 +361,19 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
     Ok(reply)
 }
 
+fn note_names(app: &AppHandle<Wry>) -> Result<Vec<AssistantNote>> {
+    let names = notes::names(&note_commands::connection(app)?)?;
+    Ok(names
+        .into_iter()
+        .map(|(id, title)| AssistantNote { id, title })
+        .collect())
+}
+
 /// How to take a change back.
 enum Undo {
     Remove(String),
     PutBack(Box<DayPlan>),
+    TakeOut(notes::Added),
 }
 
 /// Carries out a change the user was shown and said yes to: the only way the
@@ -415,6 +433,32 @@ fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
             )?;
             Ok(Undo::PutBack(Box::new(before)))
         }
+        AssistantYes::RemovePlan { id } => {
+            let before = plan_with(app, &id)?;
+            plans::delete(app, &id)?;
+            Ok(Undo::PutBack(Box::new(before)))
+        }
+        AssistantYes::TickPlan { id, date } => {
+            let before = plan_with(app, &id)?;
+            let mut done = before.clone();
+            done.set_done_on(date, true);
+            plans::save(app, &done)?;
+            Ok(Undo::PutBack(Box::new(before)))
+        }
+        AssistantYes::AddNote { text, to } => {
+            let now = sajilo_core::nepal_time::now();
+            let added = notes::add_to(
+                &mut note_commands::connection(app)?,
+                to.as_deref(),
+                &text,
+                note_commands::today_bs()?,
+                now.hour() * 60 + now.minute(),
+                crate::prefs::language(app),
+                Utc::now(),
+            )?;
+            note_commands::changed(app, Some(&added.id));
+            Ok(Undo::TakeOut(added))
+        }
     }
 }
 
@@ -436,6 +480,10 @@ pub fn assistant_undo(app: AppHandle<Wry>) -> Result<()> {
     match undo {
         Undo::Remove(id) => plans::delete(&app, &id)?,
         Undo::PutBack(plan) => plans::save(&app, &plan)?,
+        Undo::TakeOut(added) => {
+            notes::take_back(&mut note_commands::connection(&app)?, &added, Utc::now())?;
+            note_commands::changed(&app, Some(&added.id));
+        }
     }
     notify::reschedule();
     Ok(())

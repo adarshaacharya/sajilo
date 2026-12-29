@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "../../shared/components/icon";
 import { ShortcutField } from "../../shared/components/shortcut-field";
 import { useSettings } from "../../shared/context/settings-context";
+import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import type { AssistantPart } from "../../types/api/AssistantPart";
 import { SettingsSection } from "../settings/_components/settings-section";
@@ -22,6 +23,7 @@ const VOICES = [
 export function AssistantSettings() {
   const { t } = useSettings();
   const control = useParts();
+  const build = useAssistant()?.build;
   const [removing, setRemoving] = useState<Removing | null>(null);
   if (!control) return null;
   const { have } = control.parts;
@@ -41,6 +43,11 @@ export function AssistantSettings() {
       <Downloads control={control} onRemove={setRemoving} />
       {removing && (
         <RemoveSheet parts={control.parts} removing={removing} onClose={() => setRemoving(null)} />
+      )}
+      {build && (
+        <p className="text-center text-[12px] text-text-muted">
+          {t("assistant.build").replace("{build}", build)}
+        </p>
       )}
     </div>
   );

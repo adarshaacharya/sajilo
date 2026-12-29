@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use crate::calendar::nepali_date::NepaliDate;
+use crate::called::called;
 use crate::planner::{DayPlan, Recurrence};
 use crate::said_day::months_on;
-use crate::sound::{sound_key, sound_words};
 
 /// Further than this is a misheard number, not a plan being put off.
 const MOST_DAYS: u32 = 366;
@@ -122,42 +122,8 @@ pub fn any_called<'a>(plans: &'a [DayPlan], title: &str) -> Vec<&'a DayPlan> {
     named(plans.iter(), title)
 }
 
-/// Those named exactly `title`; or else those that have it in their name; or
-/// else those where one holds every word of the other, in any order and in
-/// either script: "dentist" is "Dentist ko appointment".
 fn named<'a>(plans: impl Iterator<Item = &'a DayPlan>, title: &str) -> Vec<&'a DayPlan> {
-    let asked = title.trim().to_lowercase();
-    if asked.is_empty() {
-        return Vec::new();
-    }
-    let (key, words) = (sound_key(&asked), sound_words(&asked));
-    let plans: Vec<(&DayPlan, String)> = plans
-        .map(|plan| (plan, plan.title.trim().to_lowercase()))
-        .collect();
-    let same_words = |name: &str| {
-        let has = sound_words(name);
-        let all_in = |some: &[String], of: &[String]| {
-            some.iter().any(|word| word.chars().count() > 1)
-                && some.iter().all(|word| of.contains(word))
-        };
-        !key.is_empty() && sound_key(name) == key || all_in(&words, &has) || all_in(&has, &words)
-    };
-    let ways: [&dyn Fn(&str) -> bool; 3] = [
-        &|name| name == asked,
-        &|name| name.contains(&asked),
-        &same_words,
-    ];
-    let mut found: Vec<&DayPlan> = ways
-        .iter()
-        .map(|fits| -> Vec<&DayPlan> {
-            plans
-                .iter()
-                .filter(|(_, name)| fits(name))
-                .map(|(plan, _)| *plan)
-                .collect()
-        })
-        .find(|found| !found.is_empty())
-        .unwrap_or_default();
+    let mut found = called(plans, |plan| &plan.title, title);
     found.sort_by_key(|plan| plan.date);
     found
 }

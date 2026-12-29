@@ -5,14 +5,15 @@
 //! data, and what doesn't hold is dropped, never guessed at.
 
 use sajilo_api::assistant::{
-    AssistantAction, AssistantBill, AssistantChange, AssistantLook, AssistantMove, AssistantPlan,
-    AssistantPlanPart, AssistantReply,
+    AssistantAction, AssistantBill, AssistantChange, AssistantLook, AssistantMove, AssistantNote,
+    AssistantPlan, AssistantPlanPart, AssistantReply, AssistantSaved,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
-use sajilo_core::limits::{TITLE, clip};
+use sajilo_core::called::called;
+use sajilo_core::limits::{NOTE, TITLE, clip};
 use sajilo_core::plan_move::{Length, any_called, moved_by, moved_to, plans_called};
-use sajilo_core::planner::{DayPlan, Reminder, upcoming_plans};
+use sajilo_core::planner::{DayPlan, Recurrence, Reminder, upcoming_plans};
 use sajilo_core::world_places::places_called;
 
 /// More than this to pick from is asked again rather than listed.
@@ -46,6 +47,14 @@ const SCREENS: [&str; 22] = [
     "/settings/assistant",
     "/settings/notifications",
 ];
+
+/// What the user has saved that a request can be about.
+#[derive(Clone, Copy)]
+pub struct Saved<'a> {
+    pub plans: &'a [DayPlan],
+    /// The notes with a name of their own, newest first.
+    pub notes: &'a [AssistantNote],
+}
 
 /// What an engine made of a request, before any of it is checked.
 #[derive(Debug, Clone, PartialEq)]
@@ -101,6 +110,8 @@ pub enum Meant {
     Shows(AssistantLook),
     OpenScreen {
         route: String,
+        /// The screen itself was asked for; see [`AssistantLook::OpenScreen`].
+        asked: bool,
     },
     /// Opens the day of a saved plan, where anything can be done with it.
     SeePlan {
@@ -114,6 +125,20 @@ pub enum Meant {
     MovePlan {
         title: String,
         to: MoveTo,
+    },
+    RemovePlan {
+        title: String,
+        /// The day it is on, when that was said.
+        on: Option<NepaliDate>,
+    },
+    TickPlan {
+        title: String,
+        on: Option<NepaliDate>,
+    },
+    AddNote {
+        text: String,
+        /// The note to add it to; today's when none was named.
+        to: Option<String>,
     },
 }
 
@@ -129,36 +154,40 @@ impl Meant {
             | Self::Shows(_)
             | Self::OpenScreen { .. }
             | Self::SeePlan { .. } => true,
-            Self::SavePlan { .. } | Self::MovePlan { .. } => false,
+            Self::SavePlan { .. }
+            | Self::MovePlan { .. }
+            | Self::RemovePlan { .. }
+            | Self::TickPlan { .. }
+            | Self::AddNote { .. } => false,
         }
     }
 }
 
-/// Checks what was understood against the user's plans and the calendar.
-pub fn checked(understood: Understood, plans: &[DayPlan], today: NepaliDate) -> AssistantReply {
+/// Checks what was understood against what the user has saved and the calendar.
+pub fn checked(understood: Understood, saved: Saved, today: NepaliDate) -> AssistantReply {
     let every = |meant: Vec<Meant>| -> Vec<AssistantAction> {
         meant
             .into_iter()
-            .filter_map(|meant| check(meant, plans, today).ok())
+            .filter_map(|meant| check(meant, saved, today).ok())
             .flatten()
             .collect()
     };
     match understood {
-        Understood::Act(meant) => match check(meant, plans, today) {
+        Understood::Act(meant) => match check(meant, saved, today) {
             Ok(actions) => reply(actions, None),
             Err(Refused::NoPlan(title)) => AssistantReply::NoPlan { title },
             Err(Refused::Senseless) => AssistantReply::Unclear,
         },
         Understood::Together(meant) => together(every(meant)),
-        // A page opens by itself and says nothing, so that the plan isn't
-        // there has to be said instead.
-        Understood::Instead { missing, meant } => match check(meant, plans, today) {
+        // A page says nothing of the plan, so that it isn't there has to be
+        // said instead.
+        Understood::Instead { missing, meant } => match check(meant, saved, today) {
             Ok(actions) if !actions.is_empty() && !actions.iter().any(is_page) => {
                 reply(actions, Some(missing))
             }
             _ => AssistantReply::NoPlan { title: missing },
         },
-        Understood::Perhaps(meant) => match check(meant, plans, today).as_deref() {
+        Understood::Perhaps(meant) => match check(meant, saved, today).as_deref() {
             Ok([AssistantAction::Look { look }]) => AssistantReply::Perhaps { look: look.clone() },
             _ => AssistantReply::Unclear,
         },
@@ -225,11 +254,8 @@ enum Refused {
 
 /// The actions one meaning comes to: more than one when several plans go by
 /// the name.
-fn check(
-    meant: Meant,
-    plans: &[DayPlan],
-    today: NepaliDate,
-) -> Result<Vec<AssistantAction>, Refused> {
+fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantAction>, Refused> {
+    let Saved { plans, notes } = saved;
     let look = |look| Ok(vec![AssistantAction::Look { look }]);
     match meant {
         Meant::WorldTime { place } => {
@@ -246,12 +272,12 @@ fn check(
         }),
         Meant::Bill { bill } => look(AssistantLook::Bill { bill }),
         Meant::Shows(shown) => look(shown),
-        Meant::OpenScreen { route } => {
+        Meant::OpenScreen { route, asked } => {
             let screen = route.split('?').next().unwrap_or_default();
             if !SCREENS.contains(&screen) {
                 return Err(Refused::Senseless);
             }
-            look(AssistantLook::OpenScreen { route })
+            look(AssistantLook::OpenScreen { route, asked })
         }
         Meant::SeePlan { title } => look(see_plan(named(&title)?, plans, today)?),
         Meant::SavePlan { plan, check } => {
@@ -289,6 +315,141 @@ fn check(
             }
             Ok(moves)
         }
+        Meant::RemovePlan { title, on } => remove(named(&title)?, on, plans, today),
+        Meant::TickPlan { title, on } => tick(named(&title)?, on, plans, today),
+        Meant::AddNote { text, to } => add_note(&text, to, notes),
+    }
+}
+
+fn remove(
+    title: String,
+    on: Option<NepaliDate>,
+    plans: &[DayPlan],
+    today: NepaliDate,
+) -> Result<Vec<AssistantAction>, Refused> {
+    let found = meant_for_removal(plans, &title, on, today);
+    if found.is_empty() {
+        return Err(Refused::NoPlan(title));
+    }
+    Ok(found
+        .into_iter()
+        .map(|(plan, date)| AssistantAction::Change {
+            change: AssistantChange::RemovePlan {
+                plan: as_saved(plan, date),
+            },
+        })
+        .collect())
+}
+
+/// Ticks off the day that was named; or a plan's only day; or, for one that
+/// repeats, the last day it was on.
+fn tick(
+    title: String,
+    on: Option<NepaliDate>,
+    plans: &[DayPlan],
+    today: NepaliDate,
+) -> Result<Vec<AssistantAction>, Refused> {
+    let open: Vec<AssistantAction> = any_called(plans, &title)
+        .into_iter()
+        .filter_map(|plan| {
+            let its_day = || match plan.recurrence {
+                Recurrence::None => Some(plan.date),
+                _ => plan.last_on(today),
+            };
+            let date = on.filter(|day| plan.occurs_on(*day)).or_else(its_day)?;
+            (!plan.is_done_on(date)).then(|| AssistantAction::Change {
+                change: AssistantChange::TickPlan {
+                    plan: as_saved(plan, date),
+                },
+            })
+        })
+        .collect();
+    if open.is_empty() {
+        // Ticked off already, or not begun: its own page shows which.
+        let look = see_plan(title, plans, today)?;
+        return Ok(vec![AssistantAction::Look { look }]);
+    }
+    Ok(open)
+}
+
+/// Into the note called `to`, or today's: when none was named, or there is no
+/// such note, which the card then says.
+fn add_note(
+    text: &str,
+    to: Option<String>,
+    notes: &[AssistantNote],
+) -> Result<Vec<AssistantAction>, Refused> {
+    let text = clip(text, NOTE);
+    if text.is_empty() {
+        return Err(Refused::Senseless);
+    }
+    let to = to.map(|name| named(&name)).transpose()?;
+    let add = |to, missing| AssistantAction::Change {
+        change: AssistantChange::AddNote {
+            text: text.clone(),
+            to,
+            missing,
+        },
+    };
+    let found = to
+        .as_deref()
+        .map(|name| called(notes, |note| &note.title, name))
+        .unwrap_or_default();
+    if found.is_empty() {
+        return Ok(vec![add(None, to)]);
+    }
+    Ok(found
+        .into_iter()
+        .map(|note| add(Some(note.clone()), None))
+        .collect())
+}
+
+/// The plans `title` can mean, each with the day to know it by: those on the
+/// day that was named, or else those still to come, or else those gone by, the
+/// latest first.
+fn meant_for_removal<'a>(
+    plans: &'a [DayPlan],
+    title: &str,
+    on: Option<NepaliDate>,
+    today: NepaliDate,
+) -> Vec<(&'a DayPlan, NepaliDate)> {
+    let found = any_called(plans, title);
+    if let Some(on) = on {
+        let there: Vec<_> = found
+            .iter()
+            .filter(|plan| plan.occurs_on(on))
+            .map(|plan| (*plan, on))
+            .collect();
+        if !there.is_empty() {
+            return there;
+        }
+    }
+    let (mut coming, mut gone) = (Vec::new(), Vec::new());
+    for plan in found {
+        match next_on(plan, today) {
+            Some(date) => coming.push((plan, date)),
+            None => gone.push((plan, plan.date)),
+        }
+    }
+    gone.reverse();
+    if coming.is_empty() { gone } else { coming }
+}
+
+/// The next day a plan is on, unfinished. An overdue one has none.
+fn next_on(plan: &DayPlan, today: NepaliDate) -> Option<NepaliDate> {
+    upcoming_plans(std::slice::from_ref(plan), today, A_YEAR)
+        .first()
+        .map(|next| next.date)
+        .filter(|date| *date >= today)
+}
+
+fn as_saved(plan: &DayPlan, date: NepaliDate) -> AssistantSaved {
+    AssistantSaved {
+        id: plan.id.clone(),
+        title: plan.title.clone(),
+        time: plan.time,
+        date,
+        recurrence: plan.recurrence,
     }
 }
 
@@ -298,13 +459,15 @@ fn see_plan(title: String, plans: &[DayPlan], today: NepaliDate) -> Result<Assis
     let route = match any_called(plans, &title).as_slice() {
         [] => return Err(Refused::NoPlan(title)),
         [plan] => {
-            let next = upcoming_plans(&[(*plan).clone()], today, A_YEAR);
-            let NepaliDate { year, month, day } = next.first().map_or(plan.date, |next| next.date);
+            let NepaliDate { year, month, day } = next_on(plan, today).unwrap_or(plan.date);
             format!("/day?y={year}&m={month}&d={day}")
         }
         _ => "/events".to_owned(),
     };
-    Ok(AssistantLook::OpenScreen { route })
+    Ok(AssistantLook::OpenScreen {
+        route,
+        asked: false,
+    })
 }
 
 fn named(name: &str) -> Result<String, Refused> {
@@ -335,7 +498,7 @@ pub fn sound_plan(mut plan: AssistantPlan) -> Option<AssistantPlan> {
 #[cfg(test)]
 mod tests {
     use chrono::DateTime;
-    use sajilo_core::planner::{PlanTime, Recurrence};
+    use sajilo_core::planner::PlanTime;
 
     use super::*;
 
@@ -369,8 +532,12 @@ mod tests {
         }
     }
 
+    const fn only(plans: &[DayPlan]) -> Saved<'_> {
+        Saved { plans, notes: &[] }
+    }
+
     fn act(meant: Meant, plans: &[DayPlan]) -> AssistantReply {
-        checked(Understood::Act(meant), plans, TODAY)
+        checked(Understood::Act(meant), only(plans), TODAY)
     }
 
     fn saving(plan: AssistantPlan) -> Meant {
@@ -387,6 +554,117 @@ mod tests {
         }
     }
 
+    fn removing(title: &str, on: Option<NepaliDate>) -> Meant {
+        Meant::RemovePlan {
+            title: title.to_owned(),
+            on,
+        }
+    }
+
+    fn ticking(title: &str, on: Option<NepaliDate>) -> Meant {
+        Meant::TickPlan {
+            title: title.to_owned(),
+            on,
+        }
+    }
+
+    /// The plans and days a reply proposes to change.
+    fn proposed(reply: &AssistantReply) -> Vec<(&str, u32)> {
+        let actions = match reply {
+            AssistantReply::Act { action, .. } => std::slice::from_ref(action),
+            AssistantReply::Unsure { choices } => choices,
+            _ => &[],
+        };
+        actions
+            .iter()
+            .filter_map(|action| match action {
+                AssistantAction::Change {
+                    change:
+                        AssistantChange::RemovePlan { plan } | AssistantChange::TickPlan { plan },
+                } => Some((plan.id.as_str(), plan.date.day)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_plan_still_to_come_is_removed_before_one_gone_by() {
+        let plans = [
+            saved("old", "Doctor", 2),
+            saved("older", "Doctor", 1),
+            saved("a", "Doctor", 13),
+            saved("b", "Doctor", 20),
+        ];
+        let on = |day| Some(NepaliDate::new(2083, 9, day));
+        let remove = |on, plans: &[DayPlan]| act(removing("doctor", on), plans);
+        assert_eq!(
+            proposed(&remove(None, &plans)),
+            [("a", 13), ("b", 20)],
+            "asks which"
+        );
+        assert_eq!(proposed(&remove(on(20), &plans)), [("b", 20)]);
+        assert_eq!(proposed(&remove(on(2), &plans)), [("old", 2)]);
+        assert_eq!(
+            proposed(&remove(None, &plans[..2])),
+            [("old", 2), ("older", 1)]
+        );
+        assert_eq!(
+            remove(None, &[saved("a", "Dentist", 13)]),
+            AssistantReply::NoPlan {
+                title: "doctor".into()
+            }
+        );
+    }
+
+    #[test]
+    fn a_repeating_plan_is_ticked_off_on_its_last_day() {
+        let mut weekly = saved("a", "Doctor", 3);
+        weekly.recurrence = Recurrence::Weekly;
+        let plans = [weekly.clone()];
+        assert_eq!(proposed(&act(ticking("doctor", None), &plans)), [("a", 10)]);
+        let named = Some(NepaliDate::new(2083, 9, 3));
+        assert_eq!(proposed(&act(ticking("doctor", named), &plans)), [("a", 3)]);
+
+        weekly.set_done_on(NepaliDate::new(2083, 9, 10), true);
+        let reply = act(ticking("doctor", None), &[weekly]);
+        assert!(proposed(&reply).is_empty(), "done already");
+        assert!(page(&reply).is_some());
+    }
+
+    #[test]
+    fn a_note_goes_to_the_one_named_or_says_it_is_not_there() {
+        let notes = [("n", "Shopping list"), ("m", "Ideas")].map(|(id, title)| AssistantNote {
+            id: id.to_owned(),
+            title: title.to_owned(),
+        });
+        let add = |to: Option<&str>| {
+            let meant = Meant::AddNote {
+                text: " Milk ".into(),
+                to: to.map(str::to_owned),
+            };
+            let saved = Saved {
+                plans: &[],
+                notes: &notes,
+            };
+            match checked(Understood::Act(meant), saved, TODAY) {
+                AssistantReply::Act {
+                    action:
+                        AssistantAction::Change {
+                            change: AssistantChange::AddNote { text, to, missing },
+                        },
+                    ..
+                } => {
+                    assert_eq!(text, "Milk");
+                    (to.map(|note| note.id), missing)
+                }
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(add(None), (None, None));
+        assert_eq!(add(Some("shopping")), (Some("n".into()), None));
+        assert_eq!(add(Some("Work")), (None, Some("Work".into())));
+    }
+
     #[test]
     fn whatever_alters_something_is_only_ever_proposed() {
         let every = [
@@ -400,12 +678,19 @@ mod tests {
             Meant::Bill { bill: None },
             Meant::OpenScreen {
                 route: "/bills".into(),
+                asked: true,
             },
             saving(planned("Call", TODAY, 17)),
             Meant::SeePlan {
                 title: "Doctor".into(),
             },
             putting_off("Doctor", 4),
+            removing("Doctor", None),
+            ticking("Doctor", None),
+            Meant::AddNote {
+                text: "Milk".into(),
+                to: None,
+            },
         ];
         for meant in every {
             let AssistantReply::Act { action, .. } =
@@ -426,6 +711,7 @@ mod tests {
             Meant::WorldTime { place: " ".into() },
             Meant::OpenScreen {
                 route: "/bank".into(),
+                asked: true,
             },
             saving(planned("", TODAY, 17)),
             saving(planned("Call", nowhere, 17)),
@@ -474,11 +760,12 @@ mod tests {
         let understood = Understood::Unsure(vec![
             Meant::OpenScreen {
                 route: "/bank".into(),
+                asked: true,
             },
             Meant::Bill { bill: None },
         ]);
         assert!(matches!(
-            checked(understood, &[], TODAY),
+            checked(understood, only(&[]), TODAY),
             AssistantReply::Act { .. }
         ));
     }
@@ -488,7 +775,7 @@ mod tests {
             AssistantReply::Act {
                 action:
                     AssistantAction::Look {
-                        look: AssistantLook::OpenScreen { route },
+                        look: AssistantLook::OpenScreen { route, .. },
                     },
                 ..
             } => Some(route),
@@ -527,8 +814,9 @@ mod tests {
         };
         let open = |route: &str| Meant::OpenScreen {
             route: route.into(),
+            asked: true,
         };
-        let all = |meant| checked(Understood::Together(meant), &[], TODAY);
+        let all = |meant| checked(Understood::Together(meant), only(&[]), TODAY);
         assert!(matches!(
             all(vec![time("Qatar"), time("Japan")]),
             AssistantReply::Together { looks } if looks.len() == 2
@@ -551,7 +839,7 @@ mod tests {
             saving(planned("Call", TODAY, 17)),
         ];
         assert!(matches!(
-            checked(Understood::Together(mixed), &[], TODAY),
+            checked(Understood::Together(mixed), only(&[]), TODAY),
             AssistantReply::Unsure { .. }
         ));
     }
@@ -564,7 +852,7 @@ mod tests {
                     missing: "Dentist".into(),
                     meant,
                 },
-                &[],
+                only(&[]),
                 TODAY,
             )
         };
@@ -577,6 +865,7 @@ mod tests {
         };
         let open = Meant::OpenScreen {
             route: "/events".into(),
+            asked: true,
         };
         assert_eq!(instead(open), missing);
         assert_eq!(instead(saving(planned("", TODAY, 17))), missing);

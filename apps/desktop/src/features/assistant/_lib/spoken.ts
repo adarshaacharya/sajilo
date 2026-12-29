@@ -263,13 +263,23 @@ export const spoken = {
       ? `${name}, ${dayWords(only)}मा सारौँ?`
       : `${name} कुन दिनमा सारौँ?`;
   },
+  removePlan: (title: string, day: SaidDay) =>
+    `${withoutNumbers(title)}, ${dayWords(day)}। यो योजना हटाऊँ?`,
+  tickPlan: (title: string, day: SaidDay) =>
+    `${withoutNumbers(title)}, ${dayWords(day)}। सकियो भनेर चिन्ह लगाऊँ?`,
+  /** Not the words themselves: they can be a password. */
+  addNote: "यो नोटमा राखूँ?",
   saved: "सेभ भयो।",
+  removed: "हटाइयो।",
+  ticked: "चिन्ह लगाइयो।",
+  noted: "नोटमा राखियो।",
   moved: "सारियो।",
   which: "कुन चाहिन्छ?",
   perhaps: "के यो भन्नुभएको हो?",
   whichPlace: "कुन ठाउँ?",
   whichBill: "कुन बिल?",
   unknownPlace: "त्यो ठाउँ मैले चिनिनँ।",
+  onPage: "यो सजिलोको पेजमा छ।",
   noPlan: "त्यो नामको योजना भेटिएन।",
   several: "एक पटकमा एउटा मात्र भन्नुहोस्।",
   help: "मलाई यस्ता कुरा सोध्न सक्नुहुन्छ।",

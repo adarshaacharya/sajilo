@@ -91,12 +91,12 @@ export function MoveCard({
 }
 
 /** When a plan is, to tell two of the same name apart. */
-export function PlanWhen({ moving }: { moving: AssistantMove }) {
+export function PlanWhen({ plan }: { plan: Pick<AssistantMove, "date" | "time"> }) {
   const settings = useWords();
-  const found = useDays([moving.date]);
+  const found = useDays([plan.date]);
   const day = found?.days[0];
   if (!found || !day) return "…";
-  return [dayTitle(day, found.todayIso, settings), moving.time && timeTitle(moving.time, settings)]
+  return [dayTitle(day, found.todayIso, settings), plan.time && timeTitle(plan.time, settings)]
     .filter(Boolean)
     .join(" · ");
 }

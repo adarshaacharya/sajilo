@@ -71,7 +71,7 @@ pub(super) fn clock(app: &AppHandle<Wry>) -> Clock {
     }
 }
 
-fn today_bs() -> Result<NepaliDate> {
+pub(super) fn today_bs() -> Result<NepaliDate> {
     nepali_date_from(sajilo_core::nepal_time::today()).map_err(|error| error.to_string())
 }
 

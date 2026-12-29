@@ -102,6 +102,8 @@ dto! {
         /// A stand-in that knows a few fixed sentences, for trying the window
         /// without a model. Never in a released build.
         pub stand_in: bool,
+        /// Which build this is, where one made for trying out says so.
+        pub build: Option<String>,
     }
 
     /// A plan as it was understood. Nothing is saved until the user says so.
@@ -124,6 +126,22 @@ dto! {
         pub date: NepaliDate,
         /// One day, or two where the words can be read both ways. Never none.
         pub days: Vec<MovedDay>,
+    }
+
+    /// A saved plan, as much of it as tells it from another.
+    pub struct AssistantSaved {
+        pub id: String,
+        pub title: String,
+        pub time: Option<PlanTime>,
+        /// The day in question: for one that repeats, one of its days.
+        pub date: NepaliDate,
+        pub recurrence: Recurrence,
+    }
+
+    /// A note of the user's own.
+    pub struct AssistantNote {
+        pub id: String,
+        pub title: String,
     }
 
     /// Something to show. Never touches what the user has saved.
@@ -166,8 +184,13 @@ dto! {
         NextHoliday,
         /// The user's plans on a day, or the next ones.
         Plans { date: Option<NepaliDate> },
-        /// Opens one of the app's screens, by its route.
-        OpenScreen { route: String },
+        /// One of the app's screens, by its route.
+        OpenScreen {
+            route: String,
+            /// The screen itself was asked for, so it opens at once. Otherwise
+            /// it only has what was asked, and the user is told so.
+            asked: bool,
+        },
     }
 
     /// Something that would change what the user has saved: shown on a card
@@ -181,6 +204,17 @@ dto! {
             check: Vec<AssistantPlanPart>,
         },
         MovePlan { moving: AssistantMove },
+        /// Removes a plan altogether, every day of it when it repeats.
+        RemovePlan { plan: AssistantSaved },
+        /// Ticks a plan off on its day.
+        TickPlan { plan: AssistantSaved },
+        AddNote {
+            text: String,
+            /// Today's note when `None`.
+            to: Option<AssistantNote>,
+            /// The note that was named and isn't there.
+            missing: Option<String>,
+        },
     }
 
     /// One thing the assistant can do with a request.
@@ -202,7 +236,8 @@ dto! {
         /// Several of one kind, answered together. Never a page.
         Together { looks: Vec<AssistantLook> },
         /// It wasn't made out, most often because it was misheard. This is
-        /// the closest thing to it, shown as a guess.
+        /// the closest thing to it: answered, and called a guess, or offered
+        /// where it is a page.
         Perhaps { look: AssistantLook },
         /// More than one thing fits; the user picks.
         Unsure { choices: Vec<AssistantAction> },
@@ -224,6 +259,9 @@ dto! {
     pub enum AssistantYes {
         SavePlan { plan: AssistantPlan },
         MovePlan { id: String, date: NepaliDate },
+        RemovePlan { id: String },
+        TickPlan { id: String, date: NepaliDate },
+        AddNote { text: String, to: Option<String> },
     }
 
     /// What the microphone does while a request is spoken.

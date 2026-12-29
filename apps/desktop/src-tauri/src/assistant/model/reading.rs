@@ -65,8 +65,9 @@ const LOOKING_FOR: Duration = Duration::from_secs(2);
 /// like this one, and the first that it is nearly certain of is taken. That
 /// too may only show something.
 ///
-/// If all of it comes to nothing, it has to say what the words are closest to,
-/// and the user is asked whether that is it.
+/// If all of it comes to nothing, it has to say what the words are closest to.
+/// Where Sajilo can answer that, it does, and says that it is a guess; a page
+/// is no guess worth making.
 pub fn understood(
     request: &Request,
     mut ask: impl FnMut(&str, Shown) -> Result<Said>,
@@ -93,6 +94,7 @@ pub fn understood(
             let closest = ask(request.text, Shown::AllAndOneIsRight)?;
             if let Understood::Act(meant) = read(&closest, &request)
                 && meant.only_shows()
+                && !matches!(meant, Meant::OpenScreen { .. })
             {
                 return Ok(Understood::Perhaps(meant));
             }
@@ -262,13 +264,21 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "add_plan" => return save_plan(call, request),
         "change_plan" => return Some(change_plan(call, request)),
         "remove_item" => match call.text("kind").as_deref() {
-            None | Some("plan") => return Some(see_plan(call)),
+            None | Some("plan") => {
+                return on_a_plan(call, request, |title, on| Meant::RemovePlan { title, on });
+            }
             Some("note" | "trash") => "/notes",
             Some("bill") => "/bills",
             Some(_) => "/settings/notifications",
         },
         "mark_done" if call.text("service").is_some() => "/bills",
-        "mark_done" => return Some(see_plan(call)),
+        "mark_done" => return on_a_plan(call, request, |title, on| Meant::TickPlan { title, on }),
+        "add_note" => {
+            return Some(Meant::AddNote {
+                text: call.text("text")?,
+                to: call.text("to"),
+            });
+        }
         "my_plans" if call.text("date").is_some() => return day_page(call, request),
         "my_plans" | "next_holiday" => "/events",
         "get_bill" => match call.text("service")?.as_str() {
@@ -276,7 +286,13 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
             "internet" => return bill(AssistantBill::Internet),
             _ => "/bills",
         },
-        "open_screen" => return open_screen(call, request),
+        // The only action that is about a page and not what is on it.
+        "open_screen" => {
+            return open_screen(call, request).map(|meant| match meant {
+                Meant::OpenScreen { route, .. } => Meant::OpenScreen { route, asked: true },
+                other => other,
+            });
+        }
         "get_price" => price_page(&call.text("item")?),
         "set_price_alert" => match call.text("item")?.as_str() {
             "gold" | "silver" => METALS,
@@ -307,7 +323,7 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "list_jobs" => "/jobs",
         "find_document" => "/keeper",
         "find_contact" => "/directory",
-        "add_note" | "find_note" => "/notes",
+        "find_note" => "/notes",
         "convert_land" => "/tools?tab=land",
         "convert_weight" => "/tools?tab=weight",
         "add_vat" => "/tools?tab=vat",
@@ -339,9 +355,11 @@ const CRYPTO: &str = "/bazar?tab=stocks&view=crypto";
 const IPOS: &str = "/bazar?tab=stocks&ipos=1";
 const IPO_RESULTS: &str = "/bazar?tab=stocks&view=nepse&boid=1";
 
+/// The page something is on. That it is there is said; it isn't opened.
 fn open(route: &str) -> Meant {
     Meant::OpenScreen {
         route: route.to_owned(),
+        asked: false,
     }
 }
 
@@ -724,7 +742,20 @@ fn new_day(call: &Call, request: &Request) -> Option<String> {
     })
 }
 
-/// Where the user can change, tick off or remove a plan by hand.
+/// Something done to a saved plan, and the day it is on if that was said. With
+/// no name, whichever is meant can be picked on the page of them all.
+#[allow(clippy::unnecessary_wraps)] // reads as the other answers do
+fn on_a_plan(
+    call: &Call,
+    request: &Request,
+    to_do: impl FnOnce(String, Option<NepaliDate>) -> Meant,
+) -> Option<Meant> {
+    let on = one_day(call, request).unwrap_or_default();
+    let named = call.text("title");
+    Some(named.map_or_else(|| open("/events"), |title| to_do(title, on)))
+}
+
+/// Where the user can change a plan by hand.
 fn see_plan(call: &Call) -> Meant {
     call.text("title")
         .map_or_else(|| open("/events"), |title| Meant::SeePlan { title })
@@ -1165,6 +1196,8 @@ mod tests {
         assert_eq!(run("several", day), Understood::Several);
         let save = calls(vec![call("add_plan", json!({ "title": "गति" }))]);
         assert_eq!(run("unclear", save), Understood::Unclear);
+        let page = calls(vec![call("open_screen", json!({ "screen": "calendar" }))]);
+        assert_eq!(run("unclear", page), Understood::Unclear);
     }
 
     /// One letter heard wrong is put right, but only where the model is nearly
@@ -1296,11 +1329,12 @@ mod tests {
             ),
             ("world_time", json!({ "city": "mine" }), "/tools?tab=clock"),
         ] {
-            assert_eq!(
-                one("bholi", name, args.clone()),
-                Some(open(route)),
-                "{args}"
-            );
+            // By itself it opens only where the page is what was asked for.
+            let page = Meant::OpenScreen {
+                route: route.to_owned(),
+                asked: name == "open_screen",
+            };
+            assert_eq!(one("bholi", name, args.clone()), Some(page), "{args}");
         }
     }
 

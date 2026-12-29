@@ -22,4 +22,8 @@ speaks: boolean,
  * A stand-in that knows a few fixed sentences, for trying the window
  * without a model. Never in a released build.
  */
-standIn: boolean, };
+standIn: boolean, 
+/**
+ * Which build this is, where one made for trying out says so.
+ */
+build: string | null, };

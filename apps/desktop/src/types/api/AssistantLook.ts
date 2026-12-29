@@ -32,4 +32,9 @@ place: Place | null,
 /**
  * The day, when it wasn't for now.
  */
-on: NepaliDate | null, } | { "kind": "rashifal", sign: RashiSign | null, period: RashifalPeriod, } | { "kind": "nextHoliday" } | { "kind": "plans", date: NepaliDate | null, } | { "kind": "openScreen", route: string, };
+on: NepaliDate | null, } | { "kind": "rashifal", sign: RashiSign | null, period: RashifalPeriod, } | { "kind": "nextHoliday" } | { "kind": "plans", date: NepaliDate | null, } | { "kind": "openScreen", route: string, 
+/**
+ * The screen itself was asked for, so it opens at once. Otherwise
+ * it only has what was asked, and the user is told so.
+ */
+asked: boolean, };

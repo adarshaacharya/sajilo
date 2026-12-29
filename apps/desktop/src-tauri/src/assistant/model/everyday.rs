@@ -95,7 +95,13 @@ fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> Stri
         plans: &plans,
     };
     match reading::understood(&request, ask) {
-        Ok(understood) => in_short(&meant::checked(understood, &plans, TODAY)),
+        Ok(understood) => {
+            let saved = meant::Saved {
+                plans: &plans,
+                notes: &[],
+            };
+            in_short(&meant::checked(understood, saved, TODAY))
+        }
         Err(error) => format!("failed: {error}"),
     }
 }
@@ -113,6 +119,9 @@ fn in_short(reply: &AssistantReply) -> String {
                     format!("plan {}{time}", days_from_today(plan.date))
                 }
                 AssistantChange::MovePlan { .. } => "move".into(),
+                AssistantChange::RemovePlan { plan } => format!("remove {}", plan.title),
+                AssistantChange::TickPlan { plan } => format!("tick {}", plan.title),
+                AssistantChange::AddNote { .. } => "note".into(),
             },
         },
         AssistantReply::Together { looks } => {
@@ -176,7 +185,7 @@ fn look_in_short(look: &AssistantLook) -> String {
             let date = date.map(|date| format!(" {}", days_from_today(date)));
             format!("plans{}", date.unwrap_or_default())
         }
-        AssistantLook::OpenScreen { route } => format!("page {route}"),
+        AssistantLook::OpenScreen { route, .. } => format!("page {route}"),
     }
 }
 

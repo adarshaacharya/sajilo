@@ -154,6 +154,28 @@ impl DayPlan {
             .contains(&candidate)
     }
 
+    /// The last day it was on, up to `today`: the one that "it's done" is
+    /// about. `None` when it hasn't been on yet, or not for a year.
+    pub fn last_on(&self, today: NepaliDate) -> Option<NepaliDate> {
+        let (mut year, mut month) = (today.year, today.month);
+        for _ in 0..=12 {
+            let last = self
+                .occurrences_in(year, month)
+                .into_iter()
+                .filter(|day| *day <= today)
+                .max();
+            if last.is_some() {
+                return last;
+            }
+            (year, month) = if month == 1 {
+                (year - 1, 12)
+            } else {
+                (year, month - 1)
+            };
+        }
+        None
+    }
+
     /// A reminder without a time has nothing to count back from, so the two are
     /// kept consistent at the one place plans are built.
     pub fn normalised(mut self) -> Self {

@@ -165,6 +165,24 @@ impl Engine for StandIn {
                 put_off("आमालाई फोन")
             }
             "aama lai phone 4 din pachi sara" => put_off("aama lai phone"),
+            "आमालाई फोन हटाऊ" | "aama lai phone hatau" => {
+                Meant::RemovePlan {
+                    title: "aama lai phone".to_owned(),
+                    on: None,
+                }
+            }
+            "आमालाई फोन गरिसकेँ" | "aama lai phone garisake" => {
+                Meant::TickPlan {
+                    title: "aama lai phone".to_owned(),
+                    on: None,
+                }
+            }
+            "नोटमा लेख दूध किन्ने" | "note ma lekha dudh kinne" => {
+                Meant::AddNote {
+                    text: "दूध किन्ने".to_owned(),
+                    to: None,
+                }
+            }
             "नबिल" | "nabil" => {
                 return Ok(Understood::Unsure(vec![open("/bazar"), open("/news")]));
             }
@@ -241,6 +259,7 @@ impl Hearing for StandIn {
 fn open(route: &str) -> Meant {
     Meant::OpenScreen {
         route: route.to_owned(),
+        asked: true,
     }
 }
 

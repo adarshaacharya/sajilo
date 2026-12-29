@@ -5,7 +5,9 @@ import { announcePlansChanged } from "../../../shared/lib/plans-changed";
 import type { AssistantChange } from "../../../types/api/AssistantChange";
 import type { AssistantYes } from "../../../types/api/AssistantYes";
 import { MoveCard } from "./move-card";
+import { NoteCard } from "./note-card";
 import { PlanCard } from "./plan-card";
+import { SavedCard } from "./saved-card";
 
 /** What was done, in words, and what taking it back comes to. */
 export interface Done {
@@ -65,17 +67,21 @@ export function ChangeCard({
           {t("assistant.not-saved")}
         </p>
       )}
-      {change.kind === "savePlan" ? (
-        <PlanCard
-          plan={change.plan}
-          check={change.check}
-          busy={busy}
-          onYes={say}
-          onCancel={onCancel}
-        />
-      ) : (
-        <MoveCard moving={change.moving} busy={busy} onYes={say} />
-      )}
+      {card()}
     </>
   );
+  function card() {
+    const answers = { busy, onYes: say, onCancel };
+    switch (change.kind) {
+      case "savePlan":
+        return <PlanCard plan={change.plan} check={change.check} {...answers} />;
+      case "movePlan":
+        return <MoveCard moving={change.moving} busy={busy} onYes={say} />;
+      case "removePlan":
+      case "tickPlan":
+        return <SavedCard plan={change.plan} removes={change.kind === "removePlan"} {...answers} />;
+      case "addNote":
+        return <NoteCard change={change} {...answers} />;
+    }
+  }
 }

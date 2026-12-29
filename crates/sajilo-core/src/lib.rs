@@ -6,6 +6,7 @@
 
 pub mod backup;
 pub mod calendar;
+pub mod called;
 pub mod config;
 pub mod electricity;
 pub mod error;

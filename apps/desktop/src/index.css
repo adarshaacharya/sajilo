@@ -7690,6 +7690,14 @@ input[type="search"]::-webkit-search-decoration {
   line-height: 30px;
   text-align: left;
 }
+.assistant__writing {
+  width: calc(100% + 16px);
+  resize: none;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 26px;
+}
 .assistant__what:hover {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }

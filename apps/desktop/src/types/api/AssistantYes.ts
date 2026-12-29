@@ -6,4 +6,4 @@ import type { NepaliDate } from "./NepaliDate";
  * The user's yes to an [`AssistantChange`] they were shown, with whatever
  * they put right on the card.
  */
-export type AssistantYes = { "kind": "savePlan", plan: AssistantPlan, } | { "kind": "movePlan", id: string, date: NepaliDate, };
+export type AssistantYes = { "kind": "savePlan", plan: AssistantPlan, } | { "kind": "movePlan", id: string, date: NepaliDate, } | { "kind": "removePlan", id: string, } | { "kind": "tickPlan", id: string, date: NepaliDate, } | { "kind": "addNote", text: string, to: string | null, };
