@@ -92,7 +92,9 @@ impl Model {
             let at = self.server.address()?;
             match self.asker.ask(&at, request, shown) {
                 Ok(said) => return Ok(said),
-                Err(Trouble::Gone(_)) if again => {
+                Err(trouble @ Trouble::Gone(_)) if again => {
+                    // Never what was asked, only what went wrong.
+                    eprintln!("Starting the assistant's model again. {trouble}");
                     again = false;
                     self.server.give_up_on(&at);
                 }

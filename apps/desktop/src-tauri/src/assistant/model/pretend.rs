@@ -70,6 +70,30 @@ pub fn reply(finish: &str, message: Value) -> Answer {
     Answer::Http(200, body.to_string())
 }
 
+/// Answers every question with `answer` and leaves the line open for the next
+/// one, but only for `idle`: llama.cpp's server hangs up after five seconds.
+pub fn that_hangs_up_after(idle: Duration, answer: fn() -> Answer) -> Address {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for stream in listener.incoming().map_while(Result::ok) {
+            std::thread::spawn(move || {
+                stream.set_read_timeout(Some(idle)).unwrap();
+                let mut from = BufReader::new(stream.try_clone().unwrap());
+                while question(&mut from).is_ok() {
+                    if let Answer::Http(status, body) = answer() {
+                        let _ = http(&stream, status, &body, "keep-alive");
+                    }
+                }
+            });
+        }
+    });
+    Address {
+        url: format!("http://127.0.0.1:{port}"),
+        key: "a key".to_owned(),
+    }
+}
+
 /// Runs on a thread until the test ends. `answers` gets each question, but
 /// not the looks at `/health`.
 pub fn on_a_thread(
@@ -98,11 +122,38 @@ fn run(listener: &TcpListener, mut answers: impl FnMut(&Asked) -> Answer) {
     }
 }
 
+fn http(mut to: &TcpStream, status: u16, body: &str, line: &str) -> std::io::Result<()> {
+    write!(
+        to,
+        "HTTP/1.1 {status} -\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: {line}\r\n\r\n{body}",
+        body.len()
+    )
+}
+
 /// One question, then the connection is closed.
 fn one(stream: TcpStream, answers: &mut impl FnMut(&Asked) -> Answer) -> std::io::Result<()> {
-    let mut from = BufReader::new(stream.try_clone()?);
+    let asked = question(&mut BufReader::new(stream.try_clone()?))?;
+    let answer = if asked.path == "/health" {
+        Answer::Http(200, "{}".to_owned())
+    } else {
+        answers(&asked)
+    };
+    let mut to = stream;
+    match answer {
+        Answer::Http(status, body) => http(&to, status, &body, "close"),
+        Answer::Hang => {
+            std::thread::sleep(Duration::from_secs(60));
+            Ok(())
+        }
+        Answer::HangUp => write!(to, "HTTP/1.1 200 -\r\nContent-Length: 500\r\n\r\n{{"),
+    }
+}
+
+fn question(from: &mut BufReader<TcpStream>) -> std::io::Result<Asked> {
     let mut line = String::new();
-    from.read_line(&mut line)?;
+    if from.read_line(&mut line)? == 0 {
+        return Err(std::io::ErrorKind::UnexpectedEof.into());
+    }
     let path = line.split(' ').nth(1).unwrap_or_default().to_owned();
     let (mut length, mut key) = (0, None);
     loop {
@@ -119,28 +170,11 @@ fn one(stream: TcpStream, answers: &mut impl FnMut(&Asked) -> Answer) -> std::io
     }
     let mut body = vec![0; length];
     from.read_exact(&mut body)?;
-    let answer = if path == "/health" {
-        Answer::Http(200, "{}".to_owned())
-    } else {
-        answers(&Asked {
-            path,
-            key,
-            body: String::from_utf8_lossy(&body).into_owned(),
-        })
-    };
-    let mut to = stream;
-    match answer {
-        Answer::Http(status, body) => write!(
-            to,
-            "HTTP/1.1 {status} -\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        ),
-        Answer::Hang => {
-            std::thread::sleep(Duration::from_secs(60));
-            Ok(())
-        }
-        Answer::HangUp => write!(to, "HTTP/1.1 200 -\r\nContent-Length: 500\r\n\r\n{{"),
-    }
+    Ok(Asked {
+        path,
+        key,
+        body: String::from_utf8_lossy(&body).into_owned(),
+    })
 }
 
 const HOW: &str = "SAJILO_PRETEND_MODEL";

@@ -118,6 +118,10 @@ impl Asker {
             // request is nobody else's to see.
             http: reqwest::Client::builder()
                 .no_proxy()
+                // A line of its own for each question. The server closes one that
+                // is idle for a few seconds, and nothing here would notice
+                // before the next question was already lost on it.
+                .pool_max_idle_per_host(0)
                 .redirect(reqwest::redirect::Policy::none())
                 .build()
                 .map_err(|error| error.to_string())?
@@ -286,6 +290,20 @@ mod tests {
         assert_eq!(names, ["world_time", "water_today"]);
         assert_eq!(named.calls[0].args["city"], "Doha");
         assert_eq!(said(|| word(" several\n")).unwrap().word, "several");
+    }
+
+    /// A question long after the last one finds the line it used closed. That
+    /// is not the server going away, which would get it stopped and started.
+    #[test]
+    fn a_pause_between_questions_is_no_trouble() {
+        let idle = Duration::from_millis(60);
+        let at = pretend::that_hangs_up_after(idle, || word("none"));
+        let asker = asker();
+        for turn in 0..5 {
+            let said = asker.ask(&at, "namaste", Shown::All);
+            assert_eq!(said.map(|said| said.word), Ok("none".into()), "{turn}");
+            std::thread::sleep(idle * 3);
+        }
     }
 
     /// The model writes this text itself, so it can be anything at all. None
