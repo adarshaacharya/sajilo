@@ -25,6 +25,7 @@ fn learned(app: &AppHandle<Wry>) -> HashMap<String, String> {
 /// The typing tool's reading of `text`. `here` holds the spellings chosen for
 /// single words of it, by their key.
 #[tauri::command(async)]
+#[allow(clippy::implicit_hasher)] // Tauri builds it from what the page sent.
 pub fn typing_read(
     app: AppHandle<Wry>,
     text: String,
