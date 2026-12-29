@@ -31,6 +31,12 @@ export function isTauri() {
   return false;
 }
 
+/** What a command reports back on while it runs. No recorded command does, so
+ * nothing is ever sent. */
+export class Channel<T> {
+  onmessage: (message: T) => void = () => {};
+}
+
 /* Fetched rather than imported so the recording stays a separate, cacheable
  * asset instead of a megabyte of JSON inlined into the JavaScript bundle. Every
  * caller is already async, so nothing has to wait synchronously for it. */
