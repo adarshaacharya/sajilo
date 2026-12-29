@@ -15,10 +15,15 @@
 //! ```
 
 mod asking;
+#[cfg(feature = "speech")]
+mod ears;
 #[cfg(test)]
 mod pretend;
 mod reading;
 mod server;
+#[cfg_attr(not(feature = "speech"), allow(dead_code))] // its tests need no microphone
+#[cfg(any(test, feature = "speech"))]
+mod spoken;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -27,6 +32,8 @@ use std::time::Duration;
 use asking::{Asker, Said, Shown, Trouble};
 use server::{Patience, Server, Start};
 
+#[cfg(feature = "speech")]
+use super::Hearing;
 use super::meant::Understood;
 use super::{Engine, Request, Result};
 
@@ -44,6 +51,8 @@ const FIRST: &str = "namaste";
 pub struct Model {
     server: Arc<Server>,
     asker: Arc<Asker>,
+    #[cfg(feature = "speech")]
+    ears: Option<ears::Ears>,
 }
 
 impl Model {
@@ -63,6 +72,8 @@ impl Model {
         Ok(Self {
             server: Arc::new(Server::new(start, patience)),
             asker: Arc::new(Asker::new(answering)?),
+            #[cfg(feature = "speech")]
+            ears: ears::Ears::from_env(),
         })
     }
 
@@ -109,6 +120,11 @@ impl Engine for Model {
 
     fn rest(&self) {
         self.server.stop();
+    }
+
+    #[cfg(feature = "speech")]
+    fn hearing(&self) -> Option<&dyn Hearing> {
+        self.ears.as_ref().map(|ears| ears as &dyn Hearing)
     }
 
     /// The file is on this computer already: the environment names it.

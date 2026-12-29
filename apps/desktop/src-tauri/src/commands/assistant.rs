@@ -86,9 +86,11 @@ fn understands() -> bool {
     has(AssistantPart::Understands) || engine().is_some_and(Engine::is_complete)
 }
 
-/// It can listen: this engine knows how, and the part for it is here.
+/// It can listen: this engine knows how, and has what it needs.
 fn hears() -> bool {
-    has(AssistantPart::Hears) && engine().is_some_and(|engine| engine.hearing().is_some())
+    engine().is_some_and(|engine| {
+        engine.hearing().is_some() && (engine.is_complete() || has(AssistantPart::Hears))
+    })
 }
 
 /// Whether this build has an assistant, and what it can do. The button, the

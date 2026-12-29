@@ -15,6 +15,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[features]
+# Lets a development build listen; see `src/assistant/model/ears.rs`.
+speech = ["dep:cpal", "dep:transcribe-cpp"]
+
 [dependencies]
 sajilo-api.workspace = true
 sajilo-core.workspace = true
@@ -38,6 +42,10 @@ rig = { version = "=0.47.2", default-features = false, features = ["reqwest"] }
 # Only to say which cryptography reqwest should use, as the updater does. The
 # model is asked without any, but reqwest won't build a client without knowing.
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
+# Hearing a spoken request, only with the `speech` feature: it builds a C++
+# library from source, and nothing that is released can listen yet.
+cpal = { version = "0.16", optional = true }
+transcribe-cpp = { version = "=0.5.2", optional = true }
 rusqlite.workspace = true
 # 2.12 at least: it brings tray-icon 0.25.1, without which a left click on the
 # macOS 27 tray opens the menu instead of the popover.
