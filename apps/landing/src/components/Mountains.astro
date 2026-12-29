@@ -4,7 +4,7 @@
 // `--mt-*` tokens in global.css, which `mist` swaps for ones that thin out
 // into the footer's own ground.
 import Tempo from "./Tempo.astro";
-import { flags, type Point, rays, RIDGE_HEIGHT, RIDGE_WIDTH, ridges, road, STUPA, SUN } from "../lib/ridges";
+import { flags, type Point, RIDGE_HEIGHT, RIDGE_WIDTH, ridges, road, STUPA, SUN } from "../lib/ridges";
 
 interface Props {
   /** Names this drawing's gradients, so two on a page don't share them. */
@@ -29,6 +29,9 @@ const stars = [
   [938, 236], [1040, 300], [1118, 380], [1190, 246], [1420, 232], [1500, 330], [1560, 262],
 ];
 
+// How the sun's light thins out from its middle, in steps too fine to see.
+const glow = Array.from({ length: 17 }, (_, i) => [i / 16, +(0.8 * (1 - i / 16) ** 4).toFixed(4)] as const);
+
 const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false, stupa = STUPA, sky = false, tempo = false } = Astro.props;
 ---
 
@@ -47,21 +50,29 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false, stupa = S
       <stop offset="0" stop-color="var(--mt-lit)"></stop>
       <stop offset="1" stop-color="var(--mt-lit)" stop-opacity="0"></stop>
     </linearGradient>
-    {sun && (
-      <radialGradient id={`${id}-glow`}>
-        <stop offset="0" stop-color="var(--mt-sun)" stop-opacity="0.5"></stop>
-        <stop offset="0.35" stop-color="var(--mt-sun)" stop-opacity="0.17"></stop>
-        <stop offset="0.7" stop-color="var(--mt-sun)" stop-opacity="0.04"></stop>
-        <stop offset="1" stop-color="var(--mt-sun)" stop-opacity="0"></stop>
-      </radialGradient>
+    {(sun || sky) && (
+      <>
+        <!-- White-hot in the middle, warmer to the rim, with no hard edge. -->
+        <radialGradient id={`${id}-disc`}>
+          <stop class="sun-core" offset="0"></stop>
+          <stop class="sun-core" offset="0.3"></stop>
+          <stop class="sun-body" offset="0.9"></stop>
+          <stop class="sun-body" offset="1" stop-opacity="0"></stop>
+        </radialGradient>
+        <!-- Its light in the air: strong at the rim, then a long fall-off. -->
+        <radialGradient id={`${id}-glow`}>
+          {glow.map(([offset, light]) => (
+            <stop class={offset < 0.15 ? "sun-body" : "sun-haze"} offset={offset} stop-opacity={light}></stop>
+          ))}
+        </radialGradient>
+      </>
     )}
   </defs>
   {sun && (
     <g transform={`translate(${SUN[0]} ${SUN[1]})`}>
       <g class="sun">
-        <circle class="glow" r="330" fill={`url(#${id}-glow)`}></circle>
-        <path class="rays" d={rays}></path>
-        <circle class="disc" r="43"></circle>
+        <circle class="glow" r="360" fill={`url(#${id}-glow)`}></circle>
+        <circle r="48" fill={`url(#${id}-disc)`}></circle>
       </g>
     </g>
   )}
@@ -71,8 +82,8 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false, stupa = S
     </g>
     <g transform="translate(262 330)">
       <g class="orb-sun">
-        <path d={rays}></path>
-        <circle r="43"></circle>
+        <circle r="230" fill={`url(#${id}-glow)`}></circle>
+        <circle r="50" fill={`url(#${id}-disc)`}></circle>
       </g>
       <!-- The crescent lies on its back, as it does on the flag. -->
       <path class="orb-moon" d="M-40 -14A41 41 0 0 0 40 -14A46 46 0 0 1 -40 -14Z"></path>
@@ -82,6 +93,12 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false, stupa = S
     <path d={ridges.range} fill={`url(#${id}-snow)`}></path>
     <path class="lit" d={ridges.faces} fill={`url(#${id}-lit)`}></path>
   </g>
+  {sun && (
+    <!-- The same light again, thin, over the ridges it comes up behind. -->
+    <g transform={`translate(${SUN[0]} ${SUN[1]})`}>
+      <g class="sun"><circle class="spill" r="250" fill={`url(#${id}-glow)`}></circle></g>
+    </g>
+  )}
   <path class="far" d={ridges.far}></path>
   <path class="middle" d={ridges.middle}></path>
   <g class="near">
@@ -189,27 +206,28 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false, stupa = S
   .sun {
     transform: translateY(calc((1 - var(--sun, 1)) * 380px));
   }
-  .disc,
-  .rays {
-    fill: var(--mt-sun);
+  .sun-core {
+    stop-color: var(--mt-sun-core);
   }
-  .rays {
-    animation: turn 80s linear infinite;
+  .sun-body {
+    stop-color: var(--mt-sun);
+  }
+  .sun-haze {
+    stop-color: var(--mt-sun-haze, color-mix(in oklab, var(--mt-sun) 72%, #e0662a));
   }
   .glow {
     opacity: var(--sun, 1);
   }
+  .spill {
+    opacity: calc(0.42 * var(--sun, 1));
+    mix-blend-mode: screen;
+  }
   .dawn .lit {
     opacity: calc(0.25 + 0.75 * var(--sun, 1));
   }
-  @keyframes turn {
-    to {
-      transform: rotate(1turn);
-    }
-  }
+
   /* ---------- The desktop's sky, by the hour in Kathmandu ---------- */
   .orb-sun {
-    fill: var(--mt-sun);
     transform: translateY(var(--orb-y, 0px)) scale(0.72);
     transition: transform 1.2s var(--ease);
   }
@@ -287,13 +305,12 @@ const { id, top = 0, bottom = RIDGE_HEIGHT, mist = false, sun = false, stupa = S
   }
 
   /* Nothing moves out of sight. */
-  .mountains:not(:global(.in-view)) :is(.cloth, .rays, .stars circle, .tempo, .t-call),
+  .mountains:not(:global(.in-view)) :is(.cloth, .stars circle, .tempo, .t-call),
   .mountains:not(:global(.in-view)) :global(.tempo-body) {
     animation-play-state: paused;
   }
   @media (prefers-reduced-motion: reduce) {
     .cloth,
-    .rays,
     .stars circle,
     .tempo,
     .t-call {

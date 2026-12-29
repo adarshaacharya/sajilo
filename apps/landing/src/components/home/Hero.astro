@@ -471,7 +471,9 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     --mt-snow: #8fa6c0;
     --mt-haze: #c3cfd2;
     --mt-lit: #ffffff;
-    --mt-sun: #f4b83a;
+    /* High up it is nearly white, and so is the light around it. */
+    --mt-sun: #ffe9a6;
+    --mt-sun-haze: #fff6dc;
     --mt-far: #9db0a4;
     --mt-middle: #728a6c;
     --mt-near: #4b6146;
@@ -499,6 +501,7 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
     --mt-near: #0c1120;
   }
   .desk {
+    --mt-sun-core: #fffdf4;
     --mt-stone: #f4efe4;
     --mt-gold: #dba63a;
     --mt-ink: #4a3b20;
