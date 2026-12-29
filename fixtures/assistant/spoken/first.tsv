@@ -1,0 +1,42 @@
+# Everyday questions to be read aloud by a computer voice, and what Sajilo should
+# do with them, by the clock of model/everyday.rs. Changes are chosen with these.
+आज कति गते हो	day today
+आज के बार हो	day today
+आजको मिति कति हो	day today
+आज कुन तिथि परेको छ	day today
+भोलि कति गते हो	day +1
+भोलि कुन बार पर्छ	day +1
+पर्सि कति गते हो	day +2
+आज बिदा छ कि छैन	day today
+भोलि बिदा हो	day +1
+बीस गते कुन बार पर्छ	day +6
+अहिले कति बज्यो	time Asia/Kathmandu
+कतारमा अहिले कति बज्यो	time Asia/Qatar
+जापानमा कति बजेको छ	time Asia/Tokyo
+दुबईमा अहिले कति बजेको होला	time Asia/Dubai
+तिहार कहिले हो	festival
+शिवरात्रि कति गते पर्छ	festival
+होली कहिले पर्छ	festival
+बत्तीको बिल कति आयो	bill electricity
+इन्टरनेटको बिल कहिले तिर्ने	bill internet
+आजको सुनको भाउ कति छ	page /bazar?tab=metals
+पेट्रोलको मूल्य कति छ	page /bazar?tab=fuel
+गोलभेडाको भाउ कति छ आज	page /bazar?tab=vegetables
+डलरको भाउ कति छ	page /bazar?tab=forex
+आजको मौसम कस्तो छ	page /weather
+भोलि पानी पर्छ कि पर्दैन	page /weather
+आजको राशिफल सुनाऊ	page /rashifal
+आजको मुख्य समाचार के छ	page /news
+रेडियो बजाऊ न	page /radio
+मेरो नोट खोल	page /notes
+अर्को बिदा कहिले छ	page /events
+एम्बुलेन्सको नम्बर चाहियो	page /directory
+भोलि बिहान आठ बजे डाक्टरकहाँ जानु छ	plan +1 08:00
+पर्सि दिउँसो तीन बजे मिटिङ छ	plan +2 15:00
+आज बेलुका सात बजे औषधि खान सम्झाऊ	plan today 19:00
+भोलि एघार बजे दाइलाई भेट्ने	plan +1 11:00
+मलाई एउटा गीत लेखिदेऊ	nothing
+मेरो साथीलाई मेसेज पठाऊ	nothing
+आज मलाई धेरै थकाइ लाग्यो	nothing
+खाना कसरी पकाउने	nothing
+मेरो फोन कहाँ छ	nothing

@@ -1,0 +1,38 @@
+# More of them, kept aside: what comes out here is the honest number. Don't choose
+# or tune anything with them.
+आज गते कति हो	day today
+आज कुन बार हो	day today
+आज कति तारिख हो	day today
+आज कति गते भयो	day today
+भोलि के बार हो	day +1
+भोलि कति गते पर्छ	day +1
+पर्सि कुन बार हो	day +2
+आज कुन तिथि हो	day today
+पच्चीस गते के बार पर्छ	day +11
+भोलि छुट्टी छ	day +1
+अमेरिकामा अहिले कति बज्यो	time America/New_York
+लन्डनमा कति बज्यो अहिले	time Europe/London
+साउदीमा कति बजेको छ	time Asia/Riyadh
+अहिले समय कति भयो	time Asia/Kathmandu
+दशैं कहिले पर्छ	festival
+तीज कति गते हो	festival
+छठ कहिले हो	festival
+बिजुलीको बिल कति छ	bill electricity
+नेटको बिल कति आयो	bill internet
+सुन तोलाको कति पुग्यो	page /bazar?tab=metals
+डिजेलको भाउ कति छ	page /bazar?tab=fuel
+आलु किलोको कति छ	page /bazar?tab=vegetables
+आज मौसम कस्तो हुन्छ	page /weather
+आज पानी पर्छ	page /weather
+मेरो राशिफल हेर्न मन छ	page /rashifal
+आज के खबर छ	page /news
+रेडियो सुन्न मन लाग्यो	page /radio
+प्रहरीको नम्बर कति हो	page /directory
+भोलि दिउँसो एक बजे बैंक जानु छ	plan +1 13:00
+पर्सि बिहान नौ बजे आमालाई फोन गर्नु छ	plan +2 09:00
+आज बेलुका पाँच बजे तरकारी किन्न सम्झाऊ	plan today 17:00
+भोलि बिहान छ बजे हिँड्न जाने	plan +1 06:00
+मलाई चिया बनाइदेऊ	nothing
+मेरो गाडी कहाँ छ	nothing
+आज दिन कस्तो राम्रो छ	nothing
+एउटा कथा सुनाऊ	nothing

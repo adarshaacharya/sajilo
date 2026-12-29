@@ -276,3 +276,27 @@ fn ask_all(model: &Model, list: &str, file: &str) {
     .unwrap();
     println!("{table}\n{list}: {right} of {} right", questions.len());
 }
+
+/// For what a listening model wrote: `texts.json` in the folder is a list of
+/// texts, and what each comes to is added to `came.json` beside it.
+#[test]
+#[ignore = "needs the real model and a folder of texts"]
+fn ask_the_real_model_what_was_heard() {
+    let folder = PathBuf::from(std::env::var_os("SAJILO_ASSISTANT_HEARD").expect("a folder"));
+    let read = |name| std::fs::read_to_string(folder.join(name));
+    let texts: Vec<String> = serde_json::from_str(&read("texts.json").unwrap()).unwrap();
+    let mut came: BTreeMap<String, String> = read("came.json")
+        .map(|came| serde_json::from_str(&came).unwrap())
+        .unwrap_or_default();
+    let model = Model::from_env().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
+    for text in texts {
+        let came_to = outcome(&text, |text, shown| model.ask(text, shown));
+        came.insert(text, came_to);
+    }
+    model.rest();
+    std::fs::write(
+        folder.join("came.json"),
+        serde_json::to_string_pretty(&came).unwrap(),
+    )
+    .unwrap();
+}
