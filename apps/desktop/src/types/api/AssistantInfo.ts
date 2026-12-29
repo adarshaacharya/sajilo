@@ -15,6 +15,10 @@ ready: boolean,
  */
 hears: boolean, 
 /**
+ * It can say an answer aloud.
+ */
+speaks: boolean, 
+/**
  * A stand-in that knows a few fixed sentences, for trying the window
  * without a model. Never in a released build.
  */

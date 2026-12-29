@@ -147,6 +147,12 @@ function wallMinutes(timeZone: string, at: Date): number {
   );
 }
 
+/** What the clock shows there now, by the 24-hour clock. */
+export function timeIn(timeZone: string): { hour: number; minute: number } {
+  const minutes = wallMinutes(timeZone, new Date()) % (24 * 60);
+  return { hour: Math.floor(minutes / 60), minute: minutes % 60 };
+}
+
 /** Minutes a timezone's clock is ahead of (+) or behind (-) Nepal's now. */
 export function minutesFromNepal(timeZone: string): number {
   const now = new Date();

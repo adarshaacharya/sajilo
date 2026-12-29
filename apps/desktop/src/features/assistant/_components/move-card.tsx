@@ -4,8 +4,10 @@ import { digits } from "../../../shared/lib/numerals";
 import { daysBetween } from "../../../shared/lib/relative-day";
 import type { AssistantMove } from "../../../types/api/AssistantMove";
 import type { CountedFrom } from "../../../types/api/CountedFrom";
-import { dayNote, dayTitle, timeTitle } from "../_lib/day-text";
+import { dayNote, dayTitle, saidDay, timeTitle } from "../_lib/day-text";
+import { spoken } from "../_lib/spoken";
 import { useDays } from "../_lib/use-days";
+import { useSaid } from "../_lib/use-voice";
 import type { SayYes } from "./change-card";
 import { Choices } from "./choices";
 
@@ -26,6 +28,14 @@ export function MoveCard({
   const { t, numerals } = settings;
   const found = useDays([moving.date, ...moving.days.map((day) => day.date)]);
   const [now, ...days] = found?.days ?? [];
+  useSaid(
+    found && now
+      ? spoken.movePlan(
+          moving.title,
+          days.flatMap((day) => (day ? [saidDay(day, found.todayIso)] : [])),
+        )
+      : null,
+  );
   if (!found || !now) return null;
 
   const { todayIso } = found;
@@ -67,6 +77,7 @@ export function MoveCard({
                 { kind: "movePlan", id: moving.id, date },
                 {
                   title: t("assistant.moved").replace("{day}", label),
+                  said: spoken.moved,
                   about: [moving.title, time].filter(Boolean).join(" · "),
                   undone: t("assistant.moved-back"),
                 },

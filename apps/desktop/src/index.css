@@ -7276,18 +7276,36 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-text-muted);
 }
 .assistant__mic {
+  display: inline-flex;
+  height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.assistant__send {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
-  border-radius: 9px;
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-  transition: color 120ms ease;
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-ink);
 }
-.assistant__mic:hover {
-  color: var(--color-accent-mark);
+.assistant__mic:hover,
+.assistant__send:hover {
+  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
+}
+/* Under what came of the last request, though it is written before it: the
+   one box, so the keyboard never leaves it. */
+.assistant__box--next {
+  order: 1;
 }
 .assistant__example {
   max-width: 100%;
@@ -7317,12 +7335,34 @@ input[type="search"]::-webkit-search-decoration {
 /* What was asked, on top of whatever came of it: click to correct it. */
 .assistant__asked {
   display: flex;
+  box-sizing: content-box;
+  min-height: 26px; /* the stop button's, so nothing moves when it goes */
   align-items: center;
-  gap: 10px;
-  width: 100%;
+  gap: 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--color-divider);
+}
+.assistant__asked-words {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
   text-align: left;
+}
+/* While the answer is read out. */
+.assistant__hush {
+  display: inline-flex;
+  height: 26px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-accent-fill) 18%, transparent);
+  color: var(--color-accent-mark);
+  font-size: 12px;
+  font-weight: 600;
 }
 .assistant__asked-text {
   min-width: 0;
@@ -7339,7 +7379,7 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-text-secondary);
   font-size: 12px;
 }
-.assistant__asked:hover .assistant__fix {
+.assistant__asked-words:hover .assistant__fix {
   color: var(--color-accent-mark);
 }
 .assistant__card {
@@ -7524,33 +7564,29 @@ input[type="search"]::-webkit-search-decoration {
   gap: 9px;
   font-size: 14px;
 }
-.assistant__mic-badge {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent-fill) 16%, transparent);
-  color: var(--color-accent-mark);
-}
 .assistant__bars {
   display: flex;
-  height: 40px;
+  height: 44px;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  margin: 14px 0 16px;
 }
 .assistant__bars span {
-  width: 3px;
+  width: 4px;
+  height: 100%;
   border-radius: 2px;
   background: var(--color-accent-mark);
-  animation: assistant-voice 900ms ease-in-out infinite alternate;
+  transition: transform 80ms linear;
 }
 /* Not hearing yet: a flat line. */
 .assistant__bars.is-still span {
   opacity: 0.35;
-  transform: scaleY(0.12);
-  animation: none;
+}
+.assistant__key {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.65;
 }
 /* Mostly over before it is seen: only a wait worth explaining shows. */
 .assistant__late {
@@ -7559,11 +7595,6 @@ input[type="search"]::-webkit-search-decoration {
 @keyframes assistant-late {
   from {
     opacity: 0;
-  }
-}
-@keyframes assistant-voice {
-  from {
-    transform: scaleY(0.3);
   }
 }
 .assistant__working {
@@ -7575,12 +7606,12 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .assistant__bars span,
   .assistant__working {
     animation: none;
   }
 }
 .assistant__stand-in {
+  order: 2;
   padding-top: 9px;
   border-top: 1px dashed var(--color-border);
   color: var(--color-text-muted);

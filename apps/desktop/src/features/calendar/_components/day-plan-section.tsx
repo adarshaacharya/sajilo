@@ -17,7 +17,7 @@ import {
 import { LIMITS } from "../../../shared/lib/limits";
 import { digits } from "../../../shared/lib/numerals";
 import { track } from "../../../shared/lib/usage";
-import { WEEKDAYS_NE_LONG } from "./date-summary-panel";
+import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
 
 /**
  * A day's plans as a to-do list you type into.

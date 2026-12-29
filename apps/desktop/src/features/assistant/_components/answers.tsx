@@ -1,18 +1,25 @@
 import { useEffect, useState } from "react";
 import { StateBanner } from "../../../shared/components/state-banner";
 import { useSettings } from "../../../shared/context/settings-context";
-import { api, type Conversion, type FestivalAnswer as Festival } from "../../../shared/lib/ipc";
+import {
+  api,
+  type CalendarEvent,
+  type Conversion,
+  type FestivalAnswer as Festival,
+} from "../../../shared/lib/ipc";
 import { loadBanner, loadedValue } from "../../../shared/lib/load-state";
 import { digits } from "../../../shared/lib/numerals";
 import { relativeText } from "../../../shared/lib/relative-day";
-import { minutesFromNepal, useWorldClocks } from "../../../shared/lib/world-clock";
+import { minutesFromNepal, timeIn, useWorldClocks } from "../../../shared/lib/world-clock";
 import type { InternetAccount } from "../../../types/api/InternetAccount";
 import type { NepaliDate } from "../../../types/api/NepaliDate";
 import type { WorldPlace } from "../../../types/api/WorldPlace";
 import { daysText } from "../../bills/_components/internet";
 import { dueLine, rupees, useElectricity } from "../../bills/electricity-due";
 import { useInternet } from "../../bills/internet-due";
-import { adText, bsText, dayNote, dayTitle, weekdayText } from "../_lib/day-text";
+import { adText, bsText, dayNote, dayTitle, saidDay, weekdayText } from "../_lib/day-text";
+import { spoken } from "../_lib/spoken";
+import { useSaid } from "../_lib/use-voice";
 import { PageButton } from "./page-button";
 
 /** Every answer has one shape: what it is, the answer itself, and a line
@@ -36,6 +43,10 @@ export function WorldTimeAnswer({ place, bare }: { place: WorldPlace } & Bare) {
   const { t, numerals } = useSettings();
   const reading = useWorldClocks([place.timeZone])[place.timeZone];
   const apart = minutesFromNepal(place.timeZone);
+  // Places have only their English names here, so one is named only when it has
+  // to be told from another.
+  const where = bare ? `${place.name} मा` : apart === 0 ? "" : "त्यहाँ";
+  useSaid(spoken.time(timeIn(place.timeZone), where));
   const hours = Math.floor(Math.abs(apart) / 60);
   const minutes = Math.abs(apart) % 60;
   const amount = [
@@ -68,26 +79,48 @@ export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
   const settings = useSettings();
   const { t } = settings;
   const [day, setDay] = useState<Conversion | null>(null);
-  const [tithi, setTithi] = useState<string | null>(null);
+  /** What the calendar has for it; undefined until that is known. */
+  const [event, setEvent] = useState<CalendarEvent | null>();
+  const [todayIso, setTodayIso] = useState("");
   const [failed, setFailed] = useState(false);
   const { year, month, day: dayOfMonth } = date;
 
   useEffect(() => {
     let live = true;
     setFailed(false);
-    api
-      .bsToAd(year, month, dayOfMonth)
-      .then((found) => live && setDay(found))
+    Promise.all([api.bsToAd(year, month, dayOfMonth), api.today()])
+      .then(([found, today]) => {
+        if (!live) return;
+        setTodayIso(today.gregorian);
+        setDay(found);
+      })
       .catch(() => live && setFailed(true));
     // The date stands without its tithi, for a year the calendar has none for.
     api
       .eventsFor(year, month, dayOfMonth)
-      .then((event) => live && setTithi(event?.tithi ?? null))
-      .catch(() => live && setTithi(null));
+      .then((found) => live && setEvent(found))
+      .catch(() => live && setEvent(null));
     return () => {
       live = false;
     };
   }, [year, month, dayOfMonth]);
+
+  // A day off is what many ask about, so the answer says either way.
+  const holiday = event ? event.is_public_holiday : null;
+  const off = Boolean(holiday || day?.weeklyHoliday);
+  const offText = off
+    ? (holiday && event?.name) || t("assistant.day-off")
+    : holiday === null
+      ? null
+      : t("assistant.no-day-off");
+  useSaid(
+    day && event !== undefined
+      ? spoken.day(
+          saidDay(day, todayIso),
+          holiday && event?.name ? event.name : off || (holiday === null ? null : false),
+        )
+      : null,
+  );
 
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
   if (!day) return <AnswerCard about="…" answer="…" />;
@@ -96,7 +129,7 @@ export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
       <AnswerCard
         about={weekdayText(day, settings)}
         answer={bsText(day, settings)}
-        note={[adText(day), tithi].filter(Boolean).join(" · ")}
+        note={[adText(day), event?.tithi, offText].filter(Boolean).join(" · ")}
       />
       {!bare && (
         <PageButton
@@ -135,6 +168,17 @@ export function FestivalAnswer({ name, bare }: { name: string } & Bare) {
       live = false;
     };
   }, [name]);
+
+  const inNepali = found?.nameNe ?? found?.name ?? name;
+  useSaid(
+    !found
+      ? null
+      : day
+        ? spoken.festival(inNepali, saidDay(day, todayIso))
+        : found.status === "notPublished"
+          ? spoken.festivalNotPublished(inNepali)
+          : spoken.festivalUnknown,
+  );
 
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
   if (!found) return <AnswerCard about={name} answer="…" />;
@@ -180,6 +224,15 @@ export function ElectricityAnswer({ bare }: Bare) {
   const { data } = useElectricity();
   const statement = loadedValue(data);
   const due = statement?.due;
+  useSaid(
+    data?.status === "unavailable"
+      ? spoken.noBill
+      : due
+        ? spoken.electricity(due.withRebate ?? due.total, due.daysLeft)
+        : statement
+          ? spoken.electricityPaid
+          : null,
+  );
   return (
     <>
       {data?.status === "unavailable" ? (
@@ -216,6 +269,7 @@ export function ElectricityAnswer({ bare }: Bare) {
 export function InternetAnswer({ bare }: Bare) {
   const { t } = useSettings();
   const { data: accounts, error } = useInternet();
+  useSaid(accounts?.length === 0 ? spoken.noBill : null);
   return (
     <>
       {error ? (
@@ -241,6 +295,7 @@ export function InternetAnswer({ bare }: Bare) {
 function InternetAccountAnswer({ account, named }: { account: InternetAccount; named: boolean }) {
   const { t } = useSettings();
   const status = loadedValue(account.state);
+  useSaid(status ? spoken.internet(status.disabled ? -1 : (status.daysLeft ?? 0)) : null);
   const about = named
     ? t("internet.title-named").replace("{name}", account.name)
     : t("internet.title");

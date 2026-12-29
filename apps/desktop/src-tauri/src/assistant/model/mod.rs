@@ -26,6 +26,7 @@ mod server;
 #[cfg_attr(not(feature = "speech"), allow(dead_code))] // its tests need no microphone
 #[cfg(any(test, feature = "speech"))]
 mod spoken;
+pub mod voice;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -37,7 +38,7 @@ use server::{Patience, Server, Start};
 #[cfg(feature = "speech")]
 use super::Hearing;
 use super::meant::Understood;
-use super::{Engine, Request, Result};
+use super::{Engine, Request, Result, Speaking};
 
 /// A slow computer reads the list of actions, the first time, in well under
 /// this; an answer after that takes a second or so.
@@ -55,6 +56,7 @@ pub struct Model {
     asker: Arc<Asker>,
     #[cfg(feature = "speech")]
     ears: Option<ears::Ears>,
+    voice: Option<voice::Voice>,
 }
 
 impl Model {
@@ -76,6 +78,7 @@ impl Model {
             asker: Arc::new(Asker::new(answering)?),
             #[cfg(feature = "speech")]
             ears: ears::Ears::from_env(),
+            voice: voice::Voice::from_env(),
         })
     }
 
@@ -131,6 +134,10 @@ impl Engine for Model {
     #[cfg(feature = "speech")]
     fn hearing(&self) -> Option<&dyn Hearing> {
         self.ears.as_ref().map(|ears| ears as &dyn Hearing)
+    }
+
+    fn speaking(&self) -> Option<&dyn Speaking> {
+        self.voice.as_ref().map(|voice| voice as &dyn Speaking)
     }
 
     /// The file is on this computer already: the environment names it.

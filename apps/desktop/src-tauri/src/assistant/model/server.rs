@@ -107,7 +107,7 @@ impl Server {
     fn start(&self) -> Result<Running> {
         let port = free_port().map_err(|error| error.to_string())?;
         let key = uuid::Uuid::new_v4().simple().to_string();
-        let program = (self.start)(port, &key)
+        let program = without_a_window(&mut (self.start)(port, &key))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -227,6 +227,18 @@ fn is_ready(port: u16) -> bool {
         Ok(status.ends_with(b" 200"))
     };
     ask().unwrap_or(false)
+}
+
+/// Windows opens a black window for a program like these, on top of whatever
+/// the user is doing.
+pub fn without_a_window(command: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
 }
 
 /// Sajilo can be killed, and then has no chance to stop the program, which

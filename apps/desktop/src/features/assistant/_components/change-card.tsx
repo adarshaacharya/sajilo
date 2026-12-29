@@ -11,6 +11,8 @@ import { PlanCard } from "./plan-card";
 export interface Done {
   title: string;
   about: string;
+  /** The same, aloud. */
+  said: string;
   undone: string;
 }
 

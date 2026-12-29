@@ -480,6 +480,7 @@ pub fn run() {
             commands::assistant::assistant_parts_remove,
             commands::assistant::assistant_voice,
             commands::assistant::assistant_listen,
+            commands::assistant::assistant_say,
             commands::assistant::assistant_listen_end,
             commands::assistant::assistant_ask,
             commands::assistant::assistant_confirm,

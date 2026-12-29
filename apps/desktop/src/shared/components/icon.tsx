@@ -3,6 +3,7 @@ import { SFAirplane } from "sf-symbols-lib/monochrome/SFAirplane";
 import { SFArrowClockwise } from "sf-symbols-lib/monochrome/SFArrowClockwise";
 import { SFArrowDownRightAndArrowUpLeft } from "sf-symbols-lib/monochrome/SFArrowDownRightAndArrowUpLeft";
 import { SFArrowLeftArrowRight } from "sf-symbols-lib/monochrome/SFArrowLeftArrowRight";
+import { SFArrowUp } from "sf-symbols-lib/monochrome/SFArrowUp";
 import { SFArrowUpForward } from "sf-symbols-lib/monochrome/SFArrowUpForward";
 import { SFArrowUpLeftAndArrowDownRight } from "sf-symbols-lib/monochrome/SFArrowUpLeftAndArrowDownRight";
 import { SFBag } from "sf-symbols-lib/monochrome/SFBag";
@@ -73,7 +74,6 @@ import { SFMoonZzz } from "sf-symbols-lib/monochrome/SFMoonZzz";
 import { SFNewspaper } from "sf-symbols-lib/monochrome/SFNewspaper";
 import { SFPauseFill } from "sf-symbols-lib/monochrome/SFPauseFill";
 import { SFPawprint } from "sf-symbols-lib/monochrome/SFPawprint";
-import { SFPencil } from "sf-symbols-lib/monochrome/SFPencil";
 import { SFPercent } from "sf-symbols-lib/monochrome/SFPercent";
 import { SFPersonCropRectangle } from "sf-symbols-lib/monochrome/SFPersonCropRectangle";
 import { SFPersonTextRectangle } from "sf-symbols-lib/monochrome/SFPersonTextRectangle";
@@ -342,7 +342,8 @@ const GLYPHS: Record<IconName, SFComp> = {
   trash: SFTrash,
   info: SFInfoCircle,
   link: SFLink,
-  pencil: SFPencil,
+  pencil: SFSquareAndPencil,
+  send: SFArrowUp,
   minus: SFMinus,
   close: SFXmark,
   rotate: SFRotateRight,
@@ -473,6 +474,7 @@ export type IconName =
   | "info"
   | "link"
   | "pencil"
+  | "send"
   | "minus"
   | "close"
   | "rotate"

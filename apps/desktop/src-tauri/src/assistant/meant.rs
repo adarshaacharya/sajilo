@@ -65,8 +65,10 @@ pub enum Understood {
     Several,
     /// What can be asked was asked.
     Help,
-    /// Nothing fits.
+    /// It can't be made out.
     Unclear,
+    /// Nothing here does that.
+    Beyond,
 }
 
 /// Where a plan is to be put.
@@ -155,6 +157,7 @@ pub fn checked(understood: Understood, plans: &[DayPlan], today: NepaliDate) -> 
         Understood::Several => AssistantReply::Several,
         Understood::Help => AssistantReply::Help,
         Understood::Unclear => AssistantReply::Unclear,
+        Understood::Beyond => AssistantReply::Beyond,
     }
 }
 

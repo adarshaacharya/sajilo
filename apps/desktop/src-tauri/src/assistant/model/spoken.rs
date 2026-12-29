@@ -86,6 +86,17 @@ impl Spoken {
         }
     }
 
+    /// How loud it was in the last moment: 0 for a quiet room, 1 for a loud
+    /// voice. In steps the ear hears as even, so a soft voice shows too.
+    pub fn loudness(&self) -> f32 {
+        const QUIET: f32 = -52.0;
+        const LOUD: f32 = -14.0;
+        let moment = (self.rate as usize / 12).max(1); // a twelfth of a second
+        let latest = &self.sound[self.sound.len().saturating_sub(moment)..];
+        let decibels = 20.0 * level(latest).max(1e-6).log10();
+        ((decibels - QUIET) / (LOUD - QUIET)).clamp(0.0, 1.0)
+    }
+
     /// Whether there is anything to make words of.
     pub fn has_words(&self) -> bool {
         self.loud >= A_WORD
@@ -162,6 +173,19 @@ mod tests {
             spoken.add(chunk);
         }
         spoken
+    }
+
+    #[test]
+    fn a_soft_voice_shows_and_a_quiet_room_does_not() {
+        let loudness = |parts: &[Vec<f32>]| after(parts).loudness();
+        assert!(loudness(&[]) < 0.001);
+        assert!(loudness(&[tone(90.0, 0.001, 300)]) < 0.001);
+        let soft = loudness(&[tone(200.0, 0.02, 300)]);
+        let loud = loudness(&[tone(200.0, 0.5, 300)]);
+        assert!(soft > 0.2 && soft < loud && loud > 0.95, "{soft} {loud}");
+        // Of the last moment, not of all of it.
+        let over = [tone(200.0, 0.5, 300), tone(90.0, 0.001, 300)];
+        assert!(loudness(&over) < 0.001);
     }
 
     #[test]

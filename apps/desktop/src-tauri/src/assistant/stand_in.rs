@@ -6,19 +6,23 @@
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::Path;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use chrono::Days;
-use sajilo_api::assistant::{AssistantBill, AssistantHeard, AssistantPart, AssistantPlan};
+use sajilo_api::assistant::{
+    AssistantBill, AssistantHeard, AssistantMicrophone, AssistantPart, AssistantPlan,
+};
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use sajilo_core::plan_move::Length;
 use sajilo_core::planner::{PlanTime, Recurrence};
 
 use super::meant::{Meant, MoveTo, Understood};
+use super::model::voice::Voice;
 use super::parts::{Broke, Source};
-use super::{End, Ends, Engine, Hearing, Request, Result};
+use super::{End, Ends, Engine, Hearing, Request, Result, Speaking};
 
 pub struct StandIn;
 
@@ -94,7 +98,7 @@ const SPOKEN: [Option<&str>; 9] = [
     None,
 ];
 /// How long it "listens" before stopping by itself.
-const LISTENS: Duration = Duration::from_millis(2500);
+const LISTENS: Duration = Duration::from_secs(6);
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -157,17 +161,37 @@ impl Engine for StandIn {
         Some(self)
     }
 
+    /// With the voice the environment names, to hear one without the rest.
+    fn speaking(&self) -> Option<&dyn Speaking> {
+        static VOICE: OnceLock<Option<Voice>> = OnceLock::new();
+        VOICE
+            .get_or_init(Voice::from_env)
+            .as_ref()
+            .map(|voice| voice as &dyn Speaking)
+    }
+
     fn is_stand_in(&self) -> bool {
         true
     }
 }
 
 impl Hearing for StandIn {
-    fn hear(&self, ends: &Ends, opened: &dyn Fn()) -> Result<AssistantHeard> {
-        opened();
-        if ends.wait(LISTENS) == Some(End::Cancel) {
+    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<AssistantHeard> {
+        // Moves like a voice, for a look at the window.
+        const LOOK: Duration = Duration::from_millis(80);
+        let mut end = None;
+        for step in 0..LISTENS.as_millis() / LOOK.as_millis() {
+            let loudness = 0.5 + 0.45 * (step as f32 * 0.9).sin() * (step as f32 * 0.23).cos();
+            now(AssistantMicrophone::Hears { loudness });
+            end = ends.wait(LOOK);
+            if end.is_some() {
+                break;
+            }
+        }
+        if end == Some(End::Cancel) {
             return Ok(AssistantHeard::Cancelled);
         }
+        now(AssistantMicrophone::Closed);
         let turn = NEXT.fetch_add(1, Ordering::Relaxed) % SPOKEN.len();
         Ok(
             SPOKEN[turn].map_or(AssistantHeard::Nothing, |text| AssistantHeard::Words {
@@ -277,6 +301,6 @@ mod tests {
     fn a_cancelled_request_is_not_heard() {
         let ends = Ends::default();
         ends.end(End::Cancel);
-        assert_eq!(StandIn.hear(&ends, &|| {}), Ok(AssistantHeard::Cancelled));
+        assert_eq!(StandIn.hear(&ends, &|_| {}), Ok(AssistantHeard::Cancelled));
     }
 }

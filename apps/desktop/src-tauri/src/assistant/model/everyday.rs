@@ -123,7 +123,8 @@ fn in_short(reply: &AssistantReply) -> String {
         AssistantReply::NoPlan { .. } => "no such plan".into(),
         AssistantReply::Several => "one at a time".into(),
         AssistantReply::Help => "help".into(),
-        AssistantReply::Unclear => "not understood".into(),
+        // Two ways of saying so, and nothing happens in either.
+        AssistantReply::Unclear | AssistantReply::Beyond => "nothing".into(),
     }
 }
 

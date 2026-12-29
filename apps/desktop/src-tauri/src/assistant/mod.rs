@@ -25,7 +25,7 @@ use std::sync::OnceLock;
 use std::sync::{Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
-use sajilo_api::assistant::AssistantHeard;
+use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone};
 use sajilo_core::NepaliDate;
 use sajilo_core::planner::{DayPlan, PlanTime};
 
@@ -66,6 +66,11 @@ pub trait Engine: Send + Sync {
         None
     }
 
+    /// How it says an answer aloud, if it can.
+    fn speaking(&self) -> Option<&dyn Speaking> {
+        None
+    }
+
     /// Whether it has all it needs to understand, with nothing to download.
     fn is_complete(&self) -> bool {
         false
@@ -79,11 +84,16 @@ pub trait Engine: Send + Sync {
 
 /// Turns speech into the words that were said.
 pub trait Hearing: Send + Sync {
-    /// Listens until the speaker stops, or `ends` says to. Calls `opened` once
-    /// the microphone really hears: opening it can wait for the user to allow
-    /// it. Called off the main thread. What was recorded doesn't outlive the
-    /// call.
-    fn hear(&self, ends: &Ends, opened: &dyn Fn()) -> Result<AssistantHeard>;
+    /// Listens until the speaker stops, or `ends` says to, and tells `now`
+    /// what the microphone does. Called off the main thread. What was recorded
+    /// doesn't outlive the call.
+    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<AssistantHeard>;
+}
+
+/// Turns an answer, in Nepali, into a voice saying it.
+pub trait Speaking: Send + Sync {
+    /// A WAV file of `text`. Takes a moment: called off the main thread.
+    fn say(&self, text: &str) -> Result<Vec<u8>>;
 }
 
 /// The engine this build has.

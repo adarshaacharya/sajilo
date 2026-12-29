@@ -3,8 +3,20 @@ import { clockText } from "../../../shared/lib/clock-format";
 import type { Conversion } from "../../../shared/lib/ipc";
 import { digits } from "../../../shared/lib/numerals";
 import { daysBetween, relativeText } from "../../../shared/lib/relative-day";
+import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
 import type { PlanTime } from "../../../types/api/PlanTime";
-import { WEEKDAYS_NE_LONG } from "../../calendar/_components/date-summary-panel";
+import type { SaidDay } from "./spoken";
+
+/** A day as `spoken` takes it. */
+export function saidDay(day: Conversion, todayIso: string): SaidDay {
+  return {
+    away: daysBetween(todayIso, day.gregorian),
+    weekday: day.weekday,
+    month: day.nepaliMonthName,
+    day: day.nepali.day,
+    year: day.nepali.year,
+  };
+}
 
 type Settings = ReturnType<typeof useSettings>;
 

@@ -85,6 +85,8 @@ dto! {
         pub ready: bool,
         /// It can take a request by voice, not only typed.
         pub hears: bool,
+        /// It can say an answer aloud.
+        pub speaks: bool,
         /// A stand-in that knows a few fixed sentences, for trying the window
         /// without a model. Never in a released build.
         pub stand_in: bool,
@@ -173,6 +175,8 @@ dto! {
         Help,
         /// Nothing fits.
         Unclear,
+        /// Understood, or as good as: nothing here does that.
+        Beyond,
     }
 
     /// The user's yes to an [`AssistantChange`] they were shown, with whatever
@@ -181,6 +185,17 @@ dto! {
     pub enum AssistantYes {
         SavePlan { plan: AssistantPlan },
         MovePlan { id: String, date: NepaliDate },
+    }
+
+    /// What the microphone does while a request is spoken.
+    #[serde(tag = "kind")]
+    pub enum AssistantMicrophone {
+        /// It hears, this loudly: 0 for a quiet room, 1 for a loud voice. The
+        /// first one says that it is open, which can wait for the user to
+        /// allow it.
+        Hears { loudness: f32 },
+        /// It is closed, and the words are being worked out.
+        Closed,
     }
 
     /// How a spoken request ended.

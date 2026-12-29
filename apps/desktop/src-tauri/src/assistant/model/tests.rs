@@ -35,8 +35,8 @@ fn it_starts_with_the_first_question_and_stays_for_the_next() {
     let folder = folder();
     let model = model("works", &folder);
     assert!(!model.server.is_running());
-    assert_eq!(ask(&model), Ok(Understood::Unclear));
-    assert_eq!(ask(&model), Ok(Understood::Unclear));
+    assert_eq!(ask(&model), Ok(Understood::Beyond));
+    assert_eq!(ask(&model), Ok(Understood::Beyond));
     assert_eq!(times_started(&folder), 1);
     model.rest();
     assert!(!model.server.is_running());
@@ -49,7 +49,7 @@ fn questions_at_the_same_moment_start_one() {
     model.wake();
     std::thread::scope(|scope| {
         for _ in 0..4 {
-            scope.spawn(|| assert_eq!(ask(&model), Ok(Understood::Unclear)));
+            scope.spawn(|| assert_eq!(ask(&model), Ok(Understood::Beyond)));
         }
     });
     assert_eq!(times_started(&folder), 1);
@@ -58,10 +58,7 @@ fn questions_at_the_same_moment_start_one() {
 #[test]
 fn a_crash_in_the_middle_of_a_question_is_not_noticed() {
     let folder = folder();
-    assert_eq!(
-        ask(&model("crashes once", &folder)),
-        Ok(Understood::Unclear)
-    );
+    assert_eq!(ask(&model("crashes once", &folder)), Ok(Understood::Beyond));
     assert_eq!(times_started(&folder), 2);
 }
 
@@ -85,7 +82,7 @@ fn one_that_hangs_is_stopped_and_the_next_question_gets_another() {
     assert!(ask(&model).unwrap_err().contains("too long"));
     assert!(begun.elapsed() < Duration::from_secs(20));
     assert!(!model.server.is_running());
-    assert_eq!(ask(&model), Ok(Understood::Unclear));
+    assert_eq!(ask(&model), Ok(Understood::Beyond));
 }
 
 #[test]
@@ -130,6 +127,6 @@ fn it_stops_when_nothing_was_asked_for_a_while() {
         assert!(begun.elapsed() < Duration::from_secs(10));
         std::thread::sleep(Duration::from_millis(50));
     }
-    assert_eq!(ask(&model), Ok(Understood::Unclear), "and starts again");
+    assert_eq!(ask(&model), Ok(Understood::Beyond), "and starts again");
     assert_eq!(times_started(&folder), 2);
 }

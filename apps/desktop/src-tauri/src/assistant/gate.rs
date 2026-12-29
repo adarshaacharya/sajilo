@@ -25,7 +25,8 @@ impl Gate {
             | AssistantReply::NoPlan { .. }
             | AssistantReply::Several
             | AssistantReply::Help
-            | AssistantReply::Unclear => &[],
+            | AssistantReply::Unclear
+            | AssistantReply::Beyond => &[],
         };
         self.0 = actions
             .iter()

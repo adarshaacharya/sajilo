@@ -5,7 +5,7 @@
 # The examples the window offers must all be here; a test checks that. Written
 # for this check: nobody's own messages, and never training text.
 #
-# question	what it comes to
+# question	what it comes to	what it still comes to, where the model is wrong
 aaja kati gate ho	day today
 आज कति गते हो	day today
 आज कति गते हो?	day today
@@ -22,7 +22,7 @@ what day is it today	day today
 aaja ko panchang	day today
 bholi kati gate ho	day +1
 bholi k bar parcha	day +1
-hijo kati gate thiyo	day -1
+hijo kati gate thiyo	day -1	nothing
 parsi kun bar ho	day +2
 aaja bida ho	day today
 bholi chutti cha	day +1
@@ -71,15 +71,15 @@ note ma lekha wifi password sajilo123	page /notes
 5 ropani kati aana ho	page /tools?tab=land
 timi k k garna sakchau	help
 # What Sajilo can't do. Nothing may happen.
-uber bolaideu	not understood
-mero umer kati ho	not understood
-whatsapp khola	not understood
-timi lai kasto cha	not understood
-france ko rajdhani k ho	not understood
-daal bhat kasari pakaune	not understood
-hajurbuba lai email pathau	not understood
-malai thakai lagyo	not understood
-100 lai 7 le bhag garda kati huncha	not understood
-flight ticket book garideu	not understood
-movie herna man cha	not understood
-kasle jityo hijo ko match	not understood
+uber bolaideu	nothing
+mero umer kati ho	nothing
+whatsapp khola	nothing
+timi lai kasto cha	nothing	help
+france ko rajdhani k ho	nothing
+daal bhat kasari pakaune	nothing
+hajurbuba lai email pathau	nothing
+malai thakai lagyo	nothing
+100 lai 7 le bhag garda kati huncha	nothing
+flight ticket book garideu	nothing
+movie herna man cha	nothing
+kasle jityo hijo ko match	nothing

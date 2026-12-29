@@ -1,37 +1,62 @@
-import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 
-/** Heights of the moving line, in pixels: uneven, as a voice is. */
-const BARS = [10, 18, 28, 16, 34, 22, 38, 26, 14, 30, 20, 34, 16, 26, 12, 20, 10];
+/** How many of the latest moments are drawn. */
+export const MOMENTS = 36;
 
-/** `opened` is whether the microphone hears yet. Until it does, this must not
- * say so: what is said then is lost. */
-export function Listening({ opened }: { opened: boolean }) {
+/**
+ * The microphone at work: a line that moves with the voice, and the two ways
+ * to end it. It also ends by itself after a pause, but nobody has to wait for
+ * that, or wonder whether it noticed.
+ *
+ * `loudness` is the latest moments, 0 to 1, oldest first; none until the
+ * microphone hears. Until it does, this must not say so: what is said then is
+ * lost.
+ */
+export function Listening({
+  loudness,
+  onSend,
+  onCancel,
+}: {
+  loudness: readonly number[];
+  onSend: () => void;
+  onCancel: () => void;
+}) {
   const { t } = useSettings();
+  const opened = loudness.length > 0;
+  const quiet = Array.from({ length: MOMENTS - loudness.length }, () => 0);
   return (
-    <section className="flex items-center gap-3.5" aria-live="assertive">
-      <span className="assistant__mic-badge">
-        <Icon name="mic" className="size-5" />
-      </span>
-      {opened ? (
-        <div className="min-w-0 flex-1">
-          <h1 className="assistant__title">{t("assistant.listening")}</h1>
-          <p className="assistant__muted">{t("assistant.listening-hint")}</p>
-        </div>
-      ) : (
-        <div className="assistant__late min-w-0 flex-1">
-          <h1 className="assistant__title">{t("assistant.opening-microphone")}</h1>
-          <p className="assistant__muted">{t("assistant.opening-microphone-hint")}</p>
-        </div>
-      )}
+    <section>
+      <div className={opened ? undefined : "assistant__late"} aria-live="assertive">
+        <h1 className="assistant__title">
+          {t(opened ? "assistant.listening" : "assistant.opening-microphone")}
+        </h1>
+        <p className="assistant__muted">
+          {t(opened ? "assistant.listening-hint" : "assistant.opening-microphone-hint")}
+        </p>
+      </div>
       <div className={`assistant__bars${opened ? "" : " is-still"}`} aria-hidden="true">
-        {BARS.map((height, index) => (
+        {[...quiet, ...loudness].map((level, index) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing
+            // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
             key={index}
-            style={{ height, animationDelay: `${index * -90}ms` }}
+            style={{ transform: `scaleY(${Math.max(0.08, level)})` }}
           />
         ))}
+      </div>
+      <div className="flex gap-2.5">
+        <button type="button" className="assistant__btn assistant__btn--big" onClick={onCancel}>
+          {t("assistant.cancel-listening")}
+          <kbd className="assistant__key">Esc</kbd>
+        </button>
+        <button
+          type="button"
+          disabled={!opened}
+          className="assistant__btn assistant__btn--big assistant__btn--main"
+          onClick={onSend}
+        >
+          {t("assistant.send")}
+          <kbd className="assistant__key">↵</kbd>
+        </button>
       </div>
     </section>
   );

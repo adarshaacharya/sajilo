@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
-use sajilo_api::assistant::AssistantHeard;
+use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone};
 use transcribe_cpp::{Model, RunOptions, Session};
 
 use super::spoken::{Sofar, Spoken};
@@ -34,6 +34,8 @@ use crate::assistant::{End, Ends, Hearing, Result};
 
 /// How often it looks whether the request is over.
 const LOOK: Duration = Duration::from_millis(40);
+/// How often the window is told how loud it is.
+const SHOW: Duration = Duration::from_millis(80);
 /// How long Sajilo waits, when it closes, for the model to be let go of. Only
 /// a request being turned into words right then takes any of it.
 const LETTING_GO: Duration = Duration::from_secs(5);
@@ -129,7 +131,7 @@ impl Listener {
 }
 
 impl Hearing for Ears {
-    fn hear(&self, ends: &Ends, opened: &dyn Fn()) -> Result<AssistantHeard> {
+    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<AssistantHeard> {
         let device = cpal::default_host()
             .default_input_device()
             .ok_or("There is no microphone.")?;
@@ -158,16 +160,22 @@ impl Hearing for Ears {
             let stream = stream;
             let mut spoken = Spoken::new(config.sample_rate.0);
             let mut understanding = None;
+            let mut shown = Instant::now();
             loop {
                 let end = ends.wait(LOOK);
                 for sound in sounds.try_iter() {
                     spoken.add(&sound?);
                     if understanding.is_none() {
-                        opened();
                         let (say, said) = channel();
                         let thread = scope.spawn(move || self.understand(ends, &said));
                         understanding = Some((say, thread));
                     }
+                }
+                if understanding.is_some() && shown.elapsed() >= SHOW {
+                    shown = Instant::now();
+                    now(AssistantMicrophone::Hears {
+                        loudness: spoken.loudness(),
+                    });
                 }
                 match (end, spoken.so_far()) {
                     (Some(End::Cancel), _) => return Ok(AssistantHeard::Cancelled),
@@ -177,6 +185,7 @@ impl Hearing for Ears {
                 }
             }
             drop(stream);
+            now(AssistantMicrophone::Closed);
             let Some((say, thread)) = understanding.filter(|_| spoken.has_words()) else {
                 return Ok(AssistantHeard::Nothing);
             };

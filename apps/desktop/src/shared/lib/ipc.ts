@@ -2,6 +2,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import type { AnnouncementResponse } from "../../types/api/AnnouncementResponse";
 import type { AssistantHeard } from "../../types/api/AssistantHeard";
 import type { AssistantInfo } from "../../types/api/AssistantInfo";
+import type { AssistantMicrophone } from "../../types/api/AssistantMicrophone";
 import type { AssistantPart } from "../../types/api/AssistantPart";
 import type { AssistantParts } from "../../types/api/AssistantParts";
 import type { AssistantReply } from "../../types/api/AssistantReply";
@@ -974,12 +975,15 @@ export const api = {
   assistantPartsCancel: () => invoke<void>("assistant_parts_cancel"),
   assistantPartsRemove: (part: AssistantPart) => invoke<void>("assistant_parts_remove", { part }),
   assistantVoice: (voice: AssistantPart) => invoke<void>("assistant_voice", { voice }),
-  /** Listens for one spoken request; answers once it has ended. */
-  assistantListen: (onOpened: () => void) => {
-    const opened = new Channel<null>();
-    opened.onmessage = onOpened;
-    return invoke<AssistantHeard>("assistant_listen", { opened });
+  /** Listens for one spoken request; answers once it has ended, and says
+   * what the microphone does until then. */
+  assistantListen: (onMicrophone: (now: AssistantMicrophone) => void) => {
+    const microphone = new Channel<AssistantMicrophone>();
+    microphone.onmessage = onMicrophone;
+    return invoke<AssistantHeard>("assistant_listen", { microphone });
   },
+  /** The sound, a WAV file, of a voice saying it. */
+  assistantSay: (text: string) => invoke<ArrayBuffer>("assistant_say", { text }),
   /** Ends it early: keep what was said, or forget it. */
   assistantListenEnd: (keep: boolean) => invoke<void>("assistant_listen_end", { keep }),
   assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),

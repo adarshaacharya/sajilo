@@ -29,6 +29,8 @@ const MOST_AT_ONCE: usize = 4;
 const MINE: &str = "mine";
 /// Its word for two requests in one.
 const SEVERAL: &str = "several";
+/// And for one that no action fits.
+const NONE: &str = "none";
 
 /// What `request` comes to, asking with `ask`.
 ///
@@ -110,9 +112,10 @@ fn read(said: &Said, request: &Request) -> Understood {
     }
     match calls.as_slice() {
         [] if said.word == SEVERAL => Understood::Several,
+        [] if said.word == NONE => Understood::Beyond,
         [] => Understood::Unclear,
         [call] if call.name == "help" => Understood::Help,
-        [call] => meant(call, request).map_or(Understood::Unclear, Understood::Act),
+        [call] => meant(call, request).map_or(Understood::Beyond, Understood::Act),
         // Several of one kind, "the time in Qatar and Japan", are answered
         // together. Anything else is asked for one at a time, a change above
         // all: two are never proposed on one card.
@@ -635,7 +638,7 @@ mod tests {
     }
 
     /// An action the model knows and Sajilo doesn't would be answered with
-    /// "I didn't understand", every time.
+    /// "I can't do that", every time.
     #[test]
     fn every_action_the_model_is_shown_comes_to_something() {
         let tools: Vec<Value> =
@@ -662,7 +665,7 @@ mod tests {
                 args,
             };
             let got = read(&calls(vec![named]), &request("bholi", &[]));
-            assert_ne!(got, Understood::Unclear, "{name}");
+            assert_ne!(got, Understood::Beyond, "{name}");
             // Every page the model can name.
             if let Some(screens) = details.get("screen").and_then(|it| it["enum"].as_array()) {
                 for screen in screens {
@@ -933,7 +936,7 @@ mod tests {
     fn a_reply_without_an_action_does_nothing() {
         for (word, expected) in [
             ("several", Understood::Several),
-            ("none", Understood::Unclear),
+            ("none", Understood::Beyond),
             ("", Understood::Unclear),
             ("I have saved it!", Understood::Unclear),
         ] {
@@ -944,7 +947,7 @@ mod tests {
             assert_eq!(read(&said, &request("x", &[])), expected, "{word}");
         }
         let unknown = calls(vec![call("delete_everything", json!({}))]);
-        assert_eq!(read(&unknown, &request("x", &[])), Understood::Unclear);
+        assert_eq!(read(&unknown, &request("x", &[])), Understood::Beyond);
     }
 
     /// The words the model makes nothing of in English letters, once more in

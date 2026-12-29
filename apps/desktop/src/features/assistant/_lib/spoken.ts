@@ -1,0 +1,114 @@
+import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
+import type { PlanTime } from "../../../types/api/PlanTime";
+
+/**
+ * What the assistant says aloud: always Nepali, whatever language Sajilo is
+ * in, and shorter than what is on the screen beside it. A number that could
+ * be an account, a phone or an identity card is never said: others may be
+ * listening.
+ */
+
+/** A day, as much of it as is said. */
+export interface SaidDay {
+  /** Days from today; negative for one gone by. */
+  away: number;
+  weekday: number;
+  /** In Nepali: पुस. */
+  month: string;
+  day: number;
+  year: number;
+}
+
+const NEAR: Record<number, string> = {
+  [-2]: "अस्ति",
+  [-1]: "हिजो",
+  0: "आज",
+  1: "भोलि",
+  2: "पर्सि",
+};
+
+/** "भोलि बुधबार, पुस १५ गते". */
+function dayWords({ away, weekday, month, day }: SaidDay): string {
+  const near = NEAR[away];
+  return `${near ? `${near} ` : ""}${WEEKDAYS_NE_LONG[weekday] ?? ""}, ${month} ${day} गते`;
+}
+
+/** "बेलुका ५ बजेर १० मिनेट": how a clock is read out, never "17:10". */
+export function clockWords({ hour, minute }: PlanTime, after = ""): string {
+  const part =
+    hour < 4 ? "राति" : hour < 12 ? "बिहान" : hour < 17 ? "दिउँसो" : hour < 20 ? "बेलुका" : "राति";
+  const twelve = hour % 12 || 12;
+  return minute === 0
+    ? `${part} ${twelve} बजे${after}`
+    : `${part} ${twelve} बजेर ${minute} मिनेट${after}`;
+}
+
+/** A title without any long number in it. */
+export function withoutNumbers(title: string): string {
+  return title
+    .replace(/[\d०-९](?:[\s/-]?[\d०-९]){4,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const money = (amount: number) => `${Math.round(amount)} रुपैयाँ`;
+
+export const spoken = {
+  /** `where` is empty for the time here, which goes by itself. */
+  time: (time: PlanTime, where: string) => {
+    const now =
+      time.minute === 0
+        ? `${clockWords(time).replace(/ बजे$/, "")} बज्यो`
+        : `${clockWords(time)} भयो`;
+    return `${where} अहिले ${now}।`.trim();
+  },
+  day: (day: SaidDay, holiday: string | boolean | null) => {
+    const off =
+      typeof holiday === "string"
+        ? ` ${holiday}, सार्वजनिक बिदा।`
+        : holiday === null
+          ? ""
+          : holiday
+            ? " बिदाको दिन।"
+            : " बिदा छैन।";
+    return `${dayWords(day)}, ${day.year} साल।${off}`;
+  },
+  festival: (name: string, day: SaidDay) =>
+    `${name} ${dayWords(day)}${day.away > 2 ? `, अबको ${day.away} दिनमा` : ""}।`,
+  festivalNotPublished: (name: string) => `${name} कहिले हो, अर्को वर्षको पात्रो आएपछि थाहा हुन्छ।`,
+  festivalUnknown: "यो पात्रोमा भेटिएन।",
+  electricity: (amount: number, daysLeft: number | null) =>
+    `बिजुलीको बिल ${money(amount)} तिर्न बाँकी छ।${
+      daysLeft === null ? "" : daysLeft === 0 ? " आज अन्तिम दिन।" : ` ${daysLeft} दिन बाँकी।`
+    }`,
+  electricityPaid: "बिजुलीको बिल सबै तिरिसकेको छ।",
+  internet: (daysLeft: number) =>
+    daysLeft < 0
+      ? "इन्टरनेटको म्याद सकियो।"
+      : daysLeft === 0
+        ? "इन्टरनेटको म्याद आज सकिन्छ।"
+        : `इन्टरनेट अझै ${daysLeft} दिन चल्छ।`,
+  noBill: "यो बिल अझै राखिएको छैन।",
+  /** Asks; nothing is saved by hearing it. */
+  savePlan: (title: string, day: SaidDay, time: PlanTime | null) =>
+    `${withoutNumbers(title)}, ${dayWords(day)}${time ? `, ${clockWords(time)}` : ""}। सेभ गरौँ?`,
+  movePlan: (title: string, days: SaidDay[]) => {
+    const [only, ...others] = days;
+    const name = withoutNumbers(title);
+    return only && others.length === 0
+      ? `${name}, ${dayWords(only)}मा सारौँ?`
+      : `${name} कुन दिनमा सारौँ?`;
+  },
+  saved: "सेभ भयो।",
+  moved: "सारियो।",
+  which: "कुन चाहिन्छ?",
+  whichPlace: "कुन ठाउँ?",
+  whichBill: "कुन बिल?",
+  unknownPlace: "त्यो ठाउँ मैले चिनिनँ।",
+  noPlan: "त्यो नामको योजना भेटिएन।",
+  several: "एक पटकमा एउटा मात्र भन्नुहोस्।",
+  help: "मलाई यस्ता कुरा सोध्न सक्नुहुन्छ।",
+  unclear: "मैले बुझिनँ।",
+  beyond: "यो काम म अझै गर्न सक्दिनँ।",
+  failed: "केही बिग्रियो। फेरि प्रयास गर्नुहोस्।",
+};

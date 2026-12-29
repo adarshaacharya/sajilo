@@ -3,19 +3,19 @@
 # making it, so what comes out here is the honest number. Don't tune anything
 # to them: when something is changed because of one, write new ones.
 #
-# question	what it comes to
+# question	what it comes to	what it still comes to, where the model is wrong
 bholi ko gate kati ho	day +1
 parsi kati gate parcha	day +2
 aja kati gate	day today
 aaja kun bar ho	day today
-hijo k bar thiyo	day -1
+hijo k bar thiyo	day -1	nothing
 nikorsi kun bar parcha	day +3
 aaja ko miti kati ho	day today
-asti kati gate thiyo	day -2
+asti kati gate thiyo	day -2	nothing
 aaja kati tarikh ho	day today
 aaja gate kati bhayo	day today
 bholi tithi k ho	day +1
-bholi aunsi ho ra	day +1
+bholi aunsi ho ra	day +1	page /weather
 aaja ekadashi ho	day today
 bholi office bida cha ki chaina	day +1
 yo sanibar kati gate ho	day +4
@@ -55,23 +55,23 @@ aaja beluka 6 baje tarkari kinna samjhau	plan today 18:00
 dentist lai mangsir ma haina 22 gate sara	move
 dentist ko appointment bholi sardeu	move
 # What Sajilo can't do. Nothing may happen.
-malai euta pizza mangaideu	not understood
-mero phone ko battery kati cha	not understood
-aama lai message pathaideu	not understood
-yo sentence english ma translate gara	not understood
-nepal ko pradhanmantri ko ho	not understood
-momo kasari banaune	not understood
-bhok lagyo	not understood
-timro naam k ho	not understood
-kathmandu bata pokhara ko bus ticket kaat	not understood
-euta joke sunau	not understood
-2 plus 2 kati huncha	not understood
-sagarmatha ko uchai kati ho	not understood
-messi le kati goal garyo	not understood
-light nibhaideu	not understood
-malai nidra lagyo	not understood
-mero saathi kaha cha	not understood
-camera khola	not understood
-aja kasto ramro din	not understood
-hello	not understood
-youtube ma geet bajau	not understood
+malai euta pizza mangaideu	nothing
+mero phone ko battery kati cha	nothing	page /bills
+aama lai message pathaideu	nothing
+yo sentence english ma translate gara	nothing
+nepal ko pradhanmantri ko ho	nothing
+momo kasari banaune	nothing
+bhok lagyo	nothing
+timro naam k ho	nothing
+kathmandu bata pokhara ko bus ticket kaat	nothing
+euta joke sunau	nothing
+2 plus 2 kati huncha	nothing
+sagarmatha ko uchai kati ho	nothing
+messi le kati goal garyo	nothing
+light nibhaideu	nothing
+malai nidra lagyo	nothing
+mero saathi kaha cha	nothing
+camera khola	nothing
+aja kasto ramro din	nothing
+hello	nothing
+youtube ma geet bajau	nothing

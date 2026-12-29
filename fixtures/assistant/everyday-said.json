@@ -1,0 +1,980 @@
+{
+  "1 dollar kati ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "1",
+            "currency": "USD"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "100 lai 7 le bhag garda kati huncha": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "15 gate kun bar parcha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "15 gate = BS day 15"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "5 ropani kati aana ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "from": "ropani",
+            "to": "aana",
+            "value": "5"
+          },
+          "name": "convert_land"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja bida ho": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja english date kati ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "aaja = today",
+            "to": "AD"
+          },
+          "name": "convert_date"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja k bar ho": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja kati gate ho": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja ko news": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "latest_news"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja ko panchang": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "aaja = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja mausam kasto cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "aaja = today"
+          },
+          "name": "get_weather"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja sun ko bhau kati cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "item": "gold"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ahile time kati bhayo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "Kathmandu"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aja ko tithi k ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "aja = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ambulance ko number": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "kind": "phone",
+            "name": "Ambulance"
+          },
+          "name": "find_contact"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "arko bida kahile ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "next_holiday"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bhare 7 baje ausadhi khana samjhau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "time": "7:00?",
+            "title": "ausadhi khana"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bholi 5 baje aama lai phone garnu xa": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "bholi = tomorrow",
+            "time": "5:00?",
+            "title": "aama lai phone"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bholi chutti cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "bholi = tomorrow"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bholi k bar parcha": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bholi kati gate ho": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bijuli ko bill kati aayo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "service": "electricity"
+          },
+          "name": "get_bill"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "chandi ko price": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "item": "silver"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "daal bhat kasari pakaune": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "dashain kahile ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "name": "Dashain"
+          },
+          "name": "festival_date"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dentist lai parsi sara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "parsi = +2d",
+            "title": "dentist"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dollar ko rate aaja": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "currency": "USD"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dubai ko time": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "Dubai"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ek ghanta pachi meeting cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "time": "+1h",
+            "title": "meeting"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "flight ticket book garideu": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "france ko rajdhani k ho": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "golbheda ko bhau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "item": "tomato"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "hajurbuba lai email pathau": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "hijo kati gate thiyo": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "holi kaile ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "name": "Holi"
+          },
+          "name": "festival_date"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "internet ko bill kahile tirne": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "service": "internet"
+          },
+          "name": "get_bill"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "japan ma kati bajyo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "Tokyo"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "kanya rashi ko aaja ko rashifal": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "period": "daily",
+            "sign": "kanya"
+          },
+          "name": "get_rashifal"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "kasle jityo hijo ko match": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "kathmandu ma pani parcha aaja": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "aaja = today",
+            "place": "Kathmandu"
+          },
+          "name": "get_weather"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "kati bajyo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "Kathmandu"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "malai thakai lagyo": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "mero aaja ko plan k cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "aaja = today"
+          },
+          "name": "my_plans"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero plan haru dekhau": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "my_plans"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero rashifal": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "get_rashifal"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero umer kati ho": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "movie herna man cha": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "nabil ko share price": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "symbol": "NABIL"
+          },
+          "name": "share_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "nepse kati cha aaja": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "nepse_index"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "next public holiday": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "next_holiday"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "note ma lekha wifi password sajilo123": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "text": "wifi password sajilo123"
+          },
+          "name": "add_note"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "parsi kun bar ho": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "date": "पर्सि = +2d"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "petrol kati pugyo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "item": "petrol"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "police lai phone kasari garne": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "kind": "phone",
+            "name": "Police"
+          },
+          "name": "find_contact"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "qatar ma ahile kati bajyo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "Doha"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio bajau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "remind me to call the bank tomorrow at 11 am": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "tomorrow = tomorrow",
+            "time": "11:00",
+            "title": "call the bank"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "sanibar ghar jane plan cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "sanibar = sat",
+            "title": "ghar jane"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "taja khabar sunau": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "latest_news"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "tihar kati gate parcha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "name": "Tihar"
+          },
+          "name": "festival_date"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "timi k k garna sakchau": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "timi lai kasto cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "uber bolaideu": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "what day is it today": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "today = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "what is today's nepali date": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "today = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "what time is it in london": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "London"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "whatsapp khola": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "आज कति गते हो": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "आज कति गते हो?": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "आज सुनको भाउ कति छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "item": "gold"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "आजको मिति": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "कतारमा अहिले कति बज्यो": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "Doha"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि पानी पर्छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow"
+          },
+          "name": "get_weather"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि बिहान ८ बजे डाक्टरकहाँ जानु छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "08:00",
+            "title": "डाक्टरकहाँ जाने"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "17:00",
+            "title": "आमालाई फोन गर्नु"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "शिवरात्री कहिले हो": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "name": "Shivaratri"
+          },
+          "name": "festival_date"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

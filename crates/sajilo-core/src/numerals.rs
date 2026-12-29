@@ -35,6 +35,11 @@ pub fn to_ascii_digits(value: &str) -> String {
         .collect()
 }
 
+/// ASCII digits to Devanagari. Everything else passes through.
+pub fn to_devanagari_digits(value: &str) -> String {
+    map_digits(value, |digit| DIGITS[digit])
+}
+
 fn map_digits(source: &str, f: impl Fn(usize) -> char) -> String {
     source
         .chars()

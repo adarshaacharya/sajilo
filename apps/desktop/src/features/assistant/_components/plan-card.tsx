@@ -10,8 +10,10 @@ import { LIMITS } from "../../../shared/lib/limits";
 import type { AssistantPlan } from "../../../types/api/AssistantPlan";
 import type { AssistantPlanPart } from "../../../types/api/AssistantPlanPart";
 import { REMINDERS, REPEATS } from "../../calendar/_components/day-plan-section";
-import { dayNote, dayTitle, timeTitle } from "../_lib/day-text";
+import { dayNote, dayTitle, saidDay, timeTitle } from "../_lib/day-text";
+import { spoken } from "../_lib/spoken";
 import { useDays } from "../_lib/use-days";
+import { useSaid } from "../_lib/use-voice";
 import type { SayYes } from "./change-card";
 
 const NO_REMINDER = "none";
@@ -49,6 +51,10 @@ export function PlanCard({
   const change = (next: Partial<AssistantPlan>) => setPlan((now) => ({ ...now, ...next }));
   const found = useDays([plan.date]);
   const day = found?.days[0];
+  // Asks. Only a press saves it, whatever is answered aloud.
+  useSaid(
+    found && day ? spoken.savePlan(plan.title, saidDay(day, found.todayIso), plan.time) : null,
+  );
 
   const pickDay = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
@@ -175,6 +181,7 @@ export function PlanCard({
               { kind: "savePlan", plan: { ...plan, title } },
               {
                 title: t("assistant.saved").replace("{when}", dayText),
+                said: spoken.saved,
                 about: [title, timeText].filter(Boolean).join(" · "),
                 undone: t("assistant.undone"),
               },

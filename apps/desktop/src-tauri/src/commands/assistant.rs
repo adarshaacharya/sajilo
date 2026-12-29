@@ -10,10 +10,11 @@ use std::time::{Duration, Instant};
 
 use chrono::{Timelike, Utc};
 use sajilo_api::assistant::{
-    AssistantHeard, AssistantInfo, AssistantPart, AssistantParts, AssistantReply, AssistantYes,
+    AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantPart, AssistantParts,
+    AssistantReply, AssistantYes,
 };
 use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
-use tauri::ipc::Channel;
+use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
@@ -88,6 +89,11 @@ fn understands() -> bool {
 }
 
 /// It can listen: this engine knows how, and has what it needs.
+/// Whether it can say an answer aloud.
+fn speaks() -> bool {
+    engine().is_some_and(|engine| engine.speaking().is_some())
+}
+
 fn hears() -> bool {
     engine().is_some_and(|engine| {
         engine.hearing().is_some() && (engine.is_complete() || has(AssistantPart::Hears))
@@ -101,6 +107,7 @@ pub fn assistant_info() -> Option<AssistantInfo> {
     engine().map(|engine| AssistantInfo {
         ready: understands(),
         hears: hears(),
+        speaks: speaks(),
         stand_in: engine.is_stand_in(),
     })
 }
@@ -239,9 +246,10 @@ fn end_listening(end: End) -> bool {
 }
 
 /// Listens for one request and returns its words. One at a time: starting
-/// again cancels the one before. Says on `opened` when the microphone hears.
+/// again cancels the one before. Says on `microphone` what it
+/// does meanwhile.
 #[tauri::command]
-pub async fn assistant_listen(opened: Channel<()>) -> Result<AssistantHeard> {
+pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Result<AssistantHeard> {
     if !hears() {
         return Err("Hearing isn't on this computer.".to_owned());
     }
@@ -254,8 +262,8 @@ pub async fn assistant_listen(opened: Channel<()>) -> Result<AssistantHeard> {
             engine()
                 .and_then(|engine| engine.hearing())
                 .ok_or(NO_ENGINE)?
-                .hear(&ends, &|| {
-                    let _ = opened.send(());
+                .hear(&ends, &|now| {
+                    let _ = microphone.send(now);
                 })
         })
         .await
@@ -270,6 +278,21 @@ pub async fn assistant_listen(opened: Channel<()>) -> Result<AssistantHeard> {
     }
     drop(listening);
     heard
+}
+
+/// A WAV file of a voice saying `text`, for an answer to a spoken request.
+#[tauri::command]
+pub async fn assistant_say(text: String) -> Result<Response> {
+    let text = sajilo_core::limits::clip(&text, sajilo_core::limits::ASK);
+    tauri::async_runtime::spawn_blocking(move || {
+        engine()
+            .and_then(|engine| engine.speaking())
+            .ok_or("There is no voice on this computer.")?
+            .say(&text)
+            .map(Response::new)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 /// Stops listening: `keep` what was said so far, or forget it because typing
