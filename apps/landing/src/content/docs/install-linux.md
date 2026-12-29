@@ -108,6 +108,31 @@ Mod+N { spawn "sajilo-desktop" "--toggle"; }
 
 Waybar, swaybar, i3bar and polybar show Sajilo's flag in their tray, if your bar has a tray enabled, and a click on it opens Sajilo. (For the AppImage, use the AppImage's path instead of `sajilo-desktop`.)
 
+### Turning on polybar's tray
+
+In `~/.config/polybar/config.ini`, on **polybar 3.7 or newer**, add a tray module:
+
+```ini
+[module/tray]
+type = internal/tray
+```
+
+Then add `tray` to a module list your bar already has:
+
+```ini
+[bar/example]
+modules-right = date tray
+```
+
+On **older versions**, set the tray's place in your bar's section instead:
+
+```ini
+[bar/example]
+tray-position = right
+```
+
+Restart polybar, and the flag appears. It shows without the date beside it, since polybar gives each app only an icon's space. Only one tray can run at a time, so if you use several bars, turn it on in one.
+
 ### Keep it floating, under your bar
 
 On Wayland (sway, Hyprland, niri), the compositor decides where every window opens, and apps can't choose. So Sajilo can't put itself under its icon there, and a pinned Sajilo opens where the compositor says, not where you left it. A window rule fixes both. Sajilo's title is `Sajilo`, and `Sajilo Mini` while the [mini view](/docs/make-it-yours) is on.
