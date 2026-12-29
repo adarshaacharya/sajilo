@@ -79,9 +79,11 @@ pub trait Engine: Send + Sync {
 
 /// Turns speech into the words that were said.
 pub trait Hearing: Send + Sync {
-    /// Listens until the speaker stops, or `ends` says to. Called off the
-    /// main thread. What was recorded doesn't outlive the call.
-    fn hear(&self, ends: &Ends) -> Result<AssistantHeard>;
+    /// Listens until the speaker stops, or `ends` says to. Calls `opened` once
+    /// the microphone really hears: opening it can wait for the user to allow
+    /// it. Called off the main thread. What was recorded doesn't outlive the
+    /// call.
+    fn hear(&self, ends: &Ends, opened: &dyn Fn()) -> Result<AssistantHeard>;
 }
 
 /// The engine this build has.

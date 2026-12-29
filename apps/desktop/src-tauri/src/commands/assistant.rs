@@ -13,6 +13,7 @@ use sajilo_api::assistant::{
     AssistantHeard, AssistantInfo, AssistantPart, AssistantParts, AssistantReply, AssistantYes,
 };
 use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
@@ -238,9 +239,9 @@ fn end_listening(end: End) -> bool {
 }
 
 /// Listens for one request and returns its words. One at a time: starting
-/// again cancels the one before.
+/// again cancels the one before. Says on `opened` when the microphone hears.
 #[tauri::command]
-pub async fn assistant_listen() -> Result<AssistantHeard> {
+pub async fn assistant_listen(opened: Channel<()>) -> Result<AssistantHeard> {
     if !hears() {
         return Err("Hearing isn't on this computer.".to_owned());
     }
@@ -253,7 +254,9 @@ pub async fn assistant_listen() -> Result<AssistantHeard> {
             engine()
                 .and_then(|engine| engine.hearing())
                 .ok_or(NO_ENGINE)?
-                .hear(&ends)
+                .hear(&ends, &|| {
+                    let _ = opened.send(());
+                })
         })
         .await
         .map_err(|error| error.to_string())?

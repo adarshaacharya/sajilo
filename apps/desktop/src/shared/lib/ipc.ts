@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import type { AnnouncementResponse } from "../../types/api/AnnouncementResponse";
 import type { AssistantHeard } from "../../types/api/AssistantHeard";
 import type { AssistantInfo } from "../../types/api/AssistantInfo";
@@ -975,7 +975,11 @@ export const api = {
   assistantPartsRemove: (part: AssistantPart) => invoke<void>("assistant_parts_remove", { part }),
   assistantVoice: (voice: AssistantPart) => invoke<void>("assistant_voice", { voice }),
   /** Listens for one spoken request; answers once it has ended. */
-  assistantListen: () => invoke<AssistantHeard>("assistant_listen"),
+  assistantListen: (onOpened: () => void) => {
+    const opened = new Channel<null>();
+    opened.onmessage = onOpened;
+    return invoke<AssistantHeard>("assistant_listen", { opened });
+  },
   /** Ends it early: keep what was said, or forget it. */
   assistantListenEnd: (keep: boolean) => invoke<void>("assistant_listen_end", { keep }),
   assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),

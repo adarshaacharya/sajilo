@@ -9,6 +9,12 @@
 //! SAJILO_ASSISTANT_NAMES=/path/to/names.txt   # optional: names it may hear, one a line
 //! ```
 //!
+//! On a Mac the library needs macOS 10.15, and Tauri builds for older ones, so
+//! set `bundle.macOS.minimumSystemVersion` to `11.0` for such a build. The app
+//! also needs `NSMicrophoneUsageDescription`, and when it is signed with the
+//! hardened runtime, the `com.apple.security.device.audio-input` entitlement:
+//! without that one, macOS refuses the microphone and never asks.
+//!
 //! What was recorded is only ever in memory, and is gone when the words are
 //! there. The model is loaded while the user speaks and let go of afterwards,
 //! so it takes no memory in between.
@@ -30,33 +36,54 @@ const LOOK: Duration = Duration::from_millis(40);
 
 pub struct Ears {
     model: PathBuf,
-    names: Vec<String>,
+    names: Option<PathBuf>,
 }
 
 impl Ears {
     pub fn from_env() -> Option<Self> {
-        let model = PathBuf::from(std::env::var_os("SAJILO_ASSISTANT_SPEECH")?);
-        let names = std::env::var_os("SAJILO_ASSISTANT_NAMES")
+        Some(Self {
+            model: std::env::var_os("SAJILO_ASSISTANT_SPEECH")?.into(),
+            names: std::env::var_os("SAJILO_ASSISTANT_NAMES").map(PathBuf::from),
+        })
+    }
+}
+
+/// A model ready to listen, and the names it may hear.
+struct Listener {
+    session: Session,
+    options: RunOptions,
+}
+
+impl Listener {
+    /// Reads two files, which can take a while or wait for the user's
+    /// permission: never on the main thread.
+    fn load(model: &Path, names: Option<&Path>) -> Result<Self> {
+        transcribe_cpp::disable_logging();
+        let session = Model::load(model)
+            .and_then(|model| model.session())
+            .map_err(|error| error.to_string())?;
+        // It hears without them too, only names less well.
+        let names = names
             .and_then(|path| std::fs::read_to_string(path).ok())
             .unwrap_or_default();
-        Some(Self {
-            model,
-            names: names
-                .lines()
-                .map(str::trim)
-                .filter(|name| !name.is_empty() && !name.starts_with('#'))
-                .map(str::to_owned)
-                .collect(),
+        Ok(Self {
+            session,
+            options: RunOptions {
+                vocabulary: names
+                    .lines()
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty() && !name.starts_with('#'))
+                    .map(str::to_owned)
+                    .collect(),
+                ..RunOptions::default()
+            },
         })
     }
 
-    fn words(&self, session: &mut Session, sound: &[f32]) -> Result<AssistantHeard> {
-        let options = RunOptions {
-            vocabulary: self.names.clone(),
-            ..RunOptions::default()
-        };
-        let text = session
-            .run(sound, &options)
+    fn words(&mut self, sound: &[f32]) -> Result<AssistantHeard> {
+        let text = self
+            .session
+            .run(sound, &self.options)
             .map_err(|error| error.to_string())?
             .text;
         let text = text.trim();
@@ -70,17 +97,10 @@ impl Ears {
     }
 }
 
-fn load(model: &Path) -> Result<Session> {
-    transcribe_cpp::disable_logging();
-    Model::load(model)
-        .and_then(|model| model.session())
-        .map_err(|error| error.to_string())
-}
-
 impl Hearing for Ears {
-    fn hear(&self, ends: &Ends) -> Result<AssistantHeard> {
-        let model = self.model.clone();
-        let loading = std::thread::spawn(move || load(&model));
+    fn hear(&self, ends: &Ends, opened: &dyn Fn()) -> Result<AssistantHeard> {
+        let (model, names) = (self.model.clone(), self.names.clone());
+        let loading = std::thread::spawn(move || Listener::load(&model, names.as_deref()));
 
         let device = cpal::default_host()
             .default_input_device()
@@ -103,9 +123,13 @@ impl Hearing for Ears {
         stream.play().map_err(|error| error.to_string())?;
 
         let mut spoken = Spoken::new(config.sample_rate.0);
+        let mut hears = false;
         loop {
             let end = ends.wait(LOOK);
             for sound in sounds.try_iter() {
+                if !std::mem::replace(&mut hears, true) {
+                    opened();
+                }
                 spoken.add(&sound?);
             }
             match (end, spoken.so_far()) {
@@ -120,10 +144,10 @@ impl Hearing for Ears {
         if !spoken.has_words() {
             return Ok(AssistantHeard::Nothing);
         }
-        let mut session = loading
+        loading
             .join()
-            .map_err(|_| "The listening model couldn't be loaded.")??;
-        self.words(&mut session, &spoken.into_sound())
+            .map_err(|_| "The listening model couldn't be loaded.")??
+            .words(&spoken.into_sound())
     }
 }
 

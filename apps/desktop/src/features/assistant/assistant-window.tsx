@@ -36,7 +36,8 @@ const DONE_MS = 6000;
 
 type Step =
   | { kind: "typing" }
-  | { kind: "listening" }
+  /** `opened` once the microphone hears; the user may have to allow it first. */
+  | { kind: "listening"; opened: boolean }
   | { kind: "working" }
   | { kind: "time"; place: WorldPlace }
   | { kind: "day"; date: NepaliDate }
@@ -146,9 +147,11 @@ export function AssistantWindow() {
     const mine = ++turn.current;
     setRequest(null);
     setText("");
-    setStep({ kind: "listening" });
+    setStep({ kind: "listening", opened: false });
     try {
-      const heard = await api.assistantListen();
+      const heard = await api.assistantListen(() => {
+        if (mine === turn.current) setStep({ kind: "listening", opened: true });
+      });
       if (mine !== turn.current) return;
       if (heard.kind === "words") void ask({ text: heard.text, spoken: true });
       else if (heard.kind === "nothing") setStep({ kind: "silent" });
@@ -355,7 +358,7 @@ export function AssistantWindow() {
       case "listening":
         return (
           <>
-            <Listening />
+            <Listening opened={step.opened} />
             <p className="assistant__muted">{t("assistant.or-type")}</p>
           </>
         );

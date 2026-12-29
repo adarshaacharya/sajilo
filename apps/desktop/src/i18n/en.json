@@ -2012,6 +2012,8 @@
   "assistant.example-day": "aaja kati gate ho",
   "assistant.listening": "Listening",
   "assistant.listening-hint": "Speak normally. It stops when you do.",
+  "assistant.opening-microphone": "Opening the microphone…",
+  "assistant.opening-microphone-hint": "If your computer asks, allow it. Speak after that.",
   "assistant.or-type": "Or just type.",
   "assistant.working": "Finding the answer…",
   "assistant.fix": "Fix",

@@ -2012,6 +2012,8 @@
   "assistant.example-day": "आज कति गते हो",
   "assistant.listening": "सुन्दैछु",
   "assistant.listening-hint": "सामान्य रूपमा बोल्नुहोस्। बोल्न छोडेपछि आफैँ रोकिन्छ।",
+  "assistant.opening-microphone": "माइक खुल्दैछ…",
+  "assistant.opening-microphone-hint": "कम्प्युटरले सोधे अनुमति दिनुहोस्, अनि मात्र बोल्नुहोस्।",
   "assistant.or-type": "वा टाइप गर्नुहोस्।",
   "assistant.working": "जवाफ खोज्दैछु…",
   "assistant.fix": "सच्याउनुहोस्",

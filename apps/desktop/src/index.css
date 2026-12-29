@@ -7546,6 +7546,21 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--color-accent-mark);
   animation: assistant-voice 900ms ease-in-out infinite alternate;
 }
+/* Not hearing yet: a flat line. */
+.assistant__bars.is-still span {
+  opacity: 0.35;
+  transform: scaleY(0.12);
+  animation: none;
+}
+/* Mostly over before it is seen: only a wait worth explaining shows. */
+.assistant__late {
+  animation: assistant-late 160ms ease-out 350ms both;
+}
+@keyframes assistant-late {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes assistant-voice {
   from {
     transform: scaleY(0.3);

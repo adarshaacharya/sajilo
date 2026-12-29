@@ -163,7 +163,8 @@ impl Engine for StandIn {
 }
 
 impl Hearing for StandIn {
-    fn hear(&self, ends: &Ends) -> Result<AssistantHeard> {
+    fn hear(&self, ends: &Ends, opened: &dyn Fn()) -> Result<AssistantHeard> {
+        opened();
         if ends.wait(LISTENS) == Some(End::Cancel) {
             return Ok(AssistantHeard::Cancelled);
         }
@@ -276,6 +277,6 @@ mod tests {
     fn a_cancelled_request_is_not_heard() {
         let ends = Ends::default();
         ends.end(End::Cancel);
-        assert_eq!(StandIn.hear(&ends), Ok(AssistantHeard::Cancelled));
+        assert_eq!(StandIn.hear(&ends, &|| {}), Ok(AssistantHeard::Cancelled));
     }
 }
