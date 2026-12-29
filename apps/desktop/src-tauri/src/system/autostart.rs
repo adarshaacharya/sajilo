@@ -35,6 +35,9 @@ pub const QUICK_NOTE_FLAG: &str = "--quick-note";
 /// The same for the assistant, in a build that has one.
 pub const ASK_FLAG: &str = "--ask";
 
+/// The assistant ready to type in, with the microphone left off.
+pub const ASK_TYPING_FLAG: &str = "--ask-typing";
+
 /// Whether this process was started by the login item.
 pub fn launched_at_login() -> bool {
     std::env::args().any(|arg| arg == LOGIN_FLAG)
