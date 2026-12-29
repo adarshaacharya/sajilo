@@ -919,6 +919,19 @@
       "word": ""
     }
   },
+  "आजको मौसम कस्तो छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "get_weather"
+        }
+      ],
+      "word": ""
+    }
+  },
   "कतारमा अहिले कति बज्यो": {
     "first": {
       "calls": [
@@ -927,6 +940,17 @@
             "city": "Doha"
           },
           "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "नेप्से कति छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "nepse_index"
         }
       ],
       "word": ""
