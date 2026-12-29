@@ -4,6 +4,7 @@ import { useSettings } from "../context/settings-context";
 import { refreshDirectory } from "../lib/directory";
 import { api } from "../lib/ipc";
 import { catchAsFailed } from "../lib/load-state";
+import { refreshOffices } from "../lib/offices";
 
 /** Mirrors native background refreshes into SWR so an open screen updates
  * immediately and unopened screens are warm when the user visits them. */
@@ -94,6 +95,7 @@ export function BackgroundFeedRefresh() {
       .then(({ listen }) =>
         listen("sajilo://config-changed", () => {
           void refreshDirectory();
+          refreshOffices();
           void mutate("announcement", catchAsFailed(api.getAnnouncement(false)), {
             revalidate: false,
           });

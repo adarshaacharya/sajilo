@@ -477,6 +477,7 @@ pub fn run() {
             remote_config::remote_config_status,
             remote_config::check_remote_config,
             remote_config::config_directory,
+            remote_config::config_offices,
             commands::telemetry::usage_insights_enabled,
             commands::telemetry::set_usage_insights_enabled,
             commands::calendar::today,

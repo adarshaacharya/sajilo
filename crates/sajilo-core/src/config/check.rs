@@ -25,6 +25,19 @@ pub fn optional_text(field: &str, value: &str, max_chars: usize) -> Result<(), S
     Ok(())
 }
 
+/// A page the app may only open in the browser, never fetch. `https`, or
+/// `http` on a `.np` host: many government sites still answer on nothing else.
+pub fn web_url(field: &str, value: &str) -> Result<(), String> {
+    let Some(rest) = value.strip_prefix("http://") else {
+        return https_url(field, value);
+    };
+    let host = rest.split(['/', '?', '#', ':']).next().unwrap_or_default();
+    if !host.to_ascii_lowercase().ends_with(".np") {
+        return Err(format!("{field} is not an https URL"));
+    }
+    https_url(field, &format!("https://{rest}"))
+}
+
 /// A URL the app may fetch or open: `https`, a real host name, no
 /// credentials, nothing pointing back at the machine or the local network.
 pub fn https_url(field: &str, value: &str) -> Result<(), String> {
@@ -65,6 +78,21 @@ pub fn https_url(field: &str, value: &str) -> Result<(), String> {
         return Err(format!("{field} has whitespace or a control character"));
     }
     Ok(())
+}
+
+/// Enough to be a safe `mailto:`: one address, nothing that adds a header.
+pub fn email(field: &str, value: &str) -> Result<(), String> {
+    let allowed = |c: char| c.is_ascii_alphanumeric() || "._+-@".contains(c);
+    let valid = value.len() <= 120
+        && value.chars().all(allowed)
+        && value.split_once('@').is_some_and(|(user, host)| {
+            !user.is_empty() && host.contains('.') && !host.contains('@')
+        });
+    if valid {
+        Ok(())
+    } else {
+        Err(format!("{field} is not an email address"))
+    }
 }
 
 /// A line in both languages, the shape every user-facing pack text takes.
@@ -111,6 +139,21 @@ mod tests {
             "https://exa mple.com",
         ] {
             assert!(https_url("u", url).is_err(), "{url}");
+        }
+    }
+
+    #[test]
+    fn plain_http_only_on_np_hosts() {
+        assert!(web_url("u", "http://tokhamun.gov.np/").is_ok());
+        assert!(web_url("u", "https://bgjcl.com/").is_ok());
+        for url in [
+            "http://example.com/",
+            "http://evil.com/x.gov.np",
+            "http://user@tokhamun.gov.np/",
+            "http://evil.com:80@tokhamun.gov.np/",
+            "ftp://tokhamun.gov.np/",
+        ] {
+            assert!(web_url("u", url).is_err(), "{url}");
         }
     }
 

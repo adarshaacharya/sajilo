@@ -25,6 +25,7 @@ static-assets-only Cloudflare Worker: free and unmetered.
 | `jokes.json` | You want new or different jokes |
 | `kalimati.json` | Kalimati lists an item with no English name |
 | `news-sources.json` | You want to add a newsroom with an RSS feed |
+| `offices.json` | A government office's site or contacts changed, or the list is refreshed |
 | `radio.json` | A station is missing, dead, or its stream moved |
 | `sources.json` | A source moved to a new URL |
 
@@ -37,7 +38,7 @@ static-assets-only Cloudflare Worker: free and unmetered.
    ```bash
    cargo run -p sajilo-config-publish -- check
    ```
-   On success it prints `10 packs valid`. Otherwise the error names the file
+   On success it prints `13 packs valid`. Otherwise the error names the file
    and the first problem, e.g. `data/config/jokes.json: jokes: decks.eyes has
    fewer than 3 lines`.
 3. Open a PR. CI runs the same check ("Remote config is valid").
@@ -250,6 +251,29 @@ to be part of the board's name; the longest match wins, so `"भेडे खु
 `reminderTemplates` or `renewalGuides`. Numbers are digits, `-` and `+`;
 links are `https` or empty. Template `id`s are stored on users' reminders,
 so don't rename them.
+
+### Refresh the government offices
+
+`offices.json` holds 1,310 offices from
+[GovTech Nepal's directory](https://github.com/nirajbhusal/GovTech/tree/main/directory/data)
+by Niraj Bhusal, used with his permission. Don't edit it by hand: the next
+refresh would undo it.
+
+1. Download the latest `directory/data/directory.json` from that repository.
+2. Import it, which tidies names and phone numbers and prints anything it had
+   to leave out:
+   ```bash
+   cargo run -p sajilo-config-publish -- offices --from ~/Downloads/directory.json
+   ```
+3. Read the diff (one office per line), run `check`, and open a PR.
+
+- An office's name is wrong or misspelt: add it to
+  `data/offices/names.json` under its `id` (`en` or `ne`; `district` when the
+  source doesn't say which district) and import again.
+- A phone number or email is wrong: report it to GovTech Nepal, so everyone
+  who uses the directory gets the fix, then import again.
+- `http` links are allowed here, on `.np` sites only: many local governments
+  have no working `https`.
 
 ### Change jokes
 

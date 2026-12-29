@@ -1,6 +1,6 @@
 ---
 title: Tools
-description: The date converter, world clocks, a stopwatch, emergency numbers and useful websites, and calculators for land, gold weight, VAT and interest.
+description: The date converter, world clocks, a stopwatch, emergency numbers, useful websites and every government office, and calculators for land, gold weight, VAT and interest.
 section: features
 order: 13
 screen: /tools
@@ -12,12 +12,20 @@ The **Tools** tab has everyday helpers in two groups. Click one to open it, and 
 
 ### Directory
 
-Phone numbers and websites you might need, in one place.
+Phone numbers, websites and every government office, in one place.
 
-- Switch between **Phone numbers** and **Websites & apps**.
-- Filter phone numbers by **Emergency**, **Government**, **Health** and **Utilities**; websites by **Checkers**, **Portals** and **Apps**.
-- **Search** for a service or number.
-- Click a number to call it (with a calling app), or a website to open it.
+- Switch between **Phone numbers**, **Online services** and **Offices**.
+- Filter phone numbers by **Emergency**, **Government**, **Health** and **Utilities**; online services by **Checkers**, **Portals** and **Apps**.
+- **Search** all three at once, in English or Nepali.
+- Click a number to call it (with a calling app), or a service to open its site.
+
+**Offices** lists every ministry, department, commission, embassy, provincial office, district office and municipality.
+
+1. Open your **district**, or a list such as **Ministries**. Change the district from the menu at the top.
+2. Click an office to see its phone numbers, email, address and who to contact.
+3. Click its web address to open the site, or **Copy details** to share it.
+
+It works offline. The list comes from [GovTech Nepal](https://govtechnepal.com), with the date each office's contacts were read.
 
 ### Second Clock
 

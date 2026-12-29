@@ -338,6 +338,14 @@ pub fn config_directory() -> sajilo_api::remote_config::DirectoryResponse {
     }
 }
 
+#[tauri::command]
+pub fn config_offices() -> sajilo_api::remote_config::OfficesResponse {
+    use sajilo_core::config::Pack;
+    sajilo_api::remote_config::OfficesResponse {
+        directory: (*sajilo_core::config::offices::OfficesPack::active()).clone(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! Built from a real publish: `config-publish build` signed with the

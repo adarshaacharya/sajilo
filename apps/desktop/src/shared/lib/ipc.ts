@@ -50,6 +50,7 @@ import type { NoteSticky } from "../../types/api/NoteSticky";
 import type { NotesList } from "../../types/api/NotesList";
 import type { NoteTask } from "../../types/api/NoteTask";
 import type { NoteTrashed } from "../../types/api/NoteTrashed";
+import type { OfficesResponse } from "../../types/api/OfficesResponse";
 import type { Place } from "../../types/api/Place";
 import type { PriceAlert } from "../../types/api/PriceAlert";
 import type { PriceAlertInput } from "../../types/api/PriceAlertInput";
@@ -1323,6 +1324,8 @@ export const api = {
   checkRemoteConfig: () => invoke<RemoteConfigStatus>("check_remote_config"),
   /** Phone numbers, sites and keeper templates, from the directory pack. */
   configDirectory: () => invoke<DirectoryResponse>("config_directory"),
+  /** Every government office and its contacts, from the offices pack. */
+  configOffices: () => invoke<OfficesResponse>("config_offices"),
   /** An update is installed; the shell restarts into it at a quiet moment. */
   updateInstalled: () => invoke<void>("update_installed"),
   /** Fits the update window to its page's height, in logical pixels. */

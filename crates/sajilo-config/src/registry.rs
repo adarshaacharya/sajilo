@@ -9,6 +9,7 @@ use sajilo_core::config::directory::DirectoryPack;
 use sajilo_core::config::flags::FlagsPack;
 use sajilo_core::config::jokes::JokesPack;
 use sajilo_core::config::kalimati::KalimatiPack;
+use sajilo_core::config::offices::OfficesPack;
 use sajilo_core::config::quiz::QuizPack;
 use sajilo_core::config::sources::SourcesPack;
 use sajilo_core::config::words::WordsPack;
@@ -40,7 +41,7 @@ const fn info<T: Pack + serde::Serialize>() -> PackInfo {
     }
 }
 
-static PACKS: [PackInfo; 12] = [
+static PACKS: [PackInfo; 13] = [
     info::<AnnouncementsPack>(),
     info::<CalendarPack>(),
     info::<CalendarYearsPack>(),
@@ -50,6 +51,7 @@ static PACKS: [PackInfo; 12] = [
     info::<KalimatiPack>(),
     info::<WordsPack>(),
     info::<QuizPack>(),
+    info::<OfficesPack>(),
     info::<NewsSourcesPack>(),
     info::<RadioPack>(),
     info::<SourcesPack>(),

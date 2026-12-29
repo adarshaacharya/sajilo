@@ -150,6 +150,8 @@ pub const EVENTS: &[&str] = &[
     "action.reminder-dismiss",
     "action.job-open",
     "action.job-remind",
+    // An office's contacts opened, never which.
+    "action.office-open",
     // That a question was answered, never which answer.
     "action.quiz-answer",
     "action.quiz-daily-answer",

@@ -133,6 +133,56 @@ fn the_bundled_directory_is_valid() {
     assert!(DirectoryPack::parse(&bad.to_string()).is_err());
 }
 
+/// The whole of the local government map, and what a pack may not carry.
+#[test]
+fn the_bundled_offices_cover_every_district_and_local_level() {
+    use sajilo_core::config::offices::{OfficeKind, OfficesPack};
+    let pack = OfficesPack::parse(OfficesPack::bundled_json()).unwrap();
+    let count = |kinds: &[OfficeKind]| {
+        let of_kind = pack.offices.iter().filter(|o| kinds.contains(&o.kind));
+        of_kind.count()
+    };
+    assert_eq!(count(&[OfficeKind::DistrictAdministration]), 77);
+    assert_eq!(count(&[OfficeKind::ProvincialAssembly]), 7);
+    assert_eq!(
+        count(&[
+            OfficeKind::MetropolitanCity,
+            OfficeKind::SubMetropolitanCity,
+            OfficeKind::Municipality,
+            OfficeKind::RuralMunicipality,
+        ]),
+        753
+    );
+    // The app matches districts to the places list by name.
+    for office in &pack.offices {
+        if let Some(district) = &office.district {
+            assert!(
+                sajilo_core::places::all()
+                    .iter()
+                    .any(|place| &place.district == district),
+                "{}: {district}",
+                office.id
+            );
+        }
+    }
+
+    let bundled: serde_json::Value = serde_json::from_str(OfficesPack::bundled_json()).unwrap();
+    for (field, value) in [
+        ("website", "http://example.com/"),
+        ("website", "javascript:alert(1)"),
+        ("id", "Not a slug"),
+        ("under", "no-such-office"),
+        ("name", ""),
+    ] {
+        let mut bad = bundled.clone();
+        bad["offices"][0][field] = value.into();
+        assert!(OfficesPack::parse(&bad.to_string()).is_err(), "{field}");
+    }
+    let mut bad = bundled;
+    bad["offices"][0]["emails"] = serde_json::json!(["a@b.np?bcc=c@d.np"]);
+    assert!(OfficesPack::parse(&bad.to_string()).is_err());
+}
+
 #[test]
 fn kalimati_names_match_longest_first_and_update() {
     use sajilo_core::config::kalimati::{KalimatiPack, english_name};

@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { SFAirplane } from "sf-symbols-lib/monochrome/SFAirplane";
 import { SFArrowClockwise } from "sf-symbols-lib/monochrome/SFArrowClockwise";
 import { SFArrowDownRightAndArrowUpLeft } from "sf-symbols-lib/monochrome/SFArrowDownRightAndArrowUpLeft";
 import { SFArrowLeftArrowRight } from "sf-symbols-lib/monochrome/SFArrowLeftArrowRight";
@@ -13,6 +14,8 @@ import { SFBolt } from "sf-symbols-lib/monochrome/SFBolt";
 import { SFBook } from "sf-symbols-lib/monochrome/SFBook";
 import { SFBookClosed } from "sf-symbols-lib/monochrome/SFBookClosed";
 import { SFBriefcase } from "sf-symbols-lib/monochrome/SFBriefcase";
+import { SFBuilding2 } from "sf-symbols-lib/monochrome/SFBuilding2";
+import { SFBuildingColumns } from "sf-symbols-lib/monochrome/SFBuildingColumns";
 import { SFCalendar } from "sf-symbols-lib/monochrome/SFCalendar";
 import { SFCalendarBadgeCheckmark } from "sf-symbols-lib/monochrome/SFCalendarBadgeCheckmark";
 import { SFCar } from "sf-symbols-lib/monochrome/SFCar";
@@ -39,15 +42,18 @@ import { SFEnvelope } from "sf-symbols-lib/monochrome/SFEnvelope";
 import { SFExclamationmarkCircle } from "sf-symbols-lib/monochrome/SFExclamationmarkCircle";
 import { SFEye } from "sf-symbols-lib/monochrome/SFEye";
 import { SFFigureWalk } from "sf-symbols-lib/monochrome/SFFigureWalk";
+import { SFFlag } from "sf-symbols-lib/monochrome/SFFlag";
 import { SFFolder } from "sf-symbols-lib/monochrome/SFFolder";
 import { SFFolderBadgePlus } from "sf-symbols-lib/monochrome/SFFolderBadgePlus";
 import { SFForkKnife } from "sf-symbols-lib/monochrome/SFForkKnife";
 import { SFFuelpump } from "sf-symbols-lib/monochrome/SFFuelpump";
 import { SFGamecontroller } from "sf-symbols-lib/monochrome/SFGamecontroller";
 import { SFGearshape } from "sf-symbols-lib/monochrome/SFGearshape";
+import { SFGlobe } from "sf-symbols-lib/monochrome/SFGlobe";
 import { SFGraduationcap } from "sf-symbols-lib/monochrome/SFGraduationcap";
 import { SFHouse } from "sf-symbols-lib/monochrome/SFHouse";
 import { SFInfoCircle } from "sf-symbols-lib/monochrome/SFInfoCircle";
+import { SFIphone } from "sf-symbols-lib/monochrome/SFIphone";
 import { SFItalic } from "sf-symbols-lib/monochrome/SFItalic";
 import { SFKeyboard } from "sf-symbols-lib/monochrome/SFKeyboard";
 import { SFLeaf } from "sf-symbols-lib/monochrome/SFLeaf";
@@ -58,6 +64,7 @@ import { SFListBullet } from "sf-symbols-lib/monochrome/SFListBullet";
 import { SFListNumber } from "sf-symbols-lib/monochrome/SFListNumber";
 import { SFMagnifyingglass } from "sf-symbols-lib/monochrome/SFMagnifyingglass";
 import { SFMap } from "sf-symbols-lib/monochrome/SFMap";
+import { SFMappinAndEllipse } from "sf-symbols-lib/monochrome/SFMappinAndEllipse";
 import { SFMicrophone } from "sf-symbols-lib/monochrome/SFMicrophone";
 import { SFMinus } from "sf-symbols-lib/monochrome/SFMinus";
 import { SFMoon } from "sf-symbols-lib/monochrome/SFMoon";
@@ -239,6 +246,13 @@ const GLYPHS: Record<IconName, SFComp> = {
   radio: SFDotRadiowavesLeftAndRight,
   tools: SFWrenchAndScrewdriver,
   directory: SFBook,
+  government: SFBuildingColumns,
+  office: SFBuilding2,
+  flag: SFFlag,
+  globe: SFGlobe,
+  place: SFMappinAndEllipse,
+  airplane: SFAirplane,
+  mobileApp: SFIphone,
   keeper: SFCalendarBadgeCheckmark,
   // A chiya cup: "take a break" is "chiya break" in Nepal.
   focus: SFCupAndSaucer,
@@ -362,6 +376,13 @@ export type IconName =
   | "radio"
   | "tools"
   | "directory"
+  | "government"
+  | "office"
+  | "flag"
+  | "globe"
+  | "place"
+  | "airplane"
+  | "mobileApp"
   | "keeper"
   | "focus"
   | "eye"
