@@ -18,8 +18,12 @@ export type ErrorReport = {
 
 /** How long a report is kept, in days. */
 export const KEEP_DAYS = 90;
-/** Different errors stored a day, so a flood can't fill the database. */
-export const MAX_PER_DAY = 2_000;
+/**
+ * Different errors stored a day, so a flood can't fill the database. The
+ * download and usage counts live in it too: at the largest a report can be,
+ * this many for KEEP_DAYS is about 100 MB of D1's 500.
+ */
+export const MAX_PER_DAY = 300;
 
 const MAX_SYSTEM = 64;
 const MAX_MESSAGE = 500;
@@ -46,5 +50,7 @@ export function errorReport(payload: Record<string, unknown>): ErrorReport | nul
   const kind = PACKAGES.find((known) => known === payload.package);
   if (!version || !VERSION_PATTERN.test(version)) return null;
   if (system === null || !message || trace === null || !place || !kind) return null;
-  return { version, system, package: kind, place, message, trace };
+  // A source breaks for everyone at once, whatever they run. Without the
+  // system that is one row a day instead of one for every system there is.
+  return { version, system: place === "source" ? "" : system, package: kind, place, message, trace };
 }

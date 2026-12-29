@@ -18,9 +18,8 @@ describe("errorReport", () => {
   });
 
   test("keeps a freeze and a source that changed", () => {
-    for (const place of ["freeze", "source"]) {
-      expect(errorReport({ ...link, place })?.place).toBe(place);
-    }
+    expect(errorReport({ ...link, place: "freeze" })).toEqual({ ...link, place: "freeze" });
+    expect(errorReport({ ...link, place: "source" })).toEqual({ ...link, place: "source", system: "" });
   });
 
   test("drops what it does not know", () => {
