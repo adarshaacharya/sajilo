@@ -134,7 +134,7 @@ function inRoman(word: string): Sounds {
       const found = spelling.exec(text);
       if (!found) continue;
       // First in a word, or after a consonant, an s is an s.
-      sounds = sound === "Z" && !/[aeiouy]/.test(text[at - 1] ?? "") ? "S" : sound;
+      sounds = sound === "Z" && !/[aeiouy]/.test(text[at - 1] ?? "") ? "s" : sound;
       length = found[0].length;
       break;
     }
