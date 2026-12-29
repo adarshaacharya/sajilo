@@ -2,24 +2,43 @@ import { useEffect, useState } from "react";
 import { CONTROL, CONTROL_LABEL } from "../../../shared/components/control";
 import { Icon } from "../../../shared/components/icon";
 import { Segmented } from "../../../shared/components/segmented";
+import { Toggle } from "../../../shared/components/toggle";
 import { useSettings } from "../../../shared/context/settings-context";
-import { api, type TypingMode } from "../../../shared/lib/ipc";
+import { api, type PreetiMode } from "../../../shared/lib/ipc";
 import { LIMITS } from "../../../shared/lib/limits";
+import type { TypingPiece } from "../../../types/api/TypingPiece";
+import { NepaliWords, type PickedWord } from "./nepali-words";
 import { copyText } from "./result-card";
+
+type TypingMode = "romanized" | PreetiMode;
 
 /** How long typing has to pause before the text is converted again. */
 const SETTLE_MS = 120;
 
 /**
- * What was typed in each mode, kept for as long as the app runs: leaving for
+ * What was typed in each mode, and the spellings chosen for single words of
+ * it, kept for as long as the app runs: leaving for
  * another screen and coming back finds the text still there, and each mode
  * keeps its own, since English letters are no use as Preeti. Never written
  * to disk.
  */
-const draft: { mode: TypingMode; texts: Record<TypingMode, string> } = {
-  mode: "romanized",
-  texts: { romanized: "", preetiToUnicode: "", unicodeToPreeti: "" },
-};
+const draft: { mode: TypingMode; texts: Record<TypingMode, string>; here: Record<string, string> } =
+  {
+    mode: "romanized",
+    texts: { romanized: "", preetiToUnicode: "", unicodeToPreeti: "" },
+    here: {},
+  };
+
+const KEEP_ENGLISH_KEY = "typing.keep-english";
+
+/** On until switched off, and remembered on this computer. */
+function storedKeepEnglish(): boolean {
+  try {
+    return localStorage.getItem(KEEP_ENGLISH_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
 
 /** The letters English has no key for, as the romanized scheme types them.
  * Signs sit on ◌, the usual placeholder, so they never float on their own. */
@@ -50,32 +69,66 @@ export function NepaliTypingTab() {
   const [texts, setTexts] = useState(draft.texts);
   const text = texts[mode];
   const setText = (value: string) => setTexts((all) => ({ ...all, [mode]: value }));
-  const [output, setOutput] = useState("");
+  const [here, setHere] = useState(draft.here);
+  const [pieces, setPieces] = useState<TypingPiece[]>([]);
+  const output = pieces.map((piece) => piece.text).join("");
   const [copied, setCopied] = useState(false);
+  const [keepEnglish, setKeepEnglish] = useState(storedKeepEnglish);
+
+  const changeKeepEnglish = (value: boolean) => {
+    setKeepEnglish(value);
+    try {
+      localStorage.setItem(KEEP_ENGLISH_KEY, String(value));
+    } catch {
+      // Not remembered, but it still applies now.
+    }
+  };
 
   useEffect(() => {
     draft.texts = texts;
     draft.mode = mode;
+    draft.here = here;
+  }, [texts, mode, here]);
+
+  useEffect(() => {
     if (!text.trim()) {
-      setOutput("");
+      setPieces([]);
       return;
     }
     let current = true;
     const timer = window.setTimeout(() => {
-      api
-        .convertTyping(text, mode)
-        .then((value) => {
-          if (current) setOutput(value);
+      const reading =
+        mode === "romanized"
+          ? api.typingRead(text, keepEnglish, here)
+          : api
+              .convertPreeti(text, mode)
+              .then((converted) => [{ text: converted, typed: null, key: null }]);
+      reading
+        .then((read) => {
+          if (current) setPieces(read ?? []);
         })
         .catch(() => {
-          if (current) setOutput("");
+          if (current) setPieces([]);
         });
     }, SETTLE_MS);
     return () => {
       current = false;
       window.clearTimeout(timer);
     };
-  }, [text, mode, texts]);
+  }, [text, mode, keepEnglish, here]);
+
+  const changeText = (value: string) => {
+    setText(value);
+    // A fresh start: the words those spellings were chosen for are gone.
+    if (mode === "romanized" && !value.trim()) setHere({});
+  };
+
+  const pick = async ({ key, typed, spelling }: PickedWord) => {
+    // Remembered first, so one reading takes in both. If it can't be, the
+    // word here still changes.
+    await api.typingRemember(typed, spelling, keepEnglish).catch(() => {});
+    setHere((chosen) => ({ ...chosen, [key]: spelling }));
+  };
 
   const copy = async () => {
     if (!output) return;
@@ -107,7 +160,7 @@ export function NepaliTypingTab() {
           {text && (
             <button
               type="button"
-              onClick={() => setText("")}
+              onClick={() => changeText("")}
               className="text-[10px] text-text-muted transition-colors hover:text-text-secondary"
             >
               {t("typing.clear")}
@@ -119,7 +172,7 @@ export function NepaliTypingTab() {
           value={text}
           // Long enough for a whole Preeti document pasted in at once.
           maxLength={LIMITS.NOTE_BODY}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => changeText(event.target.value)}
           placeholder={t(`typing.placeholder-${mode}`)}
           rows={4}
           spellCheck={false}
@@ -148,15 +201,29 @@ export function NepaliTypingTab() {
           </button>
         </div>
         <p
-          className={`min-h-[64px] select-text whitespace-pre-wrap break-words px-3 pt-1 pb-2.5 ${
+          className={`typed-words min-h-[64px] select-text whitespace-pre-wrap break-words px-3 pt-1 pb-2.5 ${
             toPreeti ? "font-mono text-[12px]" : "text-[16px] leading-relaxed"
           } ${output ? "" : "text-text-muted"}`}
         >
-          {output || t(`typing.empty-${mode}`)}
+          {output ? (
+            <NepaliWords pieces={pieces} keepEnglish={keepEnglish} onPick={pick} />
+          ) : (
+            t(`typing.empty-${mode}`)
+          )}
         </p>
       </section>
 
       {toPreeti && <p className="px-0.5 text-[10px] text-text-muted">{t("typing.preeti-paste")}</p>}
+
+      {mode === "romanized" && (
+        <div className="surface-card px-3 py-2">
+          <Toggle
+            label={t("typing.keep-english")}
+            checked={keepEnglish}
+            onChange={changeKeepEnglish}
+          />
+        </div>
+      )}
 
       {mode === "romanized" && (
         <details className="surface-card group px-3 py-2">

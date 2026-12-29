@@ -331,7 +331,7 @@ pub fn sync_card(app: &AppHandle<Wry>) {
         (true, None) if !card_window::any_open(app) => {
             card_window::open(app, card_window::BREAK, "break", "Sajilo break");
         }
-        (false, Some(window)) => card_window::dismiss(&window),
+        (false, Some(window)) => card_window::dismiss(&window, false),
         _ => {}
     }
 }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
+import { openExternalLink } from "../../../shared/lib/external-link";
 import { api } from "../../../shared/lib/ipc";
 import { LIMITS } from "../../../shared/lib/limits";
+import { track } from "../../../shared/lib/usage";
 import type { NoteFolder } from "../../../types/api/NoteFolder";
 import type { NoteSearchHit } from "../../../types/api/NoteSearchHit";
 import type { NoteSummary } from "../../../types/api/NoteSummary";
@@ -33,6 +35,8 @@ function Marked({ parts }: { parts: NoteTextPart[] }) {
  * Search, over the list. Recent notes before anything is typed; then every
  * note whose words match, English or Nepali, best first, with the matching
  * words marked, and a way to make a note by that name when nothing fits.
+ * Saved links are found too, though Notes doesn't list them: picking one
+ * opens its site, as it does on the Links page.
  */
 export function NoteSearch({
   notes,
@@ -74,6 +78,15 @@ export function NoteSearch({
   }, [query, folder]);
 
   const folderOf = (id: string) => folderName(folders.find((item) => item.id === id));
+  const pick = (hit: NoteSearchHit) => {
+    if (!hit.link) {
+      onOpen(hit.id);
+      return;
+    }
+    track("action.link-open");
+    onClose();
+    void openExternalLink(hit.link);
+  };
   const recent = notes.slice(0, 5);
 
   return (
@@ -96,7 +109,7 @@ export function NoteSearch({
               }
               if (event.key === "Enter") {
                 const first = hits?.[0];
-                if (first) onOpen(first.id);
+                if (first) pick(first);
                 else if (query.trim()) onCreate(query.trim());
               }
             }}
@@ -157,18 +170,14 @@ export function NoteSearch({
         ) : (
           <>
             {hits.map((hit) => (
-              <button
-                type="button"
-                key={hit.id}
-                className="notes-row"
-                onClick={() => onOpen(hit.id)}
-              >
+              <button type="button" key={hit.id} className="notes-row" onClick={() => pick(hit)}>
                 <span className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
                     {hit.title.length > 0 ? <Marked parts={hit.title} /> : t("notes.untitled")}
                   </span>
-                  <span className="shrink-0 text-[11px] text-text-muted">
-                    {folderOf(hit.folderId)}
+                  <span className="flex shrink-0 items-center gap-1 text-[11px] text-text-muted">
+                    {hit.link && <Icon name="link" className="size-2.5" />}
+                    {hit.link ? t("links.search-tag") : folderOf(hit.folderId)}
                   </span>
                 </span>
                 {hit.snippet.length > 0 && (

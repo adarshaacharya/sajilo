@@ -3,9 +3,9 @@
 //! record stays on this computer.
 
 use sajilo_api::games::{
-    BaghView, ChungiView, JhandiView, KataView, QuizDaily, QuizView, SaapView, ShabdaView,
+    BaghView, ChungiView, JhandiView, KataView, QuizDaily, QuizView, RpsView, SaapView, ShabdaView,
     SudokuView, bagh_view, chungi_view, jhandi_view, kata_view, quiz_daily as daily_view,
-    quiz_view, saap_view, shabda_view, sudoku_view,
+    quiz_view, rps_view, saap_view, shabda_view, sudoku_view,
 };
 use sajilo_core::config::Pack;
 use sajilo_core::config::quiz::{QuizCategory, QuizPack};
@@ -16,6 +16,7 @@ use sajilo_core::games::chungi::{ChungiMode, ChungiStats};
 use sajilo_core::games::jhandi_burja::{BetError, JhandiState};
 use sajilo_core::games::katakuti::{KataLevel, KataState};
 use sajilo_core::games::quiz::QuizState;
+use sajilo_core::games::rps::{RpsHand, RpsLevel, RpsState};
 use sajilo_core::games::saap_sidhi::SaapState;
 use sajilo_core::games::shabda::{GuessError, HintError, ShabdaState};
 use sajilo_core::games::sudoku::{SudokuGame, SudokuLevel, SudokuState};
@@ -275,6 +276,32 @@ pub fn kata_play(app: AppHandle<Wry>, cell: u8) -> KataView {
     state.play(usize::from(cell));
     store(&app, KATA_KEY, &state);
     kata_view(&state)
+}
+
+const RPS_KEY: &str = "games.rps.v1";
+
+#[tauri::command]
+pub fn rps_get(app: AppHandle<Wry>) -> RpsView {
+    rps_view(&stored::<RpsState>(&app, RPS_KEY))
+}
+
+/// A new match at `level`, the computer's first hand already locked.
+#[tauri::command]
+pub fn rps_new(app: AppHandle<Wry>, level: RpsLevel) -> RpsView {
+    let mut state: RpsState = stored(&app, RPS_KEY);
+    state.start(level, seed());
+    store(&app, RPS_KEY, &state);
+    rps_view(&state)
+}
+
+/// Throws the player's `hand` against the locked one.
+#[tauri::command]
+pub fn rps_throw(app: AppHandle<Wry>, hand: RpsHand) -> RpsView {
+    let mut state: RpsState = stored(&app, RPS_KEY);
+    if state.throw(hand).is_some() {
+        store(&app, RPS_KEY, &state);
+    }
+    rps_view(&state)
 }
 
 const SAAP_KEY: &str = "games.saapSidhi.v1";

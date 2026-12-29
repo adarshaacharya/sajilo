@@ -1,0 +1,516 @@
+---
+/**
+ * What to do next, shown the moment a download starts.
+ *
+ * Builds aren't code-signed, so Windows and macOS both warn on the first
+ * open. Said before the warning appears, that is a step to follow; met cold,
+ * it looks like a reason to stop. The download itself is never held up: every
+ * `/dl/…` link still goes straight to its file, and this opens beside it with
+ * the steps for that file only.
+ *
+ * Rendered once per page by Base. Anything marked `data-for` is shown only for
+ * the downloads it names.
+ */
+interface Props {
+  lang?: "en" | "ne";
+}
+const { lang = "en" } = Astro.props;
+
+const REPO = "https://github.com/adarshaacharya/sajilo";
+const LINUX_INSTALL = "curl -fsSL https://sajilo.fyi/install/linux | sh";
+const MAC = "macos-arm64 macos-x64";
+const LINUX = "linux-deb linux-rpm linux-appimage";
+
+/** Each download, its file's name, and what to call it in the "other" row. */
+const downloads = [
+  { id: "macos-arm64", file: "Sajilo-macos-arm64.dmg", en: "Mac (M1 or newer)", ne: "Mac (M1 वा नयाँ)" },
+  { id: "macos-x64", file: "Sajilo-macos-x64.dmg", en: "Intel Mac", ne: "Intel Mac" },
+  { id: "windows", file: "Sajilo-windows-x64.exe", en: "Windows", ne: "Windows" },
+  { id: "linux-deb", file: "Sajilo-linux-amd64.deb", en: "Linux .deb", ne: "Linux .deb" },
+  { id: "linux-rpm", file: "Sajilo-linux-x86_64.rpm", en: "Linux .rpm", ne: "Linux .rpm" },
+  { id: "linux-appimage", file: "Sajilo-linux-x86_64.AppImage", en: "Linux AppImage", ne: "Linux AppImage" },
+];
+
+const commands = [
+  { for: "linux-deb", label: "", code: "sudo apt install ./Sajilo-linux-amd64.deb" },
+  { for: "linux-rpm", label: "Fedora", code: "sudo dnf install ./Sajilo-linux-x86_64.rpm" },
+  { for: "linux-rpm", label: "openSUSE", code: "sudo zypper install ./Sajilo-linux-x86_64.rpm" },
+  {
+    for: "linux-appimage",
+    label: "",
+    code: "chmod +x Sajilo-linux-x86_64.AppImage && ./Sajilo-linux-x86_64.AppImage",
+  },
+];
+
+const copy = {
+  en: {
+    title: "Sajilo is downloading",
+    close: "Close",
+    done: "Got it",
+    copyLabel: "Copy",
+    copied: "Copied",
+    selectIt: "Select it",
+    copyAria: "Copy the command",
+    other: "Need a different file?",
+    guide: "Full install guide",
+    warnings: [
+      {
+        for: "windows",
+        title: "Windows will show a warning the first time",
+        why: "Sajilo doesn’t have a signing certificate yet, so Windows doesn’t recognise it.",
+      },
+      {
+        for: MAC,
+        title: "Your Mac will block it the first time",
+        why: "Sajilo doesn’t have an Apple certificate yet, so macOS asks you to allow it.",
+      },
+    ],
+    source: `It’s open source: <a href="${REPO}" target="_blank" rel="noopener">read all the code on GitHub</a>.`,
+    steps: [
+      {
+        for: "windows",
+        items: [
+          "If your browser warns about the file, choose <b>Keep</b>.",
+          "Open the file you downloaded.",
+          "On “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>.",
+        ],
+      },
+      {
+        for: MAC,
+        items: [
+          "Open the file and drag <b>Sajilo</b> onto <b>Applications</b>.",
+          "Open Sajilo. When macOS says it was not opened, click <b>Done</b>, not Move to Trash.",
+          "Go to <b>System Settings → Privacy &amp; Security</b>, scroll down, click <b>Open Anyway</b>, then confirm.",
+        ],
+      },
+    ],
+    shotAlt: "The Security section in System Settings, with the Open Anyway button beside “Sajilo” was blocked to protect your Mac",
+    linuxRun: "In a terminal, go to the folder you saved it in and run:",
+    linuxAuto: "Or skip the file. This picks the right package for your system and installs it:",
+    find: [
+      { for: "windows", text: "Then look next to the clock for the Nepal flag. Not there? Click the <b>^</b> arrow and drag it out." },
+      { for: MAC, text: "Then look at the menu bar, at the top of your screen. Today’s Nepali date is there; click it." },
+      { for: LINUX, text: "Then look for the Nepal flag in your top bar. Not there? Open Sajilo from your apps menu." },
+    ],
+  },
+  ne: {
+    title: "Sajilo डाउनलोड हुँदैछ",
+    close: "बन्द गर्नुहोस्",
+    done: "बुझेँ",
+    copyLabel: "कपी",
+    copied: "कपी भयो",
+    selectIt: "छानेर कपी गर्नुहोस्",
+    copyAria: "कमान्ड कपी गर्नुहोस्",
+    other: "अर्को फाइल चाहियो?",
+    guide: "पूरा गाइड (अङ्ग्रेजीमा)",
+    warnings: [
+      {
+        for: "windows",
+        title: "पहिलो पटक Windows ले चेतावनी देखाउँछ",
+        why: "Sajilo सँग अहिले साइनिङ सर्टिफिकेट छैन, त्यसैले Windows ले यसलाई चिन्दैन।",
+      },
+      {
+        for: MAC,
+        title: "पहिलो पटक Mac ले यसलाई रोक्छ",
+        why: "Sajilo सँग अहिले Apple को सर्टिफिकेट छैन, त्यसैले macOS ले तपाईंको अनुमति माग्छ।",
+      },
+    ],
+    source: `यो खुला स्रोत हो: <a href="${REPO}" target="_blank" rel="noopener">सबै कोड GitHub मा हेर्नुहोस्</a>।`,
+    steps: [
+      {
+        for: "windows",
+        items: [
+          "ब्राउजरले फाइलबारे चेतावनी दिए <b>Keep</b> छान्नुहोस्।",
+          "डाउनलोड भएको फाइल खोल्नुहोस्।",
+          "“Windows protected your PC” देखिएमा <b>More info</b>, अनि <b>Run anyway</b> थिच्नुहोस्।",
+        ],
+      },
+      {
+        for: MAC,
+        items: [
+          "फाइल खोलेर <b>Sajilo</b> लाई <b>Applications</b> मा तान्नुहोस्।",
+          "Sajilo खोल्नुहोस्। macOS ले खोल्न नदिए <b>Done</b> थिच्नुहोस्, Move to Trash होइन।",
+          "<b>System Settings → Privacy &amp; Security</b> मा गएर तल <b>Open Anyway</b> थिच्नुहोस्, अनि पक्का गर्नुहोस्।",
+        ],
+      },
+    ],
+    shotAlt: "System Settings को Security भाग, “Sajilo” सँगै Open Anyway बटन",
+    linuxRun: "टर्मिनलमा, फाइल सेभ गरेको फोल्डरमा गएर यो चलाउनुहोस्:",
+    linuxAuto: "वा फाइल नै नचाहिने तरिका: यसले तपाईंको सिस्टमलाई मिल्ने प्याकेज आफैँ छानेर इन्स्टल गर्छ:",
+    find: [
+      { for: "windows", text: "त्यसपछि घडीको छेउमा नेपालको झन्डा हेर्नुहोस्। नदेखिए <b>^</b> थिचेर बाहिर तान्नुहोस्।" },
+      { for: MAC, text: "त्यसपछि स्क्रिनको माथि, मेनु बारमा हेर्नुहोस्। आजको नेपाली मिति त्यहीँ हुन्छ; थिच्नुहोस्।" },
+      { for: LINUX, text: "त्यसपछि माथिको बारमा नेपालको झन्डा हेर्नुहोस्। नदेखिए एप मेनुबाट Sajilo खोल्नुहोस्।" },
+    ],
+  },
+}[lang];
+
+const guides = [
+  { for: "windows", href: "/docs/install-windows" },
+  { for: MAC, href: "/docs/install-macos" },
+  { for: LINUX, href: "/docs/install-linux" },
+];
+---
+
+<dialog class="install" id="install-dialog" lang={lang} aria-labelledby="install-title">
+  <div class="install-body">
+    <header class="install-head">
+      <div>
+        <h2 id="install-title">{copy.title}</h2>
+        {downloads.map((d) => <p class="install-file" data-for={d.id}>{d.file}</p>)}
+      </div>
+      <button type="button" class="install-x" data-close aria-label={copy.close}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="m4 4 8 8m0-8-8 8"/></svg>
+      </button>
+    </header>
+
+    {copy.warnings.map((w) => (
+      <div class="install-why" data-for={w.for}>
+        <h3>{w.title}</h3>
+        <p>{w.why} <Fragment set:html={copy.source} /></p>
+      </div>
+    ))}
+
+    {copy.steps.map((s) => (
+      <ol class="install-steps" data-for={s.for}>
+        {s.items.map((item) => <li><span set:html={item} /></li>)}
+      </ol>
+    ))}
+    <img
+      class="install-shot"
+      data-for={MAC}
+      src="/assets/install/2-open-anyway.png"
+      width="940"
+      height="235"
+      loading="lazy"
+      alt={copy.shotAlt}
+    />
+
+    <div class="install-linux" data-for={LINUX}>
+      <p>{copy.linuxRun}</p>
+      {[...commands, { for: LINUX, label: "", code: LINUX_INSTALL }].map((c) => (
+        <>
+          {c.code === LINUX_INSTALL && <p class="install-or">{copy.linuxAuto}</p>}
+          <div class="install-cmd" data-for={c.for}>
+            {c.label && <span>{c.label}</span>}
+            <code>{c.code}</code>
+            <button
+              type="button"
+              aria-label={copy.copyAria}
+              data-copy={copy.copyLabel}
+              data-copied={copy.copied}
+              data-select={copy.selectIt}>{copy.copyLabel}</button
+            >
+          </div>
+        </>
+      ))}
+    </div>
+
+    {copy.find.map((f) => <p class="install-find" data-for={f.for} set:html={f.text} />)}
+
+    <div class="install-actions">
+      <button type="button" class="btn btn--accent btn--sm" data-close autofocus>{copy.done}</button>
+      {guides.map((g) => <a class="btn btn--ghost btn--sm" data-for={g.for} href={g.href}>{copy.guide}</a>)}
+    </div>
+
+    <p class="install-other">
+      {copy.other}
+      {downloads.map((d) => <a href={`/dl/${d.id}`} data-other={d.id}>{d[lang]}</a>)}
+    </p>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById("install-dialog") as HTMLDialogElement;
+
+  const show = (platform: string) => {
+    const parts = [...dialog.querySelectorAll<HTMLElement>("[data-for]")];
+    // A download this dialog has no steps for says nothing rather than
+    // showing an empty box.
+    if (!parts.some((el) => el.dataset.for?.split(" ").includes(platform))) return;
+    parts.forEach((el) => (el.hidden = !el.dataset.for?.split(" ").includes(platform)));
+    dialog
+      .querySelectorAll<HTMLElement>("[data-other]")
+      .forEach((el) => (el.hidden = el.dataset.other === platform));
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+
+  // One listener for every download on the page: the hero, the nav, the
+  // footer, the platform cards, and links written in the docs. The href is
+  // read at the click because some are pointed at the visitor's system by
+  // script.
+  document.addEventListener("click", (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="/dl/"]');
+    if (!link) return;
+    // The install guides already are these steps; a dialog would cover them.
+    if (location.pathname.startsWith("/docs/install-") && link.closest(".prose")) return;
+    show((link.getAttribute("href") ?? "").slice("/dl/".length));
+  });
+
+  dialog.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    // The dialog's padding belongs to `.install-body`, so a click that lands
+    // on the dialog itself is a click on the backdrop.
+    if (target === dialog || target.closest("[data-close]")) dialog.close();
+  });
+
+  dialog.querySelectorAll<HTMLButtonElement>(".install-cmd button").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const { copy = "", copied = "", select = "" } = button.dataset;
+      try {
+        await navigator.clipboard.writeText(
+          button.parentElement?.querySelector("code")?.textContent ?? "",
+        );
+        button.textContent = copied;
+      } catch {
+        button.textContent = select;
+      }
+      window.setTimeout(() => (button.textContent = copy), 1600);
+    });
+  });
+</script>
+
+<style>
+  .install {
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: var(--ink-2);
+    color: var(--paper);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+  }
+  .install::backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+  .install[open] {
+    animation: install-in 0.28s var(--ease);
+  }
+  .install[open]::backdrop {
+    animation: install-dim 0.2s ease-out;
+  }
+  @keyframes install-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes install-dim {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .install[open],
+    .install[open]::backdrop {
+      animation: none;
+    }
+  }
+  /* The page behind stays where it was. */
+  :global(html:has(.install[open])) {
+    overflow: hidden;
+  }
+  .install [hidden] {
+    display: none;
+  }
+
+  .install-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 24px;
+  }
+  .install-head {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .install-head h2 {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .install-file {
+    margin-top: 4px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+  .install-x {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin: -4px -6px 0 0;
+    border-radius: 8px;
+    color: var(--paper-3);
+    transition: background 0.2s, color 0.2s;
+  }
+  .install-x:hover {
+    background: var(--ink-4);
+    color: var(--paper);
+  }
+  .install-x svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .install-why {
+    display: grid;
+    gap: 4px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--paper-2);
+  }
+  .install-why h3 {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--paper);
+  }
+  .install-why :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  .install-steps {
+    display: grid;
+    gap: 12px;
+    counter-reset: step;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .install-steps li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 12px;
+    counter-increment: step;
+  }
+  .install-steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ink-4);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .install:lang(ne) .install-steps li::before {
+    content: counter(step, devanagari);
+  }
+  .install :global(b) {
+    font-weight: 600;
+    color: var(--paper);
+  }
+  .install-shot {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  .install-linux {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .install-or {
+    margin-top: 10px;
+    color: var(--paper-2);
+  }
+  .install-cmd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 6px 6px 14px;
+    border-radius: 12px;
+    background: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+  .install-cmd span {
+    flex: none;
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+  .install-cmd code {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .install-cmd button {
+    flex: none;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--ink-4);
+    font-size: 13px;
+  }
+  .install-cmd button:hover {
+    background: var(--line-2);
+  }
+
+  .install-find {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--paper-2);
+  }
+  .install-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .install-other {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--paper-3);
+  }
+  .install-other a {
+    color: var(--paper-2);
+    text-decoration: underline;
+    text-decoration-color: var(--line-2);
+    text-underline-offset: 3px;
+  }
+  .install-other a:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 520px) {
+    .install-body {
+      padding: 20px;
+    }
+    .install-actions .btn {
+      flex: 1;
+      height: 44px;
+    }
+    .install-other a {
+      padding-block: 6px;
+    }
+  }
+</style>

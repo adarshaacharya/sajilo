@@ -1,6 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
+import SampleNote from "../components/SampleNote.astro";
 import Hero from "../components/home/Hero.astro";
+import Dhaka from "../components/Dhaka.astro";
 import Film, { YOUTUBE_ID } from "../components/home/Film.astro";
 import Calendar from "../components/home/Calendar.astro";
 import Markets from "../components/home/Markets.astro";
@@ -10,8 +12,9 @@ import Tools from "../components/home/Tools.astro";
 import Themes from "../components/home/Themes.astro";
 import Everything from "../components/home/Everything.astro";
 import Close from "../components/home/Close.astro";
+import Songs from "../components/home/Songs.astro";
 import { latestVersion } from "../lib/releases";
-import { author, organizationLd } from "../lib/seo";
+import { author, OG_IMAGE, organizationLd } from "../lib/seo";
 
 const description =
   "Free Nepali calendar (patro) for Mac, Windows and Linux. Bikram Sambat dates and holidays offline, plus NEPSE, gold, fuel, Kalimati, forex, weather and FM radio.";
@@ -32,7 +35,7 @@ const jsonLd = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   isAccessibleForFree: true,
   ...(version && { softwareVersion: version.replace(/^v/, "") }),
-  screenshot: "https://sajilo.fyi/assets/og-image.png",
+  screenshot: OG_IMAGE,
   image: "https://sajilo.fyi/assets/icon.png",
   inLanguage: ["en", "ne"],
   featureList: [
@@ -43,7 +46,7 @@ const jsonLd = {
     "Nepal Rastra Bank exchange rates",
     "Weather and air quality for every district",
     "Rashifal, Nepali news and FM radio",
-    "Break reminders, day plans and a document keeper",
+    "Break reminders, day plans, notes, saved links and a document keeper",
   ],
   license: "https://opensource.org/licenses/MIT",
   author,
@@ -91,9 +94,11 @@ const videoLd = {
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(videoLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(siteLd)} />
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(organizationLd)} />
+  <SampleNote slot="top" />
   <main>
     <Hero />
     <Film />
+    <Dhaka />
     <Calendar />
     <Markets />
     <Everyday />
@@ -103,17 +108,5 @@ const videoLd = {
     <Everything />
     <Close />
   </main>
-
-  <script>
-    // A soft light follows the pointer across whichever panel it is over.
-    if (matchMedia("(hover: hover)").matches) {
-      document.querySelectorAll<HTMLElement>(".panel").forEach((panel) => {
-        panel.addEventListener("pointermove", (event) => {
-          const box = panel.getBoundingClientRect();
-          panel.style.setProperty("--mx", `${event.clientX - box.left}px`);
-          panel.style.setProperty("--my", `${event.clientY - box.top}px`);
-        });
-      });
-    }
-  </script>
+  <Songs />
 </Base>

@@ -68,6 +68,7 @@ function findPhrases(t: ReturnType<typeof useSettings>["t"]): Record<string, str
     "Add column right": t("notes.table-col-right"),
     "Delete column": t("notes.table-col-delete"),
     "Delete table": t("notes.table-delete"),
+    "Other spellings": t("typing.other-spellings"),
   };
 }
 
@@ -441,7 +442,12 @@ export function useNoteEditing({
           onLink: (title) => {
             void flushRef.current().then(() => latest.current.onOpenTitle(title));
           },
-          transliterate: (word) => api.notesTransliterate(word, true),
+          nepali: {
+            transliterate: (word, before) => api.notesTransliterate(word, true, before),
+            choices: (typed) => api.typingChoices(typed, true),
+            remember: (typed, spelling) =>
+              void api.typingRemember(typed, spelling, true).catch(() => {}),
+          },
           dueWords: (word) => api.notesDueWords(word),
           slash: () => slashCommands(commandsRef.current),
           loadImage,

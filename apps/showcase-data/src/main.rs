@@ -504,6 +504,18 @@ fn record_notes(commands: &mut BTreeMap<String, Value>, now: DateTime<Utc>) {
         serde_json::to_value(&document).expect("note"),
     );
 
+    // Links, as a new install sees it: nothing saved yet. No link is made
+    // up for the page; it shows the empty state the app really starts with.
+    let links = sajilo_api::links::LinksList {
+        folder_id: "links".to_owned(),
+        folders: Vec::new(),
+        links: Vec::new(),
+    };
+    commands.insert(
+        "links_list".to_owned(),
+        serde_json::to_value(&links).expect("links list"),
+    );
+
     // The welcome note's open checklist items, as Tasks lists them. Its items
     // carry no `@date`, so they sit under "No date".
     let today = now
@@ -872,6 +884,7 @@ fn record_games(commands: &mut BTreeMap<String, Value>, now: DateTime<Utc>) {
     kata.start(KataLevel::Medium, 7);
     kata.play(4);
     insert(commands, "kata_get", &sajilo_api::games::kata_view(&kata));
+    record_rps(commands);
     // साँप-सिँढी a few rolls in, the rolls a fixed sequence through the engine.
     use sajilo_core::games::saap_sidhi::SaapState;
     let mut saap = SaapState::default();
@@ -913,6 +926,17 @@ fn record_games(commands: &mut BTreeMap<String, Value>, now: DateTime<Utc>) {
         "jhandi_get",
         &sajilo_api::games::jhandi_view(&jhandi),
     );
+}
+
+/// Rock Paper Scissors a few throws in, the computer's hands by the engine.
+fn record_rps(commands: &mut BTreeMap<String, Value>) {
+    use sajilo_core::games::rps::{RpsHand, RpsLevel, RpsState};
+    let mut rps = RpsState::default();
+    rps.start(RpsLevel::Medium, 7);
+    for hand in [RpsHand::Rock, RpsHand::Paper] {
+        rps.throw(hand);
+    }
+    insert(commands, "rps_get", &sajilo_api::games::rps_view(&rps));
 }
 
 fn record_jobs(

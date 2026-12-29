@@ -376,6 +376,80 @@ mod kata_view {
     }
 }
 
+pub use rps_view::*;
+
+mod rps_view {
+    use sajilo_core::games::rps::{
+        RpsHabit, RpsLevel, RpsResult, RpsRound, RpsState, RpsStats, TO_WIN,
+    };
+
+    dto! {
+        pub struct RpsGameView {
+            pub level: RpsLevel,
+            /// Every round so far, the first one first.
+            pub rounds: Vec<RpsRound>,
+            /// Rounds each side has won.
+            pub you: u8,
+            pub computer: u8,
+            pub outcome: Option<RpsResult>,
+        }
+
+        /// The computer's next hand is already locked, and is left out: the
+        /// screen learns it only by throwing.
+        pub struct RpsView {
+            pub game: Option<RpsGameView>,
+            pub stats: RpsStats,
+            /// Rounds that win a match.
+            pub to_win: u8,
+            /// What Hard noticed about the player, once its match is over.
+            pub habit: Option<RpsHabit>,
+        }
+    }
+
+    pub fn rps_view(state: &RpsState) -> RpsView {
+        let game = state.game.as_ref().map(|game| RpsGameView {
+            level: game.level,
+            rounds: game.rounds.clone(),
+            you: game.count(RpsResult::Won),
+            computer: game.count(RpsResult::Lost),
+            outcome: game.outcome(),
+        });
+        let noticed = game
+            .as_ref()
+            .is_some_and(|game| game.level == RpsLevel::Hard && game.outcome.is_some());
+        RpsView {
+            habit: noticed.then(|| state.habit()).flatten(),
+            game,
+            stats: state.stats.clone(),
+            to_win: TO_WIN,
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use sajilo_core::games::rps::RpsHand;
+
+        /// Matches whose locked hands differ look the same to the screen.
+        #[test]
+        fn the_locked_hand_is_never_sent() {
+            let views: Vec<(RpsHand, String)> = (0..40)
+                .map(|seed| {
+                    let mut state = RpsState::default();
+                    state.start(RpsLevel::Medium, seed);
+                    let sent = serde_json::to_string(&rps_view(&state)).unwrap();
+                    let locked = state.throw(RpsHand::Rock).unwrap().computer;
+                    (locked, sent)
+                })
+                .collect();
+            for hand in RpsHand::ALL {
+                assert!(views.iter().any(|(locked, _)| *locked == hand));
+            }
+            assert!(views.iter().all(|(_, sent)| *sent == views[0].1));
+        }
+    }
+}
+
 pub use saap_view::*;
 
 mod saap_view {

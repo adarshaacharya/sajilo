@@ -1,0 +1,112 @@
+---
+// Across the top of both homepages: the dates and prices below are a
+// recording, not today's. Closed once, it stays closed for that visitor.
+interface Props {
+  lang?: "en" | "ne";
+}
+const { lang = "en" } = Astro.props;
+
+const copy = {
+  en: {
+    note: "Dates and prices on this page are for demo purposes.",
+    get: "Download the app for the latest",
+    close: "Close",
+  },
+  ne: {
+    note: "यो पेजका मिति र भाउ नमुनाका लागि मात्र हुन्।",
+    get: "ताजा जानकारीका लागि एप डाउनलोड गर्नुहोस्",
+    close: "बन्द गर्नुहोस्",
+  },
+}[lang];
+---
+
+<script is:inline>
+  // Before first paint, so a closed note never flashes.
+  try {
+    if (localStorage.getItem("sajilo-note-closed")) document.documentElement.dataset.noteClosed = "";
+  } catch {}
+</script>
+<aside class="sample-note">
+  <p>{copy.note} <a href="#download" data-download>{copy.get}&nbsp;→</a></p>
+  <button type="button" aria-label={copy.close}>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+  </button>
+</aside>
+
+<style>
+  /* The first screen makes room for it; see `.hero`. */
+  :global(:root) {
+    --note-h: 40px;
+  }
+  :global(:root[data-note-closed]) {
+    --note-h: 0px;
+  }
+  :global(:root[data-note-closed]) .sample-note {
+    display: none;
+  }
+  .sample-note {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: var(--note-h);
+    /* The same on both sides, so the words stay centred beside the button. */
+    padding: 8px 48px;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+    color: var(--paper-2);
+    background: var(--ink-3);
+    border-bottom: 1px solid var(--line);
+  }
+  a {
+    font-weight: 500;
+    color: var(--gilt);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--gilt) 40%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s;
+  }
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+  button {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--paper-3);
+    transform: translateY(-50%);
+    transition: color 0.2s, background 0.2s;
+  }
+  button:hover {
+    color: var(--paper);
+    background: var(--ink-4);
+  }
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+  @media (max-width: 520px) {
+    .sample-note {
+      padding-inline: 16px 44px;
+      font-size: 13px;
+      text-align: left;
+    }
+  }
+</style>
+
+<script>
+  document.querySelector(".sample-note button")?.addEventListener("click", () => {
+    document.documentElement.dataset.noteClosed = "";
+    try {
+      localStorage.setItem("sajilo-note-closed", "1");
+    } catch {}
+    // The page just moved up: pinned sections measure themselves again.
+    dispatchEvent(new Event("resize"));
+  });
+</script>

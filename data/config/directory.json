@@ -214,7 +214,31 @@
       "description": "Official government services and information",
       "descriptionNe": "सरकारी सेवा र जानकारी एकै ठाउँमा",
       "type": "portal",
-      "url": "https://www.nepal.gov.np/"
+      "url": "https://nepal.gov.np/"
+    },
+    {
+      "name": "Hello Sarkar",
+      "nameNe": "हेलो सरकार",
+      "description": "File a public service complaint and track it",
+      "descriptionNe": "सरकारी कामको गुनासो दर्ता र स्थिति",
+      "type": "portal",
+      "url": "https://gunaso.opmcm.gov.np/"
+    },
+    {
+      "name": "CIAA complaint",
+      "nameNe": "अख्तियारमा उजुरी",
+      "description": "Report corruption or abuse of authority",
+      "descriptionNe": "भ्रष्टाचार र अख्तियार दुरुपयोगको उजुरी",
+      "type": "portal",
+      "url": "https://ciaa.gov.np/complaint"
+    },
+    {
+      "name": "Human rights complaint",
+      "nameNe": "मानव अधिकार उजुरी",
+      "description": "Report a rights violation to the NHRC",
+      "descriptionNe": "मानव अधिकार आयोगमा अनलाइन उजुरी",
+      "type": "portal",
+      "url": "https://www.nhrcnepal.org/online_complaint"
     },
     {
       "name": "National ID portal",
@@ -243,10 +267,10 @@
     {
       "name": "Driving licence application",
       "nameNe": "ड्राइभिङ लाइसेन्स आवेदन",
-      "description": "Online licence form, quotas and appointments",
-      "descriptionNe": "अनलाइन फाराम, कोटा र अपोइन्टमेन्ट",
+      "description": "New licence, renewal and tracking by province",
+      "descriptionNe": "नयाँ लाइसेन्स, नवीकरण र ट्र्याकिङ, प्रदेशअनुसार",
       "type": "portal",
-      "url": "https://applydl.dotm.gov.np/"
+      "url": "https://edlvrs.dotm.gov.np/"
     },
     {
       "name": "Licence print checker",
@@ -257,12 +281,36 @@
       "url": "https://applydl.dotm.gov.np/licensecheck"
     },
     {
+      "name": "Department of Transport",
+      "nameNe": "यातायात व्यवस्था विभाग",
+      "description": "Transport notices and printed licence lists",
+      "descriptionNe": "सूचना र छापिएका लाइसेन्सको सूची",
+      "type": "portal",
+      "url": "https://dotm.gov.np/"
+    },
+    {
       "name": "Taxpayer portal",
       "nameNe": "करदाता पोर्टल",
       "description": "PAN, VAT, returns and tax services",
       "descriptionNe": "प्यान, भ्याट, रिटर्न र कर",
       "type": "portal",
-      "url": "https://taxpayerportal.ird.gov.np/taxpayer/app.html"
+      "url": "https://taxpayerportalb.ird.gov.np/"
+    },
+    {
+      "name": "Inland Revenue Department",
+      "nameNe": "आन्तरिक राजस्व विभाग",
+      "description": "Tax laws, rates, forms and notices",
+      "descriptionNe": "कर कानून, दर, फारम र सूचना",
+      "type": "portal",
+      "url": "https://ird.gov.np/"
+    },
+    {
+      "name": "Department of Customs",
+      "nameNe": "भन्सार विभाग",
+      "description": "Traveller allowances and customs notices",
+      "descriptionNe": "यात्रुले ल्याउन पाउने सामान र भन्सार सूचना",
+      "type": "portal",
+      "url": "https://customs.gov.np/"
     },
     {
       "name": "Health Insurance e-Portal",
@@ -281,6 +329,14 @@
       "url": "https://freehealth.mohp.gov.np/"
     },
     {
+      "name": "Drug Administration",
+      "nameNe": "औषधि व्यवस्था विभाग",
+      "description": "Medicine recalls and counterfeit warnings",
+      "descriptionNe": "फिर्ता गरिएका र नक्कली औषधिको सूचना",
+      "type": "portal",
+      "url": "https://dda.gov.np/"
+    },
+    {
       "name": "Police clearance",
       "nameNe": "प्रहरी रिपोर्ट",
       "description": "Online police clearance registration",
@@ -289,12 +345,60 @@
       "url": "https://opcr.nepalpolice.gov.np/"
     },
     {
+      "name": "Document attestation",
+      "nameNe": "कागजात प्रमाणीकरण",
+      "description": "Attest documents for use abroad (NEATS)",
+      "descriptionNe": "विदेशका लागि कागजात प्रमाणीकरण (NEATS)",
+      "type": "portal",
+      "url": "https://doc.nepalconsular.gov.np/"
+    },
+    {
+      "name": "Consular Services",
+      "nameNe": "कन्सुलर सेवा विभाग",
+      "description": "Help for Nepalis abroad and document checks",
+      "descriptionNe": "विदेशमा रहेका नेपालीलाई सहायता र कागजात रुजु",
+      "type": "portal",
+      "url": "https://nepalconsular.gov.np/"
+    },
+    {
       "name": "Election Commission",
       "nameNe": "निर्वाचन आयोग",
       "description": "Voter registration, voter roll and results",
       "descriptionNe": "मतदाता दर्ता, नामावली र नतिजा",
       "type": "checker",
       "url": "https://election.gov.np/"
+    },
+    {
+      "name": "Lok Sewa application",
+      "nameNe": "लोक सेवा आवेदन",
+      "description": "Apply for Public Service Commission vacancies",
+      "descriptionNe": "लोक सेवा आयोगको अनलाइन आवेदन",
+      "type": "portal",
+      "url": "https://psconline1.psc.gov.np/"
+    },
+    {
+      "name": "National Examinations Board",
+      "nameNe": "राष्ट्रिय परीक्षा बोर्ड",
+      "description": "Grade 12 results and exam notices",
+      "descriptionNe": "कक्षा १२ को नतिजा र परीक्षाका सूचना",
+      "type": "checker",
+      "url": "https://neb.gov.np/"
+    },
+    {
+      "name": "Medical entrance",
+      "nameNe": "मेडिकल प्रवेश परीक्षा",
+      "description": "MECEE registration, syllabus and results",
+      "descriptionNe": "MECEE दर्ता, पाठ्यक्रम र नतिजा",
+      "type": "portal",
+      "url": "https://entrance.mec.gov.np/"
+    },
+    {
+      "name": "Engineering Council",
+      "nameNe": "इन्जिनियरिङ परिषद्",
+      "description": "Engineer registration and notices",
+      "descriptionNe": "इन्जिनियर दर्ता र सूचना",
+      "type": "portal",
+      "url": "https://nec.gov.np/"
     },
     {
       "name": "Mero Kitta",
@@ -321,6 +425,22 @@
       "url": "https://company.ocr.gov.np/"
     },
     {
+      "name": "Supreme Court",
+      "nameNe": "सर्वोच्च अदालत",
+      "description": "Hearing lists, decisions and online case filing",
+      "descriptionNe": "पेशी सूची, फैसला र अनलाइन मुद्दा दर्ता",
+      "type": "checker",
+      "url": "https://supremecourt.gov.np/web/"
+    },
+    {
+      "name": "Nepal Law Commission",
+      "nameNe": "नेपाल कानून आयोग",
+      "description": "Constitution, acts and regulations",
+      "descriptionNe": "संविधान, ऐन र नियमावली",
+      "type": "portal",
+      "url": "https://lawcommission.gov.np/"
+    },
+    {
       "name": "Nepal visa application",
       "nameNe": "नेपाल भिसा आवेदन",
       "description": "Online visa application for Nepali missions",
@@ -329,12 +449,68 @@
       "url": "https://nepaliport.immigration.gov.np/onlinevisa-mission/application"
     },
     {
+      "name": "Department of Immigration",
+      "nameNe": "अध्यागमन विभाग",
+      "description": "Visa types, fees and required documents",
+      "descriptionNe": "भिसाका प्रकार, शुल्क र चाहिने कागजात",
+      "type": "portal",
+      "url": "https://immigration.gov.np/"
+    },
+    {
+      "name": "National park tickets",
+      "nameNe": "राष्ट्रिय निकुञ्ज टिकट",
+      "description": "Buy entry tickets for national parks",
+      "descriptionNe": "निकुञ्ज प्रवेश टिकट अनलाइन किन्नुहोस्",
+      "type": "portal",
+      "url": "https://onlineticketing.dnpwc.gov.np/"
+    },
+    {
+      "name": "TIMS trekking card",
+      "nameNe": "टिम्स पदयात्रा कार्ड",
+      "description": "Register a trek with Nepal Tourism Board",
+      "descriptionNe": "नेपाल पर्यटन बोर्डमा पदयात्रा दर्ता",
+      "type": "portal",
+      "url": "https://tims.ntb.gov.np/"
+    },
+    {
+      "name": "Civil Aviation Authority",
+      "nameNe": "नागरिक उड्डयन प्राधिकरण",
+      "description": "Flight schedules, airfares and airports",
+      "descriptionNe": "उडान तालिका, हवाई भाडा र विमानस्थल",
+      "type": "portal",
+      "url": "https://caanepal.gov.np/"
+    },
+    {
       "name": "Foreign employment search",
       "nameNe": "विदेश रोजगारी",
       "description": "Labour approval and foreign job search",
       "descriptionNe": "लेबर परमिट र म्यानपावर कम्पनी खोज्नुहोस्",
       "type": "checker",
       "url": "https://foreignjob.dofe.gov.np/"
+    },
+    {
+      "name": "Labour permit (FEIMS)",
+      "nameNe": "श्रम स्वीकृति (FEIMS)",
+      "description": "Labour permit and re-entry applications",
+      "descriptionNe": "श्रम स्वीकृति र पुनः श्रम स्वीकृति",
+      "type": "portal",
+      "url": "https://feims.dofe.gov.np/"
+    },
+    {
+      "name": "EPS Korea",
+      "nameNe": "ईपीएस कोरिया",
+      "description": "EPS-TOPIK results and departure notices",
+      "descriptionNe": "EPS-TOPIK नतिजा र कोरिया जाने सूचना",
+      "type": "checker",
+      "url": "https://epsnepal.gov.np/"
+    },
+    {
+      "name": "Foreign employment complaint",
+      "nameNe": "वैदेशिक रोजगार उजुरी",
+      "description": "Report fraud or a broken work contract",
+      "descriptionNe": "ठगी वा सम्झौता उल्लङ्घनको उजुरी",
+      "type": "portal",
+      "url": "https://ujuri.dofe.gov.np/"
     },
     {
       "name": "Nepal Electricity Authority",
@@ -353,6 +529,22 @@
       "url": "https://www.kukl.org.np/e-services/customer-web-portal"
     },
     {
+      "name": "Phone registration (MDMS)",
+      "nameNe": "मोबाइल दर्ता (MDMS)",
+      "description": "Register a phone from abroad or check status",
+      "descriptionNe": "विदेशबाट ल्याएको मोबाइल दर्ता र स्थिति",
+      "type": "portal",
+      "url": "https://mdms.nta.gov.np/public"
+    },
+    {
+      "name": "Telecommunications Authority",
+      "nameNe": "नेपाल दूरसञ्चार प्राधिकरण",
+      "description": "Approved tariffs, complaints and speed test",
+      "descriptionNe": "स्वीकृत शुल्क, गुनासो र इन्टरनेट स्पिड जाँच",
+      "type": "portal",
+      "url": "https://nta.gov.np/"
+    },
+    {
       "name": "Social Security Fund",
       "nameNe": "सामाजिक सुरक्षा कोष",
       "description": "Contributor account and social security services",
@@ -361,12 +553,44 @@
       "url": "https://sosys.ssf.gov.np/Modules/REGISTRATION/ContributorLogin.aspx"
     },
     {
+      "name": "Nepal Rastra Bank",
+      "nameNe": "नेपाल राष्ट्र बैंक",
+      "description": "Interest rates, exchange rates and notices",
+      "descriptionNe": "ब्याजदर, विनिमय दर र सूचना",
+      "type": "portal",
+      "url": "https://www.nrb.org.np/"
+    },
+    {
+      "name": "Securities Board (SEBON)",
+      "nameNe": "धितोपत्र बोर्ड (SEBON)",
+      "description": "IPO approvals and share market complaints",
+      "descriptionNe": "आईपीओ स्वीकृति र सेयर बजारको गुनासो",
+      "type": "portal",
+      "url": "https://sebon.gov.np/"
+    },
+    {
+      "name": "Insurance Authority",
+      "nameNe": "नेपाल बीमा प्राधिकरण",
+      "description": "Insurer details, bonus rates and complaints",
+      "descriptionNe": "बीमा कम्पनी, बोनस दर र गुनासो",
+      "type": "portal",
+      "url": "https://nia.gov.np/"
+    },
+    {
       "name": "Bolpatra e-GP",
       "nameNe": "टेन्डर (ई-जीपी)",
       "description": "Government procurement and published bids",
       "descriptionNe": "सरकारी खरिद र टेन्डर",
       "type": "portal",
       "url": "https://www.bolpatra.gov.np/"
+    },
+    {
+      "name": "Weather and flood forecast",
+      "nameNe": "मौसम र बाढी पूर्वानुमान",
+      "description": "Official forecasts from the weather department",
+      "descriptionNe": "मौसम विभागको आधिकारिक पूर्वानुमान",
+      "type": "checker",
+      "url": "https://dhm.gov.np/"
     },
     {
       "name": "Nagarik App",

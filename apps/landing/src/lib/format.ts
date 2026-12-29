@@ -30,6 +30,16 @@ export function longDate(iso: string): string {
   });
 }
 
+/** "17 Aug 2026" from `YYYY-MM-DD`. */
+export function shortDate(iso: string): string {
+  return new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /** "05:35" in Nepal time from a UTC instant. Fixed +05:45, no DST. */
 export function nepalClock(iso: string): string {
   const d = new Date(new Date(iso).getTime() + (5 * 60 + 45) * 60_000);

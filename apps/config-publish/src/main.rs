@@ -6,6 +6,8 @@
 //!                                             write DIR/v1/manifest.json and
 //!                                             DIR/v1/packs/*, signed
 //! sajilo-config-publish keygen --out DIR      a new key pair
+//! sajilo-config-publish offices --from FILE   rebuild data/config/offices.json
+//!                                             from GovTech Nepal's directory.json
 //! ```
 //!
 //! `build` reads the secret key from `SAJILO_CONFIG_SIGNING_KEY` (the text
@@ -16,6 +18,8 @@
 //! The validation is `sajilo-config`'s, the same code the app runs before
 //! it installs a pack.
 
+mod offices;
+
 use std::collections::BTreeMap;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
@@ -24,6 +28,8 @@ use std::process::ExitCode;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use sajilo_config::{Envelope, FORMAT, Manifest, PACK_MAX_BYTES, PackEntry, sha256_hex};
+use sajilo_core::config::Pack;
+use sajilo_core::config::offices::OfficesPack;
 
 const HEADERS: &str = "\
 /v1/manifest.json
@@ -185,6 +191,28 @@ fn keygen(out: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Rebuilds the offices pack, and checks it the way the app will.
+fn import_offices(dir: &Path, from: &Path) -> Result<(), String> {
+    let read =
+        |path: &Path| std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()));
+    let names = read(&repo_root().join("data/offices/names.json"))?;
+    let (pack, notes) = offices::import(&read(from)?, &names)?;
+    let json = offices::to_json(&pack)?;
+    OfficesPack::parse(&json).map_err(|e| e.to_string())?;
+    let out = dir.join("offices.json");
+    std::fs::write(&out, json).map_err(|e| format!("{}: {e}", out.display()))?;
+    for note in notes {
+        eprintln!("note: {note}");
+    }
+    println!(
+        "{} offices, read on {}, into {}",
+        pack.offices.len(),
+        pack.read_on,
+        out.display()
+    );
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
@@ -201,8 +229,12 @@ fn main() -> ExitCode {
         Some("keygen") => flag(&args, "--out")
             .ok_or_else(|| "keygen needs --out DIR".to_owned())
             .and_then(|out| keygen(Path::new(&out))),
+        Some("offices") => flag(&args, "--from")
+            .ok_or_else(|| "offices needs --from directory.json".to_owned())
+            .and_then(|from| import_offices(&config_dir(&args), Path::new(&from))),
         _ => Err(
-            "usage: sajilo-config-publish check | build --out DIR --rev N | keygen --out DIR"
+            "usage: sajilo-config-publish check | build --out DIR --rev N | keygen --out DIR \
+             | offices --from FILE"
                 .to_owned(),
         ),
     };

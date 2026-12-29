@@ -188,12 +188,36 @@ function clip(text: string): string {
   return text.length > MAX_LABEL ? `${text.slice(0, MAX_LABEL - 1)}…` : text;
 }
 
-function decode(part: string): string {
+/** Characters that can't be seen but change how text reads: controls,
+ * zero-width ones and those that flip the writing direction. */
+const HIDDEN = /[\p{Cc}\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/u;
+
+/** `text` with its `%…` codes read as letters, unless that would bring out a
+ * hidden character: one address must not be able to pass for another. */
+function readable(text: string, read: (text: string) => string): string {
   try {
-    return decodeURIComponent(part);
+    const plain = read(text);
+    return HIDDEN.test(plain) ? text : plain;
   } catch {
-    return part;
+    return text;
   }
+}
+
+function decode(part: string): string {
+  return readable(part, decodeURIComponent);
+}
+
+/** An address as people say it: no `https://`, no `www.`, no trailing `/`,
+ * and Nepali in it read as Nepali rather than as `%E0%A4…`. A name before
+ * an `@` is left out: `https://bank.com@example.net/` leads to example.net,
+ * and should say so. */
+export function bareAddress(address: string): string {
+  const short = address
+    .replace(/^https?:[\\/]*/i, "")
+    .replace(/^[^\\/?#]*@/, "")
+    .replace(/^www\./i, "")
+    .replace(/\/$/, "");
+  return readable(short, decodeURI);
 }
 
 function matches(host: string, site: string): boolean {

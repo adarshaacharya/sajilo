@@ -1,0 +1,68 @@
+---
+// The flag of Nepal, waving. The same drawing as the app's tray icon
+// (apps/desktop/src-tauri/assets/nepal-flag.svg), cut into upright strips that
+// rise and fall one after the other. It waves as the page opens, then rests.
+const STRIPS = 12;
+const LEFT = -17.582;
+const WIDTH = 71.571;
+const strip = WIDTH / STRIPS;
+const turns = (count: number, step: number) => Array.from({ length: count }, (_, i) => i * step);
+---
+
+<svg class="nepal-flag" viewBox="-19 -10 76 98" aria-hidden="true">
+  <defs>
+    <path id="np-cloth" d="M-15 37.574h60L-15 0v80h60L-15 20z"></path>
+    <g id="np-flag">
+      <use href="#np-cloth" stroke="#003893" stroke-width="5.165"></use>
+      <use href="#np-cloth" fill="#dc143c"></use>
+      <g fill="#fff">
+        <path d="M-11.95 23.483A12.84 12.84 0 0 0 11.95 23.483A11.95 11.95 0 0 1 -11.95 23.483"></path>
+        <g transform="translate(0 29.045) scale(5.561)">
+          <circle r="1"></circle>
+          {turns(8, 22.5).map((turn) => (
+            <path d="M.195-.981 0-1.389-.195-.981" transform={`rotate(${turn - 78.75})`}></path>
+          ))}
+        </g>
+        <g transform="translate(0 58.787) scale(8.143)">
+          <circle r="1"></circle>
+          {turns(12, 30).map((turn) => <path d="M.259.966 0 1.577-.259.966" transform={`rotate(${turn})`}></path>)}
+        </g>
+      </g>
+    </g>
+    {Array.from({ length: STRIPS }, (_, i) => (
+      <clipPath id={`np-strip-${i}`}>
+        <rect x={LEFT + i * strip - 0.3} y="-12" width={strip + 0.6} height="104"></rect>
+      </clipPath>
+    ))}
+  </defs>
+  {Array.from({ length: STRIPS }, (_, i) => (
+    <g class="strip" style={`--i:${i}`} clip-path={`url(#np-strip-${i})`}><use href="#np-flag"></use></g>
+  ))}
+</svg>
+
+<style>
+  .nepal-flag {
+    display: block;
+    height: 100%;
+    width: auto;
+    overflow: visible;
+  }
+  /* Held at the pole, freer towards the fly. */
+  .strip {
+    --lift: calc(var(--i) * 0.42px);
+    animation: ripple 1.5s ease-in-out calc(var(--i) * 0.09s) 6;
+  }
+  @keyframes ripple {
+    25% {
+      transform: translateY(calc(var(--lift) * -1));
+    }
+    75% {
+      transform: translateY(var(--lift));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .strip {
+      animation: none;
+    }
+  }
+</style>

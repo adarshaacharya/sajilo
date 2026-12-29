@@ -1,0 +1,61 @@
+---
+// A Safa tempo, the electric three-wheeler of Kathmandu, facing right with its
+// wheels on 0,0. Goes inside an <svg>.
+---
+
+<g class="tempo-body">
+  <!-- Cab at the front, a bench each side behind, open at the back. -->
+  <path class="t-shell" d="M-37 -9V-41Q-37 -46 -32 -46H14Q20 -46 23 -41L31 -25Q36 -23 37 -17V-9Z"></path>
+  <path class="t-stripe" d="M-37 -25H31Q36 -23 37 -17V-9H-37Z"></path>
+  <path class="t-glass" d="M-32 -40H-20V-28H-32ZM-17 -40H-5V-28H-17ZM2 -40H13Q17 -40 19 -36L23 -28H2Z"></path>
+  <path class="t-roof" d="M-39 -46H17V-49H-39Z"></path>
+  <!-- The conductor, out on the back step. -->
+  <path class="t-man" d="M-46 -12V-24Q-46 -29 -42 -29H-38V-12Z"></path>
+  <circle class="t-face" cx="-42" cy="-34" r="4.5"></circle>
+  <circle class="t-lamp" cx="35" cy="-19" r="2.2"></circle>
+</g>
+<circle class="t-wheel" cx="-22" cy="-6" r="7"></circle>
+<circle class="t-wheel" cx="26" cy="-6" r="7"></circle>
+<circle class="t-hub" cx="-22" cy="-6" r="2.5"></circle>
+<circle class="t-hub" cx="26" cy="-6" r="2.5"></circle>
+
+<style>
+  .tempo-body {
+    animation: jolt 0.42s ease-in-out infinite alternate;
+  }
+  @keyframes jolt {
+    to {
+      transform: translateY(-1.2px);
+    }
+  }
+  .t-shell {
+    fill: var(--tempo-shell);
+  }
+  .t-stripe,
+  .t-roof {
+    fill: var(--tempo-stripe);
+  }
+  .t-glass {
+    fill: var(--tempo-glass);
+  }
+  .t-man {
+    fill: var(--mt-flag-3);
+  }
+  .t-face {
+    fill: #a8714a;
+  }
+  .t-lamp {
+    fill: var(--mt-sun);
+  }
+  .t-wheel {
+    fill: var(--tempo-tyre);
+  }
+  .t-hub {
+    fill: var(--mt-stone);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tempo-body {
+      animation: none;
+    }
+  }
+</style>

@@ -11,6 +11,7 @@
     "notes",
     "quick-note",
     "assistant",
+    "save-link",
     "sticky-*"
   ],
   "permissions": [

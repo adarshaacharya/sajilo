@@ -10,6 +10,7 @@
  * handles a null or empty payload, because the desktop app has to survive a
  * source being down.
  */
+import officesUrl from "../../../../data/config/offices.json?url";
 import scenesUrl from "../data/scenes.json?url";
 
 type Args = Record<string, unknown> | undefined;
@@ -195,6 +196,13 @@ export async function invoke<T>(command: string, args?: Args): Promise<T> {
   // needs a revision back, or it reports the save as failed.
   if (command === "notes_save") {
     return { id: args?.id, revision: Number(args?.revision ?? 0) + 1, title: "" } as T;
+  }
+
+  // The offices pack is the app's own bundled file, so it is served as it is
+  // rather than recorded: 800 KB nobody loads until they open that list.
+  if (command === "config_offices") {
+    const directory = await fetch(officesUrl).then((response) => response.json());
+    return { directory } as T;
   }
 
   const { recordedAt, commands } = await loaded;

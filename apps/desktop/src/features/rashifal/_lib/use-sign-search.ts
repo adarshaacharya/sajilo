@@ -6,7 +6,7 @@ import { matchSignNames, matchSigns } from "./signs";
 /**
  * The signs a search box points to, typed in either script. A sign's own
  * name ("Leo", "Tula") matches as it is. A person's name in English letters
- * ("suresh") is read as Nepali the way Nepali typing reads it (सुरेश) and
+ * ("suresh") is spelled in Nepali letter by letter (सुरेश) and
  * matched by its first syllable, as a name typed in Nepali is. `null` while
  * the box is empty.
  */
@@ -19,7 +19,7 @@ export function useSignSearch(query: string): Set<RashiSign> | null {
     if (!latin) return;
     let current = true;
     api
-      .notesTransliterate(trimmed, true)
+      .spellName(trimmed)
       .then((text) => {
         if (current) setNepali({ from: trimmed, text });
       })

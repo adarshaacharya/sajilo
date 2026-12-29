@@ -21,6 +21,7 @@ up within about an hour. Nothing else changes a remote value.
 | `news-sources.json` | Extra newsrooms: any site with an RSS or Atom feed (up to 20) | `sajilo_api::news::NewsSourcesPack` |
 | `radio.json` | Stations to add, hide, or give a new `https` stream | `sajilo_api::radio::RadioPack` |
 | `directory.json` | Phone numbers, official sites, keeper reminder templates and renewal guides | `sajilo_core::config::directory::DirectoryPack` |
+| `offices.json` | Every government office: site, phones, email, address, contact people. Written by the importer; name fixes go in `data/offices/names.json` | `sajilo_core::config::offices::OfficesPack` |
 | `announcements.json` | Notices on the Today screen | `sajilo_api::announcement::AnnouncementsPack` |
 
 ## Rules

@@ -1,8 +1,8 @@
 ---
-// The work-day tools: break reminders, notes, documents and games. Each card
+// The work-day tools: break reminders, notes, links, documents and games. Each card
 // holds the real screen (the showcase build): Routine as a fresh install
-// ships it, the Notes welcome note, the Documents empty state (it holds ID
-// numbers, so nothing is recorded in it) and the games list. The reminder
+// ships it, the Notes welcome note, Links and Documents as they start out
+// (nothing is made up to fill them) and the games list. The reminder
 // intervals in the copy are the engine's own defaults from the recording.
 import AppFrame from "../AppFrame.astro";
 import { focus } from "../../data/showcase";
@@ -29,6 +29,15 @@ const cards = [
     frame: "Sajilo Notes, showing the welcome note",
   },
   {
+    id: "links",
+    label: "Links",
+    ne: "लिङ्क",
+    title: "Saves the link you just copied, to find again later",
+    copy: "Add a few words, put it in a folder, or be reminded of it tomorrow. Links stay on your computer, and Sajilo never contacts the site.",
+    route: "/links",
+    frame: "Sajilo's Links screen",
+  },
+  {
     id: "documents",
     label: "Documents",
     ne: "कागजपत्र",
@@ -53,11 +62,11 @@ const cards = [
   <div class="wrap">
     <div class="section-head">
       <h2 id="workday-title">
-        Breaks, notes, documents and games <em>for the hours you spend at the laptop.</em>
+        Breaks, notes, links, documents and games <em>for the hours you spend at the laptop.</em>
       </h2>
     </div>
 
-    <!-- One screen at its real size; the list picks which. All four are
+    <!-- One screen at its real size; the list picks which. All of them are
          loaded and stacked, so switching is instant. -->
     <div class="switch" data-switch>
       <ol class="switch-list" role="tablist" aria-label="Work-day tools">

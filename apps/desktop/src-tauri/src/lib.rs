@@ -14,6 +14,7 @@ pub mod prefs;
 pub mod remote_config;
 pub mod system;
 pub mod tray;
+pub mod typing_picks;
 mod update_kind;
 pub mod window;
 
@@ -150,12 +151,13 @@ pub fn run() {
         );
     }
 
-    builder
+    let app = builder
         .setup(|app| {
             // Data saved by a newer Sajilo: say so and offer the download,
             // instead of failing to start. Nothing below runs, so the data is
             // left untouched for the newer app to open.
             if db::written_by_newer(app.handle()).is_some() {
+                system::front::started();
                 system::newer_data::explain_and_quit(app.handle());
                 return Ok(());
             }
@@ -230,6 +232,7 @@ pub fn run() {
             commands::price_alerts::spawn(app.handle().clone());
             commands::focus::spawn(app.handle().clone());
             commands::rashifal::reminder::spawn(app.handle().clone());
+            commands::link_watch::sync(app.handle());
             // Notes left on the desktop come back where they were, and the
             // shortcuts that work over any app start listening.
             commands::note_windows::restore_stickies(app.handle());
@@ -258,6 +261,7 @@ pub fn run() {
                     system::update_restart::returning_from_quiet_restart(app.handle());
                 let show = quiet_restart
                     .unwrap_or_else(|| first_run || !system::autostart::launched_at_login());
+                system::front::started();
                 if show && let Some(main) = window::main_window(app.handle()) {
                     window::show(&main);
                 }
@@ -285,6 +289,9 @@ pub fn run() {
                     if let Some(main) = window.get_webview_window(window::MAIN) {
                         window::hide(&main);
                     }
+                } else if window.label() == system::card_window::SAVE {
+                    // Hidden, it would hold back every card after it.
+                    commands::link_card::close(window.app_handle());
                 } else {
                     let _ = window.hide();
                 }
@@ -340,6 +347,9 @@ pub fn run() {
             commands::games::kata_get,
             commands::games::kata_new,
             commands::games::kata_play,
+            commands::games::rps_get,
+            commands::games::rps_new,
+            commands::games::rps_throw,
             commands::games::saap_get,
             commands::games::saap_new,
             commands::games::saap_roll,
@@ -430,8 +440,22 @@ pub fn run() {
             commands::notes::notes_create_folder,
             commands::notes::notes_rename_folder,
             commands::notes::notes_delete_folder,
-            commands::notes::notes_transliterate,
             commands::notes::notes_add_line,
+            commands::links::links_list,
+            commands::links::links_save,
+            commands::links::links_edit,
+            commands::links::links_save_copied,
+            commands::link_card::link_card,
+            commands::link_card::link_card_save,
+            commands::link_card::link_card_words,
+            commands::link_card::link_card_move,
+            commands::link_card::link_card_new_folder,
+            commands::link_card::link_card_remind,
+            commands::link_card::link_card_undo,
+            commands::link_card::link_card_put_back,
+            commands::link_card::link_card_close,
+            commands::link_watch::link_offer_enabled,
+            commands::link_watch::set_link_offer_enabled,
             commands::note_windows::notes_open_window,
             commands::note_windows::notes_stick,
             commands::note_windows::notes_unstick,
@@ -463,6 +487,7 @@ pub fn run() {
             remote_config::remote_config_status,
             remote_config::check_remote_config,
             remote_config::config_directory,
+            remote_config::config_offices,
             commands::telemetry::usage_insights_enabled,
             commands::telemetry::set_usage_insights_enabled,
             commands::calendar::today,
@@ -521,7 +546,14 @@ pub fn run() {
             commands::tools::land_breakdown,
             commands::tools::convert_weight,
             commands::tools::compute_vat,
-            commands::tools::convert_typing,
+            commands::typing::typing_read,
+            commands::typing::typing_choices,
+            commands::typing::typing_remember,
+            commands::typing::typing_remembered,
+            commands::typing::typing_forget,
+            commands::typing::notes_transliterate,
+            commands::typing::convert_preeti,
+            commands::typing::spell_name,
             commands::tools::compute_interest,
             commands::tools::group_number,
             commands::backup::export_backup,
@@ -537,6 +569,8 @@ pub fn run() {
             commands::reminder_card::dismiss_reminder,
             commands::reminder_card::open_screen,
             commands::reminder_card::preview_reminder_card,
+            commands::momo::momo_ask,
+            commands::momo::momo_ask_answered,
             commands::notify::get_notification_options,
             commands::notify::set_notification_options,
             commands::notify::pause_reminders,
@@ -568,21 +602,23 @@ pub fn run() {
             system::update_restart::set_audio_playing,
         ])
         .build(context())
-        .expect("error while building Sajilo")
-        .run(|app, event| {
-            // macOS never starts a second copy: opening Sajilo again from
-            // Finder, Spotlight or Launchpad sends the running one a reopen
-            // instead, which it answers the way the other platforms answer a
-            // second launch (see the single-instance plugin above).
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = event
-                && let Some(main) = window::main_window(app)
-            {
-                window::show(&main);
-            }
-            #[cfg(not(target_os = "macos"))]
-            let _ = (app, event);
-        });
+        .expect("error while building Sajilo");
+    system::front::hold_while_starting();
+    app.run(|app, event| {
+        if matches!(event, tauri::RunEvent::Exit) {
+            commands::link_card::quitting(app);
+        }
+        // macOS never starts a second copy: opening Sajilo again from
+        // Finder, Spotlight or Launchpad sends the running one a reopen
+        // instead, which it answers the way the other platforms answer a
+        // second launch (see the single-instance plugin above).
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = event
+            && let Some(main) = window::main_window(app)
+        {
+            window::show(&main);
+        }
+    });
 }
 
 /// Identifier for debug builds. `tauri dev` however it is started — a launch

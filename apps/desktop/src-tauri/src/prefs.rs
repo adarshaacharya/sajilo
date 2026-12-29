@@ -89,6 +89,10 @@ pub const TOOLS_ENABLED: &str = "toolsEnabled";
 pub const JOBS_ENABLED: &str = "jobsEnabled";
 pub const BILLS_ENABLED: &str = "billsEnabled";
 pub const GAMES_ENABLED: &str = "gamesEnabled";
+pub const LINKS_ENABLED: &str = "linksEnabled";
+/// Whether copying a link anywhere brings up a card offering to save it. Off
+/// unless switched on; see `commands::link_watch`.
+pub const LINK_OFFER_ENABLED: &str = "linkOfferEnabled";
 /// Vacancy ids already shown on the Jobs screen, so only later ones are new.
 pub const JOBS_SEEN: &str = "jobsSeen";
 /// The NEA account whose bill is checked: office, SC number, consumer id.
@@ -119,6 +123,9 @@ pub const AUTOSTART_DEFAULTED: &str = "autostartDefaulted";
 pub const TRAY_PIN_TIP_DISMISSED: &str = "trayPinTipDismissed";
 /// Set once the matching one-time Windows notification has been sent.
 pub const TRAY_PIN_NOTIFIED: &str = "trayPinNotified";
+/// Days of use so far, and whether the one ask for momo was answered. Travels
+/// in backups, so a restored copy never asks again. See `commands::momo`.
+pub const MOMO_ASK: &str = "momoAsk";
 /// Set once a Mac copy running where it can't update itself has offered to
 /// move into Applications.
 pub const MOVE_TO_APPLICATIONS_ASKED: &str = "moveToApplicationsAsked";
@@ -139,6 +146,10 @@ pub const NOTIFICATION_OPTIONS: &str = "notificationOptions";
 pub const USAGE_INSIGHTS_ENABLED: &str = "usageInsightsEnabled";
 pub const USAGE_INSIGHTS_LAST_PING_DAY: &str = "usageInsightsLastPingDay";
 pub const USAGE_INSIGHTS_LAST_PING_VERSION: &str = "usageInsightsLastPingVersion";
+/// The app version this computer's specs were last counted under. They go once
+/// per version, without the id below. Dropped from backups along with that id,
+/// so a backup restored onto another computer still counts that computer.
+pub const USAGE_INSIGHTS_LAST_COMPUTER_VERSION: &str = "usageInsightsLastComputerVersion";
 /// A random v4 uuid, minted on the first ping that carries one, so the daily
 /// counts can tell one install returning for a month from thirty installs
 /// arriving once. Nothing about the machine or the user goes into it, and

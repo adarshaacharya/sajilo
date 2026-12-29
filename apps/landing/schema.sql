@@ -77,3 +77,20 @@ CREATE TABLE IF NOT EXISTS usage_settings (
 );
 
 CREATE INDEX IF NOT EXISTS usage_settings_day ON usage_settings (day, key);
+
+-- What computers people have, added in migration 0006. A count per month and
+-- distinct set of specs, with no id, day, time or country. WITHOUT ROWID so
+-- rows keep no arrival order that could be matched to `app_usage`.
+CREATE TABLE IF NOT EXISTS computer_specs (
+  month TEXT NOT NULL, -- 2026-12
+  version TEXT NOT NULL,
+  system TEXT NOT NULL,
+  model TEXT NOT NULL,
+  processor TEXT NOT NULL,
+  cores INTEGER NOT NULL,
+  graphics TEXT NOT NULL,
+  ram_gb INTEGER NOT NULL,
+  free_disk TEXT NOT NULL,
+  computers INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (month, version, system, model, processor, cores, graphics, ram_gb, free_disk)
+) WITHOUT ROWID;

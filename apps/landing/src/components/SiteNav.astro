@@ -56,7 +56,7 @@ const links = [
     </div>
   </nav>
 
-  <!-- Phones only: the same links, which the row above hides below 800px. -->
+  <!-- Phones only: the same links, which the row above hides below 880px. -->
   <div class="nav-menu" id="nav-menu" hidden>
     <ul class="wrap">
       {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
@@ -223,7 +223,7 @@ const links = [
     color: var(--paper);
   }
 
-  @media (max-width: 800px) {
+  @media (max-width: 880px) {
     .nav-links {
       display: none;
     }
@@ -249,7 +249,7 @@ const links = [
   }
   /* A menu opened on a phone must not linger once the window is wide enough
      for the real link row. */
-  @media (min-width: 801px) {
+  @media (min-width: 881px) {
     .nav-menu {
       display: none;
     }
@@ -257,13 +257,12 @@ const links = [
 </style>
 
 <script>
-  import { detectPlatform, DOWNLOAD_STARTED } from "../scripts/platform";
+  import { detectPlatform } from "../scripts/platform";
 
   // Download means download: the button starts this visitor's file at once
-  // instead of only scrolling to the hero's button. On the home page it also
-  // brings that button and its next steps into view; elsewhere the file just
-  // downloads and the page stays put. Without JavaScript it is still a link
-  // to the download section.
+  // instead of only scrolling to the hero's button, and InstallDialog opens
+  // with the next steps. Without JavaScript it is still a link to the download
+  // section.
   // The same goes for the footer's Download and for a docs link written as
   // `/dl/auto` ("the latest Sajilo for this computer"), which has no way to
   // know the visitor's system on its own.
@@ -272,12 +271,6 @@ const links = [
     .querySelectorAll<HTMLAnchorElement>('[data-download], a[href="/dl/auto"]')
     .forEach((download) => {
       download.href = `/dl/${detected.platform}`;
-      download.addEventListener("click", () => {
-        const hero = document.getElementById("download");
-        if (!hero) return;
-        hero.scrollIntoView({ behavior: "smooth", block: "center" });
-        dispatchEvent(new CustomEvent(DOWNLOAD_STARTED, { detail: { mac: detected.mac } }));
-      });
     });
 
   // The theme switch: flips whichever theme is showing now, remembers the
@@ -332,7 +325,7 @@ const links = [
   addEventListener("click", (e) => {
     if (menu && !menu.hidden && !shell?.contains(e.target as Node)) setOpen(false);
   });
-  matchMedia("(min-width: 801px)").addEventListener("change", (e) => {
+  matchMedia("(min-width: 881px)").addEventListener("change", (e) => {
     if (e.matches) setOpen(false);
   });
 </script>

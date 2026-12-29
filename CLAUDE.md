@@ -43,10 +43,12 @@ Linux.
 | `apps/showcase/` | The landing page's carousel. Mounts `apps/desktop/src` in a browser with the Tauri IPC layer stubbed, so the site embeds the real app rather than screenshots of it. |
 | `apps/showcase-data/` | Records what that stub answers, by running the real engine and parsers over `fixtures/`, plus `calendar.json`, every BS month the landing site's `/calendar` pages show. Regenerate with `cargo run -p sajilo-showcase-data`. |
 | `data/calendar-events/` | Bundled BS calendar events (2066–2083), embedded into `sajilo-core` at build time. |
-| `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, announcements): bundled defaults and the live override. See its README. |
+| `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, government offices, announcements): bundled defaults and the live override. See its README. |
 | `apps/config/` | Static-assets-only Cloudflare Worker serving the signed packs at `config.sajilo.fyi` (free plan, no script). |
 | `apps/config-publish/` | Validates, builds and signs `data/config/` (`check`, `build`, `keygen`). |
+| `data/offices/` | Hand-checked office names (English, Nepali, district) the importer lays over GovTech Nepal's directory to write `data/config/offices.json`. |
 | `data/festivals/` | Each festival's everyday name in English and Nepali, and how the almanac names its days, so one can be found by name. Never a date. |
+| `data/typing/` | Word lists behind Nepali typing (written and spoken Nepali, verbs, chat spellings, English to leave alone), embedded into `sajilo-core`. See its README for sources and licences. |
 | `data/places/` | Every district headquarters plus major towns (English/Nepali names, coordinates, elevation) that weather can be shown for, embedded into `sajilo-core`. |
 | `fixtures/` | Recorded upstream HTML/JSON so provider parser tests never touch the network. |
 
@@ -60,6 +62,7 @@ cargo fmt --all --check
 
 ```bash
 cargo run -p sajilo-config-publish -- check   # validate data/config/ as the app would
+cargo run -p sajilo-config-publish -- offices --from directory.json   # refresh the government offices
 ```
 
 ```bash

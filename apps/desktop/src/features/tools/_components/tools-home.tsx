@@ -34,7 +34,7 @@ type Row = { id: ToolId; icon: IconName; label: string; detail: ReactNode };
 export function ToolsHome({
   onOpen,
 }: {
-  /** `section` picks which half of the Directory a link lands on. */
+  /** `section` picks which part of the Directory a link lands on. */
   onOpen: (tool: ToolId, section?: DirectorySection) => void;
 }) {
   const { t } = useSettings();
@@ -82,11 +82,20 @@ export function ToolsHome({
         <ToolRow
           row={{
             id: "emergency",
-            icon: "openExternal",
+            icon: "globe",
             label: t("tools.directory-more-sites"),
             detail: t("tools.directory-sites-hint"),
           }}
           onOpen={() => onOpen("emergency", "websites")}
+        />
+        <ToolRow
+          row={{
+            id: "emergency",
+            icon: "government",
+            label: t("tools.directory-offices"),
+            detail: t("tools.directory-offices-hint"),
+          }}
+          onOpen={() => onOpen("emergency", "offices")}
         />
       </Group>
 

@@ -9,6 +9,7 @@ use tauri::{AppHandle, Wry};
 #[tauri::command]
 pub fn refresh_tray(app: AppHandle<Wry>) {
     crate::tray::refresh_title(&app);
+    crate::tray::refresh_save_link_item(&app);
 }
 
 /// Sajilo's own top-bar button on GNOME: `None` outside GNOME, where Settings

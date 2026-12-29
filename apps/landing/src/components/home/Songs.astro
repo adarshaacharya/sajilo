@@ -1,0 +1,841 @@
+---
+// A music button in the corner of the home page that plays a few Nepali songs.
+//
+// YouTube plays them, in view, as its terms ask: closing the card stops the
+// music, and minimized it keeps the smallest picture they allow. Its own buttons are off and the ones below the video drive it, so it
+// feels like part of the page; nothing of ours is drawn over it. Nothing is fetched from YouTube until someone presses it.
+import { songs } from "../../data/songs";
+
+interface Props {
+  lang?: "en" | "ne";
+}
+
+const { lang = "en" } = Astro.props;
+const words =
+  lang === "ne"
+    ? {
+        songs: "नेपाली गीत",
+        close: "बन्द गर्नुहोस्",
+        minimize: "सानो बनाउनुहोस्",
+        expand: "ठूलो बनाउनुहोस्",
+        failed: "यो गीत यहाँ बजेन।",
+        watch: "YouTube मा हेर्नुहोस्",
+        seek: "गीतको समय",
+        previous: "अघिल्लो गीत",
+        play: "बजाउनुहोस्",
+        pause: "रोक्नुहोस्",
+        next: "अर्को गीत",
+        mute: "आवाज बन्द",
+      }
+    : {
+        songs: "Nepali songs",
+        close: "Close",
+        minimize: "Minimize",
+        expand: "Expand",
+        failed: "This song didn't play here.",
+        watch: "Watch on YouTube",
+        seek: "Position in the song",
+        previous: "Previous song",
+        play: "Play",
+        pause: "Pause",
+        next: "Next song",
+        mute: "Mute",
+      };
+---
+
+<aside class="songs" id="songs" aria-label={words.songs}>
+  <div class="songs-card" id="songs-card" role="group" aria-label={words.songs} hidden>
+    <div class="songs-head">
+      <p lang="ne">नेपाली गीत</p>
+      <button id="songs-size" type="button" aria-label={words.minimize} data-minimize={words.minimize} data-expand={words.expand}>
+        <svg class="is-minimize" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5h9" /></svg>
+        <svg class="is-expand" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3h3.5v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4" /></svg>
+      </button>
+      <button id="songs-close" type="button" aria-label={words.close}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
+      </button>
+    </div>
+    <div class="songs-video">
+      <p class="songs-failed" id="songs-failed" role="status" hidden>
+        {words.failed}
+        <a href={`https://www.youtube.com/watch?v=${songs[0]?.id}`} target="_blank" rel="noopener">{words.watch}</a>
+      </p>
+    </div>
+    <div class="songs-controls">
+      <div class="songs-time">
+        <span id="songs-at">0:00</span>
+        <input id="songs-seek" type="range" min="0" max="1" step="1" value="0" aria-label={words.seek} />
+        <span id="songs-total">{songs[0]?.length}</span>
+      </div>
+      <div class="songs-buttons">
+        <button id="songs-previous" type="button" aria-label={words.previous}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.2v11.6a.8.8 0 0 1-1.2.7L8.5 12.7V18a1 1 0 0 1-2 0V6a1 1 0 0 1 2 0v5.3l9.3-5.8a.8.8 0 0 1 1.2.7Z" /></svg>
+        </button>
+        <button class="songs-play" id="songs-play" type="button" aria-label={words.play} data-play={words.play} data-pause={words.pause}>
+          <svg class="is-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.140v13.720a1 1 0 0 0 1.520.850l10.9-6.860a1 1 0 0 0 0-1.7L9.520 4.290A1 1 0 0 0 8 5.140Z" /></svg>
+          <svg class="is-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm7 0h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg>
+        </button>
+        <button id="songs-next" type="button" aria-label={words.next}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v5.3L6.2 5.5A.8.8 0 0 0 5 6.2Z" /></svg>
+        </button>
+        <button class="songs-mute" id="songs-mute" type="button" aria-label={words.mute} aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 5.3v13.4a.6.6 0 0 1-1 .450L6.5 15.5H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h2.5l4-3.650a.6.6 0 0 1 1 .450Z" /><path class="line loud" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8" /><path class="line quiet" d="m15.5 9.5 5 5m0-5-5 5" /></svg>
+        </button>
+      </div>
+    </div>
+    <ol class="songs-list">
+      {songs.map((song) => (
+        <li>
+          <button type="button" data-song={song.id}>
+            <span class="songs-mark" aria-hidden="true">
+              <svg viewBox="0 0 10 12"><path d="M0 0v12l10-6Z" /></svg>
+              <i></i><i></i><i></i>
+            </span>
+            <span class="songs-name">
+              <strong lang="ne">{song.title}</strong>
+              <span>{song.by}</span>
+            </span>
+            <span class="songs-length">{song.length}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <button
+    class="songs-open"
+    id="songs-open"
+    type="button"
+    aria-label={words.songs}
+    aria-expanded="false"
+    aria-controls="songs-card"
+  >
+    <span class="songs-tip" lang="ne" aria-hidden="true">नेपाली गीत</span>
+    <span class="note" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M9 17.5V5.8l10.5-2.3v11.7" /><ellipse cx="6.3" cy="17.5" rx="2.9" ry="2.5" /><ellipse cx="16.8" cy="15.2" rx="2.9" ry="2.5" /></svg>
+    </span>
+    <!-- Always moving, though nothing sounds until it is pressed. -->
+    <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  </button>
+</aside>
+
+<style>
+  .songs {
+    --card: var(--ink-3);
+    position: fixed;
+    z-index: 40;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    display: grid;
+    justify-items: end;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .songs > * {
+    pointer-events: auto;
+  }
+
+  .songs-open {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 54px;
+    padding: 0 18px 0 8px;
+    border-radius: 27px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.45);
+    transition: transform 0.3s var(--ease), border-color 0.2s;
+  }
+  .songs-open:hover {
+    transform: translateY(-2px);
+    border-color: var(--gilt);
+  }
+  .songs-open:active {
+    transform: scale(0.96);
+  }
+  .note {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--accent-ink);
+    background: var(--accent);
+  }
+  .note svg {
+    width: 21px;
+    height: 21px;
+    fill: currentColor;
+  }
+  .note path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  .wave {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 22px;
+  }
+  .wave i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--gilt);
+    transform: scaleY(0.25);
+    animation: songs-beat 0.7s ease-in-out infinite alternate;
+  }
+  /* Uneven times, so the bars never fall into step. */
+  .wave i:nth-child(1) {
+    animation-duration: 0.62s;
+    animation-delay: -0.2s;
+  }
+  .wave i:nth-child(2) {
+    animation-duration: 0.48s;
+    animation-delay: -0.4s;
+  }
+  .wave i:nth-child(3) {
+    animation-duration: 0.74s;
+    animation-delay: -0.6s;
+  }
+  .wave i:nth-child(4) {
+    animation-duration: 0.54s;
+    animation-delay: -0.1s;
+  }
+  .wave i:nth-child(5) {
+    animation-duration: 0.68s;
+    animation-delay: -0.5s;
+  }
+  .songs-tip {
+    position: absolute;
+    right: calc(100% + 10px);
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    color: var(--paper);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(6px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.3s var(--ease);
+  }
+  .songs-open:focus-visible .songs-tip {
+    opacity: 1;
+    transform: none;
+  }
+  @media (hover: hover) {
+    .songs-open:hover .songs-tip {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .songs-card:not([hidden]) ~ .songs-open .songs-tip {
+    display: none;
+  }
+
+  .songs-card {
+    display: flex;
+    flex-direction: column;
+    width: min(374px, 100vw - 24px);
+    max-height: calc(100dvh - 160px);
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    box-shadow: 0 28px 80px -20px rgb(0 0 0 / 0.6);
+    transform-origin: 100% 100%;
+    animation: songs-in 0.35s var(--ease);
+  }
+  .songs-card[hidden] {
+    display: none;
+  }
+  @keyframes songs-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+  }
+  .songs-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 8px 8px 16px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .songs-head p {
+    margin-right: auto;
+  }
+  .songs-head button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--paper-3);
+    transition: color 0.2s, background 0.2s;
+  }
+  .songs-head button:hover {
+    color: var(--paper);
+    background: var(--line);
+  }
+  .songs-head .is-expand {
+    display: none;
+  }
+  .songs-head svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  /* YouTube asks for a player at least 200px each way. */
+  .songs-video {
+    flex: none;
+    position: relative;
+    height: max(200px, (min(374px, 100vw - 24px) - 18px) * 9 / 16);
+    margin: 0 8px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+  }
+  .songs-video :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    outline: 0;
+  }
+  .songs-failed {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: #f5f5f7;
+    background: #000;
+  }
+  .songs-failed[hidden] {
+    display: none;
+  }
+  .songs-failed a {
+    color: #e8c06a;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .songs-controls {
+    flex: none;
+    display: grid;
+    gap: 4px;
+    padding: 12px 16px 8px;
+  }
+  .songs-time {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--paper-3);
+  }
+  .songs-time input {
+    --track: linear-gradient(to right, var(--gilt) var(--at, 0%), var(--line-2) var(--at, 0%));
+    flex: 1;
+    min-width: 0;
+    height: 20px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+  .songs-time input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--track);
+  }
+  .songs-time input::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--track);
+  }
+  .songs-time input::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--gilt);
+  }
+  .songs-time input::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--gilt);
+  }
+  .songs-buttons {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .songs-buttons button {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    color: var(--paper-2);
+    transition: color 0.2s, background 0.2s, transform 0.2s var(--ease);
+  }
+  .songs-buttons button:hover {
+    color: var(--paper);
+    background: var(--line);
+  }
+  .songs-buttons button:active {
+    transform: scale(0.94);
+  }
+  .songs-buttons svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+  .songs-buttons .songs-play {
+    width: 44px;
+    height: 44px;
+    color: var(--accent-ink);
+    background: var(--accent);
+  }
+  .songs-buttons .songs-play:hover {
+    color: var(--accent-ink);
+    background: var(--accent-2);
+  }
+  .songs-play .is-pause,
+  .songs.is-playing .songs-play .is-play {
+    display: none;
+  }
+  .songs.is-playing .songs-play .is-pause {
+    display: block;
+  }
+  .songs-buttons .songs-mute {
+    position: absolute;
+    right: -8px;
+  }
+  .songs-mute .line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .songs-mute .quiet,
+  .songs-mute[aria-pressed="true"] .loud {
+    display: none;
+  }
+  .songs-mute[aria-pressed="true"] .quiet {
+    display: block;
+  }
+
+  /* Minimized: the picture at YouTube's smallest, with one row under it. */
+  .songs-card.is-mini {
+    display: grid;
+    grid-template: "video video" auto "controls head" auto / auto 1fr;
+    align-items: center;
+    width: 218px;
+    padding-top: 8px;
+  }
+  .is-mini .songs-video {
+    grid-area: video;
+    height: 200px;
+  }
+  .is-mini .songs-controls {
+    grid-area: controls;
+    padding: 6px 0 6px 8px;
+  }
+  .is-mini .songs-buttons {
+    gap: 4px;
+  }
+  .is-mini .songs-buttons .songs-play {
+    width: 38px;
+    height: 38px;
+  }
+  .is-mini .songs-head {
+    grid-area: head;
+    justify-content: flex-end;
+    padding: 6px 8px;
+  }
+  .is-mini .is-expand {
+    display: block;
+  }
+  .is-mini :is(.songs-head p, .is-minimize, .songs-time, #songs-previous, .songs-mute, .songs-list) {
+    display: none;
+  }
+
+  .songs-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 8px 8px;
+  }
+  .songs-list button {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 11px;
+    text-align: left;
+    transition: background 0.2s;
+  }
+  .songs-list button:hover {
+    background: var(--line);
+  }
+  .songs-name {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--paper-3);
+  }
+  .songs-name strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--paper);
+  }
+  .songs-name > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .songs-length {
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--paper-3);
+  }
+  .songs-mark {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2.5px;
+    height: 14px;
+    color: var(--paper-3);
+  }
+  .songs-mark svg {
+    align-self: center;
+    width: 9px;
+    fill: currentColor;
+  }
+  .songs-mark i {
+    display: none;
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--gilt);
+    transform: scaleY(0.4);
+    transform-origin: 50% 100%;
+  }
+  .songs-list [aria-current="true"] {
+    background: color-mix(in srgb, var(--gilt) 14%, transparent);
+  }
+  .songs-list [aria-current="true"] strong {
+    color: var(--gilt);
+  }
+  .songs-list [aria-current="true"] .songs-mark svg {
+    display: none;
+  }
+  .songs-list [aria-current="true"] .songs-mark i {
+    display: block;
+  }
+  .songs.is-playing .songs-mark i {
+    animation: songs-beat 0.9s ease-in-out infinite alternate;
+  }
+  .songs-mark i:nth-of-type(2) {
+    animation-delay: -0.5s !important;
+  }
+  .songs-mark i:nth-of-type(3) {
+    animation-delay: -0.8s !important;
+  }
+  @keyframes songs-beat {
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .songs {
+      right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .songs-open {
+      height: 48px;
+      padding: 0 15px 0 7px;
+    }
+    .note {
+      width: 34px;
+      height: 34px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .songs-card,
+    .wave i,
+    .songs.is-playing .songs-mark i {
+      animation: none;
+    }
+    .wave i:nth-child(even) {
+      transform: scaleY(0.8);
+    }
+    .wave i:nth-child(odd) {
+      transform: scaleY(0.45);
+    }
+  }
+</style>
+
+<script>
+  /** The parts of YouTube's IFrame API used here. */
+  interface Player {
+    loadVideoById(id: string): void;
+    playVideo(): void;
+    pauseVideo(): void;
+    seekTo(seconds: number, allowSeekAhead: boolean): void;
+    getCurrentTime(): number;
+    getDuration(): number;
+    mute(): void;
+    unMute(): void;
+    getIframe(): HTMLIFrameElement;
+    destroy(): void;
+  }
+  interface YouTube {
+    Player: new (
+      host: HTMLElement,
+      options: {
+        host: string;
+        videoId: string;
+        width: string;
+        height: string;
+        playerVars: Record<string, number>;
+        events: {
+          onReady: () => void;
+          onStateChange: (event: { data: number }) => void;
+        };
+      },
+    ) => Player;
+  }
+  type YouTubeWindow = Window & { YT?: YouTube; onYouTubeIframeAPIReady?: () => void };
+  const ENDED = 0;
+  const PLAYING = 1;
+  const BUFFERING = 3;
+
+  let api: Promise<YouTube> | undefined;
+  /** YouTube's player script, fetched the first time a song is asked for. */
+  function youtube(): Promise<YouTube> {
+    api ??= new Promise<YouTube>((resolve, reject) => {
+      const page = window as YouTubeWindow;
+      page.onYouTubeIframeAPIReady = () => page.YT && resolve(page.YT);
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.onerror = () => {
+        script.remove();
+        api = undefined;
+        reject(new Error("YouTube is out of reach"));
+      };
+      document.head.append(script);
+    });
+    return api;
+  }
+
+  const clock = (seconds: number) =>
+    `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+  const root = document.getElementById("songs");
+  if (root) {
+    const part = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(`songs-${id}`) as T;
+    const card = part("card");
+    const open = part("open");
+    const failed = part("failed");
+    const toggle = part("play");
+    const size = part("size");
+    const mute = part("mute");
+    const seek = part<HTMLInputElement>("seek");
+    const rows = [...card.querySelectorAll<HTMLButtonElement>("[data-song]")];
+
+    let player: Player | undefined;
+    /** YouTube takes no orders until it says it is ready. */
+    let ready = false;
+    let playing = false;
+    let seeking = false;
+    let current = 0;
+
+    const showPlaying = (now: boolean) => {
+      playing = now;
+      root.classList.toggle("is-playing", now);
+      toggle.setAttribute("aria-label", (now ? toggle.dataset.pause : toggle.dataset.play) ?? "");
+    };
+    const showTime = (at: number) => {
+      seek.value = String(at);
+      seek.setAttribute("aria-valuetext", clock(at));
+      seek.style.setProperty("--at", `${(at / Number(seek.max)) * 100}%`);
+      part("at").textContent = clock(at);
+    };
+    const showSong = (index: number) => {
+      current = index;
+      rows.forEach((row, i) => {
+        if (i === index) row.setAttribute("aria-current", "true");
+        else row.removeAttribute("aria-current");
+      });
+      part("total").textContent = rows[index]?.querySelector(".songs-length")?.textContent ?? "";
+      showTime(0);
+    };
+    const tick = () => {
+      if (!player || !ready || !playing || seeking) return;
+      const total = player.getDuration();
+      if (!total) return;
+      seek.max = String(Math.round(total));
+      part("total").textContent = clock(total);
+      showTime(Math.min(player.getCurrentTime(), total));
+    };
+
+    const start = async () => {
+      const id = () => rows[current]?.dataset.song ?? "";
+      try {
+        const YT = await youtube();
+        // Closed, or already started, while the script was on its way.
+        if (card.hidden || player) return;
+        const host = document.createElement("div");
+        failed.before(host);
+        const first = id();
+        const made = new YT.Player(host, {
+          host: "https://www.youtube-nocookie.com",
+          videoId: first,
+          width: "100%",
+          height: "100%",
+          playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, iv_load_policy: 3 },
+          events: {
+            onReady: () => {
+              if (player !== made) return;
+              ready = true;
+              if (mute.getAttribute("aria-pressed") === "true") made.mute();
+              if (id() !== first) made.loadVideoById(id());
+            },
+            onStateChange: ({ data }) => {
+              if (player !== made) return;
+              // YouTube names its frame after the song, which shows as a
+              // tooltip over the picture; the list says it already.
+              const frame = made.getIframe();
+              frame.setAttribute("aria-label", rows[current]?.querySelector("strong")?.textContent ?? "");
+              frame.removeAttribute("title");
+              showPlaying(data === PLAYING || data === BUFFERING);
+              // One sound at a time: the tour video gives way to a song.
+              if (data === PLAYING) for (const media of document.querySelectorAll("video")) media.pause();
+              if (data === ENDED) play(current + 1);
+            },
+          },
+        });
+        player = made;
+      } catch {
+        if (card.hidden) return;
+        const link = failed.querySelector("a");
+        if (link) link.href = `https://www.youtube.com/watch?v=${id()}`;
+        failed.hidden = false;
+      }
+    };
+    const play = (index: number) => {
+      showSong((index + rows.length) % rows.length);
+      failed.hidden = true;
+      if (!player) void start();
+      else if (ready) player.loadVideoById(rows[current]?.dataset.song ?? "");
+    };
+    const playOrPause = () => {
+      if (!player) play(current);
+      else if (!ready) return;
+      else if (playing) player.pauseVideo();
+      else player.playVideo();
+    };
+
+    /** Small, the song carries on in the corner while the page is read. */
+    const minimize = (mini: boolean) => {
+      card.classList.toggle("is-mini", mini);
+      open.setAttribute("aria-expanded", String(!mini));
+      size.setAttribute("aria-label", (mini ? size.dataset.expand : size.dataset.minimize) ?? "");
+    };
+    const close = () => {
+      card.hidden = true;
+      minimize(false);
+      open.setAttribute("aria-expanded", "false");
+      showPlaying(false);
+      player?.destroy();
+      player = undefined;
+      ready = false;
+    };
+
+    open.addEventListener("click", () => {
+      if (!card.hidden) {
+        minimize(!card.classList.contains("is-mini"));
+        return;
+      }
+      card.hidden = false;
+      minimize(false);
+      play(current);
+    });
+    size.addEventListener("click", () => minimize(!card.classList.contains("is-mini")));
+    part("close").addEventListener("click", () => {
+      close();
+      open.focus();
+    });
+    root.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || card.hidden) return;
+      close();
+      open.focus();
+    });
+
+    rows.forEach((row, index) => {
+      row.addEventListener("click", () => (index === current ? playOrPause() : play(index)));
+    });
+    toggle.addEventListener("click", playOrPause);
+    part("next").addEventListener("click", () => play(current + 1));
+    part("previous").addEventListener("click", () => {
+      // As music players do: back to the start first, then to the song before.
+      if (player && ready && player.getCurrentTime() > 3) {
+        player.seekTo(0, true);
+        showTime(0);
+      } else play(current - 1);
+    });
+    mute.addEventListener("click", () => {
+      const quiet = mute.getAttribute("aria-pressed") !== "true";
+      mute.setAttribute("aria-pressed", String(quiet));
+      if (!player || !ready) return;
+      if (quiet) player.mute();
+      else player.unMute();
+    });
+    seek.addEventListener("input", () => {
+      seeking = true;
+      showTime(Number(seek.value));
+    });
+    seek.addEventListener("change", () => {
+      seeking = false;
+      if (player && ready) player.seekTo(Number(seek.value), true);
+    });
+    setInterval(tick, 250);
+
+    // And a song gives way to the tour video.
+    document.addEventListener(
+      "play",
+      () => {
+        if (player && ready) player.pauseVideo();
+      },
+      true,
+    );
+  }
+</script>

@@ -6,6 +6,7 @@ import {
   useJhandi,
   useKata,
   useQuiz,
+  useRps,
   useSaap,
   useShabda,
   useSudoku,
@@ -14,7 +15,16 @@ import { StatTiles } from "./stat-tiles";
 
 type TFn = ReturnType<typeof useSettings>["t"];
 
-export type Game = "shabda" | "quiz" | "sudoku" | "bagh" | "kata" | "saap" | "chungi" | "jhandi";
+export type Game =
+  | "shabda"
+  | "quiz"
+  | "sudoku"
+  | "bagh"
+  | "kata"
+  | "rps"
+  | "saap"
+  | "chungi"
+  | "jhandi";
 
 type Stat = { value: string; label: string };
 
@@ -27,6 +37,7 @@ const clock = (seconds: number) =>
 /** Which games have one under way, to carry on with rather than start. */
 export function useUnderway(): Record<Game, boolean> {
   const kata = useKata().data;
+  const rps = useRps().data;
   const saap = useSaap().data;
   const quiz = useQuiz().data;
   const shabda = useShabda().data;
@@ -34,6 +45,7 @@ export function useUnderway(): Record<Game, boolean> {
   const bagh = useBagh().data;
   return {
     kata: Boolean(kata?.game && !kata.game.outcome),
+    rps: Boolean(rps?.game && !rps.game.outcome),
     saap: Boolean(saap?.game && !saap.game.winner),
     quiz: Boolean(quiz?.inRound),
     shabda: Boolean(shabda && shabda.status === "playing" && shabda.livesLeft < shabda.lives),
@@ -48,6 +60,7 @@ export function useUnderway(): Record<Game, boolean> {
  * under way to carry on with. Every hook runs, so the order never changes. */
 function useLobbyData(game: Game, t: TFn): { stats: Stat[]; played: boolean } {
   const kata = useKata().data;
+  const rps = useRps().data;
   const saap = useSaap().data;
   const quiz = useQuiz().data;
   const shabda = useShabda().data;
@@ -69,6 +82,19 @@ function useLobbyData(game: Game, t: TFn): { stats: Stat[]; played: boolean } {
           { value: String(lost), label: t("kata.stat.lost") },
         ],
         played: won + drawn + lost > 0,
+      };
+    }
+    case "rps": {
+      const stats = rps?.stats;
+      const won = sum(stats?.won ?? []);
+      const lost = sum(stats?.lost ?? []);
+      return {
+        stats: [
+          { value: String(won), label: t("rps.stat.won") },
+          { value: String(lost), label: t("rps.stat.lost") },
+          { value: String(stats?.bestRun ?? 0), label: t("rps.stat.run") },
+        ],
+        played: won + lost > 0,
       };
     }
     case "saap": {

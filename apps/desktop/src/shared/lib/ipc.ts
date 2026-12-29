@@ -32,6 +32,9 @@ import type { JobSourceInfo } from "../../types/api/JobSourceInfo";
 import type { JobVacancy } from "../../types/api/JobVacancy";
 import type { KataLevel } from "../../types/api/KataLevel";
 import type { KataView } from "../../types/api/KataView";
+import type { LinkCardView } from "../../types/api/LinkCardView";
+import type { LinkSaved } from "../../types/api/LinkSaved";
+import type { LinksList } from "../../types/api/LinksList";
 import type { LoadState } from "../../types/api/LoadState";
 import type { MetalHistory } from "../../types/api/MetalHistory";
 import type { MetalRateSnapshot } from "../../types/api/MetalRateSnapshot";
@@ -51,10 +54,12 @@ import type { NoteSticky } from "../../types/api/NoteSticky";
 import type { NotesList } from "../../types/api/NotesList";
 import type { NoteTask } from "../../types/api/NoteTask";
 import type { NoteTrashed } from "../../types/api/NoteTrashed";
+import type { OfficesResponse } from "../../types/api/OfficesResponse";
 import type { Place } from "../../types/api/Place";
 import type { PlanTime } from "../../types/api/PlanTime";
 import type { PriceAlert } from "../../types/api/PriceAlert";
 import type { PriceAlertInput } from "../../types/api/PriceAlertInput";
+import type { QuickLink } from "../../types/api/QuickLink";
 import type { QuizCategory } from "../../types/api/QuizCategory";
 import type { QuizDaily } from "../../types/api/QuizDaily";
 import type { QuizView } from "../../types/api/QuizView";
@@ -63,6 +68,9 @@ import type { RashifalPeriod } from "../../types/api/RashifalPeriod";
 import type { RashifalSnapshot } from "../../types/api/RashifalSnapshot";
 import type { Recurrence } from "../../types/api/Recurrence";
 import type { RemoteConfigStatus } from "../../types/api/RemoteConfigStatus";
+import type { RpsHand } from "../../types/api/RpsHand";
+import type { RpsLevel } from "../../types/api/RpsLevel";
+import type { RpsView } from "../../types/api/RpsView";
 import type { SaapView } from "../../types/api/SaapView";
 import type { ShabdaView } from "../../types/api/ShabdaView";
 import type { ShortcutTarget } from "../../types/api/ShortcutTarget";
@@ -77,6 +85,7 @@ import type { StockTradeEstimate } from "../../types/api/StockTradeEstimate";
 import type { StockTransactionKind } from "../../types/api/StockTransactionKind";
 import type { SudokuLevel } from "../../types/api/SudokuLevel";
 import type { SudokuView } from "../../types/api/SudokuView";
+import type { TypingPiece } from "../../types/api/TypingPiece";
 import type { VegetableMarketSnapshot } from "../../types/api/VegetableMarketSnapshot";
 import type { WeatherSnapshot } from "../../types/api/WeatherSnapshot";
 import type { WorldLinkAccount } from "../../types/api/WorldLinkAccount";
@@ -668,8 +677,8 @@ export interface KeeperSnapshot {
   records: KeeperRecord[];
 }
 
-/** Mirrors `sajilo_core::tools::TypingMode`. */
-export type TypingMode = "romanized" | "preetiToUnicode" | "unicodeToPreeti";
+/** Mirrors `sajilo_core::tools::PreetiMode`. */
+export type PreetiMode = "preetiToUnicode" | "unicodeToPreeti";
 
 /** Mirrors `sajilo_core::tools::land::LandUnit`. */
 export type LandUnit =
@@ -903,13 +912,17 @@ export const api = {
     invoke<NoteSaved>("notes_task_toggle", { id, line, text }),
   /** The BS date an `@word` just typed means (`tomorrow` → `Poush 7`), or null. */
   notesDueWords: (word: string) => invoke<string | null>("notes_due_words", { word }),
-  notesCreateFolder: (name: string) => invoke<string>("notes_create_folder", { name }),
+  /** A new folder: one of Notes' own, or with `parent` (the Links folder's
+   * id) one inside Links. */
+  notesCreateFolder: (name: string, parent: string | null = null) =>
+    invoke<string>("notes_create_folder", { name, parent }),
   notesRenameFolder: (id: string, name: string) =>
     invoke<void>("notes_rename_folder", { id, name }),
   notesDeleteFolder: (id: string) => invoke<void>("notes_delete_folder", { id }),
-  /** Romanized Nepali to Devanagari; unfinished words are left alone. */
-  notesTransliterate: (text: string, finished: boolean) =>
-    invoke<string>("notes_transliterate", { text, finished }),
+  /** Romanized Nepali to Devanagari; unfinished words are left alone.
+   * `before` is the line up to `text`, when `text` is only part of it. */
+  notesTransliterate: (text: string, finished: boolean, before = "") =>
+    invoke<string>("notes_transliterate", { text, finished, before }),
   /** Adds a line to the end of a note (the quick note, aimed past today's). */
   notesAddLine: (id: string, text: string) => invoke<void>("notes_add_line", { id, text }),
   /** The Notes window, opened on `id` if given. */
@@ -949,6 +962,40 @@ export const api = {
   assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),
   assistantHide: () => invoke<void>("assistant_hide"),
   assistantFit: (height: number) => invoke<void>("assistant_fit", { height }),
+  /** The saved links and the folders inside Links. */
+  linksList: () => invoke<LinksList>("links_list"),
+  /** Saves a web address with a few words, in a folder inside Links (null
+   * keeps a link already saved where it is). Saving one already saved
+   * changes its words and folder rather than making a second. */
+  linksSave: (address: string, words: string, folder: string | null) =>
+    invoke<LinkSaved>("links_save", { address, words, folder }),
+  /** Changes a saved link's address, its words, or both. Rejects, with
+   * words to show, for text that isn't a link or a link already saved. */
+  linksEdit: (id: string, address: string, words: string) =>
+    invoke<LinkSaved>("links_edit", { id, address, words }),
+  /** Reads the clipboard, in the shell, and saves the link on it. The page
+   * never sees what was copied unless it was a link that got saved. */
+  linksSaveCopied: () => invoke<QuickLink>("links_save_copied"),
+  /** The save card "Save copied link" opened: what it is about, or null
+   * once it is closed. Each change below answers with the card as it now is. */
+  linkCard: () => invoke<LinkCardView | null>("link_card"),
+  /** Saves the link on offer, or one pasted into a card that had none. */
+  linkCardSave: (text: string) => invoke<LinkCardView>("link_card_save", { text }),
+  /** The words in the box, held by the shell and kept when the card closes. */
+  linkCardWords: (id: string, words: string) => invoke<void>("link_card_words", { id, words }),
+  linkCardMove: (folder: string) => invoke<LinkCardView>("link_card_move", { folder }),
+  /** Makes a folder inside Links and moves the link into it. */
+  linkCardNewFolder: (name: string) => invoke<LinkCardView>("link_card_new_folder", { name }),
+  /** Sets the reminder to one of the card's times, or takes that one off. */
+  linkCardRemind: (when: string) => invoke<LinkCardView>("link_card_remind", { when }),
+  linkCardUndo: () => invoke<LinkCardView>("link_card_undo"),
+  linkCardPutBack: () => invoke<LinkCardView>("link_card_put_back"),
+  /** Closes the card, its words kept. */
+  linkCardClose: () => invoke<void>("link_card_close"),
+  /** Whether a link copied in any app brings up a card offering to save it.
+   * Null where this system can't (Linux), so no switch is shown. */
+  linkOfferEnabled: () => invoke<boolean | null>("link_offer_enabled"),
+  setLinkOfferEnabled: (enabled: boolean) => invoke<void>("set_link_offer_enabled", { enabled }),
   finishFocusBreak: (outcome: BreakOutcome) =>
     invoke<FocusSnapshot>("finish_focus_break", { outcome }),
 
@@ -993,6 +1040,10 @@ export const api = {
   setSetting: (key: string, value: unknown) => invoke<void>("set_setting", { key, value }),
   deleteSetting: (key: string) => invoke<void>("delete_setting", { key }),
 
+  /** Days of use, while the one ask for momo is due. */
+  momoAsk: () => invoke<number | null>("momo_ask"),
+  momoAskAnswered: () => invoke<void>("momo_ask_answered"),
+
   usageInsightsEnabled: () => invoke<boolean>("usage_insights_enabled"),
   setUsageInsightsEnabled: (enabled: boolean) =>
     invoke<boolean>("set_usage_insights_enabled", { enabled }),
@@ -1006,9 +1057,23 @@ export const api = {
     invoke<LandBreakdown>("land_breakdown", { value, from }),
   convertWeight: (value: number, from: WeightUnit, to: WeightUnit) =>
     invoke<number>("convert_weight", { value, from, to }),
-  /** The Nepali typing tool's whole answer for `text`. */
-  convertTyping: (text: string, mode: TypingMode) =>
-    invoke<string>("convert_typing", { text, mode }),
+  /** Text in English letters as Nepali, word by word. `here` holds the
+   * spellings chosen for single words of it, by their key. */
+  typingRead: (text: string, keepEnglish: boolean, here: Record<string, string>) =>
+    invoke<TypingPiece[]>("typing_read", { text, keepEnglish, here }),
+  /** The spellings a word typed in English letters can be changed to. */
+  typingChoices: (typed: string, keepEnglish: boolean) =>
+    invoke<string[]>("typing_choices", { typed, keepEnglish }),
+  /** Remembers the spelling chosen for a word, for next time. */
+  typingRemember: (typed: string, spelling: string, keepEnglish: boolean) =>
+    invoke<void>("typing_remember", { typed, spelling, keepEnglish }),
+  /** How many chosen spellings are remembered. */
+  typingRemembered: () => invoke<number>("typing_remembered"),
+  typingForget: () => invoke<void>("typing_forget"),
+  convertPreeti: (text: string, mode: PreetiMode) =>
+    invoke<string>("convert_preeti", { text, mode }),
+  /** A name in English letters, spelled in Devanagari letter by letter. */
+  spellName: (name: string) => invoke<string>("spell_name", { name }),
   computeVat: (amount: number, inclusive: boolean) =>
     invoke<VatBreakdown>("compute_vat", { amount, inclusive }),
   computeInterest: (principal: number, annualRatePercent: number, years: number) =>
@@ -1154,6 +1219,12 @@ export const api = {
   /** The player's move (cell 0–8) and the computer's answer. */
   kataPlay: (cell: number) => invoke<KataView>("kata_play", { cell }),
 
+  rpsGet: () => invoke<RpsView>("rps_get"),
+  /** A new match at `level`, the computer's first hand already locked. */
+  rpsNew: (level: RpsLevel) => invoke<RpsView>("rps_new", { level }),
+  /** Throws your hand against the one the computer had locked. */
+  rpsThrow: (hand: RpsHand) => invoke<RpsView>("rps_throw", { hand }),
+
   saapGet: () => invoke<SaapView>("saap_get"),
   /** A new game; the computer's opening rolls come back to replay. */
   saapNew: () => invoke<SaapView>("saap_new"),
@@ -1263,6 +1334,8 @@ export const api = {
   checkRemoteConfig: () => invoke<RemoteConfigStatus>("check_remote_config"),
   /** Phone numbers, sites and keeper templates, from the directory pack. */
   configDirectory: () => invoke<DirectoryResponse>("config_directory"),
+  /** Every government office and its contacts, from the offices pack. */
+  configOffices: () => invoke<OfficesResponse>("config_offices"),
   /** An update is installed; the shell restarts into it at a quiet moment. */
   updateInstalled: () => invoke<void>("update_installed"),
   /** Fits the update window to its page's height, in logical pixels. */

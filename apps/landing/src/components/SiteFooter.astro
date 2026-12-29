@@ -1,40 +1,51 @@
 ---
-import { recordedAt } from "../data/showcase";
-const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kathmandu" });
+import Mountains from "./Mountains.astro";
+import { BINDU, PAINTED } from "../lib/goodbye";
 ---
 
 <footer class="footer">
-  <div class="wrap footer-grid">
-    <div class="footer-brand">
-      <p class="footer-mark" lang="ne">सजिलो</p>
-      <p class="footer-line">Bikram Sambat calendar and Nepali daily information in the menu bar.</p>
-      <p class="footer-contact">
-        <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>
-      </p>
+  <!-- The page ends on the hills: the nearest is the footer's own ground. -->
+  <div class="footer-hills"><Mountains id="foot" top={256} bottom={812} mist sun tempo /></div>
+  <div class="footer-ground">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <p class="footer-mark" lang="ne">सजिलो</p>
+        <p class="footer-line">Bikram Sambat calendar and Nepali daily information in the menu bar.</p>
+        <p class="footer-contact">
+          <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>
+        </p>
+      </div>
+      <nav class="footer-col" aria-label="Product">
+        <p class="eyebrow">Product</p>
+        <a href="/#download" data-download>Download</a>
+        <a href="/calendar">Nepali calendar</a>
+        <a href="/ne" hreflang="ne" lang="ne">नेपालीमा पढ्नुहोस्</a>
+        <a href="/docs">Docs</a>
+        <a href="/docs/troubleshooting">Troubleshooting</a>
+        <a href="/#features">Features</a>
+        <a href="/#markets">Markets</a>
+      </nav>
+      <nav class="footer-col" aria-label="Project">
+        <p class="eyebrow">Project</p>
+        <a href="https://github.com/adarshaacharya/sajilo" target="_blank" rel="noopener">GitHub</a>
+        <a href="/releases">Releases</a>
+        <a href="/report">Report an issue</a>
+        <a href="/support">Support Sajilo</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/license">MIT licence</a>
+      </nav>
     </div>
-    <nav class="footer-col" aria-label="Product">
-      <p class="eyebrow">Product</p>
-      <a href="/#download" data-download>Download</a>
-      <a href="/calendar">Nepali calendar</a>
-      <a href="/ne" hreflang="ne" lang="ne">नेपालीमा पढ्नुहोस्</a>
-      <a href="/docs">Docs</a>
-      <a href="/docs/troubleshooting">Troubleshooting</a>
-      <a href="/#features">Features</a>
-      <a href="/#markets">Markets</a>
-    </nav>
-    <nav class="footer-col" aria-label="Project">
-      <p class="eyebrow">Project</p>
-      <a href="https://github.com/adarshaacharya/sajilo" target="_blank" rel="noopener">GitHub</a>
-      <a href="/releases">Releases</a>
-      <a href="/report">Report an issue</a>
-      <a href="/support">Support Sajilo</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/license">MIT licence</a>
-    </nav>
-  </div>
-  <div class="wrap footer-bottom">
-    <p>Values on this page were recorded on {recorded}.</p>
-    <p>By <a href="https://adarsha.dev" target="_blank" rel="noopener">Adarsha Acharya</a></p>
+    <div class="wrap footer-bottom">
+      <p>By <a href="https://adarsha.dev" target="_blank" rel="noopener">Adarsha Acharya</a></p>
+    </div>
+    <!-- What the back of a truck says as it pulls away. -->
+    <div class="tailgate">
+      <p class="tailgate-words" lang="ne">
+        <span class="sr-only">फेरि भेटौँला</span>
+        <span aria-hidden="true">{PAINTED[0]}<span class="bindu">{BINDU}</span>{PAINTED[1]}</span>
+      </p>
+      <p class="tailgate-meaning">See you again</p>
+    </div>
   </div>
 </footer>
 
@@ -42,15 +53,33 @@ const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeri
   .footer {
     position: relative;
     z-index: 1;
-    margin-top: clamp(80px, 10vw, 140px);
-    border-top: 1px solid var(--line);
+    margin-top: clamp(24px, 3vw, 48px);
+  }
+  .footer-hills {
+    display: flex;
+    justify-content: flex-end;
+    /* Under the ground's edge, so no hairline shows between them. */
+    margin-bottom: -1px;
+    /* The sun's glow may reach above the hills, never past the sides. */
+    overflow-x: clip;
+    pointer-events: none;
+  }
+  /* A phone sees the right of the range, where the stupa is, not all of it
+     shrunk to a strip. */
+  .footer-hills :global(svg) {
+    flex: none;
+    width: max(100%, 820px);
+    height: auto;
+  }
+  .footer-ground {
+    position: relative;
     background: var(--ink-2);
   }
   .footer-grid {
     display: grid;
     grid-template-columns: 1.6fr 1fr 1fr;
     gap: 40px;
-    padding-block: 56px 40px;
+    padding-block: 32px 40px;
   }
   .footer-mark {
     font-family: var(--display);
@@ -109,6 +138,35 @@ const recorded = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeri
   }
   .footer-bottom a:hover {
     text-decoration-color: currentColor;
+  }
+  /* Sign-painter's lettering: marigold, with its shade painted down and right. */
+  .tailgate {
+    display: grid;
+    justify-items: center;
+    padding: 24px var(--gutter) 40px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+  }
+  .tailgate-words {
+    font-family: "Yatra One", var(--deva);
+    /* Its only weight; bolder would be the browser smearing it. */
+    font-weight: 400;
+    font-size: clamp(44px, 9vw, 112px);
+    line-height: 1.36;
+    color: var(--sign);
+    text-shadow:
+      0.012em 0.012em 0 var(--sign-shade),
+      0.024em 0.024em 0 var(--sign-shade),
+      0.036em 0.036em 0 var(--sign-shade),
+      0.048em 0.048em 0 var(--sign-shade);
+  }
+  .bindu {
+    position: absolute;
+    margin-left: 0.28em;
+  }
+  .tailgate-meaning {
+    font-size: 14px;
+    color: var(--paper-3);
   }
   @media (max-width: 720px) {
     .footer-grid {

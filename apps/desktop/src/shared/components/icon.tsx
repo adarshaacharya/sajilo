@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { SFAirplane } from "sf-symbols-lib/monochrome/SFAirplane";
 import { SFArrowClockwise } from "sf-symbols-lib/monochrome/SFArrowClockwise";
 import { SFArrowDownRightAndArrowUpLeft } from "sf-symbols-lib/monochrome/SFArrowDownRightAndArrowUpLeft";
 import { SFArrowLeftArrowRight } from "sf-symbols-lib/monochrome/SFArrowLeftArrowRight";
@@ -13,6 +14,8 @@ import { SFBolt } from "sf-symbols-lib/monochrome/SFBolt";
 import { SFBook } from "sf-symbols-lib/monochrome/SFBook";
 import { SFBookClosed } from "sf-symbols-lib/monochrome/SFBookClosed";
 import { SFBriefcase } from "sf-symbols-lib/monochrome/SFBriefcase";
+import { SFBuilding2 } from "sf-symbols-lib/monochrome/SFBuilding2";
+import { SFBuildingColumns } from "sf-symbols-lib/monochrome/SFBuildingColumns";
 import { SFCalendar } from "sf-symbols-lib/monochrome/SFCalendar";
 import { SFCalendarBadgeCheckmark } from "sf-symbols-lib/monochrome/SFCalendarBadgeCheckmark";
 import { SFCar } from "sf-symbols-lib/monochrome/SFCar";
@@ -39,15 +42,18 @@ import { SFEnvelope } from "sf-symbols-lib/monochrome/SFEnvelope";
 import { SFExclamationmarkCircle } from "sf-symbols-lib/monochrome/SFExclamationmarkCircle";
 import { SFEye } from "sf-symbols-lib/monochrome/SFEye";
 import { SFFigureWalk } from "sf-symbols-lib/monochrome/SFFigureWalk";
+import { SFFlag } from "sf-symbols-lib/monochrome/SFFlag";
 import { SFFolder } from "sf-symbols-lib/monochrome/SFFolder";
 import { SFFolderBadgePlus } from "sf-symbols-lib/monochrome/SFFolderBadgePlus";
 import { SFForkKnife } from "sf-symbols-lib/monochrome/SFForkKnife";
 import { SFFuelpump } from "sf-symbols-lib/monochrome/SFFuelpump";
 import { SFGamecontroller } from "sf-symbols-lib/monochrome/SFGamecontroller";
 import { SFGearshape } from "sf-symbols-lib/monochrome/SFGearshape";
+import { SFGlobe } from "sf-symbols-lib/monochrome/SFGlobe";
 import { SFGraduationcap } from "sf-symbols-lib/monochrome/SFGraduationcap";
 import { SFHouse } from "sf-symbols-lib/monochrome/SFHouse";
 import { SFInfoCircle } from "sf-symbols-lib/monochrome/SFInfoCircle";
+import { SFIphone } from "sf-symbols-lib/monochrome/SFIphone";
 import { SFItalic } from "sf-symbols-lib/monochrome/SFItalic";
 import { SFKeyboard } from "sf-symbols-lib/monochrome/SFKeyboard";
 import { SFLeaf } from "sf-symbols-lib/monochrome/SFLeaf";
@@ -58,6 +64,7 @@ import { SFListBullet } from "sf-symbols-lib/monochrome/SFListBullet";
 import { SFListNumber } from "sf-symbols-lib/monochrome/SFListNumber";
 import { SFMagnifyingglass } from "sf-symbols-lib/monochrome/SFMagnifyingglass";
 import { SFMap } from "sf-symbols-lib/monochrome/SFMap";
+import { SFMappinAndEllipse } from "sf-symbols-lib/monochrome/SFMappinAndEllipse";
 import { SFMicrophone } from "sf-symbols-lib/monochrome/SFMicrophone";
 import { SFMinus } from "sf-symbols-lib/monochrome/SFMinus";
 import { SFMoon } from "sf-symbols-lib/monochrome/SFMoon";
@@ -180,6 +187,29 @@ function JhandiGlyph({ size = 16, className }: { size?: number; className?: stri
   );
 }
 
+/** A hand throwing scissors: SF Symbols has none. Drawn on the same 24-unit
+ * box, stroked in `currentColor`. */
+function ScissorsHand({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M8.3 12.5L5.6 4.6a1.6 1.6 0 0 1 3-1L11.4 11" />
+      <path d="M11.4 11l1.9-7.4a1.6 1.6 0 0 1 3.1.8l-1.8 7" />
+      <path d="M14.6 11.4a1.55 1.55 0 0 1 2.6 1.1 1.5 1.5 0 0 1 2.3 1.3V16a5.5 5.5 0 0 1-5.5 5.5h-1.6A5.5 5.5 0 0 1 7 17.6l-.9-2.9a1.7 1.7 0 0 1 2.9-1.6l2.8 2.6" />
+    </svg>
+  );
+}
+
 /** A ladder with a snake across it: SF Symbols has neither. Drawn on the
  * same 24-unit box, stroked in `currentColor`. */
 function SnakesLadders({ size = 16, className }: { size?: number; className?: string }) {
@@ -239,6 +269,13 @@ const GLYPHS: Record<IconName, SFComp> = {
   radio: SFDotRadiowavesLeftAndRight,
   tools: SFWrenchAndScrewdriver,
   directory: SFBook,
+  government: SFBuildingColumns,
+  office: SFBuilding2,
+  flag: SFFlag,
+  globe: SFGlobe,
+  place: SFMappinAndEllipse,
+  airplane: SFAirplane,
+  mobileApp: SFIphone,
   keeper: SFCalendarBadgeCheckmark,
   // A chiya cup: "take a break" is "chiya break" in Nepal.
   focus: SFCupAndSaucer,
@@ -348,6 +385,7 @@ const GLYPHS: Record<IconName, SFComp> = {
   sudoku: SFSquareGrid3x3,
   baghChal: SFPawprint,
   katakuti: TicTacToe,
+  rockPaperScissors: ScissorsHand,
   saapSidhi: SnakesLadders,
   chungi: ChungiGlyph,
   ask: AskGlyph,
@@ -362,6 +400,13 @@ export type IconName =
   | "radio"
   | "tools"
   | "directory"
+  | "government"
+  | "office"
+  | "flag"
+  | "globe"
+  | "place"
+  | "airplane"
+  | "mobileApp"
   | "keeper"
   | "focus"
   | "eye"
@@ -470,6 +515,7 @@ export type IconName =
   | "sudoku"
   | "baghChal"
   | "katakuti"
+  | "rockPaperScissors"
   | "saapSidhi"
   | "chungi"
   | "ask"

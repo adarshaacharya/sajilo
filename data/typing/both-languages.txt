@@ -1,0 +1,7 @@
+# English words that are also everyday Nepali typed in English letters. Someone
+# typing Nepali almost always means the Nepali one, so these are not kept as
+# English: din दिन, man मन, tin तीन.
+ali ama bal bani bela bhat bolna cha char chin dai dal dhan din dine gai
+gala gare guru ha hare ho hos hunch jane jay jun kaha kala kale kilo kin ko la
+lai lama le ma mama man mane mare maya mero na nai nun pal pale parch pare
+pat pet pus ra ram rang re saga sake sang sari ta tan tara tin u yam yeti yo

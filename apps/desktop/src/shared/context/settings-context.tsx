@@ -54,6 +54,7 @@ export interface ModulePrefs {
   jobsEnabled: boolean;
   billsEnabled: boolean;
   gamesEnabled: boolean;
+  linksEnabled: boolean;
   /** The tabs on the tab bar after Today, in order (routes, `/news`). The
    * rest are under More; see `shared/lib/tab-layout`. */
   tabBar: string[];
@@ -84,6 +85,7 @@ const DEFAULT_MODULES: ModulePrefs = {
   jobsEnabled: true,
   billsEnabled: true,
   gamesEnabled: true,
+  linksEnabled: true,
   tabBar: ["/bazar", "/news", "/focus", "/rashifal", "/games"],
   moreOrder: [],
 };
@@ -199,6 +201,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       api.getSetting<boolean>("jobsEnabled"),
       api.getSetting<boolean>("billsEnabled"),
       api.getSetting<boolean>("gamesEnabled"),
+      api.getSetting<boolean>("linksEnabled"),
       api.getSetting<string[]>("tabBar"),
       api.getSetting<string[]>("moreOrder"),
       api.getSetting<string>("accent"),
@@ -231,6 +234,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           jobsEnabled,
           billsEnabled,
           gamesEnabled,
+          linksEnabled,
           tabBar,
           moreOrder,
           storedAccent,
@@ -283,6 +287,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
               ...(jobsEnabled !== null && { jobsEnabled }),
               ...(billsEnabled !== null && { billsEnabled }),
               ...(gamesEnabled !== null && { gamesEnabled }),
+              ...(linksEnabled !== null && { linksEnabled }),
               ...(Array.isArray(tabBar) && { tabBar: withoutOldDefault(tabBar) }),
               ...(Array.isArray(moreOrder) && { moreOrder }),
             }),
@@ -329,6 +334,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         persist("jobsEnabled", next.jobsEnabled);
         persist("billsEnabled", next.billsEnabled);
         persist("gamesEnabled", next.gamesEnabled);
+        persist("linksEnabled", next.linksEnabled);
         persist("tabBar", next.tabBar);
         persist("moreOrder", next.moreOrder);
         return next;

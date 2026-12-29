@@ -15,6 +15,10 @@ pub const SHORT: usize = 120;
 pub const NOTE: usize = 2000;
 /// A web address.
 pub const URL: usize = 500;
+/// A web address saved to Links. Longer than [`URL`] because it is kept
+/// exactly as copied, tracking tails and all, and one past this is refused
+/// rather than cut: a cut address leads somewhere else, or nowhere.
+pub const LINK: usize = 2000;
 /// A checklist step.
 pub const CHECKLIST_ITEM: usize = 120;
 /// Most checklist steps one reminder keeps.
@@ -61,6 +65,7 @@ mod tests {
             ("SHORT", SHORT),
             ("NOTE", NOTE),
             ("URL", URL),
+            ("LINK", LINK),
             ("CHECKLIST_ITEM", CHECKLIST_ITEM),
             ("CHECKLIST_ITEMS", CHECKLIST_ITEMS),
             ("FIELD_LABEL", FIELD_LABEL),

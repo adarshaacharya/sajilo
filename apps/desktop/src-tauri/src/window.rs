@@ -574,6 +574,7 @@ pub fn hide(window: &WebviewWindow) {
 
 pub fn show(window: &WebviewWindow) {
     crate::commands::telemetry::record(window.app_handle(), "action.popover-open");
+    crate::commands::momo::popover_opened(window.app_handle());
     // The first open comes at launch, before macOS has finished placing the
     // menu-bar icon: its frame first reads as a corner of the screen, then
     // moves as the date beside it is drawn and widens it leftwards. Showing
@@ -631,11 +632,33 @@ fn show_now(window: &WebviewWindow) {
         if let Ok(mut shown) = SHOWN_AT.lock() {
             *shown = Some(std::time::Instant::now());
         }
+        claim_keyboard(window);
     }
     let _ = window.show();
     let _ = window.set_focus();
     #[cfg(target_os = "linux")]
     crate::tray::set_popover_shown(window.app_handle(), true);
+}
+
+/// Tells the desktop this open is something the user just did, so the popover
+/// gets the keyboard along with its place on screen.
+///
+/// X11 desktops keep the keyboard with the window used last, and judge that by
+/// the time each window says it was last used. A click on the tray icon reaches
+/// Sajilo over D-Bus, so its own window still carries the time of the visit
+/// before. On Linux Mint the popover then opened in front of a terminal while
+/// everything typed went into the terminal.
+#[cfg(target_os = "linux")]
+fn claim_keyboard(window: &WebviewWindow) {
+    use gtk::prelude::{Cast, WidgetExt};
+
+    let Some(surface) = window.gtk_window().ok().and_then(|window| window.window()) else {
+        return;
+    };
+    // Not an X11 window on native Wayland, where the compositor decides.
+    if let Ok(surface) = surface.downcast::<gdkx11::X11Window>() {
+        surface.set_user_time(gdkx11::functions::x11_get_server_time(&surface));
+    }
 }
 
 /// Anchors the popover to the tray icon.

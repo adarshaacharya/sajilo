@@ -5,7 +5,7 @@ import { useSettings } from "../../shared/context/settings-context";
 import { track } from "../../shared/lib/usage";
 import { Converter } from "../calendar/converter";
 import { ClockTab } from "./_components/clock-tab";
-import { EmergencyTab } from "./_components/emergency-tab";
+import { DirectoryTab } from "./_components/directory-tab";
 import { InterestTab } from "./_components/interest-tab";
 import { LandTab } from "./_components/land-tab";
 import { NepaliTypingTab } from "./_components/nepali-typing-tab";
@@ -14,6 +14,7 @@ import { type ToolId, ToolsHome } from "./_components/tools-home";
 import { VatTab } from "./_components/vat-tab";
 import { WeightTab } from "./_components/weight-tab";
 import type { DirectorySection } from "./_lib/directory";
+import type { OfficeList } from "./_lib/office-lists";
 
 type Tab = ToolId;
 
@@ -29,6 +30,7 @@ export function Tools() {
     return requested && LINKABLE.has(requested) ? (requested as Tab) : null;
   });
   const [directorySection, setDirectorySection] = useState<DirectorySection>("phones");
+  const [officeList, setOfficeList] = useState<OfficeList | null>(null);
   useEffect(() => {
     if (tab) track(`tab.tools.${tab}`);
   }, [tab]);
@@ -44,7 +46,11 @@ export function Tools() {
     interest: t("tools.interest"),
     nepali: t("tools.typing"),
   };
-  useHeaderInner(tab ? { title: titles[tab], onBack: () => setTab(null) } : null);
+  // A list of offices is a step inside the Directory: back closes it first.
+  const inner = officeList
+    ? { title: t(`offices.${officeList}`), onBack: () => setOfficeList(null) }
+    : tab && { title: titles[tab], onBack: () => setTab(null) };
+  useHeaderInner(inner);
 
   return (
     <div className="min-w-0 space-y-2.5">
@@ -65,7 +71,14 @@ export function Tools() {
           {tab === "nepali" && <NepaliTypingTab />}
           {tab === "clock" && <ClockTab />}
           {tab === "stopwatch" && <StopwatchTab />}
-          {tab === "emergency" && <EmergencyTab initialSection={directorySection} />}
+          {tab === "emergency" && (
+            <DirectoryTab
+              section={directorySection}
+              onSection={setDirectorySection}
+              list={officeList}
+              onList={setOfficeList}
+            />
+          )}
         </>
       )}
     </div>

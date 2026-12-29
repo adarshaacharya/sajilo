@@ -3,10 +3,12 @@ pub mod autostart;
 pub mod card_probe;
 pub mod card_window;
 pub mod chime;
+pub mod computer;
 #[cfg(target_os = "linux")]
 pub mod dbus;
 pub mod display;
 pub mod dock;
+pub mod front;
 pub mod idle;
 #[cfg(target_os = "macos")]
 pub mod move_to_applications;

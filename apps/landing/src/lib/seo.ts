@@ -7,6 +7,12 @@
 
 export const SITE = "https://sajilo.fyi";
 
+/** The picture shown when a page is shared, 1200×630. `bun run og` draws it,
+ * under a new name each time, so that nobody is served an older one. */
+export const OG_IMAGE = `${SITE}/assets/og-c3c663a6.png`;
+export const OG_IMAGE_ALT =
+  "Sajilo: Nepal, in your menu bar. The app open on today's Nepali date, with its rashifal, NEPSE, weather and radio screens behind.";
+
 export const author = { "@type": "Person", name: "Adarsha Acharya", url: "https://adarsha.dev" };
 
 /**

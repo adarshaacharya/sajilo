@@ -10,6 +10,8 @@ workspace = true
 
 [dependencies]
 sajilo-config.workspace = true
+sajilo-core.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 base64 = "0.22"
 minisign = "0.7"

@@ -98,7 +98,8 @@ async fn refresh(app: &AppHandle<Wry>) {
             }
         },
         async move {
-            let _ = commands::telemetry::send_usage_ping(telemetry_app).await;
+            let _ = commands::telemetry::send_usage_ping(telemetry_app.clone()).await;
+            commands::telemetry::send_computer_specs(telemetry_app).await;
         },
     );
 }

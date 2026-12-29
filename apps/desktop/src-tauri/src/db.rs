@@ -80,6 +80,11 @@ const BASE_TABLES: &str = "
             );
             CREATE INDEX IF NOT EXISTS day_plans_date_idx
                 ON day_plans (year, month, day);
+            CREATE TABLE IF NOT EXISTS typing_picks (
+                id INTEGER PRIMARY KEY NOT NULL,
+                typed TEXT NOT NULL UNIQUE,
+                spelling TEXT NOT NULL
+            );
 ";
 
 /// Keeper, in its current shape. Created on a fresh database, and recreated

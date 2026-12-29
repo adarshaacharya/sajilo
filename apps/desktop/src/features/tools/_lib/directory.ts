@@ -10,7 +10,7 @@ import type { Website } from "../../../types/api/Website";
 import type { WebsiteType as GeneratedWebsiteType } from "../../../types/api/WebsiteType";
 
 export type Category = ContactCategory;
-export type DirectorySection = "phones" | "websites";
+export type DirectorySection = "phones" | "websites" | "offices";
 export type WebsiteType = GeneratedWebsiteType;
 export type { Contact, Website };
 

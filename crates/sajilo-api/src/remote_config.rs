@@ -3,6 +3,7 @@
 
 use chrono::{DateTime, Utc};
 use sajilo_core::config::directory::DirectoryPack;
+use sajilo_core::config::offices::OfficesPack;
 
 dto_enum! {
     /// Where an active pack came from.
@@ -36,5 +37,10 @@ dto! {
     /// rest of the contract.
     pub struct DirectoryResponse {
         pub directory: DirectoryPack,
+    }
+
+    /// The offices pack, wrapped for the same reason.
+    pub struct OfficesResponse {
+        pub directory: OfficesPack,
     }
 }

@@ -10,8 +10,6 @@ import {
   type Extension,
   Prec,
   RangeSetBuilder,
-  StateEffect,
-  StateField,
 } from "@codemirror/state";
 import {
   Decoration,
@@ -35,6 +33,7 @@ import {
   LinkMarkWidget,
   urlAt,
 } from "./editor-media";
+import { type NepaliTyping, nepaliTyping } from "./editor-nepali";
 import { type SlashCommand, slashMenu } from "./editor-slash";
 import { clickBelowTable, tableField } from "./editor-table";
 import { linkLabel } from "./link-label";
@@ -377,7 +376,10 @@ function livePreview(loadImage: ImageLoader, openUrl: (url: string) => void) {
         this.drawn = decorate(view, loadImage, openUrl);
       }
       update(update: ViewUpdate) {
-        if (update.docChanged || update.selectionSet || update.viewportChanged) {
+        // On a slow computer the Markdown is still being read when the note
+        // first draws, so draw again once more of it has been.
+        const read = syntaxTree(update.startState) !== syntaxTree(update.state);
+        if (update.docChanged || update.selectionSet || update.viewportChanged || read) {
           this.drawn = decorate(update.view, loadImage, openUrl);
         }
       }
@@ -500,20 +502,6 @@ function pasting(onImages: (files: File[]) => void) {
 }
 
 /**
- * Typing Nepali in English letters. When a word ends (a space or
- * punctuation), it's sent to the shell to turn into Devanagari and put back
- * if nothing moved meanwhile. The word being typed is never touched.
- */
-export const setNepali = StateEffect.define<boolean>();
-export const nepaliField = StateField.define<boolean>({
-  create: () => false,
-  update: (value, tr) => {
-    for (const effect of tr.effects) if (effect.is(setNepali)) return effect.value;
-    return value;
-  },
-});
-
-/**
  * `@today`, `@tomorrow`, `@friday` mean nothing once that day has gone, so as
  * the word ends the shell is asked what day it means now, and the words become
  * that date (`@Poush 7`). Anything else after an `@` is left as typed.
@@ -531,24 +519,6 @@ function dueTyping(dueWords: (word: string) => Promise<string | null>) {
       .then((date) => {
         if (!date || view.state.sliceDoc(start, start + word.length) !== word) return;
         view.dispatch({ changes: { from: start, to: start + word.length, insert: date } });
-      })
-      .catch(() => {});
-    return false;
-  });
-}
-
-function nepaliTyping(transliterate: (word: string) => Promise<string>) {
-  return EditorView.inputHandler.of((view, from, _to, text) => {
-    if (!view.state.field(nepaliField) || !/^[\s.,!?;:)]$/.test(text)) return false;
-    const line = view.state.doc.lineAt(from);
-    const before = view.state.sliceDoc(line.from, from);
-    const word = /[A-Za-z~]+$/.exec(before)?.[0];
-    if (!word) return false;
-    const start = from - word.length;
-    transliterate(word)
-      .then((nepali) => {
-        if (nepali === word || view.state.sliceDoc(start, start + word.length) !== word) return;
-        view.dispatch({ changes: { from: start, to: start + word.length, insert: nepali } });
       })
       .catch(() => {});
     return false;
@@ -628,7 +598,7 @@ export interface EditorOptions {
   onChange: (doc: string, changes: ChangeSet) => void;
   onCursor: (pos: number) => void;
   onLink: (title: string) => void;
-  transliterate: (word: string) => Promise<string>;
+  nepali: NepaliTyping;
   /** The date an `@word` means now (`tomorrow` → `Poush 7`), or null. */
   dueWords: (word: string) => Promise<string | null>;
   /** What the slash menu offers, read each time it opens. */
@@ -655,8 +625,7 @@ export function editorExtensions(options: EditorOptions): Extension[] {
     clickBelowTable,
     checklistShortcut,
     removeMarker,
-    nepaliField,
-    nepaliTyping(options.transliterate),
+    nepaliTyping(options.nepali),
     dueTyping(options.dueWords),
     linkClicks(options.onLink, options.openUrl),
     pasting(options.onImages),

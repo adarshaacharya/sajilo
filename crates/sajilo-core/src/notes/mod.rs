@@ -5,10 +5,14 @@
 //! `tools::nepali`, shared with the Nepali typing tool.
 
 pub mod jot;
+pub mod link;
 pub mod parse;
 pub mod tasks;
 
 pub use jot::{append_jot, append_line};
+pub use link::{
+    LinkError, clean_words, link_body, link_of, link_words, web_address, with_address, with_words,
+};
 pub use parse::{
     NoteFacts, facts, file_stem, linking_line, plain_text, remove_ticked, toggle_task,
 };

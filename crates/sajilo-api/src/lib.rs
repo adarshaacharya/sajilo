@@ -61,6 +61,7 @@ pub mod internet;
 pub mod ipos;
 pub mod jobs;
 pub mod labels;
+pub mod links;
 pub mod load_state;
 pub mod meta;
 pub mod mutual_funds;
@@ -71,6 +72,7 @@ pub mod rashifal;
 pub mod remote_config;
 pub mod shortcuts;
 pub mod stocks;
+pub mod typing;
 pub mod weather;
 
 pub use bundle::{BundleRequest, BundleResponse, ModuleKey};

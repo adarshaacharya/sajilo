@@ -15,6 +15,8 @@ import { Games } from "./features/games/games";
 import { Jobs } from "./features/jobs/jobs";
 import { Keeper } from "./features/keeper/keeper";
 import { PhotoViewer } from "./features/keeper/photo-viewer";
+import { Links } from "./features/links/links";
+import { SaveCard } from "./features/links/save-card";
 import { More } from "./features/more/more";
 import { GovernmentUpdateDetail } from "./features/news/government-update-detail";
 import { News } from "./features/news/news";
@@ -71,6 +73,7 @@ const ROUTES = [
   { path: "/jobs", titleKey: "screen.jobs", element: <Jobs /> },
   { path: "/bills", titleKey: "screen.bills", element: <Bills /> },
   { path: "/games", titleKey: "screen.games", element: <Games /> },
+  { path: "/links", titleKey: "screen.links", element: <Links /> },
   { path: "/more", titleKey: "screen.more", element: <More /> },
   { path: "/settings", titleKey: "screen.settings", element: <Settings /> },
   {
@@ -234,6 +237,17 @@ export function App({ initialEntries }: { initialEntries?: string[] } = {}) {
       <ErrorBoundary>
         <SettingsProvider>
           <ReminderCard />
+        </SettingsProvider>
+      </ErrorBoundary>
+    );
+  }
+
+  // What "Save copied link" shows; see `commands::link_card`.
+  if (surface === "save-link") {
+    return (
+      <ErrorBoundary>
+        <SettingsProvider>
+          <SaveCard />
         </SettingsProvider>
       </ErrorBoundary>
     );
