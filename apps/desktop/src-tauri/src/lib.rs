@@ -471,6 +471,8 @@ pub fn run() {
             commands::assistant::assistant_listen,
             commands::assistant::assistant_listen_end,
             commands::assistant::assistant_ask,
+            commands::assistant::assistant_confirm,
+            commands::assistant::assistant_undo,
             commands::assistant::assistant_hide,
             commands::assistant::assistant_fit,
             commands::news::news_sources,

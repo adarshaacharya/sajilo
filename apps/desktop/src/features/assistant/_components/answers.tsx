@@ -1,30 +1,25 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { StateBanner } from "../../../shared/components/state-banner";
 import { useSettings } from "../../../shared/context/settings-context";
-import { api, type Conversion } from "../../../shared/lib/ipc";
+import { api, type Conversion, type FestivalAnswer as Festival } from "../../../shared/lib/ipc";
+import { loadBanner, loadedValue } from "../../../shared/lib/load-state";
 import { digits } from "../../../shared/lib/numerals";
+import { relativeText } from "../../../shared/lib/relative-day";
 import { type ClockCity, minutesFromNepal, useWorldClocks } from "../../../shared/lib/world-clock";
+import type { InternetAccount } from "../../../types/api/InternetAccount";
 import type { NepaliDate } from "../../../types/api/NepaliDate";
-import { adText, bsText, weekdayText } from "../_lib/day-text";
+import { daysText } from "../../bills/_components/internet";
+import { dueLine, rupees, useElectricity } from "../../bills/electricity-due";
+import { useInternet } from "../../bills/internet-due";
+import { adText, bsText, dayNote, dayTitle, weekdayText } from "../_lib/day-text";
+import { PageButton } from "./page-button";
 
 /** Every answer has one shape: what it is, the answer itself, and a line
- * about it. `aside` is the free corner beside the first line. */
-function AnswerCard({
-  about,
-  answer,
-  note,
-  aside,
-}: {
-  about: string;
-  answer: string;
-  note?: string;
-  aside?: ReactNode;
-}) {
+ * about it. */
+function AnswerCard({ about, answer, note }: { about: string; answer: string; note?: string }) {
   return (
     <section className="assistant__card" aria-live="polite">
-      <div className="flex items-start justify-between gap-3">
-        <p className="assistant__muted">{about}</p>
-        {aside}
-      </div>
+      <p className="assistant__muted">{about}</p>
       <p className="assistant__answer">{answer}</p>
       {note && <p className="assistant__note">{note}</p>}
     </section>
@@ -52,11 +47,14 @@ export function WorldTimeAnswer({ place }: { place: ClockCity }) {
           amount,
         );
   return (
-    <AnswerCard
-      about={t("assistant.time-in").replace("{place}", place.city)}
-      answer={reading?.time ?? "…"}
-      note={note}
-    />
+    <>
+      <AnswerCard
+        about={t("assistant.time-in").replace("{place}", place.city)}
+        answer={reading?.time ?? "…"}
+        note={note}
+      />
+      <PageButton route="/tools?tab=clock" />
+    </>
   );
 }
 
@@ -88,10 +86,174 @@ export function DayAnswer({ date }: { date: NepaliDate }) {
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
   if (!day) return <AnswerCard about="…" answer="…" />;
   return (
-    <AnswerCard
-      about={weekdayText(day, settings)}
-      answer={bsText(day, settings)}
-      note={[adText(day), tithi].filter(Boolean).join(" · ")}
-    />
+    <>
+      <AnswerCard
+        about={weekdayText(day, settings)}
+        answer={bsText(day, settings)}
+        note={[adText(day), tithi].filter(Boolean).join(" · ")}
+      />
+      <PageButton
+        route={`/day?y=${year}&m=${month}&d=${dayOfMonth}`}
+        label={t("assistant.open-day")}
+      />
+    </>
   );
+}
+
+/** When a festival is next, or plainly that the calendar doesn't say. */
+export function FestivalAnswer({ name }: { name: string }) {
+  const settings = useSettings();
+  const { t, language, numerals } = settings;
+  const [found, setFound] = useState<Festival | null>(null);
+  const [day, setDay] = useState<Conversion | null>(null);
+  const [todayIso, setTodayIso] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      const [festival, today] = await Promise.all([api.findFestival(name), api.today()]);
+      const on = festival.status === "found" ? festival.date?.date : undefined;
+      const conversion = on ? await api.bsToAd(on.year, on.month, on.day) : null;
+      if (!live) return;
+      setTodayIso(today.gregorian);
+      setDay(conversion);
+      setFound(festival);
+    };
+    setFound(null);
+    setFailed(false);
+    load().catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [name]);
+
+  if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
+  if (!found) return <AnswerCard about={name} answer="…" />;
+  const called = (language === "ne" && found.nameNe) || found.name;
+  const away = found.date?.days_away ?? 0;
+  return (
+    <>
+      {day ? (
+        <AnswerCard
+          about={called}
+          answer={dayTitle(day, todayIso, settings)}
+          note={[away > 1 && relativeText(away, t, numerals), dayNote(day, todayIso, settings)]
+            .filter(Boolean)
+            .join(" · ")}
+        />
+      ) : (
+        <Nothing
+          about={called}
+          text={t(
+            found.status === "notPublished"
+              ? "assistant.festival-not-published"
+              : "assistant.festival-unknown",
+          )}
+        />
+      )}
+      <PageButton route="/events" />
+    </>
+  );
+}
+
+/** Said in the answer's place when there isn't one. */
+function Nothing({ about, text }: { about: string; text: string }) {
+  return (
+    <section className="assistant__card" aria-live="polite">
+      <p className="assistant__muted">{about}</p>
+      <p className="assistant__title mt-1">{text}</p>
+    </section>
+  );
+}
+
+export function ElectricityAnswer() {
+  const { t } = useSettings();
+  const { data } = useElectricity();
+  const statement = loadedValue(data);
+  const due = statement?.due;
+  return (
+    <>
+      {data?.status === "unavailable" ? (
+        <Nothing about={t("electricity.title")} text={t("assistant.no-bill")} />
+      ) : (
+        <StateBanner
+          state={loadBanner(data)}
+          skeleton={<Checking about={t("electricity.title")} />}
+        >
+          {due ? (
+            <AnswerCard
+              about={`${t("electricity.title")} · ${due.month}`}
+              answer={rupees(due.withRebate ?? due.total)}
+              note={dueLine(t, due)}
+            />
+          ) : (
+            <AnswerCard
+              about={t("electricity.title")}
+              answer={t("electricity.all-paid")}
+              note={
+                statement?.paidUpto
+                  ? t("electricity.paid-upto").replace("{month}", statement.paidUpto)
+                  : undefined
+              }
+            />
+          )}
+        </StateBanner>
+      )}
+      <PageButton route="/bills" />
+    </>
+  );
+}
+
+export function InternetAnswer() {
+  const { t } = useSettings();
+  const { data: accounts, error } = useInternet();
+  return (
+    <>
+      {error ? (
+        <StateBanner state={{ status: "failed", message: String(error) }} />
+      ) : !accounts ? (
+        <Checking about={t("internet.title")} />
+      ) : accounts.length === 0 ? (
+        <Nothing about={t("internet.title")} text={t("assistant.no-bill")} />
+      ) : (
+        accounts.map((account) => (
+          <InternetAccountAnswer
+            key={account.username}
+            account={account}
+            named={accounts.length > 1}
+          />
+        ))
+      )}
+      <PageButton route="/bills" />
+    </>
+  );
+}
+
+function InternetAccountAnswer({ account, named }: { account: InternetAccount; named: boolean }) {
+  const { t } = useSettings();
+  const status = loadedValue(account.state);
+  const about = named
+    ? t("internet.title-named").replace("{name}", account.name)
+    : t("internet.title");
+  return (
+    <StateBanner state={loadBanner(account.state)} skeleton={<Checking about={about} />}>
+      {status && (
+        <AnswerCard
+          about={about}
+          answer={daysText(t, status)}
+          note={
+            status.expiresLabel
+              ? t("internet.runs-out").replace("{date}", status.expiresLabel)
+              : status.package
+          }
+        />
+      )}
+    </StateBanner>
+  );
+}
+
+/** The card's own shape while a bill is being looked up. */
+function Checking({ about }: { about: string }) {
+  return <AnswerCard about={about} answer="…" />;
 }

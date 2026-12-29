@@ -7324,39 +7324,65 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 13px;
   line-height: 19px;
 }
-.assistant__when {
-  margin-top: 1px;
-  color: var(--color-accent-mark);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 19px;
+/* A question with its answers under it, read before anything is pressed. */
+.assistant__question {
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
 }
-.assistant__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 0;
+/* The three things worth checking, as large as an answer: a wrong day has to
+   be seen without looking for it. */
+.assistant__details {
+  padding: 2px 15px;
+}
+.assistant__detail + .assistant__detail {
   border-top: 1px solid var(--color-divider);
 }
-.assistant__row > svg {
-  margin-top: 5px;
+.assistant__detail-line {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  text-align: left;
 }
-.assistant__row-label {
-  width: 62px;
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  line-height: 24px;
+.assistant__detail-line:hover svg {
+  color: var(--color-accent-mark);
+}
+.assistant__detail-value {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.assistant__page-btn {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 15px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 11px;
+  background: var(--color-surface-hover);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+.assistant__page-btn:hover {
+  border-color: var(--color-text-muted);
 }
 .assistant__field {
-  min-width: 0;
-  flex: 1;
+  padding-bottom: 12px;
 }
 .assistant__field .control-field {
-  height: 24px;
-  font-size: 12.5px;
+  height: 36px;
+  font-size: 15px;
 }
-/* `BsDateField`'s caption, which the row already has. */
+/* `BsDateField`'s caption, which the line already has. */
 .assistant__field span:empty {
   display: none;
 }
@@ -7395,41 +7421,44 @@ input[type="search"]::-webkit-search-decoration {
   border-color: var(--color-accent-fill);
   background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
 }
-.assistant__btn-key {
-  padding: 0 5px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  font-family: var(--font-ui);
-  font-size: 10.5px;
-  line-height: 15px;
-  opacity: 0.75;
-}
-.assistant__key {
-  min-width: 18px;
-  border: 1px solid var(--color-control-border);
-  border-radius: 4px;
-  color: var(--color-text-muted);
-  font-family: var(--font-ui);
-  font-size: 11px;
-  line-height: 16px;
-  text-align: center;
+.assistant__btn--big {
+  height: 46px;
+  flex: 1;
+  justify-content: center;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .assistant__choice {
   display: flex;
   width: 100%;
-  min-height: 40px;
+  min-height: 54px;
   align-items: center;
-  gap: 11px;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
+  gap: 12px;
+  padding: 10px 15px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 11px;
   background: var(--color-surface);
-  font-size: 14px;
   text-align: left;
   transition: background 120ms ease;
 }
 .assistant__choice:hover {
   background: var(--color-surface-hover);
+}
+.assistant__choice-label,
+.assistant__choice-note {
+  display: block;
+}
+.assistant__choice-label {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+.assistant__choice-note {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 19px;
 }
 .assistant__name {
   width: 100%;

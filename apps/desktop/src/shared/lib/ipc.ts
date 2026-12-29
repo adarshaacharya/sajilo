@@ -3,6 +3,7 @@ import type { AnnouncementResponse } from "../../types/api/AnnouncementResponse"
 import type { AssistantHeard } from "../../types/api/AssistantHeard";
 import type { AssistantInfo } from "../../types/api/AssistantInfo";
 import type { AssistantReply } from "../../types/api/AssistantReply";
+import type { AssistantYes } from "../../types/api/AssistantYes";
 import type { BaghLevel } from "../../types/api/BaghLevel";
 import type { BaghPiece } from "../../types/api/BaghPiece";
 import type { BaghView } from "../../types/api/BaghView";
@@ -960,6 +961,10 @@ export const api = {
   /** Ends it early: keep what was said, or forget it. */
   assistantListenEnd: (keep: boolean) => invoke<void>("assistant_listen_end", { keep }),
   assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),
+  /** Makes a change that was offered, once; refused when none was. */
+  assistantConfirm: (yes: AssistantYes) => invoke<void>("assistant_confirm", { yes }),
+  /** Takes the last change back. */
+  assistantUndo: () => invoke<void>("assistant_undo"),
   assistantHide: () => invoke<void>("assistant_hide"),
   assistantFit: (height: number) => invoke<void>("assistant_fit", { height }),
   /** The saved links and the folders inside Links. */

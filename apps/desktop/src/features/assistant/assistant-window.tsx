@@ -1,26 +1,36 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../../shared/components/icon";
-import { TABS } from "../../shared/components/tab-bar";
 import { useSettings } from "../../shared/context/settings-context";
 import { useAssistant } from "../../shared/lib/assistant";
-import { api, type DayPlan } from "../../shared/lib/ipc";
+import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
 import { announcePlansChanged } from "../../shared/lib/plans-changed";
 import { type ClockCity, placesNamed } from "../../shared/lib/world-clock";
 import type { AssistantAction } from "../../types/api/AssistantAction";
-import type { AssistantPlan } from "../../types/api/AssistantPlan";
+import type { AssistantBill } from "../../types/api/AssistantBill";
+import type { AssistantChange } from "../../types/api/AssistantChange";
+import type { AssistantLook } from "../../types/api/AssistantLook";
 import type { NepaliDate } from "../../types/api/NepaliDate";
-import { DayAnswer, WorldTimeAnswer } from "./_components/answers";
+import {
+  DayAnswer,
+  ElectricityAnswer,
+  FestivalAnswer,
+  InternetAnswer,
+  WorldTimeAnswer,
+} from "./_components/answers";
+import { ChangeCard, type Done } from "./_components/change-card";
 import { type Choice, Choices } from "./_components/choices";
 import { Listening } from "./_components/listening";
-import { PlanCard } from "./_components/plan-card";
+import { PlanWhen } from "./_components/move-card";
+import { openPage, PageButton } from "./_components/page-button";
+import { screenName } from "./_lib/screens";
 import { useFitHeight } from "./_lib/use-fit-height";
 
 /** Sent each time the window is brought up again, with whether to listen;
  * see `commands::assistant::show`. */
 const SHOWN = "sajilo://assistant-shown";
-/** Long enough to read what was saved and reach Undo. */
-const SAVED_MS = 6000;
+/** Long enough to read what was done and reach Undo. */
+const DONE_MS = 6000;
 /** A name that fits this many places is asked again rather than listed. */
 const MOST_PLACES = 5;
 
@@ -30,9 +40,13 @@ type Step =
   | { kind: "working" }
   | { kind: "time"; place: ClockCity }
   | { kind: "day"; date: NepaliDate }
-  | { kind: "confirm"; plan: AssistantPlan }
-  | { kind: "saved"; plan: DayPlan; when: string }
-  | { kind: "undone" }
+  | { kind: "festival"; name: string }
+  | { kind: "bill"; bill: AssistantBill }
+  | { kind: "chooseBill" }
+  | { kind: "change"; change: AssistantChange }
+  | { kind: "done"; done: Done }
+  | { kind: "undone"; text: string }
+  | { kind: "noPlan"; title: string }
   | { kind: "choose"; actions: AssistantAction[] }
   | { kind: "choosePlace"; places: ClockCity[] }
   | { kind: "unknownPlace"; name: string }
@@ -50,7 +64,8 @@ interface Request {
  * and what came of it, all in this one window.
  *
  * What was asked always stays on top, one click from being corrected.
- * Questions are answered at once; anything that would save waits for a yes.
+ * Questions are answered at once, with a way to the page the answer is from;
+ * anything that would change what is saved waits on a card for a yes.
  * Typing works at every step: the text box keeps the keyboard even while it
  * is out of sight, so starting to type stops the microphone or begins the
  * next question.
@@ -67,27 +82,37 @@ export function AssistantWindow() {
   const turn = useRef(0);
   useFitHeight(root);
 
-  const act = useCallback((action: AssistantAction) => {
-    switch (action.kind) {
+  const look = useCallback((look: AssistantLook) => {
+    switch (look.kind) {
       case "worldTime": {
-        const places = placesNamed(action.place);
+        const places = placesNamed(look.place);
         const only = places.length === 1 ? places[0] : undefined;
         if (only) setStep({ kind: "time", place: only });
         else if (places.length > 1 && places.length <= MOST_PLACES)
           setStep({ kind: "choosePlace", places });
-        else setStep({ kind: "unknownPlace", name: action.place });
+        else setStep({ kind: "unknownPlace", name: look.place });
         return;
       }
       case "day":
-        return setStep({ kind: "day", date: action.date });
-      case "savePlan":
-        return setStep({ kind: "confirm", plan: action.plan });
+        return setStep({ kind: "day", date: look.date });
+      case "festival":
+        return setStep({ kind: "festival", name: look.name });
+      case "bill":
+        return setStep(look.bill ? { kind: "bill", bill: look.bill } : { kind: "chooseBill" });
       case "openScreen":
-        void api.openScreen(action.route).catch(() => {});
-        void api.assistantHide().catch(() => {});
-        return;
+        return openPage(look.route);
     }
   }, []);
+
+  /** Shows what was asked for, or the card a change waits on. Nothing here
+   * can make the change: that is the card's, after a yes. */
+  const act = useCallback(
+    (action: AssistantAction) => {
+      if (action.kind === "change") setStep({ kind: "change", change: action.change });
+      else look(action.look);
+    },
+    [look],
+  );
 
   const ask = useCallback(
     async (asked: Request) => {
@@ -101,6 +126,7 @@ export function AssistantWindow() {
         if (mine !== turn.current) return;
         if (reply.kind === "act") act(reply.action);
         else if (reply.kind === "unsure") setStep({ kind: "choose", actions: reply.choices });
+        else if (reply.kind === "noPlan") setStep({ kind: "noPlan", title: reply.title });
         else setStep({ kind: "unclear" });
       } catch {
         if (mine === turn.current) setStep({ kind: "failed" });
@@ -164,32 +190,16 @@ export function AssistantWindow() {
   // The keyboard belongs to the text box, except where the step has a button
   // or a field that takes Enter.
   useEffect(() => {
-    if (step.kind !== "confirm" && step.kind !== "unknownPlace") box.current?.focus();
+    if (step.kind !== "change" && step.kind !== "unknownPlace") box.current?.focus();
   }, [step]);
 
   useEffect(() => {
-    if (step.kind !== "saved" && step.kind !== "undone") return;
-    const timer = window.setTimeout(close, step.kind === "saved" ? SAVED_MS : 1500);
+    if (step.kind !== "done" && step.kind !== "undone") return;
+    const timer = window.setTimeout(close, step.kind === "done" ? DONE_MS : 1500);
     return () => window.clearTimeout(timer);
   }, [step, close]);
 
-  const choices: Choice[] =
-    step.kind === "choose"
-      ? [
-          ...step.actions.map((action, index) => ({
-            id: String(index),
-            label: actionLabel(action, t),
-            pick: () => act(action),
-          })),
-          { id: "other", label: t("assistant.something-else"), pick: () => type(request?.text) },
-        ]
-      : step.kind === "choosePlace"
-        ? step.places.map((place) => ({
-            id: place.timeZone,
-            label: `${place.city}, ${place.region}`,
-            pick: () => setStep({ kind: "time", place }),
-          }))
-        : [];
+  const choices: Choice[] = choicesFor(step);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     // A key that confirms a word in a Nepali input method isn't ours.
@@ -282,15 +292,55 @@ export function AssistantWindow() {
     </div>
   );
 
+  function choicesFor(now: Step): Choice[] {
+    switch (now.kind) {
+      case "choose": {
+        const actions = now.actions.map((action, index) => ({
+          id: String(index),
+          ...actionText(action, t),
+          pick: () => act(action),
+        }));
+        // Two close meanings are the whole question; "Fix" above is the way
+        // out. Unrelated ones may all be wrong.
+        if (isPageOrBill(now.actions)) return actions;
+        const other = () => type(request?.text);
+        return [...actions, { id: "other", label: t("assistant.something-else"), pick: other }];
+      }
+      case "choosePlace":
+        return now.places.map((place) => ({
+          id: place.timeZone,
+          label: place.city,
+          note: place.region,
+          pick: () => setStep({ kind: "time", place }),
+        }));
+      case "chooseBill":
+        return [
+          {
+            id: "electricity",
+            label: t("electricity.title"),
+            pick: () => setStep({ kind: "bill", bill: "electricity" }),
+          },
+          {
+            id: "internet",
+            label: t("internet.title"),
+            pick: () => setStep({ kind: "bill", bill: "internet" }),
+          },
+          {
+            id: "other",
+            label: t("assistant.another-bill"),
+            note: t("assistant.another-bill-note"),
+            pick: () => openPage("/bills"),
+          },
+        ];
+      default:
+        return [];
+    }
+  }
+
   function body(): ReactNode {
     switch (step.kind) {
       case "typing":
-        return (
-          <>
-            <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
-            <p className="assistant__muted">{t("assistant.typing-hint")}</p>
-          </>
-        );
+        return <Examples onPick={(example) => void ask({ text: example, spoken: false })} />;
       case "listening":
         return (
           <>
@@ -305,46 +355,40 @@ export function AssistantWindow() {
           </p>
         );
       case "time":
-        return (
-          <>
-            <WorldTimeAnswer place={step.place} />
-            <p className="assistant__muted">{t("assistant.ask-more")}</p>
-          </>
-        );
+        return <WorldTimeAnswer place={step.place} />;
       case "day":
+        return <DayAnswer date={step.date} />;
+      case "festival":
+        return <FestivalAnswer name={step.name} />;
+      case "bill":
+        return step.bill === "electricity" ? <ElectricityAnswer /> : <InternetAnswer />;
+      case "chooseBill":
+        return <Choices title={t("assistant.which-bill")} choices={choices} />;
+      case "change":
         return (
-          <>
-            <DayAnswer date={step.date} />
-            <p className="assistant__muted">{t("assistant.ask-more")}</p>
-          </>
-        );
-      case "confirm":
-        return (
-          <PlanCard
-            plan={step.plan}
+          <ChangeCard
+            change={step.change}
             onCancel={close}
-            onSaved={(plan, when) => {
-              void announcePlansChanged();
-              setStep({ kind: "saved", plan, when });
-            }}
+            onDone={(done) => setStep({ kind: "done", done })}
           />
         );
-      case "saved":
+      case "done":
         return (
           <div className="assistant__saved" role="status">
-            <Icon name="checkmark" className="size-4 shrink-0 text-positive" />
-            <span className="min-w-0 flex-1 truncate">
-              {t("assistant.saved").replace("{when}", step.when)}
+            <Icon name="checkmark" className="size-5 shrink-0 text-positive" />
+            <span className="min-w-0 flex-1">
+              <span className="assistant__choice-label">{step.done.title}</span>
+              <span className="assistant__choice-note truncate">{step.done.about}</span>
             </span>
             <button
               type="button"
               className="assistant__btn"
               onClick={() =>
                 api
-                  .deletePlan(step.plan.id)
+                  .assistantUndo()
                   .then(() => {
                     void announcePlansChanged();
-                    setStep({ kind: "undone" });
+                    setStep({ kind: "undone", text: step.done.undone });
                   })
                   .catch(() => setStep({ kind: "failed" }))
               }
@@ -356,11 +400,28 @@ export function AssistantWindow() {
       case "undone":
         return (
           <p className="assistant__saved" role="status">
-            {t("assistant.undone")}
+            {step.text}
           </p>
         );
+      case "noPlan":
+        return (
+          <>
+            <section aria-live="polite">
+              <h1 className="assistant__title">
+                {t("assistant.no-plan").replace("{title}", step.title)}
+              </h1>
+              <p className="assistant__muted mt-1">{t("assistant.no-plan-hint")}</p>
+            </section>
+            <PageButton route="/events" />
+          </>
+        );
       case "choose":
-        return <Choices title={t("assistant.which")} choices={choices} />;
+        return (
+          <Choices
+            title={t(isPageOrBill(step.actions) ? "assistant.page-or-bill" : "assistant.which")}
+            choices={choices}
+          />
+        );
       case "choosePlace":
         return <Choices title={t("assistant.which-place")} choices={choices} />;
       case "unknownPlace":
@@ -368,7 +429,7 @@ export function AssistantWindow() {
           <UnknownPlace
             key={step.name}
             name={step.name}
-            onName={(place) => act({ kind: "worldTime", place })}
+            onName={(place) => look({ kind: "worldTime", place })}
             again={again}
           />
         );
@@ -405,18 +466,46 @@ export function AssistantWindow() {
   }
 }
 
-function actionLabel(action: AssistantAction, t: ReturnType<typeof useSettings>["t"]): string {
-  switch (action.kind) {
+/** The Bills page or one bill: the pair that is hardest to tell apart. */
+function isPageOrBill(actions: readonly AssistantAction[]): boolean {
+  const looks = actions.flatMap((action) => (action.kind === "look" ? [action.look] : []));
+  return (
+    actions.length === 2 &&
+    looks.some((look) => look.kind === "openScreen" && look.route === "/bills") &&
+    looks.some((look) => look.kind === "bill" && !look.bill)
+  );
+}
+
+function actionText(
+  action: AssistantAction,
+  t: ReturnType<typeof useSettings>["t"],
+): Pick<Choice, "label" | "note"> {
+  if (action.kind === "change") {
+    const { change } = action;
+    return change.kind === "savePlan"
+      ? { label: t("assistant.save-as-plan").replace("{title}", change.plan.title) }
+      : {
+          label: t("assistant.move").replace("{title}", change.moving.title),
+          note: <PlanWhen moving={change.moving} />,
+        };
+  }
+  const { look } = action;
+  switch (look.kind) {
     case "worldTime":
-      return t("assistant.time-in").replace("{place}", action.place);
+      return { label: t("assistant.time-in").replace("{place}", look.place) };
     case "day":
-      return t("screen.date-details");
-    case "savePlan":
-      return t("assistant.save-as-plan").replace("{title}", action.plan.title);
-    case "openScreen": {
-      const tab = TABS.find((candidate) => candidate.to === action.route);
-      return t("assistant.open").replace("{screen}", tab ? t(tab.labelKey) : action.route);
-    }
+      return { label: t("screen.date-details") };
+    case "festival":
+      return { label: look.name };
+    case "bill":
+      return look.bill
+        ? { label: t(look.bill === "electricity" ? "electricity.title" : "internet.title") }
+        : { label: t("assistant.find-bill"), note: t("assistant.find-bill-note") };
+    case "openScreen":
+      return {
+        label: t("assistant.open-the-page").replace("{screen}", screenName(look.route, t)),
+        note: look.route === "/bills" ? t("assistant.all-bills") : undefined,
+      };
   }
 }
 
@@ -485,7 +574,6 @@ function UnknownPlace({
           className="assistant__btn assistant__btn--main"
         >
           {t("assistant.use-name")}
-          <kbd className="assistant__btn-key">Enter</kbd>
         </button>
         {again}
       </div>

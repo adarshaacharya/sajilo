@@ -4,4 +4,4 @@ import type { AssistantAction } from "./AssistantAction";
 /**
  * What a request came to.
  */
-export type AssistantReply = { "kind": "act", action: AssistantAction, } | { "kind": "unsure", choices: Array<AssistantAction>, } | { "kind": "unclear" };
+export type AssistantReply = { "kind": "act", action: AssistantAction, } | { "kind": "unsure", choices: Array<AssistantAction>, } | { "kind": "noPlan", title: string, } | { "kind": "unclear" };

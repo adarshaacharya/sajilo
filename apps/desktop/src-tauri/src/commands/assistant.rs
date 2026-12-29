@@ -4,14 +4,19 @@
 //! Everything here is a no-op in a build without an engine; see
 //! [`crate::assistant`].
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use sajilo_api::assistant::{AssistantHeard, AssistantInfo, AssistantReply};
+use chrono::Utc;
+use sajilo_api::assistant::{AssistantHeard, AssistantInfo, AssistantReply, AssistantYes};
+use sajilo_core::planner::{DayPlan, Reminder};
 use tauri::{AppHandle, Emitter, WebviewWindow, Wry};
 
-use crate::assistant::{End, Ends, engine};
+use crate::assistant::gate::Gate;
+use crate::assistant::{End, Ends, engine, meant};
 use crate::commands::float_window::{self, Floating};
+use crate::commands::{notify, plans};
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -28,6 +33,12 @@ const NO_ENGINE: &str = "This Sajilo has no assistant.";
 
 /// The request being spoken now, if any.
 static LISTENING: Mutex<Option<Arc<Ends>>> = Mutex::new(None);
+/// The changes on screen, waiting for a yes; see [`crate::assistant::gate`].
+static GATE: Mutex<Gate> = Mutex::new(Gate::new());
+/// How to take back the last change, while it is still offered.
+static UNDO: Mutex<Option<Undo>> = Mutex::new(None);
+/// Counts the requests, so a late answer to an earlier one offers nothing.
+static ASKED: AtomicU64 = AtomicU64::new(0);
 /// When the shortcut went down.
 static PRESSED_AT: Mutex<Option<Instant>> = Mutex::new(None);
 
@@ -153,23 +164,128 @@ pub fn assistant_listen_end(keep: bool) {
     end_listening(if keep { End::Finish } else { End::Cancel });
 }
 
-/// Works out what a request asks for. Reads only: whatever would save
-/// something comes back as a plan for the user to say yes to.
+/// Works out what a request asks for. Reads only: whatever would change
+/// something comes back as a card, and waits at the gate for a yes.
 #[tauri::command]
-pub async fn assistant_ask(request: String) -> Result<AssistantReply> {
+pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<AssistantReply> {
     let request = sajilo_core::limits::clip(&request, sajilo_core::limits::ASK);
+    withdraw();
+    let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
     let today =
         sajilo_core::calendar::bikram_sambat::nepali_date_from(sajilo_core::nepal_time::today())
             .map_err(|error| error.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || {
-        engine().ok_or(NO_ENGINE)?.understand(&request, today)
+    let reply = tauri::async_runtime::spawn_blocking(move || {
+        let understood = engine().ok_or(NO_ENGINE)?.understand(&request, today)?;
+        Ok::<_, String>(meant::checked(understood, &plans::load(&app)?, today))
     })
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())??;
+    // An answer that took so long that something else was asked is never shown.
+    let mut gate = GATE.lock().unwrap_or_else(PoisonError::into_inner);
+    if ASKED.load(Ordering::SeqCst) == turn {
+        gate.offer(&reply);
+    }
+    Ok(reply)
+}
+
+/// How to take a change back.
+enum Undo {
+    Remove(String),
+    PutBack(Box<DayPlan>),
+}
+
+/// Carries out a change the user was shown and said yes to: the only way the
+/// assistant ever saves anything.
+#[tauri::command]
+pub fn assistant_confirm(app: AppHandle<Wry>, yes: AssistantYes) -> Result<()> {
+    let offered = GATE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take(&yes)
+        .ok_or("Nothing is waiting for a yes.")?;
+    match carry_out(&app, yes) {
+        Ok(undo) => {
+            *UNDO.lock().unwrap_or_else(PoisonError::into_inner) = Some(undo);
+            notify::reschedule();
+            Ok(())
+        }
+        Err(error) => {
+            GATE.lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .put_back(offered);
+            Err(error)
+        }
+    }
+}
+
+fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
+    match yes {
+        AssistantYes::SavePlan { plan } => {
+            let plan = meant::sound_plan(plan).ok_or("That plan has no title, day or time.")?;
+            let id = uuid::Uuid::new_v4().to_string();
+            plans::save(
+                app,
+                &DayPlan {
+                    id: id.clone(),
+                    date: plan.date,
+                    title: plan.title,
+                    time: plan.time,
+                    reminder: plan.reminder.map(Reminder),
+                    note: String::new(),
+                    recurrence: plan.recurrence,
+                    created_at: Utc::now(),
+                    done: Default::default(),
+                }
+                .normalised(),
+            )?;
+            Ok(Undo::Remove(id))
+        }
+        AssistantYes::MovePlan { id, date } => {
+            let before = plan_with(app, &id)?;
+            plans::save(
+                app,
+                &DayPlan {
+                    date,
+                    ..before.clone()
+                },
+            )?;
+            Ok(Undo::PutBack(Box::new(before)))
+        }
+    }
+}
+
+fn plan_with(app: &AppHandle<Wry>, id: &str) -> Result<DayPlan> {
+    plans::load(app)?
+        .into_iter()
+        .find(|plan| plan.id == id)
+        .ok_or_else(|| "That plan no longer exists.".to_owned())
+}
+
+/// Takes the last change back, once.
+#[tauri::command]
+pub fn assistant_undo(app: AppHandle<Wry>) -> Result<()> {
+    let undo = UNDO
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take()
+        .ok_or("Nothing to take back.")?;
+    match undo {
+        Undo::Remove(id) => plans::delete(&app, &id)?,
+        Undo::PutBack(plan) => plans::save(&app, &plan)?,
+    }
+    notify::reschedule();
+    Ok(())
+}
+
+/// Nothing on screen is waiting for a yes any more.
+fn withdraw() {
+    GATE.lock().unwrap_or_else(PoisonError::into_inner).clear();
 }
 
 #[tauri::command]
 pub fn assistant_hide(app: AppHandle<Wry>) {
+    withdraw();
+    ASKED.fetch_add(1, Ordering::SeqCst);
     end_listening(End::Cancel);
     float_window::hide(&app, ASSISTANT);
 }

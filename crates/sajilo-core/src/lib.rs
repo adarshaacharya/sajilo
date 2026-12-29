@@ -18,6 +18,7 @@ pub mod notes;
 pub mod notify;
 pub mod numerals;
 pub mod places;
+pub mod plan_move;
 pub mod planner;
 pub mod portfolio;
 pub mod quick_plan;
