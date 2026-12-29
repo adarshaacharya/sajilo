@@ -8,6 +8,7 @@ import { useSettings } from "../../../shared/context/settings-context";
 import { api } from "../../../shared/lib/ipc";
 import { LIMITS } from "../../../shared/lib/limits";
 import type { AssistantPlan } from "../../../types/api/AssistantPlan";
+import type { AssistantPlanPart } from "../../../types/api/AssistantPlanPart";
 import { REMINDERS, REPEATS } from "../../calendar/_components/day-plan-section";
 import { dayNote, dayTitle, timeTitle } from "../_lib/day-text";
 import { useDays } from "../_lib/use-days";
@@ -19,20 +20,23 @@ const FIRST_TIME = { hour: 9, minute: 0 };
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-type Line = "what" | "day" | "time" | "repeat";
+type Line = "what" | AssistantPlanPart;
 
 /**
  * What was understood, large enough that a wrong name, day or time is seen at
- * a glance. Any line opens to be put right. The keyboard is left off Save on
+ * a glance. Any line opens to be put right, and one that wasn't said clearly
+ * asks to be looked at until it has been. The keyboard is left off Save on
  * purpose: a second Enter would save a plan nobody had read.
  */
 export function PlanCard({
   plan: understood,
+  check,
   busy,
   onYes,
   onCancel,
 }: {
   plan: AssistantPlan;
+  check: AssistantPlanPart[];
   busy: boolean;
   onYes: SayYes;
   onCancel: () => void;
@@ -41,6 +45,7 @@ export function PlanCard({
   const { t } = settings;
   const [plan, setPlan] = useState(understood);
   const [open, setOpen] = useState<Line | null>(null);
+  const [unchecked, setUnchecked] = useState<Line[]>(check);
   const change = (next: Partial<AssistantPlan>) => setPlan((now) => ({ ...now, ...next }));
   const found = useDays([plan.date]);
   const day = found?.days[0];
@@ -63,7 +68,11 @@ export function PlanCard({
   const repeat = REPEATS.find((item) => item.id === plan.recurrence);
   const line = (id: Line) => ({
     open: open === id,
-    onToggle: () => setOpen((now) => (now === id ? null : id)),
+    unsure: unchecked.includes(id),
+    onToggle: () => {
+      setOpen((now) => (now === id ? null : id));
+      setUnchecked((now) => now.filter((other) => other !== id));
+    },
   });
 
   return (
@@ -101,7 +110,7 @@ export function PlanCard({
         <Detail
           label={t("assistant.time")}
           value={timeText ?? t("planner.no-time")}
-          open={open === "time"}
+          {...line("time")}
           onToggle={() => {
             if (!plan.time) change({ time: FIRST_TIME, reminder: 0 });
             line("time").onToggle();
@@ -118,7 +127,7 @@ export function PlanCard({
             />
           )}
         </Detail>
-        {understood.recurrence !== "none" && (
+        {(understood.recurrence !== "none" || check.includes("repeat")) && (
           <Detail
             label={t("planner.repeat")}
             value={repeat ? t(repeat.labelKey) : ""}
@@ -193,6 +202,7 @@ function Detail({
   value,
   note,
   open,
+  unsure,
   onToggle,
   children,
 }: {
@@ -200,9 +210,11 @@ function Detail({
   value: string;
   note?: string;
   open: boolean;
+  unsure: boolean;
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const { t } = useSettings();
   return (
     <div className="assistant__detail">
       <button
@@ -215,6 +227,7 @@ function Detail({
           <span className="assistant__muted block">{label}</span>
           <span className="assistant__detail-value">{value}</span>
           {note && <span className="assistant__note block">{note}</span>}
+          {unsure && <span className="assistant__check">{t("assistant.check")}</span>}
         </span>
         <Icon name={open ? "checkmark" : "pencil"} className="size-4 shrink-0 text-text-muted" />
       </button>

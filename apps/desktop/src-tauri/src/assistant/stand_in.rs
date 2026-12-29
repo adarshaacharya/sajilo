@@ -13,11 +13,12 @@ use chrono::Days;
 use sajilo_api::assistant::{AssistantBill, AssistantHeard, AssistantPart, AssistantPlan};
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
+use sajilo_core::plan_move::Length;
 use sajilo_core::planner::{PlanTime, Recurrence};
 
-use super::meant::{Meant, Understood};
+use super::meant::{Meant, MoveTo, Understood};
 use super::parts::{Broke, Source};
-use super::{End, Ends, Engine, Hearing, Result};
+use super::{End, Ends, Engine, Hearing, Request, Result};
 
 pub struct StandIn;
 
@@ -98,8 +99,10 @@ const LISTENS: Duration = Duration::from_millis(2500);
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 impl Engine for StandIn {
-    fn understand(&self, request: &str, today: NepaliDate) -> Result<Understood> {
+    fn understand(&self, request: &Request) -> Result<Understood> {
+        let today = request.today;
         let request = request
+            .text
             .trim()
             .trim_end_matches(['?', '।', '.'])
             .trim_end()
@@ -182,7 +185,7 @@ fn open(route: &str) -> Meant {
 fn put_off(title: &str) -> Meant {
     Meant::MovePlan {
         title: title.to_owned(),
-        days: 4,
+        to: MoveTo::By(Length::Days(4)),
     }
 }
 
@@ -193,16 +196,19 @@ fn call_mother(today: NepaliDate, title: &str) -> Result<Meant> {
         .and_then(|day| day.checked_add_days(Days::new(1)))
         .and_then(|day| nepali_date_from(day).ok())
         .ok_or("No tomorrow in the calendar.")?;
-    Ok(Meant::SavePlan(AssistantPlan {
-        title: title.to_owned(),
-        date: tomorrow,
-        time: Some(PlanTime {
-            hour: 17,
-            minute: 0,
-        }),
-        recurrence: Recurrence::None,
-        reminder: Some(0),
-    }))
+    Ok(Meant::SavePlan {
+        plan: AssistantPlan {
+            title: title.to_owned(),
+            date: tomorrow,
+            time: Some(PlanTime {
+                hour: 17,
+                minute: 0,
+            }),
+            recurrence: Recurrence::None,
+            reminder: Some(0),
+        },
+        check: Vec::new(),
+    })
 }
 
 #[cfg(test)]
@@ -217,12 +223,20 @@ mod tests {
     };
 
     fn asked(request: &str) -> Understood {
-        StandIn.understand(request, TODAY).unwrap()
+        StandIn
+            .understand(&Request {
+                text: request,
+                today: TODAY,
+                time: PlanTime { hour: 9, minute: 0 },
+                plans: &[],
+            })
+            .unwrap()
     }
 
     #[test]
     fn a_plan_comes_with_its_day_worked_out() {
-        let Understood::Act(Meant::SavePlan(plan)) = asked("भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ")
+        let Understood::Act(Meant::SavePlan { plan, .. }) =
+            asked("भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ")
         else {
             panic!("expected a plan to confirm");
         };

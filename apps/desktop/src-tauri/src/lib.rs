@@ -617,6 +617,7 @@ pub fn run() {
     app.run(|app, event| {
         if matches!(event, tauri::RunEvent::Exit) {
             commands::link_card::quitting(app);
+            commands::assistant::quitting();
         }
         // macOS never starts a second copy: opening Sajilo again from
         // Finder, Spotlight or Launchpad sends the running one a reopen

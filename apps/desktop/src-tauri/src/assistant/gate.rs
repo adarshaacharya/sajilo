@@ -19,9 +19,13 @@ impl Gate {
     /// Holds the changes in `reply`, in place of whatever was there.
     pub fn offer(&mut self, reply: &AssistantReply) {
         let actions = match reply {
-            AssistantReply::Act { action } => std::slice::from_ref(action),
+            AssistantReply::Act { action, .. } => std::slice::from_ref(action),
             AssistantReply::Unsure { choices } => choices,
-            AssistantReply::NoPlan { .. } | AssistantReply::Unclear => &[],
+            AssistantReply::Together { .. }
+            | AssistantReply::NoPlan { .. }
+            | AssistantReply::Several
+            | AssistantReply::Help
+            | AssistantReply::Unclear => &[],
         };
         self.0 = actions
             .iter()
@@ -95,8 +99,12 @@ mod tests {
     fn saving() -> AssistantReply {
         AssistantReply::Act {
             action: AssistantAction::Change {
-                change: AssistantChange::SavePlan { plan: plan() },
+                change: AssistantChange::SavePlan {
+                    plan: plan(),
+                    check: Vec::new(),
+                },
             },
+            missing: None,
         }
     }
 
@@ -116,6 +124,7 @@ mod tests {
                     },
                 },
             },
+            missing: None,
         }
     }
 
@@ -159,6 +168,7 @@ mod tests {
             action: AssistantAction::Look {
                 look: AssistantLook::Day { date: DAY },
             },
+            missing: None,
         });
         assert!(
             gate.take(&AssistantYes::SavePlan { plan: plan() })

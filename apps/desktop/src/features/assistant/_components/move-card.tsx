@@ -1,14 +1,16 @@
 import { useSettings } from "../../../shared/context/settings-context";
+import type { Conversion } from "../../../shared/lib/ipc";
 import { digits } from "../../../shared/lib/numerals";
 import { daysBetween } from "../../../shared/lib/relative-day";
 import type { AssistantMove } from "../../../types/api/AssistantMove";
+import type { CountedFrom } from "../../../types/api/CountedFrom";
 import { dayNote, dayTitle, timeTitle } from "../_lib/day-text";
 import { useDays } from "../_lib/use-days";
 import type { SayYes } from "./change-card";
 import { Choices } from "./choices";
 
 /**
- * A plan put off by some days: each day that can mean, to pick from. Picking
+ * A plan put on another day: each day that can mean, to pick from. Picking
  * is the yes, since the whole date is on the button, so nothing asks twice.
  */
 export function MoveCard({
@@ -30,6 +32,18 @@ export function MoveCard({
   const time = moving.time && timeTitle(moving.time, settings);
   const title = t(moving.days.length > 1 ? "assistant.move-which" : "assistant.move-to-this");
 
+  /** What tells two days apart. A day that was named, or one before the
+   * plan's own, needs no more than its date. */
+  const counted = (from: CountedFrom, day: Conversion) => {
+    const start = { today: todayIso, plan: now.gregorian, named: null }[from];
+    const days = start ? daysBetween(start, day.gregorian) : 0;
+    if (days <= 0) return null;
+    return t(from === "today" ? "assistant.days-from-today" : "assistant.days-from-plan").replace(
+      "{n}",
+      digits(days, numerals),
+    );
+  };
+
   return (
     <fieldset disabled={busy} className="min-w-0">
       <Choices
@@ -41,17 +55,13 @@ export function MoveCard({
         choices={moving.days.flatMap(({ date, countedFrom }, index) => {
           const day = days[index];
           if (!day) return [];
-          const from = countedFrom === "today" ? todayIso : now.gregorian;
           const label = dayTitle(day, todayIso, settings);
           return {
             id: countedFrom,
             label,
-            note: `${t(
-              countedFrom === "today" ? "assistant.days-from-today" : "assistant.days-from-plan",
-            ).replace(
-              "{n}",
-              digits(daysBetween(from, day.gregorian), numerals),
-            )} · ${dayNote(day, todayIso, settings)}`,
+            note: [counted(countedFrom, day), dayNote(day, todayIso, settings)]
+              .filter(Boolean)
+              .join(" · "),
             pick: () =>
               onYes(
                 { kind: "movePlan", id: moving.id, date },

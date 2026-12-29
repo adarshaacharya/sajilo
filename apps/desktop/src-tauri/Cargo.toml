@@ -32,6 +32,12 @@ sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 fs4 = "1"
 serde.workspace = true
 serde_json.workspace = true
+# Asks the assistant's model on this computer; only `assistant::model::asking`
+# touches it. Held to one version: every 0.x of it renames things.
+rig = { version = "=0.47.2", default-features = false, features = ["reqwest"] }
+# Only to say which cryptography reqwest should use, as the updater does. The
+# model is asked without any, but reqwest won't build a client without knowing.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 rusqlite.workspace = true
 # 2.12 at least: it brings tray-icon 0.25.1, without which a left click on the
 # macOS 27 tray opens the menu instead of the popover.

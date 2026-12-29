@@ -18,8 +18,18 @@ import type { OfficeList } from "./_lib/office-lists";
 
 type Tab = ToolId;
 
-/** The tools a link, a tip among them, may open directly. */
-const LINKABLE = new Set<string>(["clock", "nepali", "emergency"]);
+/** The tools a link, a tip or the assistant may open directly. The date
+ * converter has a page of its own. */
+const LINKABLE = new Set<string>([
+  "clock",
+  "nepali",
+  "emergency",
+  "stopwatch",
+  "land",
+  "weight",
+  "vat",
+  "interest",
+] satisfies Tab[]);
 
 export function Tools() {
   const { t } = useSettings();

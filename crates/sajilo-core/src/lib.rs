@@ -23,6 +23,7 @@ pub mod planner;
 pub mod portfolio;
 pub mod quick_plan;
 pub mod rashifal;
+pub mod said_day;
 pub mod sip;
 pub mod sound;
 pub mod tools;

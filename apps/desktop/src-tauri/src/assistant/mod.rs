@@ -8,24 +8,42 @@
 //!
 //! No engine ships yet. A released build has none, and then there is no
 //! button, tray item, setting or shortcut either: every one of them asks
-//! [`engine`] first. A development build has a stand-in that knows a few
-//! fixed sentences ([`stand_in`]), so the window can be tried and tested.
+//! [`engine`] first. A development build has the model ([`model`]) when it is
+//! told where one is, and otherwise a stand-in that knows a few fixed
+//! sentences ([`stand_in`]), so the window can be tried and tested.
 
 pub mod gate;
 pub mod meant;
+#[cfg(debug_assertions)]
+mod model;
 pub mod parts;
 #[cfg(debug_assertions)]
 mod stand_in;
 
+#[cfg(debug_assertions)]
+use std::sync::OnceLock;
 use std::sync::{Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
 use sajilo_api::assistant::AssistantHeard;
 use sajilo_core::NepaliDate;
+use sajilo_core::planner::{DayPlan, PlanTime};
 
 use meant::Understood;
 
 type Result<T> = std::result::Result<T, String>;
+
+/// One request, and what it takes to read it.
+pub struct Request<'a> {
+    /// As the user wrote or said it, in Nepali or English letters.
+    pub text: &'a str,
+    /// Nepal's, for "tomorrow" and "Friday".
+    pub today: NepaliDate,
+    /// Nepal's, for "in two hours".
+    pub time: PlanTime,
+    /// What the user has saved, to know whether a plan to change is there.
+    pub plans: &'a [DayPlan],
+}
 
 /// Turns a request into something Sajilo can do.
 ///
@@ -34,10 +52,14 @@ type Result<T> = std::result::Result<T, String>;
 /// Sajilo's own data, after this has said which one was asked for. What it
 /// says is checked in [`meant`], and a change waits in [`gate`] for a yes.
 pub trait Engine: Send + Sync {
-    /// Reads one request, in Nepali or English letters. `today` is Nepal's,
-    /// for "tomorrow" and "Friday". May take seconds: called off the main
-    /// thread.
-    fn understand(&self, request: &str, today: NepaliDate) -> Result<Understood>;
+    /// Reads one request. May take seconds: called off the main thread.
+    fn understand(&self, request: &Request) -> Result<Understood>;
+
+    /// The window opened, so a request is likely soon. Returns at once.
+    fn wake(&self) {}
+
+    /// Sajilo is closing: let go of everything.
+    fn rest(&self) {}
 
     /// How it takes a spoken request, if it can.
     fn hearing(&self) -> Option<&dyn Hearing> {
@@ -60,7 +82,11 @@ pub trait Hearing: Send + Sync {
 /// The engine this build has.
 #[cfg(debug_assertions)]
 pub fn engine() -> Option<&'static dyn Engine> {
-    Some(&stand_in::StandIn)
+    static MODEL: OnceLock<Option<model::Model>> = OnceLock::new();
+    let model = MODEL.get_or_init(model::Model::from_env).as_ref();
+    model
+        .map(|model| model as &dyn Engine)
+        .or(Some(&stand_in::StandIn))
 }
 
 /// The engine this build has: none yet.

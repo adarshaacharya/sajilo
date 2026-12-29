@@ -23,6 +23,7 @@ import { type Choice, Choices } from "./_components/choices";
 import { Listening } from "./_components/listening";
 import { PlanWhen } from "./_components/move-card";
 import { openPage, PageButton } from "./_components/page-button";
+import { Together } from "./_components/together";
 import { screenName } from "./_lib/screens";
 import { useFitHeight } from "./_lib/use-fit-height";
 
@@ -43,6 +44,7 @@ type Step =
   | { kind: "festival"; name: string }
   | { kind: "bill"; bill: AssistantBill }
   | { kind: "chooseBill" }
+  | { kind: "together"; looks: AssistantLook[] }
   | { kind: "change"; change: AssistantChange }
   | { kind: "done"; done: Done }
   | { kind: "undone"; text: string }
@@ -50,6 +52,8 @@ type Step =
   | { kind: "choose"; actions: AssistantAction[] }
   | { kind: "choosePlace"; places: ClockCity[] }
   | { kind: "unknownPlace"; name: string }
+  | { kind: "several" }
+  | { kind: "help" }
   | { kind: "unclear" }
   | { kind: "silent" }
   | { kind: "failed" };
@@ -76,6 +80,9 @@ export function AssistantWindow() {
   const [step, setStep] = useState<Step>({ kind: "typing" });
   const [request, setRequest] = useState<Request | null>(null);
   const [text, setText] = useState("");
+  /** A plan that was to be changed and isn't there, above what the request
+   * comes to without it. */
+  const [missing, setMissing] = useState<string | null>(null);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const box = useRef<HTMLInputElement>(null);
   // Every new request, and closing, makes an answer still on its way stale.
@@ -120,14 +127,16 @@ export function AssistantWindow() {
       const mine = ++turn.current;
       setRequest({ ...asked, text: asked.text.trim() });
       setText("");
+      setMissing(null);
       setStep({ kind: "working" });
       try {
         const reply = await api.assistantAsk(asked.text);
         if (mine !== turn.current) return;
-        if (reply.kind === "act") act(reply.action);
-        else if (reply.kind === "unsure") setStep({ kind: "choose", actions: reply.choices });
-        else if (reply.kind === "noPlan") setStep({ kind: "noPlan", title: reply.title });
-        else setStep({ kind: "unclear" });
+        if (reply.kind === "act") {
+          setMissing(reply.missing);
+          act(reply.action);
+        } else if (reply.kind === "unsure") setStep({ kind: "choose", actions: reply.choices });
+        else setStep(reply);
       } catch {
         if (mine === turn.current) setStep({ kind: "failed" });
       }
@@ -285,6 +294,10 @@ export function AssistantWindow() {
           )}
         </form>
 
+        {missing && (step.kind === "change" || isAnswer(step)) && (
+          <p className="assistant__muted">{t("assistant.no-plan").replace("{title}", missing)}</p>
+        )}
+
         {body()}
 
         {info?.standIn && <p className="assistant__stand-in">{t("assistant.stand-in")}</p>}
@@ -362,6 +375,8 @@ export function AssistantWindow() {
         return <FestivalAnswer name={step.name} />;
       case "bill":
         return step.bill === "electricity" ? <ElectricityAnswer /> : <InternetAnswer />;
+      case "together":
+        return <Together looks={step.looks} onLook={look} />;
       case "chooseBill":
         return <Choices title={t("assistant.which-bill")} choices={choices} />;
       case "change":
@@ -433,6 +448,20 @@ export function AssistantWindow() {
             again={again}
           />
         );
+      case "several":
+        return (
+          <section aria-live="polite">
+            <h1 className="assistant__title">{t("assistant.several")}</h1>
+            <p className="assistant__muted mt-1">{t("assistant.several-hint")}</p>
+          </section>
+        );
+      case "help":
+        return (
+          <section aria-live="polite">
+            <h1 className="assistant__title mb-2.5">{t("assistant.can-ask")}</h1>
+            <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
+          </section>
+        );
       case "unclear":
         return (
           <section aria-live="polite">
@@ -464,6 +493,11 @@ export function AssistantWindow() {
         );
     }
   }
+}
+
+/** A step that shows an answer, rather than asking or reporting something. */
+function isAnswer(step: Step): boolean {
+  return ["time", "day", "festival", "bill", "together"].includes(step.kind);
 }
 
 /** The Bills page or one bill: the pair that is hardest to tell apart. */

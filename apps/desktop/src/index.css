@@ -7325,6 +7325,15 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 13px;
   line-height: 19px;
 }
+/* On a line of a plan that wasn't said clearly. */
+.assistant__check {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-accent-mark);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+}
 /* A question with its answers under it, read before anything is pressed. */
 .assistant__question {
   overflow-wrap: anywhere;

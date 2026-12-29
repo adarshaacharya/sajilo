@@ -8,16 +8,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
-use chrono::Utc;
+use chrono::{Timelike, Utc};
 use sajilo_api::assistant::{
     AssistantHeard, AssistantInfo, AssistantPart, AssistantParts, AssistantReply, AssistantYes,
 };
-use sajilo_core::planner::{DayPlan, Reminder};
+use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
 use crate::assistant::parts::{self, Parts};
-use crate::assistant::{End, Ends, engine, meant};
+use crate::assistant::{End, Ends, Request, engine, meant};
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{notify, plans, reminder_card};
 
@@ -153,15 +153,16 @@ pub fn assistant_open(app: AppHandle<Wry>, listen: Option<bool>) {
 }
 
 fn show(app: &AppHandle<Wry>, listen: bool) {
-    if engine().is_none() {
+    let Some(engine) = engine() else {
         return;
-    }
+    };
     // Nothing to ask yet: to where it can be downloaded.
     if !has(AssistantPart::Understands) {
         reminder_card::open_screen(app.clone(), SETTINGS.to_owned());
         return;
     }
     let listen = listen && hears();
+    engine.wake();
     end_listening(End::Cancel);
     // The popover would lie over it, and has been left for this. Pinned, it
     // stays where the user put it.
@@ -277,12 +278,21 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
     }
     withdraw();
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
-    let today =
-        sajilo_core::calendar::bikram_sambat::nepali_date_from(sajilo_core::nepal_time::today())
-            .map_err(|error| error.to_string())?;
+    let now = sajilo_core::nepal_time::now();
+    let today = sajilo_core::calendar::bikram_sambat::nepali_date_from(now.date_naive())
+        .map_err(|error| error.to_string())?;
     let reply = tauri::async_runtime::spawn_blocking(move || {
-        let understood = engine().ok_or(NO_ENGINE)?.understand(&request, today)?;
-        Ok::<_, String>(meant::checked(understood, &plans::load(&app)?, today))
+        let plans = plans::load(&app)?;
+        let understood = engine().ok_or(NO_ENGINE)?.understand(&Request {
+            text: &request,
+            today,
+            time: PlanTime {
+                hour: now.hour(),
+                minute: now.minute(),
+            },
+            plans: &plans,
+        })?;
+        Ok::<_, String>(meant::checked(understood, &plans, today))
     })
     .await
     .map_err(|error| error.to_string())??;
@@ -394,6 +404,13 @@ pub fn assistant_hide(app: AppHandle<Wry>) {
     ASKED.fetch_add(1, Ordering::SeqCst);
     end_listening(End::Cancel);
     float_window::hide(&app, ASSISTANT);
+}
+
+/// Sajilo is closing.
+pub fn quitting() {
+    if let Some(engine) = engine() {
+        engine.rest();
+    }
 }
 
 /// Puts the window away when the user clicks somewhere else.

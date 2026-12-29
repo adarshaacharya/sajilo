@@ -1,0 +1,368 @@
+//! One question to the model, and what came back.
+//!
+//! The model server speaks the usual chat format, and Rig speaks it for us.
+//! Nothing outside this file knows about Rig. It doesn't run anything the
+//! model names, and it doesn't check it either: that is [`super::reading`]
+//! and [`crate::assistant::meant`].
+
+use std::time::Duration;
+
+use rig::Model;
+use rig::completion::{CompletionRequest, FinishReason, ToolDefinition};
+use rig::error::ProviderError;
+use rig::message::ToolName;
+use rig::providers::llamacpp;
+use rig::providers::llamacpp::extension::LlamaCppOptions;
+use rig::providers::openai::OpenAIConfig;
+use rig::providers::openai::wire::{BodyRewrite, Chat, Dialect, LLAMACPP};
+use rig::rig_reqwest::{ReqwestClient, reqwest};
+use serde::Deserialize;
+use serde_json::{Map, Value};
+use tokio::runtime::Runtime;
+
+use super::server::Address;
+
+/// What the model was trained to be told, word for word; see
+/// `data/assistant/README.md`.
+const INSTRUCTIONS: &str = include_str!("../../../../../../data/assistant/instructions.txt");
+pub const TOOLS: &str = include_str!("../../../../../../data/assistant/tools.json");
+/// Far more than any answer needs. It only ends a reply that never would.
+const MOST_WORD_PIECES: u64 = 500;
+
+/// Actions that need something already saved.
+pub const ON_SAVED: [&str; 2] = ["change_plan", "remove_item"];
+
+/// Which actions the model is shown.
+///
+/// Each list keeps a slot of its own in the server's memory. The list is
+/// thousands of word pieces long, and a question put in the other list's slot
+/// would have all of them read again: seconds instead of a fraction of one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shown {
+    All,
+    /// All but [`ON_SAVED`].
+    NothingSaved,
+}
+
+/// An action the model named, with whatever it filled in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Call {
+    pub name: String,
+    pub args: Map<String, Value>,
+}
+
+/// The model's whole reply.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Said {
+    pub calls: Vec<Call>,
+    /// What it said besides, or in place of, an action.
+    pub word: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Trouble {
+    /// The server went away before it answered.
+    Gone(String),
+    /// It is there and never answered.
+    TooLong,
+    /// It answered with an error.
+    Refused(String),
+}
+
+impl std::fmt::Display for Trouble {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Gone(why) => write!(f, "The assistant's model stopped: {why}"),
+            Self::TooLong => f.write_str("The assistant's model took too long."),
+            Self::Refused(why) => write!(f, "The assistant's model couldn't answer: {why}"),
+        }
+    }
+}
+
+/// Rig sends the instructions as a list of parts, and the model's own format
+/// then puts a space after them that its training never had: enough to change
+/// some answers. Rig has no setting for it. The rewrite it keeps for another
+/// provider happens to send plain text, so that one is borrowed here; the
+/// test below would notice if it ever did anything else.
+static PLAIN_TEXT: Dialect = {
+    let mut dialect = LLAMACPP;
+    dialect.quirks.rewrite = BodyRewrite::Perplexity;
+    dialect
+};
+
+pub struct Asker {
+    runtime: Runtime,
+    http: ReqwestClient,
+    tools: Vec<ToolDefinition>,
+    patience: Duration,
+}
+
+impl Asker {
+    /// `patience` is how long an answer may take.
+    pub fn new(patience: Duration) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        struct Tool {
+            name: String,
+            description: String,
+            parameters: Value,
+        }
+        let tools: Vec<Tool> = serde_json::from_str(TOOLS).map_err(|error| error.to_string())?;
+        // An error means that it was said already.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        Ok(Self {
+            runtime: tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|error| error.to_string())?,
+            // Never through a proxy: the server is on this computer, and the
+            // request is nobody else's to see.
+            http: reqwest::Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .map_err(|error| error.to_string())?
+                .into(),
+            tools: tools
+                .into_iter()
+                .map(|tool| {
+                    let name = ToolName::new(tool.name).map_err(|error| error.to_string())?;
+                    Ok(ToolDefinition::new(name, tool.description, tool.parameters))
+                })
+                .collect::<Result<_, String>>()?,
+            patience,
+        })
+    }
+
+    /// Asks about one request. Waits for the answer: not for the main thread.
+    pub fn ask(&self, at: &Address, request: &str, shown: Shown) -> Result<Said, Trouble> {
+        let mut config = OpenAIConfig::with_key(&PLAIN_TEXT, at.key.clone());
+        config.base_url = format!("{}/v1", at.url);
+        let model: Model<Chat> = config.connect(self.http.clone()).chat(llamacpp::LLAMA_CPP);
+        let (slot, hidden): (_, &[&str]) = match shown {
+            Shown::All => (0, &[]),
+            Shown::NothingSaved => (1, &ON_SAVED),
+        };
+        let question = CompletionRequest::new(request)
+            .preamble(INSTRUCTIONS)
+            .tools(
+                self.tools
+                    .iter()
+                    .filter(|tool| !hidden.contains(&tool.name.as_str()))
+                    .cloned(),
+            )
+            .temperature(0.0)
+            .max_tokens(MOST_WORD_PIECES)
+            .provider_option(LlamaCppOptions::new().id_slot(slot));
+        let reply = self
+            .runtime
+            .block_on(async { tokio::time::timeout(self.patience, model.call(question)).await })
+            .map_err(|_| Trouble::TooLong)?
+            .map_err(|error| match error {
+                ProviderError::Http(error) => Trouble::Gone(error.to_string()),
+                error => Trouble::Refused(error.to_string()),
+            })?;
+        // Rig closes the brackets of a call that is broken or was cut short,
+        // and hands it over. Half a title is not what was asked for.
+        if reply.finish_reason() == Some(FinishReason::Length)
+            || reply.unfinished_calls().next().is_some()
+            || reply
+                .tool_calls()
+                .any(|call| call.function.invalid_arguments.is_some())
+        {
+            return Ok(Said::default());
+        }
+        Ok(Said {
+            calls: reply
+                .tool_calls()
+                .map(|call| Call {
+                    name: call.function.name.to_string(),
+                    args: call.function.arguments.clone(),
+                })
+                .collect(),
+            word: reply.text().trim().to_owned(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::super::pretend::{self, Answer, Asked, calls, on_a_thread, word};
+    use super::*;
+
+    fn asker() -> Asker {
+        Asker::new(Duration::from_secs(5)).unwrap()
+    }
+
+    fn said(answer: impl Fn() -> Answer + Send + 'static) -> Result<Said, Trouble> {
+        let (at, _) = on_a_thread(move |_| answer());
+        asker().ask(&at, "namaste", Shown::All)
+    }
+
+    fn sent(shown: Shown) -> (Asked, Value) {
+        let (at, asked) = on_a_thread(|_| word("none"));
+        asker().ask(&at, "भोलि \"५ बजे\" \n meeting", shown).unwrap();
+        let question = asked.lock().unwrap().remove(0);
+        let body = serde_json::from_str(&question.body).unwrap();
+        (question, body)
+    }
+
+    /// The model's own format is written from this by the server, so with
+    /// these the same as in its training the prompt is too, to the byte.
+    #[test]
+    fn the_question_is_the_one_the_model_was_trained_on() {
+        let (question, body) = sent(Shown::All);
+        assert_eq!(question.path, "/v1/chat/completions");
+        assert_eq!(question.key.as_deref(), Some("a key"));
+        assert_eq!(
+            body["messages"],
+            json!([
+                { "role": "system", "content": INSTRUCTIONS },
+                { "role": "user", "content": "भोलि \"५ बजे\" \n meeting" },
+            ]),
+            "plain text, not a list of parts"
+        );
+        let tools: Vec<Value> = serde_json::from_str(TOOLS).unwrap();
+        let trained: Vec<Value> = tools
+            .iter()
+            .map(|tool| json!({ "type": "function", "function": tool }))
+            .collect();
+        assert_eq!(body["tools"], Value::Array(trained));
+    }
+
+    /// Everything sent besides. Anything new here changes how the model
+    /// answers, and should be measured first.
+    #[test]
+    fn nothing_else_is_asked_of_the_model() {
+        let (_, mut body) = sent(Shown::All);
+        let body = body.as_object_mut().unwrap();
+        for known in ["messages", "tools", "model"] {
+            body.remove(known);
+        }
+        assert_eq!(
+            Value::Object(body.clone()),
+            json!({ "temperature": 0.0, "max_tokens": 500, "id_slot": 0 })
+        );
+    }
+
+    #[test]
+    fn a_shorter_list_has_a_place_of_its_own() {
+        let (_, body) = sent(Shown::NothingSaved);
+        assert_eq!(body["id_slot"], 1);
+        let names: Vec<&str> = body["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|tool| tool["function"]["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names.len(), 44);
+        assert!(!names.iter().any(|name| ON_SAVED.contains(name)));
+    }
+
+    /// Changed on purpose, with a model that knows the new words? Then change
+    /// these too. Otherwise put the files back; see their README.
+    #[test]
+    fn the_words_are_the_ones_of_the_training() {
+        let mark = |text: &str| {
+            text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |mark, byte| {
+                (mark ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+            })
+        };
+        assert_eq!(mark(INSTRUCTIONS), 0x2152_33ae_5c48_57e9);
+        assert_eq!(mark(TOOLS), 0xf847_48ef_7983_f752);
+    }
+
+    #[test]
+    fn it_hands_over_what_the_model_named() {
+        let named = said(|| {
+            calls(&[
+                ("world_time", json!({ "city": "Doha" })),
+                ("water_today", json!({})),
+            ])
+        })
+        .unwrap();
+        let names: Vec<_> = named.calls.iter().map(|call| call.name.as_str()).collect();
+        assert_eq!(names, ["world_time", "water_today"]);
+        assert_eq!(named.calls[0].args["city"], "Doha");
+        assert_eq!(said(|| word(" several\n")).unwrap().word, "several");
+    }
+
+    /// The model writes this text itself, so it can be anything at all. None
+    /// of it may come through as half of an action.
+    #[test]
+    fn a_broken_reply_names_nothing() {
+        let call = |arguments: Value| {
+            json!({
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{
+                    "id": "1",
+                    "type": "function",
+                    "function": { "name": "add_plan", "arguments": arguments },
+                }],
+            })
+        };
+        let broken = [
+            // Cut short: half of the title.
+            ("length", call(json!("{\"title\": \"Call moth"))),
+            ("tool_calls", call(json!("{\"title\": \"Call moth"))),
+            ("length", call(json!("{\"title\": \"Call mother\"}"))),
+            ("tool_calls", call(json!("title: Call"))),
+            ("tool_calls", call(json!("[1, 2]"))),
+            ("tool_calls", call(json!("null"))),
+            ("tool_calls", call(json!(7))),
+            ("stop", json!({ "role": "assistant", "content": null })),
+            ("stop", json!({ "role": "assistant" })),
+        ];
+        for (finish, message) in broken {
+            let shown = message.to_string();
+            let reply = said(move || pretend::reply(finish, message.clone()));
+            let named = reply.map_or(0, |said| {
+                said.calls
+                    .iter()
+                    .filter(|call| call.args.contains_key("title"))
+                    .count()
+            });
+            assert_eq!(named, 0, "{finish} {shown}");
+        }
+    }
+
+    #[test]
+    fn what_is_no_reply_is_an_error() {
+        for (status, body) in [
+            (200, ""),
+            (200, "<html>"),
+            (200, "{}"),
+            (200, "{\"choices\": []}"),
+            (500, "{\"error\": {\"message\": \"Failed to parse input\"}}"),
+            (401, "{}"),
+            (302, ""),
+        ] {
+            let got = said(move || Answer::Http(status, body.to_owned()));
+            assert!(
+                matches!(got, Err(Trouble::Refused(_))),
+                "{status} {body}: {got:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn it_tells_a_server_that_went_away_from_one_that_hangs() {
+        assert!(matches!(said(|| Answer::HangUp), Err(Trouble::Gone(_))));
+        let nobody = Address {
+            url: "http://127.0.0.1:9".to_owned(),
+            key: String::new(),
+        };
+        assert!(matches!(
+            asker().ask(&nobody, "namaste", Shown::All),
+            Err(Trouble::Gone(_))
+        ));
+        let (at, _) = on_a_thread(|_| Answer::Hang);
+        let hurried = Asker::new(Duration::from_millis(200)).unwrap();
+        assert_eq!(
+            hurried.ask(&at, "namaste", Shown::All),
+            Err(Trouble::TooLong)
+        );
+    }
+}

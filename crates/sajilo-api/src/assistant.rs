@@ -28,6 +28,14 @@ dto_enum! {
         WomanVoice,
     }
 
+    /// A line of a plan on its card.
+    #[derive(PartialOrd, Ord)]
+    pub enum AssistantPlanPart {
+        Day,
+        Time,
+        Repeat,
+    }
+
     /// How the download is going.
     pub enum AssistantDownload {
         /// Nothing is on its way.
@@ -122,7 +130,12 @@ dto! {
     /// first, and done only by an [`AssistantYes`].
     #[serde(tag = "kind")]
     pub enum AssistantChange {
-        SavePlan { plan: AssistantPlan },
+        SavePlan {
+            plan: AssistantPlan,
+            /// Lines that weren't said clearly, or couldn't be kept as said:
+            /// the card asks for a look at them.
+            check: Vec<AssistantPlanPart>,
+        },
         MovePlan { moving: AssistantMove },
     }
 
@@ -136,11 +149,22 @@ dto! {
     /// What a request came to.
     #[serde(tag = "kind")]
     pub enum AssistantReply {
-        Act { action: AssistantAction },
+        Act {
+            action: AssistantAction,
+            /// The plan that was asked to be changed and isn't there, when
+            /// this is what the request comes to without it.
+            missing: Option<String>,
+        },
+        /// Several of one kind, answered together. Never a page.
+        Together { looks: Vec<AssistantLook> },
         /// More than one thing fits; the user picks.
         Unsure { choices: Vec<AssistantAction> },
         /// There is no such plan to change.
         NoPlan { title: String },
+        /// Different things in one request: one at a time, please.
+        Several,
+        /// What the assistant can do was asked.
+        Help,
         /// Nothing fits.
         Unclear,
     }

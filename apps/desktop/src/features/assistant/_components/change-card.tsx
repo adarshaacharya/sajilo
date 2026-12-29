@@ -59,7 +59,13 @@ export function ChangeCard({
   return (
     <>
       {change.kind === "savePlan" ? (
-        <PlanCard plan={change.plan} busy={busy} onYes={say} onCancel={onCancel} />
+        <PlanCard
+          plan={change.plan}
+          check={change.check}
+          busy={busy}
+          onYes={say}
+          onCancel={onCancel}
+        />
       ) : (
         <MoveCard moving={change.moving} busy={busy} onYes={say} />
       )}

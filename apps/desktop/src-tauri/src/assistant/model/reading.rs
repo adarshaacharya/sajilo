@@ -1,0 +1,930 @@
+//! From the actions the model named to something Sajilo can do.
+//!
+//! The model is never trusted with a fact. It gives the user's words, and the
+//! day, the time and the page are worked out here. Whatever it left out,
+//! made up or wrote wrongly ends in a question, in a line on the card marked
+//! to be checked, or in the page where the user can do it, and never in a
+//! guess that looks certain.
+
+use sajilo_api::assistant::{AssistantBill, AssistantPlan, AssistantPlanPart};
+use sajilo_core::NepaliDate;
+use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
+use sajilo_core::config::Pack;
+use sajilo_core::config::kalimati::KalimatiPack;
+use sajilo_core::numerals::to_ascii_digits;
+use sajilo_core::plan_move::any_called;
+use sajilo_core::planner::{PlanTime, Recurrence, Reminder};
+use sajilo_core::said_day::{ReadTime, Wanted, read_day, read_length, read_time};
+use sajilo_core::sound::sound_key;
+use serde_json::Value;
+
+use super::asking::{Call, ON_SAVED, Said, Shown};
+use crate::assistant::meant::{Meant, MoveTo, Understood};
+use crate::assistant::{Request, Result};
+
+/// More answers than this at once is a model going round in circles.
+const MOST_AT_ONCE: usize = 4;
+/// How the model says a detail is the user's own list, not a name.
+const MINE: &str = "mine";
+
+/// What `request` comes to, asking with `ask`.
+///
+/// When the model wants to change a plan that isn't there, it is asked the
+/// same thing once more without the actions that need one: most often it was
+/// a new plan. It isn't told that the first answer failed, because a small
+/// model then only repeats it.
+pub fn understood(
+    request: &Request,
+    mut ask: impl FnMut(Shown) -> Result<Said>,
+) -> Result<Understood> {
+    let first = ask(Shown::All)?;
+    if let [call] = first.calls.as_slice()
+        && let Some(missing) = missing_plan(call, request)
+    {
+        let second = ask(Shown::NothingSaved)?;
+        // Not shown, but a model can still write it.
+        if let [call] = second.calls.as_slice()
+            && !ON_SAVED.contains(&call.name.as_str())
+            && let Some(meant) = meant(call, request)
+        {
+            return Ok(Understood::Instead { missing, meant });
+        }
+    }
+    Ok(read(&first, request))
+}
+
+/// The plan `call` would change, if there is none by that name.
+fn missing_plan(call: &Call, request: &Request) -> Option<String> {
+    let about_a_plan = match call.name.as_str() {
+        "change_plan" => true,
+        // Without a kind it may be a note or a price alert.
+        "remove_item" => call.is("kind", "plan"),
+        _ => false,
+    };
+    let title = call.text("title").filter(|_| about_a_plan)?;
+    any_called(request.plans, &title)
+        .is_empty()
+        .then_some(title)
+}
+
+fn read(said: &Said, request: &Request) -> Understood {
+    let mut calls: Vec<&Call> = Vec::new();
+    for call in &said.calls {
+        if !calls.contains(&call) {
+            calls.push(call);
+        }
+    }
+    match calls.as_slice() {
+        [] if said.word == "several" => Understood::Several,
+        [] => Understood::Unclear,
+        [call] if call.name == "help" => Understood::Help,
+        [call] => meant(call, request).map_or(Understood::Unclear, Understood::Act),
+        // Several of one kind, "the time in Qatar and Japan", are answered
+        // together. Anything else is asked for one at a time, a change above
+        // all: two are never proposed on one card.
+        [first, rest @ ..] => {
+            let one_kind = rest.iter().all(|call| call.name == first.name);
+            let all: Option<Vec<Meant>> = calls.iter().map(|call| meant(call, request)).collect();
+            match all {
+                Some(all)
+                    if one_kind
+                        && all.len() <= MOST_AT_ONCE
+                        && all.iter().all(Meant::only_shows) =>
+                {
+                    Understood::Together(all)
+                }
+                _ => Understood::Several,
+            }
+        }
+    }
+}
+
+impl Call {
+    /// A detail as text, trimmed; `None` when it is missing, empty, or
+    /// something no detail is.
+    fn text(&self, name: &str) -> Option<String> {
+        let text = match self.args.get(name)? {
+            Value::String(text) => text.trim().to_owned(),
+            Value::Number(number) => number.to_string(),
+            _ => return None,
+        };
+        (!text.is_empty()).then_some(text)
+    }
+
+    fn is(&self, name: &str, value: &str) -> bool {
+        self.text(name).is_some_and(|text| text == value)
+    }
+
+    /// One written in digits, in either script.
+    fn number(&self, name: &str) -> Option<u32> {
+        to_ascii_digits(&self.text(name)?).parse().ok()
+    }
+}
+
+/// What one action comes to here. An answer or a card where there is one;
+/// otherwise the page where it is done by hand. `None` when it isn't an
+/// action Sajilo knows, or can't be made out.
+fn meant(call: &Call, request: &Request) -> Option<Meant> {
+    let mine = |detail: &str| call.is(detail, MINE);
+    let page = match call.name.as_str() {
+        "world_time" if !mine("city") => {
+            return Some(Meant::WorldTime {
+                place: call.text("city")?,
+            });
+        }
+        "world_time" => "/tools?tab=clock",
+        "festival_date" => {
+            return Some(Meant::Festival {
+                name: call.text("name")?,
+            });
+        }
+        "day_info" | "convert_date" => return day(call, request),
+        "add_plan" => return save_plan(call, request),
+        "change_plan" => return Some(change_plan(call, request)),
+        "remove_item" => match call.text("kind").as_deref() {
+            None | Some("plan") => return Some(see_plan(call)),
+            Some("note" | "trash") => "/notes",
+            Some("bill") => "/bills",
+            Some(_) => "/settings/notifications",
+        },
+        "mark_done" if call.text("service").is_some() => "/bills",
+        "mark_done" => return Some(see_plan(call)),
+        "my_plans" if call.text("date").is_some() => return day_page(call, request),
+        "my_plans" | "next_holiday" => "/events",
+        "get_bill" => match call.text("service")?.as_str() {
+            "electricity" => return bill(AssistantBill::Electricity),
+            "internet" => return bill(AssistantBill::Internet),
+            _ => "/bills",
+        },
+        "open_screen" => return open_screen(call, request),
+        "get_price" => price_page(&call.text("item")?),
+        "set_price_alert" => match call.text("item")?.as_str() {
+            "gold" | "silver" => METALS,
+            _ => SHARES,
+        },
+        "get_forex" => FOREX,
+        "share_price" | "nepse_index" | "my_shares" | "get_dividend" | "record_trade" => SHARES,
+        "fund_nav" => FUNDS,
+        "list_ipos" => IPOS,
+        "ipo_result" => IPO_RESULTS,
+        "follow_item" => match call.text("kind")?.as_str() {
+            "share" => SHARES,
+            "fund" => FUNDS,
+            "coin" => CRYPTO,
+            "currency" => FOREX,
+            "vegetable" => VEGETABLES,
+            "station" => "/radio",
+            "newspaper" => "/news",
+            "place" => "/weather",
+            "clock" => "/tools?tab=clock",
+            _ => return None,
+        },
+        "get_weather" => "/weather",
+        "get_rashifal" => "/rashifal",
+        "play_radio" | "stop_radio" | "radio_volume" => "/radio",
+        "latest_news" | "search_news" => "/news",
+        "list_jobs" => "/jobs",
+        "find_document" => "/keeper",
+        "find_contact" => "/tools?tab=emergency",
+        "add_note" | "find_note" => "/notes",
+        "convert_land" => "/tools?tab=land",
+        "convert_weight" => "/tools?tab=weight",
+        "add_vat" => "/tools?tab=vat",
+        "calc_interest" => "/tools?tab=interest",
+        "stopwatch" => "/tools?tab=stopwatch",
+        "log_water" | "water_today" => "/focus",
+        "pause_reminders" if call.is("what", "all") => "/settings/notifications",
+        "pause_reminders" => "/focus",
+        "change_setting" => match call.text("setting")?.as_str() {
+            "eye_break" | "stand_break" | "water_break" | "water_goal" => "/focus",
+            "quiet_hours" => "/settings/notifications",
+            "home_place" => "/weather",
+            "rashi" => "/rashifal",
+            _ => "/settings?tab=display",
+        },
+        _ => return None,
+    };
+    Some(open(page))
+}
+
+const METALS: &str = "/bazar?tab=metals";
+const FUEL: &str = "/bazar?tab=fuel";
+const VEGETABLES: &str = "/bazar?tab=vegetables";
+const FOREX: &str = "/bazar?tab=forex";
+const SHARES: &str = "/bazar?tab=stocks&view=nepse";
+const FUNDS: &str = "/bazar?tab=stocks&view=funds";
+const CRYPTO: &str = "/bazar?tab=stocks&view=crypto";
+const IPOS: &str = "/bazar?tab=stocks&ipos=1";
+const IPO_RESULTS: &str = "/bazar?tab=stocks&view=nepse&boid=1";
+
+fn open(route: &str) -> Meant {
+    Meant::OpenScreen {
+        route: route.to_owned(),
+    }
+}
+
+#[allow(clippy::unnecessary_wraps)] // reads as the other answers do
+fn bill(bill: AssistantBill) -> Option<Meant> {
+    Some(Meant::Bill { bill: Some(bill) })
+}
+
+/// The pages the model can name, and where they are.
+fn open_screen(call: &Call, request: &Request) -> Option<Meant> {
+    Some(open(match call.text("screen")?.as_str() {
+        "day" => return day_page(call, request),
+        "calendar" if call.text("date").is_some() => return month_page(call, request),
+        "calendar" | "today" => "/",
+        "converter" => "/converter",
+        "events" => "/events",
+        "weather" => "/weather",
+        "news" => "/news",
+        "bazar" => "/bazar",
+        "rashifal" => "/rashifal",
+        "radio" => "/radio",
+        "tools" => "/tools",
+        "focus" => "/focus",
+        "notes" => "/notes",
+        "keeper" => "/keeper",
+        "jobs" => "/jobs",
+        "bills" => "/bills",
+        "games" => "/games",
+        "settings" => "/settings",
+        "baghchal" => "/games?open=bagh",
+        "katakuti" => "/games?open=kata",
+        "saap_sidhi" => "/games?open=saap",
+        "chungi" => "/games?open=chungi",
+        "jhandi_burja" => "/games?open=jhandi",
+        "quiz" => "/games?open=quiz",
+        "word_game" => "/games?open=shabda",
+        "sudoku" => "/games?open=sudoku",
+        "gold_silver" => METALS,
+        "fuel" => FUEL,
+        "vegetables" => VEGETABLES,
+        "forex" => FOREX,
+        "shares" => SHARES,
+        "mutual_funds" => FUNDS,
+        "crypto" => CRYPTO,
+        "ipos" => IPOS,
+        "ipo_results" => IPO_RESULTS,
+        "phone_numbers" => "/tools?tab=emergency",
+        "nepali_typing" => "/tools?tab=nepali",
+        "world_clock" => "/tools?tab=clock",
+        "tasks" => "/notes?tasks=1",
+        "notifications" => "/settings/notifications",
+        "display" => "/settings?tab=display",
+        "system" => "/settings?tab=system",
+        "customize" => "/settings?tab=modules",
+        "about" => "/settings?tab=about",
+        _ => return None,
+    }))
+}
+
+/// Which part of Bazar has a price. The model gives the item's English name;
+/// what isn't a metal, a fuel or something sold at Kalimati is a coin.
+fn price_page(item: &str) -> &'static str {
+    let item = item.to_lowercase();
+    if item.contains("gold") || item.contains("silver") {
+        return METALS;
+    }
+    if ["petrol", "diesel", "kerosene", "lpg"].contains(&item.as_str()) {
+        return FUEL;
+    }
+    if item == "my vegetables" || is_produce(&item) {
+        return VEGETABLES;
+    }
+    CRYPTO
+}
+
+fn is_produce(item: &str) -> bool {
+    let key = sound_key(item);
+    KalimatiPack::active()
+        .names
+        .iter()
+        .any(|name| sound_key(&name.en) == key || sound_key(&name.ne) == key)
+}
+
+/// A day to look at: today when none was named. A whole month or year is the
+/// calendar's to show.
+fn day(call: &Call, request: &Request) -> Option<Meant> {
+    let Some(value) = call.text("date") else {
+        return Some(Meant::Day {
+            date: request.today,
+        });
+    };
+    let day = read_day(&value, request.text, request.today, Wanted::Look)?;
+    if day.is_one() {
+        Some(Meant::Day { date: day.first })
+    } else {
+        Some(calendar_at(day.first))
+    }
+}
+
+fn day_page(call: &Call, request: &Request) -> Option<Meant> {
+    Some(match day(call, request)? {
+        Meant::Day { date } => open(&day_route(date)),
+        other => other,
+    })
+}
+
+fn month_page(call: &Call, request: &Request) -> Option<Meant> {
+    let day = read_day(
+        &call.text("date")?,
+        request.text,
+        request.today,
+        Wanted::Look,
+    )?;
+    Some(calendar_at(day.first))
+}
+
+fn calendar_at(NepaliDate { year, month, .. }: NepaliDate) -> Meant {
+    open(&format!("/?y={year}&m={month}"))
+}
+
+/// The page of one day, with its plans.
+pub fn day_route(NepaliDate { year, month, day }: NepaliDate) -> String {
+    format!("/day?y={year}&m={month}&d={day}")
+}
+
+/// A new plan, with the lines the user should look at twice.
+fn save_plan(call: &Call, request: &Request) -> Option<Meant> {
+    let title = call.text("title")?;
+    let mut check = Vec::new();
+    let said_day = call.text("date");
+    let read = said_day
+        .as_deref()
+        .and_then(|value| read_day(value, request.text, request.today, Wanted::Save));
+    if said_day.is_some() && !read.is_some_and(|day| day.sure) {
+        check.push(AssistantPlanPart::Day);
+    }
+    // In the middle of the week or month that was named, that is from today.
+    let named = read.map(|day| {
+        if day.is_one() || day.last < request.today {
+            day.first
+        } else {
+            day.first.max(request.today)
+        }
+    });
+    let mut date = named.unwrap_or(request.today);
+
+    let said_time = call.text("time");
+    let read = said_time
+        .as_deref()
+        .and_then(|value| read_time(value, request.text, request.time));
+    let mut time = read.and_then(|read| read.time);
+    if said_time.is_some() && !read.is_some_and(|read| read.sure) {
+        check.push(AssistantPlanPart::Time);
+    }
+    if let Some(ReadTime {
+        days_on, from_now, ..
+    }) = read
+    {
+        // "In two hours" is a day of its own; any other day beside it means
+        // that one of the two was misread.
+        if from_now && named.is_some_and(|named| named != request.today) {
+            check.push(AssistantPlanPart::Day);
+        } else {
+            date = after(date, days_on)?;
+        }
+    }
+
+    let repeat = call.text("repeat").filter(|repeat| repeat != "once");
+    let recurrence = match repeat.as_deref() {
+        None => Recurrence::None,
+        Some("daily" | "every 1d") => Recurrence::Daily,
+        Some("weekly" | "every 1w" | "every 7d") => Recurrence::Weekly,
+        Some("monthly" | "every 1m") => Recurrence::MonthlyBikramSambat,
+        Some("yearly" | "every 12m") => Recurrence::YearlyBikramSambat,
+        // "Every two days" is something no plan here can do.
+        Some(_) => {
+            check.push(AssistantPlanPart::Repeat);
+            Recurrence::None
+        }
+    };
+
+    // Gone by already today, for a plan that doesn't come round again.
+    if let Some(at) = time
+        && date == request.today
+        && at < request.time
+        && recurrence == Recurrence::None
+    {
+        let evening = PlanTime {
+            hour: at.hour + 12,
+            ..at
+        };
+        if check.contains(&AssistantPlanPart::Time) && at.hour < 12 && evening > request.time {
+            time = Some(evening);
+        } else if said_day.is_none() {
+            date = after(date, 1)?;
+            check.push(AssistantPlanPart::Day);
+        } else {
+            check.push(AssistantPlanPart::Time);
+        }
+    }
+
+    let before = call.number("remind_before");
+    let reminder = before.filter(|before| Reminder::CHOICES.contains(before));
+    if before.is_some() && time.is_none() {
+        check.push(AssistantPlanPart::Time); // nothing to count back from
+    }
+    check.sort();
+    check.dedup();
+    Some(Meant::SavePlan {
+        plan: AssistantPlan {
+            title: with_amount(title, call, request),
+            date,
+            time,
+            recurrence,
+            reminder: time.map(|_| reminder.unwrap_or(0)),
+        },
+        check,
+    })
+}
+
+/// A plan has no place for money, and losing it without a word would be
+/// worse than a longer title. Only an amount the user named: 1500, 1,500 or
+/// the 15 of "15 hundred".
+fn with_amount(title: String, call: &Call, request: &Request) -> String {
+    let Some(amount) = call.number("amount").filter(|amount| *amount > 0) else {
+        return title;
+    };
+    let named = |text: &str| {
+        let text = to_ascii_digits(text).replace(',', "");
+        let short = amount.to_string();
+        let short = short.trim_end_matches('0');
+        text.split(|c: char| !c.is_ascii_digit() && c != '.')
+            .map(|number| number.trim_matches('.').replace('.', ""))
+            .any(|number| number == amount.to_string() || number == short)
+    };
+    if named(request.text) && !named(&title) {
+        format!("{title} (Rs {amount})")
+    } else {
+        title
+    }
+}
+
+fn after(date: NepaliDate, days: u32) -> Option<NepaliDate> {
+    let day = gregorian_date_from(date).ok()?;
+    nepali_date_from(day.checked_add_days(chrono::Days::new(days.into()))?).ok()
+}
+
+/// A plan put on another day. Any other change is made on the plan's own
+/// page, and so is this one when the new day can't be made out.
+fn change_plan(call: &Call, request: &Request) -> Meant {
+    let only_the_day = ["new_time", "new_title", "repeat", "remind_before"]
+        .iter()
+        .all(|detail| call.text(detail).is_none());
+    let to = call
+        .text("new_date")
+        .filter(|_| only_the_day)
+        .and_then(|value| {
+            let day = read_day(&value, request.text, request.today, Wanted::Save)?;
+            read_length(&value)
+                .map(MoveTo::By)
+                .or_else(|| day.is_one().then_some(MoveTo::On(day.first)))
+        });
+    match (call.text("title"), to) {
+        (Some(title), Some(to)) => Meant::MovePlan { title, to },
+        _ => see_plan(call),
+    }
+}
+
+/// Where the user can change, tick off or remove a plan by hand.
+fn see_plan(call: &Call) -> Meant {
+    call.text("title")
+        .map_or_else(|| open("/events"), |title| Meant::SeePlan { title })
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::DateTime;
+    use sajilo_core::plan_move::Length;
+    use sajilo_core::planner::DayPlan;
+    use serde_json::json;
+
+    use super::*;
+
+    /// A Sunday.
+    const TODAY: NepaliDate = NepaliDate {
+        year: 2083,
+        month: 9,
+        day: 12,
+    };
+    const NOON: PlanTime = PlanTime {
+        hour: 12,
+        minute: 0,
+    };
+
+    fn poush(day: u32) -> NepaliDate {
+        NepaliDate { day, ..TODAY }
+    }
+
+    fn at(hour: u32) -> PlanTime {
+        PlanTime { hour, minute: 0 }
+    }
+
+    fn call(name: &str, args: Value) -> Call {
+        let Value::Object(args) = args else {
+            panic!("details are an object")
+        };
+        Call {
+            name: name.into(),
+            args,
+        }
+    }
+
+    fn calls(calls: Vec<Call>) -> Said {
+        Said {
+            calls,
+            word: String::new(),
+        }
+    }
+
+    fn request<'a>(text: &'a str, plans: &'a [DayPlan]) -> Request<'a> {
+        Request {
+            text,
+            today: TODAY,
+            time: NOON,
+            plans,
+        }
+    }
+
+    /// What one action comes to, for a user with nothing saved.
+    fn one(text: &str, name: &str, args: Value) -> Option<Meant> {
+        meant(&call(name, args), &request(text, &[]))
+    }
+
+    fn doctor() -> [DayPlan; 1] {
+        [DayPlan {
+            id: "a".into(),
+            date: poush(20),
+            title: "Doctor".into(),
+            time: None,
+            reminder: None,
+            note: String::new(),
+            recurrence: Recurrence::None,
+            created_at: DateTime::UNIX_EPOCH,
+            done: std::collections::BTreeSet::default(),
+        }]
+    }
+
+    /// The day, the time, the repeating and the lines to check.
+    fn plan(
+        text: &str,
+        args: Value,
+    ) -> (
+        NepaliDate,
+        Option<PlanTime>,
+        Recurrence,
+        Vec<AssistantPlanPart>,
+    ) {
+        match one(text, "add_plan", args) {
+            Some(Meant::SavePlan { plan, check }) => (plan.date, plan.time, plan.recurrence, check),
+            other => panic!("{text}: {other:?}"),
+        }
+    }
+
+    /// An action the model knows and Sajilo doesn't would be answered with
+    /// "I didn't understand", every time.
+    #[test]
+    fn every_action_the_model_is_shown_comes_to_something() {
+        let tools: Vec<Value> =
+            serde_json::from_str(super::super::asking::TOOLS).expect("the list is sound");
+        for tool in &tools {
+            let name = tool["name"].as_str().unwrap();
+            let details = tool["parameters"]["properties"].as_object().unwrap();
+            let needed = tool["parameters"]["required"].as_array().unwrap();
+            let args = needed
+                .iter()
+                .map(|detail| {
+                    let detail = detail.as_str().unwrap();
+                    let value = match detail {
+                        "date" => "bholi = tomorrow",
+                        "kind" => "share",
+                        "screen" => "news",
+                        _ => "x",
+                    };
+                    (detail.to_owned(), json!(value))
+                })
+                .collect();
+            let named = Call {
+                name: name.to_owned(),
+                args,
+            };
+            let got = read(&calls(vec![named]), &request("bholi", &[]));
+            assert_ne!(got, Understood::Unclear, "{name}");
+            // Every page the model can name.
+            if let Some(screens) = details.get("screen").and_then(|it| it["enum"].as_array()) {
+                for screen in screens {
+                    assert!(
+                        one("", name, json!({ "screen": screen })).is_some(),
+                        "{screen}"
+                    );
+                }
+            }
+        }
+        assert_eq!(tools.len(), 46);
+    }
+
+    /// Whatever type a detail comes in, or none at all.
+    #[test]
+    fn nonsense_details_break_nothing() {
+        let tools: Vec<Value> = serde_json::from_str(super::super::asking::TOOLS).unwrap();
+        let long = "लामो ".repeat(5000);
+        let odd = [
+            json!(null),
+            json!(""),
+            json!("   "),
+            json!(-1),
+            json!(1e300),
+            json!(true),
+            json!(["x"]),
+            json!({ "x": 1 }),
+            json!("= = ="),
+            json!("bholi = "),
+            json!("BS 99-99"),
+            json!("bholi = +99999999999d"),
+            json!("99:99"),
+            json!("+99999999999h"),
+            json!(long),
+        ];
+        let doctor = doctor();
+        for tool in &tools {
+            let name = tool["name"].as_str().unwrap();
+            let details = tool["parameters"]["properties"].as_object().unwrap();
+            for value in &odd {
+                let args = details
+                    .keys()
+                    .map(|detail| (detail.clone(), value.clone()))
+                    .collect();
+                let named = Call {
+                    name: name.to_owned(),
+                    args,
+                };
+                let bare = call(name, json!({}));
+                for named in [named, bare] {
+                    let _ = read(&calls(vec![named]), &request("bholi", &doctor));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_plan_said_clearly_has_nothing_to_check() {
+        let clear = json!({ "title": "Meeting", "date": "bholi = tomorrow", "time": "17:00" });
+        assert_eq!(
+            plan("bholi beluka 5 baje meeting", clear),
+            (poush(13), Some(at(17)), Recurrence::None, vec![])
+        );
+        let every = json!({ "title": "भाडा", "date": "५ गते = BS day 5", "repeat": "monthly" });
+        assert_eq!(
+            plan("हरेक महिना ५ गते भाडा", every),
+            (
+                NepaliDate::new(2083, 10, 5),
+                None,
+                Recurrence::MonthlyBikramSambat,
+                vec![]
+            )
+        );
+    }
+
+    #[test]
+    fn what_was_not_said_is_marked_to_be_checked() {
+        use AssistantPlanPart::{Day, Repeat, Time};
+        // Morning or evening?
+        let hour = json!({ "title": "Meeting", "date": "bholi = tomorrow", "time": "5:00?" });
+        assert_eq!(plan("bholi 5 baje meeting", hour).3, [Time]);
+        // A day nobody named.
+        let made_up = json!({ "title": "Meeting", "date": "bholi = tomorrow" });
+        assert_eq!(
+            plan("meeting", made_up),
+            (TODAY, None, Recurrence::None, vec![Day])
+        );
+        // The model's number isn't the user's.
+        let wrong = json!({ "title": "Meeting", "date": "15 gate = BS day 16" });
+        assert_eq!(plan("15 gate meeting", wrong).3, [Day]);
+        // Something no plan here can do.
+        let odd = json!({ "title": "औषधि", "repeat": "every 2d" });
+        assert_eq!(
+            plan("दुई दिनमा एकपटक औषधि", odd),
+            (TODAY, None, Recurrence::None, vec![Repeat])
+        );
+        // A reminder with no time to count back from.
+        let before = json!({ "title": "Meeting", "remind_before": "10" });
+        assert_eq!(plan("meeting 10 minute agadi", before).3, [Time]);
+    }
+
+    #[test]
+    fn a_time_gone_by_is_never_saved_quietly() {
+        use AssistantPlanPart::{Day, Time};
+        // Five said at noon is this evening, and still to be checked.
+        let five = json!({ "title": "Call", "time": "5:00?" });
+        let evening = plan("5 baje call", five);
+        assert_eq!(
+            (evening.0, evening.1, evening.3),
+            (TODAY, Some(at(17)), vec![Time])
+        );
+        // Eight in the morning is over: tomorrow, to be checked.
+        let eight = json!({ "title": "Call", "time": "08:00" });
+        let next = plan("bihana 8 baje call", eight);
+        assert_eq!(
+            (next.0, next.1, next.3),
+            (poush(13), Some(at(8)), vec![Day])
+        );
+        // They did say today.
+        let today = json!({ "title": "Call", "date": "aaja = today", "time": "08:00" });
+        let same = plan("aaja bihana 8 baje call", today);
+        assert_eq!((same.0, same.3), (TODAY, vec![Time]));
+        // Comes round again, so nothing is lost.
+        let daily = json!({ "title": "Walk", "time": "08:00", "repeat": "daily" });
+        assert_eq!(plan("daily bihana 8 baje walk", daily).3, []);
+    }
+
+    #[test]
+    fn money_goes_into_the_title_when_the_user_named_it() {
+        for (text, amount, title) in [
+            ("bholi rent 15000 tirnu", "15000", "Rent (Rs 15000)"),
+            ("bholi rent १५,००० tirnu", "15000", "Rent (Rs 15000)"),
+            ("bholi rent 15 hajar", "15000", "Rent (Rs 15000)"),
+            ("bholi rent 1.5 lakh", "150000", "Rent (Rs 150000)"),
+            // Nobody said so.
+            ("bholi rent tirnu", "15000", "Rent"),
+            ("bholi rent 1200", "12000", "Rent"),
+            ("bholi rent", "0", "Rent"),
+        ] {
+            let args = json!({ "title": "Rent", "amount": amount });
+            let Some(Meant::SavePlan { plan, .. }) = one(text, "add_plan", args) else {
+                panic!("{text}")
+            };
+            assert_eq!(plan.title, title, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_plan_is_moved_by_a_length_or_to_a_day() {
+        let to = |text: &str, day: &str| {
+            let args = json!({ "title": "doctor", "new_date": day });
+            one(text, "change_plan", args)
+        };
+        let moved = |to| {
+            Some(Meant::MovePlan {
+                title: "doctor".into(),
+                to,
+            })
+        };
+        assert_eq!(
+            to("doctor ४ दिन पछि sarnu", "४ दिन पछि = +4d"),
+            moved(MoveTo::By(Length::Days(4)))
+        );
+        assert_eq!(
+            to("doctor bholi sarnu", "bholi = tomorrow"),
+            moved(MoveTo::On(poush(13)))
+        );
+        // Not a day, or more than the day: done by hand on the plan's page.
+        let see = Some(Meant::SeePlan {
+            title: "doctor".into(),
+        });
+        assert_eq!(to("doctor sarnu", "bholi = tomorrow"), see);
+        let both = json!({
+            "title": "doctor", "new_date": "bholi = tomorrow", "new_time": "10:00",
+        });
+        assert_eq!(one("doctor bholi 10 baje sarnu", "change_plan", both), see);
+    }
+
+    /// Asked again without the actions that need a plan, and only then.
+    #[test]
+    fn a_plan_that_is_not_there_is_asked_about_once_more() {
+        let doctor = doctor();
+        let run = |plans: &[DayPlan], first: Call, second: Call| {
+            let mut shown = Vec::new();
+            let answers = [calls(vec![first]), calls(vec![second])];
+            let got = understood(&request("bholi doctor", plans), |list| {
+                shown.push(list);
+                Ok(answers[shown.len() - 1].clone())
+            });
+            (got.unwrap(), shown)
+        };
+        let change = |title: &str| {
+            call(
+                "change_plan",
+                json!({ "title": title, "new_date": "bholi = tomorrow" }),
+            )
+        };
+        let add = || {
+            call(
+                "add_plan",
+                json!({ "title": "Dentist", "date": "bholi = tomorrow" }),
+            )
+        };
+
+        let (got, shown) = run(&[], change("dentist"), add());
+        assert_eq!(shown, [Shown::All, Shown::NothingSaved]);
+        assert!(matches!(
+            got,
+            Understood::Instead { missing, meant: Meant::SavePlan { .. } } if missing == "dentist"
+        ));
+
+        let (got, shown) = run(&doctor, change("doctor"), add());
+        assert_eq!(shown, [Shown::All]);
+        assert!(matches!(got, Understood::Act(Meant::MovePlan { .. })));
+
+        // It insists on an action it wasn't shown.
+        let (got, shown) = run(&[], change("dentist"), change("dentist"));
+        assert_eq!(shown.len(), 2);
+        assert!(matches!(got, Understood::Act(Meant::MovePlan { .. })));
+
+        // A note to remove is nobody's plan.
+        let note = call("remove_item", json!({ "title": "x", "kind": "note" }));
+        assert_eq!(run(&[], note, add()).1, [Shown::All]);
+    }
+
+    #[test]
+    fn trouble_with_the_second_question_is_trouble() {
+        let mut asked = 0;
+        let got = understood(&request("dentist hataunu", &[]), |_| {
+            asked += 1;
+            if asked == 1 {
+                let args = json!({ "title": "dentist", "kind": "plan" });
+                Ok(calls(vec![call("remove_item", args)]))
+            } else {
+                Err("gone".into())
+            }
+        });
+        assert!(got.is_err());
+    }
+
+    #[test]
+    fn several_of_one_kind_are_answered_together_and_no_change_ever_is() {
+        let time = |city: &str| call("world_time", json!({ "city": city }));
+        let add = |title: &str| call("add_plan", json!({ "title": title }));
+        let read = |all: Vec<Call>| read(&calls(all), &request("x", &[]));
+
+        assert!(matches!(
+            read(vec![time("Doha"), time("Tokyo")]),
+            Understood::Together(all) if all.len() == 2
+        ));
+        // The same twice is once.
+        assert!(matches!(
+            read(vec![time("Doha"), time("Doha")]),
+            Understood::Act(Meant::WorldTime { .. })
+        ));
+        for several in [
+            vec![time("Doha"), call("get_weather", json!({}))],
+            vec![add("One"), add("Two")],
+            vec![time("Doha"), add("Two")],
+            vec![time("A"), time("B"), time("C"), time("D"), time("E")],
+            vec![time("A"), call("no_such_action", json!({}))],
+        ] {
+            assert_eq!(read(several.clone()), Understood::Several, "{several:?}");
+        }
+    }
+
+    #[test]
+    fn a_reply_without_an_action_does_nothing() {
+        for (word, expected) in [
+            ("several", Understood::Several),
+            ("none", Understood::Unclear),
+            ("", Understood::Unclear),
+            ("I have saved it!", Understood::Unclear),
+        ] {
+            let said = Said {
+                calls: Vec::new(),
+                word: word.to_owned(),
+            };
+            assert_eq!(read(&said, &request("x", &[])), expected, "{word}");
+        }
+        let unknown = calls(vec![call("delete_everything", json!({}))]);
+        assert_eq!(read(&unknown, &request("x", &[])), Understood::Unclear);
+    }
+
+    #[test]
+    fn a_page_is_opened_on_the_part_that_was_meant() {
+        for (name, args, route) in [
+            ("get_price", json!({ "item": "gold" }), METALS),
+            ("get_price", json!({ "item": "petrol" }), FUEL),
+            ("get_price", json!({ "item": "tomato" }), VEGETABLES),
+            ("get_price", json!({ "item": "bitcoin" }), CRYPTO),
+            (
+                "open_screen",
+                json!({ "screen": "day", "date": "bholi = tomorrow" }),
+                "/day?y=2083&m=9&d=13",
+            ),
+            (
+                "open_screen",
+                json!({ "screen": "calendar", "date": "bholi = BS 2084-01" }),
+                "/?y=2084&m=1",
+            ),
+            (
+                "my_plans",
+                json!({ "date": "bholi = tomorrow" }),
+                "/day?y=2083&m=9&d=13",
+            ),
+            ("world_time", json!({ "city": "mine" }), "/tools?tab=clock"),
+        ] {
+            assert_eq!(
+                one("bholi", name, args.clone()),
+                Some(open(route)),
+                "{args}"
+            );
+        }
+    }
+}

@@ -26,7 +26,12 @@ function AnswerCard({ about, answer, note }: { about: string; answer: string; no
   );
 }
 
-export function WorldTimeAnswer({ place }: { place: ClockCity }) {
+/** Among several answers, one button under them all stands in for its own. */
+interface Bare {
+  bare?: boolean;
+}
+
+export function WorldTimeAnswer({ place, bare }: { place: ClockCity } & Bare) {
   const { t, numerals } = useSettings();
   const reading = useWorldClocks([place.timeZone])[place.timeZone];
   const apart = minutesFromNepal(place.timeZone);
@@ -53,12 +58,12 @@ export function WorldTimeAnswer({ place }: { place: ClockCity }) {
         answer={reading?.time ?? "…"}
         note={note}
       />
-      <PageButton route="/tools?tab=clock" />
+      {!bare && <PageButton route="/tools?tab=clock" />}
     </>
   );
 }
 
-export function DayAnswer({ date }: { date: NepaliDate }) {
+export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
   const settings = useSettings();
   const { t } = settings;
   const [day, setDay] = useState<Conversion | null>(null);
@@ -92,16 +97,18 @@ export function DayAnswer({ date }: { date: NepaliDate }) {
         answer={bsText(day, settings)}
         note={[adText(day), tithi].filter(Boolean).join(" · ")}
       />
-      <PageButton
-        route={`/day?y=${year}&m=${month}&d=${dayOfMonth}`}
-        label={t("assistant.open-day")}
-      />
+      {!bare && (
+        <PageButton
+          route={`/day?y=${year}&m=${month}&d=${dayOfMonth}`}
+          label={t("assistant.open-day")}
+        />
+      )}
     </>
   );
 }
 
 /** When a festival is next, or plainly that the calendar doesn't say. */
-export function FestivalAnswer({ name }: { name: string }) {
+export function FestivalAnswer({ name, bare }: { name: string } & Bare) {
   const settings = useSettings();
   const { t, language, numerals } = settings;
   const [found, setFound] = useState<Festival | null>(null);
@@ -152,7 +159,7 @@ export function FestivalAnswer({ name }: { name: string }) {
           )}
         />
       )}
-      <PageButton route="/events" />
+      {!bare && <PageButton route="/events" />}
     </>
   );
 }
@@ -167,7 +174,7 @@ function Nothing({ about, text }: { about: string; text: string }) {
   );
 }
 
-export function ElectricityAnswer() {
+export function ElectricityAnswer({ bare }: Bare) {
   const { t } = useSettings();
   const { data } = useElectricity();
   const statement = loadedValue(data);
@@ -200,12 +207,12 @@ export function ElectricityAnswer() {
           )}
         </StateBanner>
       )}
-      <PageButton route="/bills" />
+      {!bare && <PageButton route="/bills" />}
     </>
   );
 }
 
-export function InternetAnswer() {
+export function InternetAnswer({ bare }: Bare) {
   const { t } = useSettings();
   const { data: accounts, error } = useInternet();
   return (
@@ -225,7 +232,7 @@ export function InternetAnswer() {
           />
         ))
       )}
-      <PageButton route="/bills" />
+      {!bare && <PageButton route="/bills" />}
     </>
   );
 }

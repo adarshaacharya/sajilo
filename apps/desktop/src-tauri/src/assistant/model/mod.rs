@@ -1,0 +1,116 @@
+//! The engine that asks a small language model running on this computer.
+//!
+//! The model does one thing: it reads a request and names the action it asks
+//! for, out of a list it is shown, with the user's own words for the details.
+//! Everything else is Sajilo's. [`reading`] turns those words into days, times
+//! and pages, [`super::meant`] checks the result against the user's plans, and
+//! a change waits in [`super::gate`] for a yes.
+//!
+//! For development builds only, until there is a model to download: it is used
+//! when these two name a llama.cpp server and a model file.
+//!
+//! ```sh
+//! SAJILO_ASSISTANT_SERVER=/path/to/llama-server \
+//! SAJILO_ASSISTANT_MODEL=/path/to/model.gguf bun run tauri dev
+//! ```
+
+mod asking;
+#[cfg(test)]
+mod pretend;
+mod reading;
+mod server;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use asking::{Asker, Said, Shown, Trouble};
+use server::{Patience, Server, Start};
+
+use super::meant::Understood;
+use super::{Engine, Request, Result};
+
+/// A slow computer reads the list of actions, the first time, in well under
+/// this; an answer after that takes a second or so.
+const ANSWERING: Duration = Duration::from_secs(90);
+const PATIENCE: Patience = Patience {
+    starting: Duration::from_secs(120),
+    quiet: Duration::from_secs(5 * 60),
+};
+/// Asked as soon as the server is up, so that it has read the list of actions
+/// by the time the user has typed something.
+const FIRST: &str = "namaste";
+
+pub struct Model {
+    server: Arc<Server>,
+    asker: Arc<Asker>,
+}
+
+impl Model {
+    /// The one the environment names, if it names one.
+    pub fn from_env() -> Option<Self> {
+        let path = |name| std::env::var_os(name).map(PathBuf::from);
+        let start = server::llama(
+            path("SAJILO_ASSISTANT_SERVER")?,
+            path("SAJILO_ASSISTANT_MODEL")?,
+        );
+        Self::new(start, PATIENCE, ANSWERING)
+            .inspect_err(|error| eprintln!("The assistant's model can't be used: {error}"))
+            .ok()
+    }
+
+    fn new(start: Start, patience: Patience, answering: Duration) -> Result<Self> {
+        Ok(Self {
+            server: Arc::new(Server::new(start, patience)),
+            asker: Arc::new(Asker::new(answering)?),
+        })
+    }
+
+    /// Asks, and once more if the server went away: it may have been stopped
+    /// for being quiet just then, or have crashed. One that hangs is stopped,
+    /// so the next question gets a fresh one; it isn't asked again now, since
+    /// the user has waited long enough.
+    fn ask(&self, request: &str, shown: Shown) -> Result<Said> {
+        let mut again = true;
+        loop {
+            let at = self.server.address()?;
+            match self.asker.ask(&at, request, shown) {
+                Ok(said) => return Ok(said),
+                Err(Trouble::Gone(_)) if again => {
+                    again = false;
+                    self.server.give_up_on(&at);
+                }
+                Err(trouble) => {
+                    if !matches!(trouble, Trouble::Refused(_)) {
+                        self.server.give_up_on(&at);
+                    }
+                    return Err(trouble.to_string());
+                }
+            }
+        }
+    }
+}
+
+impl Engine for Model {
+    fn understand(&self, request: &Request) -> Result<Understood> {
+        reading::understood(request, |shown| self.ask(request.text, shown))
+    }
+
+    fn wake(&self) {
+        let (server, asker) = (Arc::clone(&self.server), Arc::clone(&self.asker));
+        std::thread::spawn(move || {
+            // Nobody is waiting for this. If it fails, the first real
+            // question finds out and says so.
+            if let Ok(at) = server.address() {
+                let _ = asker.ask(&at, FIRST, Shown::All);
+            }
+        });
+    }
+
+    fn rest(&self) {
+        self.server.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests;
