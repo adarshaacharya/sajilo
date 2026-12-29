@@ -61,8 +61,9 @@ const screens = ["/weather", "/rashifal", "/", "/bazar?tab=stocks&view=nepse", "
     height: 630px;
     overflow: hidden;
     text-align: center;
+    /* The site's light theme, so the gold is left to the icon and today. */
     color: #17150f;
-    background: var(--gilt);
+    background: #f7f4ee;
   }
   .brand {
     display: flex;
@@ -77,10 +78,7 @@ const screens = ["/weather", "/rashifal", "/", "/bazar?tab=stocks&view=nepse", "
   }
   .brand img {
     border-radius: 14px;
-    /* The icon is gold too: an edge and a shadow lift it off the ground. */
-    box-shadow:
-      0 0 0 1.5px rgb(23 21 15 / 0.28),
-      0 6px 14px -4px rgb(40 26 0 / 0.55);
+    box-shadow: 0 6px 14px -4px rgb(40 26 0 / 0.4);
   }
   h1 {
     margin: 26px 0 0;
@@ -103,7 +101,7 @@ const screens = ["/weather", "/rashifal", "/", "/bazar?tab=stocks&view=nepse", "
     background: var(--desk-app);
     box-shadow:
       0 0 0 1px rgb(255 255 255 / 0.12),
-      0 24px 60px -8px rgb(0 0 0 / 0.7);
+      0 24px 60px -8px rgb(0 0 0 / 0.55);
     transform-origin: 50% 0;
     transform: translate(calc(var(--side) * 296px), calc(var(--back) * 34px)) scale(calc(1 - var(--back) * 0.12));
     filter: brightness(calc(1 - var(--back) * 0.2));
