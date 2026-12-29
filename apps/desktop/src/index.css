@@ -7608,6 +7608,30 @@ input[type="search"]::-webkit-search-decoration {
   justify-content: space-between;
   gap: 16px;
 }
+.assistant__copied {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.assistant__copy {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  transition: color 120ms ease-out;
+}
+.assistant__copy:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.assistant__copy.is-copied {
+  color: var(--color-positive);
+}
 .assistant__answer {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -7648,6 +7672,9 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-text-secondary);
 }
 .assistant__plans li > .assistant__number {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--color-text);
   font-size: 15px;
   font-weight: 600;

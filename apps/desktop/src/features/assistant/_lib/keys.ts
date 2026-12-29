@@ -3,7 +3,7 @@ import { hasTrayIcon } from "../../../shared/lib/platform";
 
 /** The keys the window works by. Saving never sits on a plain Enter: a second
  * one, from asking, would save what nobody had read. */
-export type Key = "enter" | "save" | "undo" | "escape";
+export type Key = "enter" | "save" | "undo" | "copy" | "escape";
 
 const COMMAND = hasTrayIcon ? "Ctrl" : "⌘";
 
@@ -11,6 +11,7 @@ export const KEY_LABELS: Record<Key, string> = {
   enter: "↵",
   save: `${COMMAND} ↵`,
   undo: `${COMMAND} Z`,
+  copy: `${COMMAND} ⇧ C`,
   escape: "Esc",
 };
 
@@ -31,6 +32,9 @@ function isPressed(key: Key, event: KeyboardEvent): boolean {
       return event.key === "Enter" && command;
     case "undo":
       return event.key.toLowerCase() === "z" && command && !event.shiftKey;
+    // With Shift: without it, that copies the words picked out in the bar.
+    case "copy":
+      return event.key.toLowerCase() === "c" && command && event.shiftKey;
     case "escape":
       return event.key === "Escape";
   }

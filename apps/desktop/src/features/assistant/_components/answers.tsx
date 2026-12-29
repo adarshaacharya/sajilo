@@ -28,17 +28,21 @@ import {
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
+import { Alone, Copy } from "./copy";
 
 /** Every answer has one shape: what it is, the answer itself, and a line
  * about it. */
 export function AnswerCard({
   about,
   answer,
+  copy = typeof answer === "string" && answer !== "…" ? answer : undefined,
   aside,
   note,
 }: {
   about: string;
   answer: ReactNode;
+  /** What is copied, where that isn't all of the answer. */
+  copy?: string;
   /** A small picture of it, at the far end. */
   aside?: ReactNode;
   note?: string;
@@ -47,7 +51,10 @@ export function AnswerCard({
     <section aria-live="polite">
       <p className="assistant__about">{about}</p>
       <div className="assistant__shown">
-        <p className="assistant__answer">{answer}</p>
+        <div className="assistant__copied">
+          <p className="assistant__answer">{answer}</p>
+          {copy && <Copy text={copy} />}
+        </div>
         {aside}
       </div>
       {note && <p className="assistant__note">{note}</p>}
@@ -301,15 +308,17 @@ export function InternetAnswer() {
       ) : accounts.length === 0 ? (
         <Nothing about={t("internet.title")} text={t("assistant.no-bill")} />
       ) : (
-        <div className="assistant__several">
-          {accounts.map((account) => (
-            <InternetAccountAnswer
-              key={account.username}
-              account={account}
-              named={accounts.length > 1}
-            />
-          ))}
-        </div>
+        <Alone value={accounts.length === 1}>
+          <div className="assistant__several">
+            {accounts.map((account) => (
+              <InternetAccountAnswer
+                key={account.username}
+                account={account}
+                named={accounts.length > 1}
+              />
+            ))}
+          </div>
+        </Alone>
       )}
     </>
   );

@@ -61,6 +61,7 @@ export function NepseAnswer() {
           </span>
         </>
       }
+      copy={inDigits(money2.format(index.value), numerals)}
       aside={<Spark points={loadedValue(session)?.points ?? []} up={up} />}
       note={t(old ? "assistant.last-known" : "assistant.as-of").replace(
         "{time}",

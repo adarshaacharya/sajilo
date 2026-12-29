@@ -10,6 +10,7 @@ import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
+import { Copy } from "./copy";
 
 type Asked = Extract<AssistantLook, { kind: "rashifal" }>;
 
@@ -57,7 +58,10 @@ function Reading({ sign, period }: { sign: RashiSign; period: Asked["period"] })
   if (!reading) return <Nothing about={about} text={t("assistant.not-reached")} />;
   return (
     <section aria-live="polite">
-      <p className="assistant__about">{about}</p>
+      <div className="assistant__copied">
+        <p className="assistant__about">{about}</p>
+        <Copy text={`${about}\n${reading.prediction}`} />
+      </div>
       <p className="assistant__reading">{reading.prediction}</p>
       {old && from && (
         <p className="assistant__note">{t("assistant.last-known").replace("{time}", from.shown)}</p>

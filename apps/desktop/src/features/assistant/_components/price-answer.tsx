@@ -83,6 +83,7 @@ function PriceCard({
           {price.change !== undefined && <Change by={price.change} />}
         </>
       }
+      copy={inDigits(price.answer, numerals)}
       note={[price.note && inDigits(price.note, numerals), line.replace("{time}", when.shown)]
         .filter(Boolean)
         .join(" · ")}

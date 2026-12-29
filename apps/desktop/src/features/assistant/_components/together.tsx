@@ -4,6 +4,7 @@ import { clocksOf } from "../_lib/clocks";
 import { isAnswered, pageOf, screenName } from "../_lib/screens";
 import { AnswerTo } from "./answer-to";
 import { WorldTimeAnswer } from "./answers";
+import { Alone } from "./copy";
 
 /** Several answers of one kind, "the time in Qatar and Japan", one under the
  * other in the order they were asked. */
@@ -15,11 +16,13 @@ export function Together({
   onLook: (look: AssistantLook) => void;
 }) {
   return (
-    <div className="assistant__several">
-      {looks.map((look) => (
-        <Answer key={JSON.stringify(look)} look={look} onLook={onLook} />
-      ))}
-    </div>
+    <Alone value={false}>
+      <div className="assistant__several">
+        {looks.map((look) => (
+          <Answer key={JSON.stringify(look)} look={look} onLook={onLook} />
+        ))}
+      </div>
+    </Alone>
   );
 }
 

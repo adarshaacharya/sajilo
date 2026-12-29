@@ -7,6 +7,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
 import { Choices } from "./choices";
+import { Copy } from "./copy";
 import { openSite } from "./page-button";
 
 /** The number of an office or service, or its site to open. */
@@ -63,6 +64,8 @@ export function ContactAnswer({ look }: { look: Extract<AssistantLook, { kind: "
                 .join(" · ")
         }
         answer={inDigits(first.number, numerals)}
+        // In digits a phone can dial, whatever they are shown in.
+        copy={first.number}
         note={about(first)}
       />
     );
@@ -74,7 +77,10 @@ export function ContactAnswer({ look }: { look: Extract<AssistantLook, { kind: "
         {contacts.map((contact) => (
           <li key={contact.number}>
             <span>{called(contact)}</span>
-            <span className="assistant__number">{inDigits(contact.number, numerals)}</span>
+            <span className="assistant__number">
+              {inDigits(contact.number, numerals)}
+              <Copy text={contact.number} alone={false} />
+            </span>
           </li>
         ))}
       </ul>

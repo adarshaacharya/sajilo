@@ -23,10 +23,13 @@ const fn setting(target: ShortcutTarget) -> &'static str {
     }
 }
 
-/// Every one is off until someone picks it in Settings › System: a key
+/// The quick note's is off until someone picks it in Settings › System: a key
 /// combination that works over every app shouldn't start taking keys from
 /// other apps the day Sajilo updates.
 const OFF: &str = "off";
+/// What opens the assistant until someone picks otherwise. Whoever downloaded
+/// it asked for it, and would press keys that do nothing.
+const ASK: &str = "Alt+Shift+Space";
 /// Longer than any real combination; a guard on what's stored.
 const MAX_SHORTCUT: usize = 64;
 
@@ -38,13 +41,35 @@ fn offered(target: ShortcutTarget) -> bool {
     }
 }
 
-fn stored(app: &AppHandle<Wry>, target: ShortcutTarget) -> String {
+/// What someone picked, `off` included; `None` while nobody has.
+fn picked(app: &AppHandle<Wry>, target: ShortcutTarget) -> Option<String> {
     db::get_json(app, setting(target))
         .ok()
         .flatten()
         .and_then(|value| value.as_str().map(str::to_owned))
-        .filter(|value| check_shortcut(value).is_ok())
-        .unwrap_or_else(|| OFF.to_owned())
+        .filter(|value| value == OFF || check_shortcut(value).is_ok())
+}
+
+fn stored(app: &AppHandle<Wry>, target: ShortcutTarget) -> String {
+    let note = || picked(app, ShortcutTarget::QuickNote);
+    picked(app, target).unwrap_or_else(|| {
+        unpicked(target, crate::commands::assistant::understands(), note).to_owned()
+    })
+}
+
+/// The keys for a target nobody has picked any for. `ready` says whether the
+/// assistant is on this computer, `note` what the quick note opens with.
+fn unpicked(
+    target: ShortcutTarget,
+    ready: bool,
+    note: impl FnOnce() -> Option<String>,
+) -> &'static str {
+    match target {
+        ShortcutTarget::Assistant if ready && !note().is_some_and(|keys| same_keys(&keys, ASK)) => {
+            ASK
+        }
+        _ => OFF,
+    }
 }
 
 /// The keys listened for now, by what they open.
@@ -107,6 +132,19 @@ pub fn register_stored(app: &AppHandle<Wry>) {
         if let Err(error) = apply(app, target, &stored(app, target)) {
             eprintln!("sajilo: {target:?} shortcut: {error}");
         }
+    }
+}
+
+/// The assistant came to this computer, or left it: its keys start or stop
+/// with it.
+pub fn follow_assistant(app: &AppHandle<Wry>) {
+    let target = ShortcutTarget::Assistant;
+    let keys = stored(app, target);
+    if listening(|held| held.keys(target).unwrap_or(OFF) == keys) {
+        return;
+    }
+    if let Err(error) = apply(app, target, &keys) {
+        eprintln!("sajilo: {target:?} shortcut: {error}");
     }
 }
 
@@ -347,6 +385,20 @@ mod tests {
             ("Alt+Shift+KeyJ", None),
         ] {
             assert_eq!(held.target_of(&fired.parse().unwrap()), opens, "{fired}");
+        }
+    }
+
+    #[test]
+    fn the_assistant_has_keys_as_soon_as_it_is_here_and_no_sooner() {
+        let nothing = || None;
+        assert_eq!(unpicked(ShortcutTarget::Assistant, true, nothing), ASK);
+        assert_eq!(unpicked(ShortcutTarget::Assistant, false, nothing), OFF);
+        assert_eq!(unpicked(ShortcutTarget::QuickNote, true, nothing), OFF);
+        // Keys picked for the quick note stay the quick note's.
+        let note = || Some("Shift+Alt+Space".to_owned());
+        assert_eq!(unpicked(ShortcutTarget::Assistant, true, note), OFF);
+        for windows in [false, true] {
+            assert_eq!(check_shortcut_on(ASK, windows), Ok(()));
         }
     }
 

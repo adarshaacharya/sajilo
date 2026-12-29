@@ -83,6 +83,7 @@ pub fn open_parts(app: &AppHandle<Wry>) {
             source,
             move |state| {
                 let _ = pages.emit(PARTS_CHANGED, state);
+                crate::commands::shortcuts::follow_assistant(&pages);
             },
         ))
     });
@@ -95,7 +96,7 @@ fn has(part: AssistantPart) -> bool {
 
 /// Requests can be understood: the engine needs nothing more, or the part for
 /// it is here.
-fn understands() -> bool {
+pub fn understands() -> bool {
     has(AssistantPart::Understands) || engine().is_some_and(Engine::is_complete)
 }
 

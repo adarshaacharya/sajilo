@@ -38,20 +38,21 @@ function pressedKey(event: KeyboardEvent): string {
 /** Keys that only modify, so pressing one alone isn't the end of a shortcut. */
 const MODIFIER_CODE = /^(Control|Alt|Shift|Meta|OS)(Left|Right)?$/;
 
-/** One stored key as the keyboard in front of the user labels it: ⌘ ⌥ ⇧ ⌃
- * on a Mac, Ctrl, Alt, Shift and Win elsewhere; `KeyN` is N. */
+/** One stored key as the keyboard in front of the user labels it: Ctrl, Alt,
+ * Shift and Win, and on a Mac its signs with their names, as not everyone
+ * knows which key ⌥ is. `KeyN` is N. */
 function keyLabel(key: string): string {
   switch (key) {
     case "CommandOrControl":
-      return isMac ? "⌘" : "Ctrl";
+      return isMac ? "⌘ Command" : "Ctrl";
     case "Super":
-      return isMac ? "⌘" : isWindows ? "Win" : "Super";
+      return isMac ? "⌘ Command" : isWindows ? "Win" : "Super";
     case "Control":
-      return isMac ? "⌃" : "Ctrl";
+      return isMac ? "⌃ Control" : "Ctrl";
     case "Alt":
-      return isMac ? "⌥" : "Alt";
+      return isMac ? "⌥ Option" : "Alt";
     case "Shift":
-      return isMac ? "⇧" : "Shift";
+      return isMac ? "⇧ Shift" : "Shift";
     case "ArrowUp":
       return "↑";
     case "ArrowDown":
@@ -86,6 +87,10 @@ function keyLabel(key: string): string {
       return key.replace(/^Key/, "").replace(/^Digit/, "");
   }
 }
+
+/** A sentence that names keys, as this keyboard labels them. */
+const named = (text: string) =>
+  text.replaceAll("{alt}", keyLabel("Alt")).replaceAll("{ctrl}", keyLabel("Control"));
 
 export function Keys({ keys }: { keys: string[] }) {
   return (
@@ -220,10 +225,10 @@ export function ShortcutField({
     problem ??
     (recording
       ? t("settings.shortcut-recording-hint")
-      : !shortcut.working
-        ? t("settings.shortcut-taken")
-        : shortcut.wayland
-          ? wayland
+      : shortcut.wayland
+        ? wayland
+        : !shortcut.working
+          ? t("settings.shortcut-taken")
           : hint);
 
   return (
@@ -268,7 +273,7 @@ export function ShortcutField({
           </button>
         )}
       </div>
-      <p className="text-[10.5px] leading-snug text-text-muted">{note}</p>
+      <p className="text-[10.5px] leading-snug text-text-muted">{named(note)}</p>
     </div>
   );
 }
