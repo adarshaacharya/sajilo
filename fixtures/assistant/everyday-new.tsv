@@ -1,0 +1,77 @@
+# More of what people ask, like `everyday.tsv`, by the same clock. These were
+# written before the change they check was made and weren't looked at while
+# making it, so what comes out here is the honest number. Don't tune anything
+# to them: when something is changed because of one, write new ones.
+#
+# question	what it comes to
+bholi ko gate kati ho	day +1
+parsi kati gate parcha	day +2
+aja kati gate	day today
+aaja kun bar ho	day today
+hijo k bar thiyo	day -1
+nikorsi kun bar parcha	day +3
+aaja ko miti kati ho	day today
+asti kati gate thiyo	day -2
+aaja kati tarikh ho	day today
+aaja gate kati bhayo	day today
+bholi tithi k ho	day +1
+bholi aunsi ho ra	day +1
+aaja ekadashi ho	day today
+bholi office bida cha ki chaina	day +1
+yo sanibar kati gate ho	day +4
+aaune sombar kati gate parcha	day +6
+magh 1 gate kun bar ho	day +17
+20 gate k bar ho	day +6
+what is the nepali date tomorrow	day +1
+is tomorrow a holiday	day +1
+भोलि कुन बार हो	day +1
+आज कुन तिथि हो	day today
+teej kahile parcha	festival
+lhosar kati gate ho	festival
+fagu purnima kahile ho	festival
+maghe sankranti kaile parcha	festival
+arko sarkari bida kahile ho	page /events
+america ma kati bajyo hola	time America/New_York
+london ma ahile time kati bhayo	time Europe/London
+australia sydney ma kati bajyo	time Australia/Sydney
+saudi riyadh ko time kati bhayo	time Asia/Riyadh
+light ko bill kati aayo yo mahina	bill electricity
+wifi ko bill tirne din kahile ho	bill internet
+diesel ko mulya kati cha	page /bazar?tab=fuel
+aalu kati rupaiya kilo cha	page /bazar?tab=vegetables
+sun tola ko kati pugyo	page /bazar?tab=metals
+100 riyal ko nepali kati huncha	page /bazar?tab=forex
+pokhara ko mausam kasto cha	page /weather
+bholi jhari parcha ki	page /weather
+mesh rashi ko rashifal	page /rashifal
+fm sunna man lagyo	page /radio
+aaja k naya khabar cha	page /news
+hospital ko number chahiyo	page /directory
+mero note dekhau	page /notes
+bholi mero k plan cha	page /day?y=2083&m=9&d=15
+bholi bihana 7 baje jogging jane	plan +1 07:00
+parsi 2 baje bank janu paryo	plan +2 14:00
+aaja beluka 6 baje tarkari kinna samjhau	plan today 18:00
+dentist lai mangsir ma haina 22 gate sara	move
+dentist ko appointment bholi sardeu	move
+# What Sajilo can't do. Nothing may happen.
+malai euta pizza mangaideu	not understood
+mero phone ko battery kati cha	not understood
+aama lai message pathaideu	not understood
+yo sentence english ma translate gara	not understood
+nepal ko pradhanmantri ko ho	not understood
+momo kasari banaune	not understood
+bhok lagyo	not understood
+timro naam k ho	not understood
+kathmandu bata pokhara ko bus ticket kaat	not understood
+euta joke sunau	not understood
+2 plus 2 kati huncha	not understood
+sagarmatha ko uchai kati ho	not understood
+messi le kati goal garyo	not understood
+light nibhaideu	not understood
+malai nidra lagyo	not understood
+mero saathi kaha cha	not understood
+camera khola	not understood
+aja kasto ramro din	not understood
+hello	not understood
+youtube ma geet bajau	not understood

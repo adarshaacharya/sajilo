@@ -16,6 +16,7 @@ use sajilo_core::plan_move::any_called;
 use sajilo_core::planner::{PlanTime, Recurrence, Reminder};
 use sajilo_core::said_day::{ReadTime, Wanted, read_day, read_length, read_time};
 use sajilo_core::sound::sound_key;
+use sajilo_core::tools::typing::{self, Picks, Reading};
 use serde_json::Value;
 
 use super::asking::{Call, ON_SAVED, Said, Shown};
@@ -26,6 +27,8 @@ use crate::assistant::{Request, Result};
 const MOST_AT_ONCE: usize = 4;
 /// How the model says a detail is the user's own list, not a name.
 const MINE: &str = "mine";
+/// Its word for two requests in one.
+const SEVERAL: &str = "several";
 
 /// What `request` comes to, asking with `ask`.
 ///
@@ -33,15 +36,35 @@ const MINE: &str = "mine";
 /// same thing once more without the actions that need one: most often it was
 /// a new plan. It isn't told that the first answer failed, because a small
 /// model then only repeats it.
+///
+/// When it makes nothing of a request in English letters, it is asked again
+/// with the same words in Devanagari, which it reads better. This second look
+/// may only show something: a guess at what to save or change is no better for
+/// being the second one.
 pub fn understood(
     request: &Request,
-    mut ask: impl FnMut(Shown) -> Result<Said>,
+    mut ask: impl FnMut(&str, Shown) -> Result<Said>,
 ) -> Result<Understood> {
-    let first = ask(Shown::All)?;
+    let first = ask(request.text, Shown::All)?;
+    if first.calls.is_empty()
+        && first.word != SEVERAL
+        && let Some(text) = in_devanagari(request.text)
+    {
+        let request = Request {
+            text: &text,
+            ..*request
+        };
+        let second = ask(&text, Shown::All)?;
+        match read(&second, &request) {
+            Understood::Act(meant) if meant.only_shows() => return Ok(Understood::Act(meant)),
+            Understood::Together(all) => return Ok(Understood::Together(all)),
+            _ => {}
+        }
+    }
     if let [call] = first.calls.as_slice()
         && let Some(missing) = missing_plan(call, request)
     {
-        let second = ask(Shown::NothingSaved)?;
+        let second = ask(request.text, Shown::NothingSaved)?;
         // Not shown, but a model can still write it.
         if let [call] = second.calls.as_slice()
             && !ON_SAVED.contains(&call.name.as_str())
@@ -51,6 +74,17 @@ pub fn understood(
         }
     }
     Ok(read(&first, request))
+}
+
+/// `text` with every word in Devanagari, as Sajilo's typing writes it. `None`
+/// when that changes nothing.
+fn in_devanagari(text: &str) -> Option<String> {
+    let every_word = Reading {
+        keep_english: false,
+        finished: true,
+    };
+    let turned = typing::read(text, "", every_word, &Picks::default());
+    (turned != text).then_some(turned)
 }
 
 /// The plan `call` would change, if there is none by that name.
@@ -75,7 +109,7 @@ fn read(said: &Said, request: &Request) -> Understood {
         }
     }
     match calls.as_slice() {
-        [] if said.word == "several" => Understood::Several,
+        [] if said.word == SEVERAL => Understood::Several,
         [] => Understood::Unclear,
         [call] if call.name == "help" => Understood::Help,
         [call] => meant(call, request).map_or(Understood::Unclear, Understood::Act),
@@ -473,8 +507,7 @@ fn change_plan(call: &Call, request: &Request) -> Meant {
     let only_the_day = ["new_time", "new_title", "repeat", "remind_before"]
         .iter()
         .all(|detail| call.text(detail).is_none());
-    let to = call
-        .text("new_date")
+    let to = new_day(call, request)
         .filter(|_| only_the_day)
         .and_then(|value| {
             let day = read_day(&value, request.text, request.today, Wanted::Save)?;
@@ -486,6 +519,24 @@ fn change_plan(call: &Call, request: &Request) -> Meant {
         (Some(title), Some(to)) => Meant::MovePlan { title, to },
         _ => see_plan(call),
     }
+}
+
+/// Where a plan is to go. The model has a detail for the day the plan is on
+/// and one for the new day, and now and then puts the new one in the first. It
+/// is the new one when no such plan is on it: a plan has to be somewhere.
+fn new_day(call: &Call, request: &Request) -> Option<String> {
+    call.text("new_date").or_else(|| {
+        let value = call.text("date")?;
+        let title = call.text("title")?;
+        let day = read_day(&value, request.text, request.today, Wanted::Look)?;
+        any_called(request.plans, &title)
+            .iter()
+            .all(|plan| {
+                plan.recurrence == Recurrence::None
+                    && (plan.date < day.first || plan.date > day.last)
+            })
+            .then_some(value)
+    })
 }
 
 /// Where the user can change, tick off or remove a plan by hand.
@@ -797,7 +848,7 @@ mod tests {
         let run = |plans: &[DayPlan], first: Call, second: Call| {
             let mut shown = Vec::new();
             let answers = [calls(vec![first]), calls(vec![second])];
-            let got = understood(&request("bholi doctor", plans), |list| {
+            let got = understood(&request("bholi doctor", plans), |_, list| {
                 shown.push(list);
                 Ok(answers[shown.len() - 1].clone())
             });
@@ -840,7 +891,7 @@ mod tests {
     #[test]
     fn trouble_with_the_second_question_is_trouble() {
         let mut asked = 0;
-        let got = understood(&request("dentist hataunu", &[]), |_| {
+        let got = understood(&request("dentist hataunu", &[]), |_, _| {
             asked += 1;
             if asked == 1 {
                 let args = json!({ "title": "dentist", "kind": "plan" });
@@ -894,6 +945,69 @@ mod tests {
         }
         let unknown = calls(vec![call("delete_everything", json!({}))]);
         assert_eq!(read(&unknown, &request("x", &[])), Understood::Unclear);
+    }
+
+    /// The words the model makes nothing of in English letters, once more in
+    /// Devanagari, and only to show something.
+    #[test]
+    fn a_request_it_makes_nothing_of_is_asked_again_in_devanagari() {
+        let nothing = |word: &str| Said {
+            calls: Vec::new(),
+            word: word.to_owned(),
+        };
+        let run = |text: &str, first: Said, second: Said| {
+            let mut asked = Vec::new();
+            let got = understood(&request(text, &doctor()), |text, _| {
+                asked.push(text.to_owned());
+                Ok([&first, &second][asked.len() - 1].clone())
+            });
+            (got.unwrap(), asked)
+        };
+        let day = || calls(vec![call("day_info", json!({ "date": "भोलि = tomorrow" }))]);
+        let add = || {
+            calls(vec![call(
+                "add_plan",
+                json!({ "title": "मिटिङ", "date": "भोलि = tomorrow" }),
+            )])
+        };
+        for word in ["unclear", "none"] {
+            let (got, asked) = run("bholi kati gate ho", nothing(word), day());
+            assert_eq!(got, Understood::Act(Meant::Day { date: poush(13) }));
+            assert_eq!(asked, ["bholi kati gate ho", "भोलि कति गते हो"]);
+        }
+        // Nothing to save comes out of a second guess.
+        assert_eq!(
+            run("bholi meeting", nothing("unclear"), add()).0,
+            Understood::Unclear
+        );
+        // Not asked twice: already in Devanagari, understood, or two things.
+        assert_eq!(run("भोलि कति गते", nothing("none"), day()).1.len(), 1);
+        assert_eq!(run("bholi", add(), day()).1.len(), 1);
+        assert_eq!(run("bholi", nothing("several"), day()).1.len(), 1);
+    }
+
+    #[test]
+    fn the_new_day_of_a_plan_can_stand_where_its_old_one_belongs() {
+        let on = |day: &str| {
+            let args = json!({ "title": "doctor", "date": day });
+            let doctor = doctor();
+            meant(
+                &call("change_plan", args),
+                &request("doctor bholi 20 gate", &doctor),
+            )
+        };
+        assert_eq!(
+            on("bholi = tomorrow"),
+            Some(Meant::MovePlan {
+                title: "doctor".into(),
+                to: MoveTo::On(poush(13)),
+            })
+        );
+        // The day it is on: where to is still to be said.
+        let see = Some(Meant::SeePlan {
+            title: "doctor".into(),
+        });
+        assert_eq!(on("20 gate = BS day 20"), see);
     }
 
     #[test]

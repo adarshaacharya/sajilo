@@ -106,7 +106,7 @@ impl Model {
 
 impl Engine for Model {
     fn understand(&self, request: &Request) -> Result<Understood> {
-        reading::understood(request, |shown| self.ask(request.text, shown))
+        reading::understood(request, |text, shown| self.ask(text, shown))
     }
 
     fn wake(&self) {

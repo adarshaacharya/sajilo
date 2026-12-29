@@ -44,18 +44,28 @@ fn fixture(name: &str) -> PathBuf {
 struct Question {
     text: String,
     expected: String,
+    /// What comes out instead for now, where the model gets it wrong.
+    for_now: Option<String>,
 }
 
-fn questions() -> Vec<Question> {
-    std::fs::read_to_string(fixture("everyday.tsv"))
+/// The questions, and what the model said to them. The second list was
+/// written to measure a change that was made without looking at it.
+const LISTS: [(&str, &str); 2] = [
+    ("everyday.tsv", "everyday-said.json"),
+    ("everyday-new.tsv", "everyday-new-said.json"),
+];
+
+fn questions(list: &str) -> Vec<Question> {
+    std::fs::read_to_string(fixture(list))
         .unwrap()
         .lines()
         .filter(|line| !line.starts_with('#') && !line.is_empty())
         .map(|line| {
-            let (text, expected) = line.split_once('\t').expect("a question, a tab, an answer");
+            let mut parts = line.split('\t').map(str::to_owned);
             Question {
-                text: text.to_owned(),
-                expected: expected.to_owned(),
+                text: parts.next().unwrap(),
+                expected: parts.next().expect("a question, a tab, an answer"),
+                for_now: parts.next(),
             }
         })
         .collect()
@@ -76,7 +86,7 @@ fn plans() -> Vec<DayPlan> {
 }
 
 /// All of it after the model, whose answers come from `ask`.
-fn outcome(question: &str, ask: impl FnMut(Shown) -> Result<Said>) -> String {
+fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> String {
     let plans = plans();
     let request = Request {
         text: question,
@@ -142,10 +152,27 @@ fn days_from_today(date: NepaliDate) -> String {
     }
 }
 
-const fn shown_as(shown: Shown) -> &'static str {
+/// Which of the times it was asked: see [`reading::understood`].
+fn which(question: &str, text: &str, shown: Shown) -> &'static str {
     match shown {
-        Shown::All => "first",
-        Shown::NothingSaved => "second",
+        Shown::NothingSaved => "without the saved",
+        Shown::All if text == question => "first",
+        Shown::All => "in Devanagari",
+    }
+}
+
+fn from_json(said: &Value) -> Said {
+    Said {
+        calls: said["calls"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|call| Call {
+                name: call["name"].as_str().unwrap().to_owned(),
+                args: call["args"].as_object().unwrap().clone(),
+            })
+            .collect(),
+        word: said["word"].as_str().unwrap().to_owned(),
     }
 }
 
@@ -161,7 +188,7 @@ fn to_json(said: &Said) -> Value {
 /// What the window offers to ask is in the list, so it is known to work.
 #[test]
 fn every_example_the_window_offers_is_checked() {
-    let questions = questions();
+    let questions = questions("everyday.tsv");
     for language in ["en", "ne"] {
         let path =
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../src/i18n/{language}.json"));
@@ -173,9 +200,34 @@ fn every_example_the_window_offers_is_checked() {
         assert!(examples.clone().count() >= 4);
         for (name, example) in examples {
             assert!(
-                questions.iter().any(|question| question.text == *example),
-                "{name} in {language}.json, “{example}”, is not in everyday.tsv"
+                questions
+                    .iter()
+                    .any(|question| question.text == *example && question.for_now.is_none()),
+                "{name} in {language}.json, “{example}”, isn't in everyday.tsv as one that works"
             );
+        }
+    }
+}
+
+/// Everything after the model, with what it really said.
+#[test]
+fn what_the_model_said_comes_to_the_right_thing() {
+    for (list, said) in LISTS {
+        let said: Value =
+            serde_json::from_str(&std::fs::read_to_string(fixture(said)).unwrap()).unwrap();
+        for question in questions(list) {
+            let came_to = outcome(&question.text, |text, shown| {
+                let which = which(&question.text, text, shown);
+                let answer = &said[&question.text][which];
+                assert!(
+                    answer.is_object(),
+                    "“{}” was never asked “{which}”: ask the real model again",
+                    question.text
+                );
+                Ok(from_json(answer))
+            });
+            let expected = question.for_now.as_ref().unwrap_or(&question.expected);
+            assert_eq!(came_to, *expected, "{}", question.text);
         }
     }
 }
@@ -184,14 +236,22 @@ fn every_example_the_window_offers_is_checked() {
 #[ignore = "needs the real model; writes down what it said"]
 fn ask_the_real_model() {
     let model = Model::from_env().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
+    for (list, file) in LISTS {
+        ask_all(&model, list, file);
+    }
+    model.rest();
+}
+
+fn ask_all(model: &Model, list: &str, file: &str) {
     let (mut right, mut table) = (0, String::new());
     let mut recorded = BTreeMap::new();
-    let questions = questions();
+    let questions = questions(list);
     for question in &questions {
         let mut said = Map::new();
-        let came_to = outcome(&question.text, |shown| {
-            let answer = model.ask(&question.text, shown)?;
-            said.insert(shown_as(shown).to_owned(), to_json(&answer));
+        let came_to = outcome(&question.text, |text, shown| {
+            let answer = model.ask(text, shown)?;
+            let which = which(&question.text, text, shown);
+            said.insert(which.to_owned(), to_json(&answer));
             Ok(answer)
         });
         let fine = came_to == question.expected;
@@ -208,11 +268,10 @@ fn ask_the_real_model() {
         }
         recorded.insert(question.text.clone(), Value::Object(said));
     }
-    model.rest();
     std::fs::write(
-        fixture("everyday-said.json"),
+        fixture(file),
         serde_json::to_string_pretty(&recorded).unwrap() + "\n",
     )
     .unwrap();
-    println!("{table}\n{right} of {} right", questions.len());
+    println!("{table}\n{list}: {right} of {} right", questions.len());
 }
