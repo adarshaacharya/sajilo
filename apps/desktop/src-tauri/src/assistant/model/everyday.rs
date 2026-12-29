@@ -190,7 +190,7 @@ fn look_in_short(look: &AssistantLook) -> String {
             let date = date.map(|date| format!(" {}", days_from_today(date)));
             format!("plans{}", date.unwrap_or_default())
         }
-        AssistantLook::Contact { name, website } => {
+        AssistantLook::Contact { name, website, .. } => {
             let what = if *website { "site" } else { "number" };
             format!("{what} {}", name.to_lowercase())
         }

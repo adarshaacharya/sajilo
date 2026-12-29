@@ -36,8 +36,7 @@ export function OpenPage({ look }: { look: AssistantLook }) {
   // Where the answer is itself something to open, Enter is that one's.
   const second =
     look.kind === "news" ||
-    (look.kind === "contact" &&
-      findContact(currentDirectory(), look.name, look.website).websites.length > 0);
+    (look.kind === "contact" && findContact(currentDirectory(), look).websites.length > 0);
   return (
     <Action
       label={label}

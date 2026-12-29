@@ -198,7 +198,9 @@ dto! {
         /// The user's plans on a day, or the next ones.
         Plans { date: Option<NepaliDate> },
         /// The number of an office or service in the directory, or its site.
-        Contact { name: String, website: bool },
+        /// `said` is the name with the word before it, where there was one:
+        /// the model hears "hospital" in "Bir hospital".
+        Contact { name: String, said: Option<String>, website: bool },
         /// The newest stories: of one newsroom, or about one thing.
         News { source: Option<NewsSource>, about: Option<String> },
         /// How much water was drunk today.

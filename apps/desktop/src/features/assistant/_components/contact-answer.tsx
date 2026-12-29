@@ -10,20 +10,16 @@ import { Choices } from "./choices";
 import { openSite } from "./page-button";
 
 /** The number of an office or service, or its site to open. */
-export function ContactAnswer({
-  look: { name, website },
-}: {
-  look: Extract<AssistantLook, { kind: "contact" }>;
-}) {
+export function ContactAnswer({ look }: { look: Extract<AssistantLook, { kind: "contact" }> }) {
   const { t, language, numerals } = useWords();
   const directory = useDirectory();
-  const { contacts, websites, closest, handles } = findContact(directory, name, website);
+  const { about: name, contacts, websites, closest, handles } = findContact(directory, look);
   const [first] = contacts;
   useSaid(
     first
       ? spoken.contact(first.nameNe, first.number, contacts.length, closest, handles?.titleNe)
       : websites.length > 0
-        ? spoken.website(websites.length, !website)
+        ? spoken.website(websites.length, !look.website)
         : spoken.noContact,
   );
   const called = (item: { name: string; nameNe: string }) =>
@@ -38,7 +34,7 @@ export function ContactAnswer({
         title={
           near ||
           t(
-            !website
+            !look.website
               ? "assistant.only-site"
               : websites.length > 1
                 ? "assistant.which-site"

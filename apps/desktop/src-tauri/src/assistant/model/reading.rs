@@ -168,6 +168,22 @@ fn in_devanagari(text: &str) -> Option<String> {
     (turned != text).then_some(turned)
 }
 
+/// `name` with the word before it in `text`. `None` when `text` doesn't have it
+/// so, or starts with it. An ending may be written onto it: "अस्पतालको".
+fn with_the_word_before(text: &str, name: &str) -> Option<String> {
+    let said: Vec<&str> = text.split_whitespace().collect();
+    let words: Vec<String> = name.split_whitespace().map(str::to_lowercase).collect();
+    if words.is_empty() {
+        return None;
+    }
+    let at = said.windows(words.len()).position(|some| {
+        some.iter()
+            .zip(&words)
+            .all(|(said, word)| said.to_lowercase().starts_with(word))
+    })?;
+    Some(format!("{} {name}", said[at.checked_sub(1)?]))
+}
+
 /// The plan `call` would change, if there is none by that name.
 fn missing_plan(call: &Call, request: &Request) -> Option<String> {
     let about_a_plan = match call.name.as_str() {
@@ -424,10 +440,14 @@ fn answer(call: &Call, request: &Request) -> Option<AssistantLook> {
         "my_plans" => AssistantLook::Plans {
             date: one_day(call, request).ok()?,
         },
-        "find_contact" => AssistantLook::Contact {
-            name: call.text("name")?,
-            website: call.is("kind", "website"),
-        },
+        "find_contact" => {
+            let name = call.text("name")?;
+            AssistantLook::Contact {
+                said: with_the_word_before(request.text, &name),
+                website: call.is("kind", "website"),
+                name,
+            }
+        }
         "latest_news" => AssistantLook::News {
             source: match call.text("source") {
                 Some(name) => Some(newsroom(&name)?),
@@ -1551,6 +1571,18 @@ mod tests {
             title: "doctor".into(),
         });
         assert_eq!(on("20 gate = BS day 20"), see);
+    }
+
+    #[test]
+    fn a_contact_keeps_the_word_the_model_left_out() {
+        for (text, name, said) in [
+            ("bir hospital ko number", "Hospital", Some("bir Hospital")),
+            ("वीर अस्पतालको नम्बर", "अस्पताल", Some("वीर अस्पताल")),
+            ("fire brigade ko number", "Fire Brigade", None),
+            ("प्रहरीको नम्बर", "Police", None),
+        ] {
+            assert_eq!(with_the_word_before(text, name).as_deref(), said, "{text}");
+        }
     }
 
     #[test]

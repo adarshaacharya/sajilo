@@ -6,8 +6,8 @@ import { topStories } from "../src/features/assistant/_lib/top-stories";
 import type { DirectoryPack } from "../src/types/api/DirectoryPack";
 import type { NewsItem } from "../src/types/api/NewsItem";
 
-const find = (name: string, website = false) => {
-  const found = findContact(directory as DirectoryPack, name, website);
+const find = (name: string, website = false, said: string | null = null) => {
+  const found = findContact(directory as DirectoryPack, { name, website, said });
   return {
     numbers: found.contacts.map((contact) => contact.number),
     sites: found.websites.map((site) => site.name),
@@ -31,12 +31,22 @@ describe("a number or a site from the directory", () => {
 
   test("something near is never passed off as what was asked", () => {
     expect(find("Norvic Hospital").closest).toBe(true);
+    expect(find("hospital", false, "bir hospital").closest).toBe(true);
+    expect(find("ambulance", false, "chito ambulance")).toEqual({
+      numbers: ["102"],
+      sites: [],
+      closest: true,
+    });
+    for (const said of ["malai police", "nepal police"]) {
+      expect(find("police", false, said)).toEqual({ numbers: ["100"], sites: [], closest: false });
+    }
+    expect(find("police", false, "traffic police").numbers[0]).toBe("103");
     expect(find("Suicide helpline")).toEqual({ numbers: ["1166"], sites: [], closest: true });
   });
 
   test("a number for something else than its name says what it is for", () => {
     const of = (name: string) =>
-      findContact(directory as DirectoryPack, name, false).handles?.title;
+      findContact(directory as DirectoryPack, { name, website: false, said: null }).handles?.title;
     expect(find("hospital").numbers).toEqual(["1115"]);
     expect(of("hospital")).toBe("Free hospital treatment");
     expect(of("Police")).toBeUndefined();
