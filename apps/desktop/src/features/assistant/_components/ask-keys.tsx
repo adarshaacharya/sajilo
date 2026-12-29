@@ -1,0 +1,61 @@
+import { useSettings } from "../../../shared/context/settings-context";
+import { SHORTCUT_OFF, type ShortcutRecorder, shortKeyLabel } from "../../../shared/lib/shortcut";
+import { Action, Foot } from "./foot";
+
+/** Two of the shell's reasons are about the keys being someone else's; the
+ * rest come down to pressing two more keys with it. */
+const TAKEN = ["taken", "in-use"];
+
+/**
+ * The keys that open this window, learnt by seeing them there: gone once they
+ * have been used a few times. Pressed, it records others. Where none work, it
+ * offers to set them.
+ */
+export function AskKeys({ recorder: { shortcut, start } }: { recorder: ShortcutRecorder }) {
+  const { t } = useSettings();
+  if (!shortcut || shortcut.wayland) return null;
+  const works = shortcut.working && shortcut.current !== SHORTCUT_OFF;
+  if (works && shortcut.known) return null;
+  return (
+    <button
+      type="button"
+      className="assistant__act"
+      onClick={start}
+      aria-label={t(works ? "assistant.change-shortcut" : "assistant.set-shortcut")}
+      title={t(works ? "assistant.change-shortcut" : "assistant.set-shortcut")}
+    >
+      {works ? <Pressed keys={shortcut.current.split("+")} /> : t("assistant.set-shortcut")}
+    </button>
+  );
+}
+
+function Pressed({ keys }: { keys: string[] }) {
+  return <kbd className="assistant__key">{keys.map(shortKeyLabel).join(" ")}</kbd>;
+}
+
+/** The last row while new keys are pressed, or when they couldn't be used. */
+export function NewKeys({ recorder }: { recorder: ShortcutRecorder }) {
+  const { t } = useSettings();
+  const { recording, held, problem, start, stop } = recorder;
+  const wrong = TAKEN.includes(problem ?? "") ? "assistant.keys-taken" : "assistant.keys-two";
+  return (
+    <>
+      <p className="assistant__hint" role="status">
+        {!recording ? (
+          t(wrong).replace("{alt}", shortKeyLabel("Alt"))
+        ) : held.length > 0 ? (
+          <Pressed keys={held} />
+        ) : (
+          t("assistant.press-keys")
+        )}
+      </p>
+      <Foot>
+        {recording ? (
+          <Action label={t("assistant.cancel")} shortcut="escape" onPress={stop} />
+        ) : (
+          <Action label={t("assistant.try-again")} tone="main" onPress={start} />
+        )}
+      </Foot>
+    </>
+  );
+}

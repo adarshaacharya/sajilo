@@ -7,6 +7,7 @@ import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
 import { placeName } from "../../shared/lib/places";
 import { announcePlansChanged } from "../../shared/lib/plans-changed";
+import { useShortcutRecorder } from "../../shared/lib/shortcut";
 import type { AssistantAction } from "../../types/api/AssistantAction";
 import type { AssistantChange } from "../../types/api/AssistantChange";
 import type { AssistantLook } from "../../types/api/AssistantLook";
@@ -14,6 +15,7 @@ import type { WorldPlace } from "../../types/api/WorldPlace";
 import { fuelName, fuelNepaliName, metalName, metalNepaliName } from "../bazar/_lib/format";
 import { AnswerTo } from "./_components/answer-to";
 import { WorldTimeAnswer } from "./_components/answers";
+import { AskKeys, NewKeys } from "./_components/ask-keys";
 import { ChangeCard, type Done } from "./_components/change-card";
 import { type Choice, Choices } from "./_components/choices";
 import { DayName } from "./_components/day-name";
@@ -323,13 +325,26 @@ export function AssistantWindow() {
     if (aloud && line) say(line);
   }, [step, aloud, say]);
 
+  const keys = useShortcutRecorder("assistant");
+  const setting = !listening && !working && (keys.recording || keys.problem !== null);
+  const { load, forget } = keys;
+  // Pressed, or changed in Settings, since the window was last looked at.
+  useEffect(() => {
+    if (typing || listening) load();
+  }, [typing, listening, load]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: at every new step
+  useEffect(forget, [step, forget]);
+  useEffect(() => {
+    if (!keys.recording) box.current?.focus();
+  }, [keys.recording]);
+
   // Whoever has begun on the next one isn't done here.
   const begun = !listening && !working && text.trim() !== (request?.text ?? "");
   useEffect(() => {
-    if (begun || (step.kind !== "done" && step.kind !== "undone")) return;
+    if (begun || setting || (step.kind !== "done" && step.kind !== "undone")) return;
     const timer = window.setTimeout(close, step.kind === "done" ? DONE_MS : 1500);
     return () => window.clearTimeout(timer);
-  }, [step, begun, close]);
+  }, [step, begun, setting, close]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     // A key that confirms a word in a Nepali input method isn't ours.
@@ -488,7 +503,7 @@ export function AssistantWindow() {
                 {t(slow ? "assistant.first-time" : "assistant.working")}
               </p>
             )}
-            {speaking && !listening && (
+            {speaking && !listening && !setting && (
               <button type="button" className="assistant__act" onClick={hush}>
                 <span className="assistant__talk" aria-hidden="true">
                   <i />
@@ -498,7 +513,7 @@ export function AssistantWindow() {
                 {t("assistant.stop-voice")}
               </button>
             )}
-            {!speaking && !begun && info?.hears && ASK_NEXT.includes(step.kind) && (
+            {!speaking && !begun && !setting && info?.hears && ASK_NEXT.includes(step.kind) && (
               <button
                 type="button"
                 className="assistant__act assistant__act--speak"
@@ -508,6 +523,9 @@ export function AssistantWindow() {
                 {t("assistant.speak")}
               </button>
             )}
+            {!begun &&
+              ASK_NEXT.includes(step.kind) &&
+              (setting ? <NewKeys recorder={keys} /> : <AskKeys recorder={keys} />)}
             <div className="assistant__actions" ref={setActions} hidden={begun} />
             {begun && text.trim() && (
               <div className="assistant__actions">
@@ -521,7 +539,7 @@ export function AssistantWindow() {
                 </button>
               </div>
             )}
-            <Foot>{next()}</Foot>
+            {!setting && <Foot>{next()}</Foot>}
           </div>
         </div>
       </FootPlace>

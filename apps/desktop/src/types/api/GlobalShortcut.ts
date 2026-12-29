@@ -18,4 +18,8 @@ working: boolean,
  * A Wayland session, where an app can't listen for keys over other
  * apps: the shortcut belongs in the desktop's own settings there.
  */
-wayland: boolean, };
+wayland: boolean, 
+/**
+ * Pressed often enough by now that it needn't be shown in passing.
+ */
+known: boolean, };

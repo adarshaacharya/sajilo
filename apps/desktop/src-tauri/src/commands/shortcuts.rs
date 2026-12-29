@@ -33,6 +33,20 @@ const ASK: &str = "Alt+Shift+Space";
 /// Longer than any real combination; a guard on what's stored.
 const MAX_SHORTCUT: usize = 64;
 
+/// How often the assistant's keys have opened it, up to [`KNOWN`]. New keys
+/// start again.
+const USES: &str = "assistant.shortcutUses";
+/// Someone who has used the keys this often knows them.
+const KNOWN: u64 = 3;
+
+fn uses(app: &AppHandle<Wry>) -> u64 {
+    db::get_json(app, USES)
+        .ok()
+        .flatten()
+        .and_then(|value| value.as_u64())
+        .unwrap_or(0)
+}
+
 /// Whether this build has what the shortcut opens.
 fn offered(target: ShortcutTarget) -> bool {
     match target {
@@ -182,7 +196,11 @@ pub fn fired(
             crate::commands::note_windows::toggle_quick_note(app);
         }
         Some(ShortcutTarget::Assistant) if pressed => {
-            crate::commands::assistant::shortcut_pressed(app);
+            let opened = crate::commands::assistant::shortcut_pressed(app);
+            let before = uses(app);
+            if opened && before < KNOWN {
+                let _ = db::set_json(app, USES, &serde_json::json!(before + 1));
+            }
         }
         Some(ShortcutTarget::Assistant) => crate::commands::assistant::shortcut_released(app),
         Some(ShortcutTarget::QuickNote) | None => {}
@@ -196,6 +214,7 @@ pub fn global_shortcut(app: AppHandle<Wry>, target: ShortcutTarget) -> GlobalSho
         working: current == OFF || listening(|held| held.keys(target) == Some(current.as_str())),
         current,
         wayland: cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_some(),
+        known: target == ShortcutTarget::Assistant && uses(&app) >= KNOWN,
     }
 }
 
@@ -229,6 +248,9 @@ pub fn set_global_shortcut(
         }
     }
     let applied = apply(&app, target, &keys);
+    if target == ShortcutTarget::Assistant && stored(&app, target) != keys {
+        db::delete_json(&app, USES)?;
+    }
     // Kept even when another app holds it, so Settings says which one was
     // picked and that it isn't working.
     db::set_json(&app, setting(target), &serde_json::Value::String(keys))?;

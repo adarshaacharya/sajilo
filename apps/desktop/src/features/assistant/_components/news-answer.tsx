@@ -8,7 +8,8 @@ import { spoken } from "../_lib/spoken";
 import { inNepali, topStories } from "../_lib/top-stories";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
-import { AnswerCard, Nothing } from "./answers";
+import { Nothing } from "./answers";
+import { Checking } from "./checking";
 import { Choices } from "./choices";
 import { openPage, openSite } from "./page-button";
 
@@ -45,7 +46,7 @@ export function NewsAnswer({
   const title = [t("screen.news"), about ?? (source && stories?.[0]?.sourceName)]
     .filter(Boolean)
     .join(" · ");
-  if (!state) return <AnswerCard about={title} answer="…" />;
+  if (!state) return <Checking about={title} doing={t("assistant.doing-news")} />;
   if (!stories || !when) return <Nothing about={title} text={t("assistant.not-reached")} />;
   if (stories.length === 0) return <Nothing about={title} text={t("assistant.no-news")} />;
   return (

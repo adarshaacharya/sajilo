@@ -9,6 +9,7 @@ import { useDays } from "../_lib/use-days";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
+import { Checking } from "./checking";
 
 /** The next day off that isn't simply a Saturday. */
 export function HolidayAnswer() {
@@ -36,7 +37,8 @@ export function HolidayAnswer() {
   );
   const about = t("assistant.next-holiday");
   if (next === null) return <Nothing about={about} text={t("assistant.festival-unknown")} />;
-  if (!next || !found || !day) return <AnswerCard about={about} answer="…" />;
+  if (!next || !found || !day)
+    return <Checking about={about} doing={t("assistant.doing-calendar")} />;
   return (
     <AnswerCard
       about={`${about} · ${next.name}`}
@@ -114,7 +116,7 @@ export function PlansAnswer({ date }: { date: NepaliDate | null }) {
 
   const title = t("assistant.your-plans");
   if (failed) return <Nothing about={title} text={t("assistant.failed")} />;
-  if (!ready) return <AnswerCard about={title} answer="…" />;
+  if (!ready) return <Checking about={title} doing={t("assistant.doing-plans")} />;
   const about = only && found ? `${title} · ${dayTitle(only, found.todayIso, words)}` : title;
   if (rows.length === 0) return <Nothing about={about} text={t("assistant.no-plans")} />;
   const more = rows.length - shown.length;

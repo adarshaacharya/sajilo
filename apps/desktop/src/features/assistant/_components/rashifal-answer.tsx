@@ -9,7 +9,8 @@ import { momentText } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
-import { AnswerCard, Nothing } from "./answers";
+import { Nothing } from "./answers";
+import { Checking } from "./checking";
 import { Copy } from "./copy";
 
 type Asked = Extract<AssistantLook, { kind: "rashifal" }>;
@@ -21,7 +22,8 @@ export function RashifalAnswer({ look }: { look: Asked }) {
     api.getSetting<string>(MY_SIGN).catch(() => null),
   );
   const sign = look.sign ?? validSign(saved ?? null);
-  if (!sign && isLoading) return <AnswerCard about={t("tab.rashifal")} answer="…" />;
+  if (!sign && isLoading)
+    return <Checking about={t("tab.rashifal")} doing={t("assistant.doing-rashifal")} />;
   return sign ? <Reading sign={sign} period={look.period} /> : <NoSign />;
 }
 
@@ -54,7 +56,7 @@ function Reading({ sign, period }: { sign: RashiSign; period: Asked["period"] })
         ? `${old && from ? `${spoken.lastKnown(from.said)} ` : ""}${spoken.rashifal(named.ne, reading.prediction)}`
         : spoken.notReached,
   );
-  if (!state) return <AnswerCard about={about} answer="…" />;
+  if (!state) return <Checking about={about} doing={t("assistant.doing-rashifal")} />;
   if (!reading) return <Nothing about={about} text={t("assistant.not-reached")} />;
   return (
     <section aria-live="polite">

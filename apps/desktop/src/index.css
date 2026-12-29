@@ -7602,6 +7602,38 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__about {
   color: var(--color-text-secondary);
 }
+/* As tall as an answer, and not there for one that comes at once. */
+.assistant__checking {
+  display: flex;
+  height: 42px;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-secondary);
+  animation: assistant-fade 200ms ease-out 300ms backwards;
+}
+.assistant__checking svg {
+  width: 52px;
+  flex-shrink: 0;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+.assistant__checking path:first-child {
+  opacity: 0.22;
+}
+.assistant__light {
+  stroke: var(--color-accent-mark);
+  stroke-dasharray: 28 72;
+  animation: assistant-light 1.7s linear infinite;
+}
+@keyframes assistant-light {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
 .assistant__shown {
   display: flex;
   align-items: flex-end;
@@ -7859,6 +7891,9 @@ input[type="search"]::-webkit-search-decoration {
   .assistant::after {
     animation: none;
     transition: none;
+  }
+  .assistant__light {
+    stroke-dasharray: none;
   }
   .assistant__thinking {
     background: none;

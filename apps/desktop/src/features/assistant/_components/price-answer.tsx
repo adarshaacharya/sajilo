@@ -21,6 +21,7 @@ import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
+import { Checking } from "./checking";
 
 type Of<Kind extends AssistantLook["kind"]> = Extract<AssistantLook, { kind: Kind }>;
 
@@ -70,7 +71,7 @@ function PriceCard({
           : spoken.noPrice,
   );
 
-  if (!state) return <AnswerCard about={about} answer="…" />;
+  if (!state) return <Checking about={about} doing={t("assistant.doing-price")} />;
   if (!reached) return <Nothing about={about} text={t("assistant.not-reached")} />;
   if (!price || !when) return <Nothing about={about} text={t("assistant.no-price")} />;
   const line = t(old ? "assistant.last-known" : since ? "assistant.since" : "assistant.as-of");

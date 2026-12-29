@@ -6,6 +6,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
 import type { SayYes } from "./change-card";
+import { Checking } from "./checking";
 import { Action, Foot } from "./foot";
 
 const litres = (ml: number) => String(ml / 1000);
@@ -20,7 +21,8 @@ export function WaterAnswer() {
   useSaid(error ? spoken.failed : drunk === undefined ? null : spoken.waterToday(drunk));
   const about = t("assistant.water-today");
   if (error) return <Nothing about={about} text={t("assistant.failed")} />;
-  if (!data || drunk === undefined) return <AnswerCard about={about} answer="…" />;
+  if (!data || drunk === undefined)
+    return <Checking about={about} doing={t("assistant.doing-look")} />;
   return (
     <AnswerCard
       about={about}

@@ -13,6 +13,7 @@ pub mod parser;
 use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
+use futures_util::future::join_all;
 use sajilo_api::load_state::Freshness;
 use sajilo_api::news::{DatePrecision, NewsDigest, NewsItem, NewsSource, NewsSourcesPack};
 use sajilo_core::config::Pack;
@@ -31,66 +32,55 @@ pub const DEFAULT_LIMIT: usize = 60;
 /// A source that fails costs its own headlines and nothing else — the digest
 /// reports it in `failed_sources` so a partial result can say so rather than
 /// quietly presenting itself as the whole picture.
+///
+/// All are asked at once: one after the other, a reader waits for the sum of
+/// some fifteen sites, and a single slow one holds up the rest.
 pub async fn fetch(client: &HttpClient, now: DateTime<Utc>, limit: usize) -> Result<NewsDigest> {
-    let mut feeds = Vec::new();
-    let mut failed = Vec::new();
-
-    for source in NewsSource::ALL {
-        // JSON sources have no RSS feed; they are fetched below and join the
-        // merge as peer lists.
-        if source.rss_feeds().is_empty() {
-            continue;
-        }
-
-        let mut desks = Vec::new();
-        for url in source.rss_feeds() {
-            let items = desk(client, source.display_name(), url, source).await;
-            if !items.is_empty() {
-                desks.push(items);
-            }
-        }
-
-        // A paper split across section feeds is one source to a reader, so its
-        // desks are round-robined into a single list before the papers are.
-        // Concatenating instead would bury Sports under fifty Nepal stories.
-        let items = interleave(&desks, parser::DEFAULT_LIMIT);
-        if items.is_empty() {
-            failed.push(source.display_name().to_owned());
-        } else {
-            feeds.push(items);
-        }
-    }
-
+    // JSON sources have no RSS feed; they are fetched beside these and join
+    // the merge as peer lists.
+    let papers = NewsSource::ALL
+        .into_iter()
+        .filter(|source| !source.rss_feeds().is_empty())
+        .map(|source| async move {
+            let name = source.display_name();
+            (name, paper(client, name, source.rss_feeds(), source).await)
+        });
     // Newsrooms added by the news-sources pack: plain RSS, read exactly like
     // the built-in feeds and labelled with their own id and name.
-    for source in &NewsSourcesPack::active().sources {
-        let mut desks = Vec::new();
-        for url in &source.feeds {
-            let mut items = desk(client, &source.name, url, NewsSource::Custom).await;
-            for item in &mut items {
-                item.source_key = Some(source.id.clone());
-                item.source_name.clone_from(&source.name);
-            }
-            if !items.is_empty() {
-                desks.push(items);
-            }
+    let pack = NewsSourcesPack::active();
+    let added = pack.sources.iter().map(|source| async move {
+        let mut items = paper(client, &source.name, &source.feeds, NewsSource::Custom).await;
+        for item in &mut items {
+            item.source_key = Some(source.id.clone());
+            item.source_name.clone_from(&source.name);
         }
-        let items = interleave(&desks, parser::DEFAULT_LIMIT);
+        (source.name.as_str(), items)
+    });
+    let (papers, added, kantipur, government) = tokio::join!(
+        join_all(papers),
+        join_all(added),
+        kantipur::fetch(client, parser::DEFAULT_LIMIT),
+        government_updates::fetch(client, parser::DEFAULT_LIMIT),
+    );
+
+    let mut feeds = Vec::new();
+    let mut failed = Vec::new();
+    // In a fixed order, whoever answered first: the merge takes turns by it.
+    for (name, items) in papers.into_iter().chain(added).chain([
+        (
+            NewsSource::Kantipur.display_name(),
+            kantipur.unwrap_or_default(),
+        ),
+        (
+            NewsSource::NepalGovernment.display_name(),
+            government.unwrap_or_default(),
+        ),
+    ]) {
         if items.is_empty() {
-            failed.push(source.name.clone());
+            failed.push(name.to_owned());
         } else {
             feeds.push(items);
         }
-    }
-
-    match kantipur::fetch(client, parser::DEFAULT_LIMIT).await {
-        Ok(items) if !items.is_empty() => feeds.push(items),
-        _ => failed.push(NewsSource::Kantipur.display_name().to_owned()),
-    }
-
-    match government_updates::fetch(client, parser::DEFAULT_LIMIT).await {
-        Ok(items) if !items.is_empty() => feeds.push(items),
-        _ => failed.push(NewsSource::NepalGovernment.display_name().to_owned()),
     }
 
     Ok(NewsDigest {
@@ -98,6 +88,25 @@ pub async fn fetch(client: &HttpClient, now: DateTime<Utc>, limit: usize) -> Res
         failed_sources: failed,
         freshness: Freshness::new(now),
     })
+}
+
+/// One paper's headlines, or none.
+///
+/// A paper split across section feeds is one source to a reader, so its desks
+/// are round-robined into a single list before the papers are. Concatenating
+/// instead would bury Sports under fifty Nepal stories. They are asked one
+/// after the other: it is one newsroom's server.
+async fn paper(
+    client: &HttpClient,
+    name: &str,
+    feeds: &[impl AsRef<str>],
+    source: NewsSource,
+) -> Vec<NewsItem> {
+    let mut desks = Vec::new();
+    for url in feeds {
+        desks.push(desk(client, name, url.as_ref(), source).await);
+    }
+    interleave(&desks, parser::DEFAULT_LIMIT)
 }
 
 /// One feed's headlines, or none. A feed that is gone, or answers without a

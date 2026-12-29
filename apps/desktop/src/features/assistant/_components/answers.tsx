@@ -28,6 +28,7 @@ import {
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
+import { Checking } from "./checking";
 import { Alone, Copy } from "./copy";
 
 /** Every answer has one shape: what it is, the answer itself, and a line
@@ -35,7 +36,7 @@ import { Alone, Copy } from "./copy";
 export function AnswerCard({
   about,
   answer,
-  copy = typeof answer === "string" && answer !== "…" ? answer : undefined,
+  copy = typeof answer === "string" ? answer : undefined,
   aside,
   note,
 }: {
@@ -162,7 +163,7 @@ export function DayAnswer({ date }: { date: NepaliDate }) {
           : event.tithi;
 
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
-  if (!day) return <AnswerCard about="…" answer="…" />;
+  if (!day) return <Checking doing={t("assistant.doing-calendar")} />;
   return (
     <AnswerCard
       about={weekdayText(day, settings)}
@@ -212,7 +213,7 @@ export function FestivalAnswer({ name }: { name: string }) {
   );
 
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
-  if (!found) return <AnswerCard about={name} answer="…" />;
+  if (!found) return <Checking about={name} doing={t("assistant.doing-calendar")} />;
   const called = (language === "ne" && found.nameNe) || found.name;
   const away = found.date?.days_away ?? 0;
   return (
@@ -270,7 +271,7 @@ export function ElectricityAnswer() {
       ) : (
         <StateBanner
           state={loadBanner(data)}
-          skeleton={<Checking about={t("electricity.title")} />}
+          skeleton={<Checking about={t("electricity.title")} doing={t("assistant.doing-bill")} />}
         >
           {due ? (
             <AnswerCard
@@ -304,7 +305,7 @@ export function InternetAnswer() {
       {error ? (
         <StateBanner state={{ status: "failed", message: String(error) }} />
       ) : !accounts ? (
-        <Checking about={t("internet.title")} />
+        <Checking about={t("internet.title")} doing={t("assistant.doing-bill")} />
       ) : accounts.length === 0 ? (
         <Nothing about={t("internet.title")} text={t("assistant.no-bill")} />
       ) : (
@@ -332,7 +333,10 @@ function InternetAccountAnswer({ account, named }: { account: InternetAccount; n
     ? t("internet.title-named").replace("{name}", account.name)
     : t("internet.title");
   return (
-    <StateBanner state={loadBanner(account.state)} skeleton={<Checking about={about} />}>
+    <StateBanner
+      state={loadBanner(account.state)}
+      skeleton={<Checking about={about} doing={t("assistant.doing-bill")} />}
+    >
       {status && (
         <AnswerCard
           about={about}
@@ -346,9 +350,4 @@ function InternetAccountAnswer({ account, named }: { account: InternetAccount; n
       )}
     </StateBanner>
   );
-}
-
-/** The card's own shape while a bill is being looked up. */
-function Checking({ about }: { about: string }) {
-  return <AnswerCard about={about} answer="…" />;
 }

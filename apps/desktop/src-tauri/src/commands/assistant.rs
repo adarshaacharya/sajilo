@@ -223,18 +223,20 @@ fn show(app: &AppHandle<Wry>, listen: bool) {
 
 /// The shortcut went down, or the desktop ran `--ask` for its own: starts
 /// listening, or ends what is being said. Where the engine can't hear, it
-/// opens and closes the window, like the quick note's.
-pub fn shortcut_pressed(app: &AppHandle<Wry>) {
+/// opens and closes the window, like the quick note's. Whether it opened it.
+pub fn shortcut_pressed(app: &AppHandle<Wry>) -> bool {
     if let Ok(mut pressed) = PRESSED_AT.lock() {
         *pressed = Some(Instant::now());
     }
     if end_listening(End::Finish) {
-        return;
+        return false;
     }
     if !hears() && float_window::is_up(app, ASSISTANT) {
         put_away(app);
+        false
     } else {
         show(app, true);
+        true
     }
 }
 

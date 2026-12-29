@@ -1,10 +1,6 @@
-import {
-  Keys,
-  SHORTCUT_OFF,
-  ShortcutField,
-  useShortcut,
-} from "../../../shared/components/shortcut-field";
+import { Keys, ShortcutField } from "../../../shared/components/shortcut-field";
 import { useSettings } from "../../../shared/context/settings-context";
+import { SHORTCUT_OFF, useShortcut } from "../../../shared/lib/shortcut";
 
 /**
  * At the end of Notes' jot box: the keys that jot from any other app, or an

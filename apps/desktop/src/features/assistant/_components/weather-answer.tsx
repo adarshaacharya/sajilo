@@ -14,6 +14,7 @@ import { useDays } from "../_lib/use-days";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
+import { Checking } from "./checking";
 
 type Asked = Extract<AssistantLook, { kind: "weather" }>;
 
@@ -84,7 +85,8 @@ function Weather({ at, on }: { at: string; on: NepaliDate | null }) {
             : spoken.beyondForecast,
   );
 
-  if (!data || (on && !found)) return <AnswerCard about={place} answer="…" />;
+  if (!data || (on && !found))
+    return <Checking about={place} doing={t("assistant.doing-weather")} />;
   if (!weather) return <Nothing about={place} text={t("assistant.not-reached")} />;
   if (!known) return <Nothing about={place} text={t("assistant.beyond-forecast")} />;
 

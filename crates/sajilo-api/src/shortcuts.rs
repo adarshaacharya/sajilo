@@ -20,5 +20,7 @@ dto! {
         /// A Wayland session, where an app can't listen for keys over other
         /// apps: the shortcut belongs in the desktop's own settings there.
         pub wayland: bool,
+        /// Pressed often enough by now that it needn't be shown in passing.
+        pub known: bool,
     }
 }

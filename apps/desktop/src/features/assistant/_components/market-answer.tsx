@@ -11,6 +11,7 @@ import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
+import { Checking } from "./checking";
 
 const COUNTS_MS = 420;
 
@@ -42,7 +43,7 @@ export function NepseAnswer() {
         : spoken.notReached,
   );
 
-  if (!data) return <AnswerCard about="NEPSE" answer="…" />;
+  if (!data) return <Checking about="NEPSE" doing={t("assistant.doing-nepse")} />;
   if (!index || !at) return <Nothing about="NEPSE" text={t("assistant.not-reached")} />;
   const up = index.change >= 0;
   const flat = Math.abs(index.change) < 0.005;
