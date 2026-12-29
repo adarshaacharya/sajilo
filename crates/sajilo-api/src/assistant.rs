@@ -8,6 +8,7 @@
 use sajilo_core::NepaliDate;
 use sajilo_core::plan_move::MovedDay;
 use sajilo_core::planner::{PlanTime, Recurrence};
+use sajilo_core::world_places::WorldPlace;
 
 dto_enum! {
     /// A bill Sajilo looks up for itself.
@@ -115,7 +116,12 @@ dto! {
     #[serde(tag = "kind")]
     pub enum AssistantLook {
         /// The time now in a place, by its English name.
-        WorldTime { place: String },
+        WorldTime {
+            /// As it was asked for.
+            place: String,
+            /// The places by that name: none when there is no clock for it.
+            found: Vec<WorldPlace>,
+        },
         /// A day in both calendars.
         Day { date: NepaliDate },
         /// When a festival falls, by its name in either script.

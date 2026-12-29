@@ -110,6 +110,11 @@ impl Engine for Model {
     fn rest(&self) {
         self.server.stop();
     }
+
+    /// The file is on this computer already: the environment names it.
+    fn is_complete(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

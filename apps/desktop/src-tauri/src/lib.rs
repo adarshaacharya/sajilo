@@ -508,6 +508,7 @@ pub fn run() {
             commands::calendar::events_for,
             commands::calendar::upcoming_events,
             commands::calendar::find_festival,
+            commands::calendar::world_places,
             commands::calendar::next_holiday,
             commands::calendar::supported_range,
             commands::calendar::panchanga_for,

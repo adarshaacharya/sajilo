@@ -92,6 +92,7 @@ import type { TypingPiece } from "../../types/api/TypingPiece";
 import type { VegetableMarketSnapshot } from "../../types/api/VegetableMarketSnapshot";
 import type { WeatherSnapshot } from "../../types/api/WeatherSnapshot";
 import type { WorldLinkAccount } from "../../types/api/WorldLinkAccount";
+import type { WorldPlace } from "../../types/api/WorldPlace";
 
 /** `auto`: installs quietly. `prompt`: a Linux package that asks for the
  * admin password, so it installs only when clicked. `manual`: the app can't
@@ -822,6 +823,8 @@ export const api = {
     invoke<UpcomingEvent[]>("upcoming_events", { limit, horizonDays }),
   /** By name in either script: "Dashain", "दशैं". */
   findFestival: (name: string) => invoke<FestivalAnswer>("find_festival", { name }),
+  /** The places in the world with that English name: "Doha", "Japan". */
+  worldPlaces: (name: string) => invoke<WorldPlace[]>("world_places", { name }),
   /** The next holiday that isn't simply a Saturday; `null` past the calendar. */
   nextHoliday: () => invoke<UpcomingEvent | null>("next_holiday"),
   supportedRange: () => invoke<SupportedRange>("supported_range"),

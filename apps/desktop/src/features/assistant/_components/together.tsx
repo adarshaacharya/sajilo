@@ -1,6 +1,6 @@
 import { useSettings } from "../../../shared/context/settings-context";
-import { placesNamed } from "../../../shared/lib/world-clock";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
+import { clocksOf } from "../_lib/clocks";
 import {
   DayAnswer,
   ElectricityAnswer,
@@ -42,7 +42,7 @@ function Answer({ look, onLook }: { look: AssistantLook; onLook: (look: Assistan
   const { t } = useSettings();
   switch (look.kind) {
     case "worldTime": {
-      const places = placesNamed(look.place);
+      const places = clocksOf(look.found);
       const only = places.length === 1 ? places[0] : undefined;
       if (only) return <WorldTimeAnswer place={only} bare />;
       // No clock, or several, by that name: asked on its own.

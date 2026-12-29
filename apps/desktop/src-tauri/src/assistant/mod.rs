@@ -66,6 +66,11 @@ pub trait Engine: Send + Sync {
         None
     }
 
+    /// Whether it has all it needs to understand, with nothing to download.
+    fn is_complete(&self) -> bool {
+        false
+    }
+
     /// Whether it only pretends to understand.
     fn is_stand_in(&self) -> bool {
         false

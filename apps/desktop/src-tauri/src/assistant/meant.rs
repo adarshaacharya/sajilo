@@ -13,6 +13,7 @@ use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
 use sajilo_core::limits::{TITLE, clip};
 use sajilo_core::plan_move::{Length, any_called, moved_by, moved_to, plans_called};
 use sajilo_core::planner::{DayPlan, Reminder, upcoming_plans};
+use sajilo_core::world_places::places_called;
 
 /// More than this to pick from is asked again rather than listed.
 const MOST_CHOICES: usize = 4;
@@ -218,9 +219,11 @@ fn check(
 ) -> Result<Vec<AssistantAction>, Refused> {
     let look = |look| Ok(vec![AssistantAction::Look { look }]);
     match meant {
-        Meant::WorldTime { place } => look(AssistantLook::WorldTime {
-            place: named(&place)?,
-        }),
+        Meant::WorldTime { place } => {
+            let place = named(&place)?;
+            let found = places_called(&place);
+            look(AssistantLook::WorldTime { place, found })
+        }
         Meant::Day { date } => {
             gregorian_date_from(date).map_err(|_| Refused::Senseless)?;
             look(AssistantLook::Day { date })

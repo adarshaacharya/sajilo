@@ -27,6 +27,7 @@ pub mod said_day;
 pub mod sip;
 pub mod sound;
 pub mod tools;
+pub mod world_places;
 
 pub use calendar::nepali_date::{NepaliDate, NepaliMonth};
 pub use error::{ConversionError, Result};

@@ -94,17 +94,6 @@ export function searchTimezones(query: string): ClockCity[] {
   ).slice(0, RESULT_LIMIT);
 }
 
-/** The places called exactly `name`, or failing that, the ones whose name has
- * it: none when no clock is kept for it, several when it could be more than
- * one. Never a near miss presented as the place asked for. */
-export function placesNamed(name: string): ClockCity[] {
-  const needle = name.trim().toLowerCase();
-  if (!needle) return [];
-  const exact = ALL_TIMEZONES.filter((place) => place.city.toLowerCase() === needle);
-  if (exact.length > 0) return exact;
-  return ALL_TIMEZONES.filter((place) => place.city.toLowerCase().includes(needle));
-}
-
 const NEPAL_TIME_ZONE = "Asia/Kathmandu";
 
 function formatTime(timeZone: string, h24: boolean): string {

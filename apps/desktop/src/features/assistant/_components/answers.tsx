@@ -5,9 +5,10 @@ import { api, type Conversion, type FestivalAnswer as Festival } from "../../../
 import { loadBanner, loadedValue } from "../../../shared/lib/load-state";
 import { digits } from "../../../shared/lib/numerals";
 import { relativeText } from "../../../shared/lib/relative-day";
-import { type ClockCity, minutesFromNepal, useWorldClocks } from "../../../shared/lib/world-clock";
+import { minutesFromNepal, useWorldClocks } from "../../../shared/lib/world-clock";
 import type { InternetAccount } from "../../../types/api/InternetAccount";
 import type { NepaliDate } from "../../../types/api/NepaliDate";
+import type { WorldPlace } from "../../../types/api/WorldPlace";
 import { daysText } from "../../bills/_components/internet";
 import { dueLine, rupees, useElectricity } from "../../bills/electricity-due";
 import { useInternet } from "../../bills/internet-due";
@@ -31,7 +32,7 @@ interface Bare {
   bare?: boolean;
 }
 
-export function WorldTimeAnswer({ place, bare }: { place: ClockCity } & Bare) {
+export function WorldTimeAnswer({ place, bare }: { place: WorldPlace } & Bare) {
   const { t, numerals } = useSettings();
   const reading = useWorldClocks([place.timeZone])[place.timeZone];
   const apart = minutesFromNepal(place.timeZone);
@@ -54,7 +55,7 @@ export function WorldTimeAnswer({ place, bare }: { place: ClockCity } & Bare) {
   return (
     <>
       <AnswerCard
-        about={t("assistant.time-in").replace("{place}", place.city)}
+        about={t("assistant.time-in").replace("{place}", place.name)}
         answer={reading?.time ?? "…"}
         note={note}
       />

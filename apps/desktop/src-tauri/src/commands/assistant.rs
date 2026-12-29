@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
 use crate::assistant::parts::{self, Parts};
-use crate::assistant::{End, Ends, Request, engine, meant};
+use crate::assistant::{End, Ends, Engine, Request, engine, meant};
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{notify, plans, reminder_card};
 
@@ -80,6 +80,12 @@ fn has(part: AssistantPart) -> bool {
     PARTS.get().is_some_and(|parts| parts.has(part))
 }
 
+/// Requests can be understood: the engine needs nothing more, or the part for
+/// it is here.
+fn understands() -> bool {
+    has(AssistantPart::Understands) || engine().is_some_and(Engine::is_complete)
+}
+
 /// It can listen: this engine knows how, and the part for it is here.
 fn hears() -> bool {
     has(AssistantPart::Hears) && engine().is_some_and(|engine| engine.hearing().is_some())
@@ -90,7 +96,7 @@ fn hears() -> bool {
 #[tauri::command]
 pub fn assistant_info() -> Option<AssistantInfo> {
     engine().map(|engine| AssistantInfo {
-        ready: has(AssistantPart::Understands),
+        ready: understands(),
         hears: hears(),
         stand_in: engine.is_stand_in(),
     })
@@ -157,7 +163,7 @@ fn show(app: &AppHandle<Wry>, listen: bool) {
         return;
     };
     // Nothing to ask yet: to where it can be downloaded.
-    if !has(AssistantPart::Understands) {
+    if !understands() {
         reminder_card::open_screen(app.clone(), SETTINGS.to_owned());
         return;
     }
@@ -273,7 +279,7 @@ pub fn assistant_listen_end(keep: bool) {
 #[tauri::command]
 pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<AssistantReply> {
     let request = sajilo_core::limits::clip(&request, sajilo_core::limits::ASK);
-    if !has(AssistantPart::Understands) {
+    if !understands() {
         return Err("Understanding isn't on this computer.".to_owned());
     }
     withdraw();

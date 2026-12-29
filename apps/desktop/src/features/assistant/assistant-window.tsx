@@ -5,12 +5,12 @@ import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
 import { announcePlansChanged } from "../../shared/lib/plans-changed";
-import { type ClockCity, placesNamed } from "../../shared/lib/world-clock";
 import type { AssistantAction } from "../../types/api/AssistantAction";
 import type { AssistantBill } from "../../types/api/AssistantBill";
 import type { AssistantChange } from "../../types/api/AssistantChange";
 import type { AssistantLook } from "../../types/api/AssistantLook";
 import type { NepaliDate } from "../../types/api/NepaliDate";
+import type { WorldPlace } from "../../types/api/WorldPlace";
 import {
   DayAnswer,
   ElectricityAnswer,
@@ -24,6 +24,7 @@ import { Listening } from "./_components/listening";
 import { PlanWhen } from "./_components/move-card";
 import { openPage, PageButton } from "./_components/page-button";
 import { Together } from "./_components/together";
+import { clocksOf } from "./_lib/clocks";
 import { screenName } from "./_lib/screens";
 import { useFitHeight } from "./_lib/use-fit-height";
 
@@ -32,14 +33,12 @@ import { useFitHeight } from "./_lib/use-fit-height";
 const SHOWN = "sajilo://assistant-shown";
 /** Long enough to read what was done and reach Undo. */
 const DONE_MS = 6000;
-/** A name that fits this many places is asked again rather than listed. */
-const MOST_PLACES = 5;
 
 type Step =
   | { kind: "typing" }
   | { kind: "listening" }
   | { kind: "working" }
-  | { kind: "time"; place: ClockCity }
+  | { kind: "time"; place: WorldPlace }
   | { kind: "day"; date: NepaliDate }
   | { kind: "festival"; name: string }
   | { kind: "bill"; bill: AssistantBill }
@@ -50,7 +49,7 @@ type Step =
   | { kind: "undone"; text: string }
   | { kind: "noPlan"; title: string }
   | { kind: "choose"; actions: AssistantAction[] }
-  | { kind: "choosePlace"; places: ClockCity[] }
+  | { kind: "choosePlace"; places: WorldPlace[] }
   | { kind: "unknownPlace"; name: string }
   | { kind: "several" }
   | { kind: "help" }
@@ -92,11 +91,10 @@ export function AssistantWindow() {
   const look = useCallback((look: AssistantLook) => {
     switch (look.kind) {
       case "worldTime": {
-        const places = placesNamed(look.place);
+        const places = clocksOf(look.found);
         const only = places.length === 1 ? places[0] : undefined;
         if (only) setStep({ kind: "time", place: only });
-        else if (places.length > 1 && places.length <= MOST_PLACES)
-          setStep({ kind: "choosePlace", places });
+        else if (places.length > 1) setStep({ kind: "choosePlace", places });
         else setStep({ kind: "unknownPlace", name: look.place });
         return;
       }
@@ -322,8 +320,8 @@ export function AssistantWindow() {
       case "choosePlace":
         return now.places.map((place) => ({
           id: place.timeZone,
-          label: place.city,
-          note: place.region,
+          label: place.name,
+          note: place.country,
           pick: () => setStep({ kind: "time", place }),
         }));
       case "chooseBill":
@@ -444,7 +442,12 @@ export function AssistantWindow() {
           <UnknownPlace
             key={step.name}
             name={step.name}
-            onName={(place) => look({ kind: "worldTime", place })}
+            onName={(place) =>
+              void api
+                .worldPlaces(place)
+                .then((found) => look({ kind: "worldTime", place, found }))
+                .catch(() => setStep({ kind: "failed" }))
+            }
             again={again}
           />
         );
