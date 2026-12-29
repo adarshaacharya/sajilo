@@ -13,6 +13,7 @@ use sajilo_api::assistant::{
     AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantPart, AssistantParts,
     AssistantReply, AssistantYes,
 };
+use sajilo_core::numerals::to_devanagari_digits;
 use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
@@ -21,19 +22,19 @@ use crate::assistant::gate::Gate;
 use crate::assistant::parts::{self, Parts};
 use crate::assistant::{End, Ends, Engine, Request, engine, meant};
 use crate::commands::float_window::{self, Floating};
-use crate::commands::{notify, plans, reminder_card};
+use crate::commands::{ask_place, notify, plans, reminder_card};
 
 type Result<T> = std::result::Result<T, String>;
 
 pub const ASSISTANT: &str = "assistant";
 /// Tells a running page it was brought up again, and whether to listen.
 const SHOWN: &str = "sajilo://assistant-shown";
+/// Sent when it went away, so that it comes back as the bar alone.
+const HIDDEN: &str = "sajilo://assistant-hidden";
 /// Tells every page what of the assistant is here, whenever that changes.
 const PARTS_CHANGED: &str = "sajilo://assistant-parts";
 /// Where the download is offered, and later undone.
 const SETTINGS: &str = "/settings/assistant";
-/// The typing view's height; the page then fits the window to what it shows.
-const HEIGHT: f64 = 176.0;
 /// Keys down for longer than this are being held to talk, so letting go ends
 /// the request. Shorter is a tap, and it ends by itself.
 const HOLD: Duration = Duration::from_millis(400);
@@ -201,7 +202,9 @@ fn show(app: &AppHandle<Wry>, listen: bool) {
             } else {
                 "surface=assistant"
             },
-            height: HEIGHT,
+            width: ask_place::WIDTH,
+            height: ask_place::BAR,
+            at: ask_place::open_at(app),
         },
     );
     if again {
@@ -220,7 +223,7 @@ pub fn shortcut_pressed(app: &AppHandle<Wry>) {
         return;
     }
     if !hears() && float_window::is_up(app, ASSISTANT) {
-        float_window::hide(app, ASSISTANT);
+        put_away(app);
     } else {
         show(app, true);
     }
@@ -286,7 +289,8 @@ pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Resul
     heard
 }
 
-/// A WAV file of a voice saying `text`, for an answer to a spoken request.
+/// A WAV file of a voice saying `text`, for an answer to a spoken request. A
+/// Nepali voice reads 5 as "five" and ५ as "pãch".
 #[tauri::command]
 pub async fn assistant_say(text: String) -> Result<Response> {
     let text = sajilo_core::limits::clip(&text, sajilo_core::limits::ASK);
@@ -294,7 +298,7 @@ pub async fn assistant_say(text: String) -> Result<Response> {
         engine()
             .and_then(|engine| engine.speaking())
             .ok_or("There is no voice on this computer.")?
-            .say(&text)
+            .say(&to_devanagari_digits(&text))
             .map(Response::new)
     })
     .await
@@ -443,7 +447,30 @@ pub fn assistant_hide(app: AppHandle<Wry>) {
     withdraw();
     ASKED.fetch_add(1, Ordering::SeqCst);
     end_listening(End::Cancel);
-    float_window::hide(&app, ASSISTANT);
+    put_away(&app);
+}
+
+fn put_away(app: &AppHandle<Wry>) {
+    float_window::hide(app, ASSISTANT);
+    let _ = app.emit_to(ASSISTANT, HIDDEN, ());
+    ask_place::save(app);
+}
+
+/// Moves the window with the pointer, from any empty part of its page.
+#[tauri::command]
+pub fn assistant_drag(window: WebviewWindow<Wry>) {
+    if window.label() == ASSISTANT {
+        float_window::dragged(ASSISTANT);
+        ask_place::dragged();
+        let _ = window.start_dragging();
+    }
+}
+
+/// The window is somewhere else now.
+pub fn window_moved(window: &tauri::Window<Wry>) {
+    if let Some(window) = window.get_webview_window(ASSISTANT) {
+        ask_place::moved(&window);
+    }
 }
 
 /// Sajilo is closing.
@@ -465,14 +492,13 @@ pub fn focus_changed(window: &tauri::Window<Wry>, focused: bool) {
             return;
         }
         end_listening(End::Cancel);
-        let _ = window.hide();
+        put_away(window.app_handle());
     }
 }
 
-/// Fits the window to what it shows now.
+/// Fits the window to what it shows now. `true` when it opens upwards, and
+/// the page's bar belongs at the bottom.
 #[tauri::command]
-pub fn assistant_fit(window: WebviewWindow<Wry>, height: f64) {
-    if window.label() == ASSISTANT {
-        float_window::fit(&window, height);
-    }
+pub fn assistant_fit(window: WebviewWindow<Wry>, height: f64, bar: f64) -> bool {
+    window.label() == ASSISTANT && ask_place::fit(&window, height, bar)
 }

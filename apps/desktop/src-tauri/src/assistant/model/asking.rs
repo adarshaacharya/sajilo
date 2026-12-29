@@ -10,7 +10,7 @@ use std::time::Duration;
 use rig::Model;
 use rig::completion::{CompletionRequest, FinishReason, ToolDefinition};
 use rig::error::ProviderError;
-use rig::message::ToolName;
+use rig::message::{ToolChoice, ToolName};
 use rig::providers::llamacpp;
 use rig::providers::llamacpp::extension::LlamaCppOptions;
 use rig::providers::openai::OpenAIConfig;
@@ -42,6 +42,9 @@ pub enum Shown {
     All,
     /// All but [`ON_SAVED`].
     NothingSaved,
+    /// All, and it has to name one of them: what it would pick if saying that
+    /// it didn't understand weren't an answer.
+    AllAndOneIsRight,
 }
 
 /// An action the model named, with whatever it filled in.
@@ -143,7 +146,7 @@ impl Asker {
         config.base_url = format!("{}/v1", at.url);
         let model: Model<Chat> = config.connect(self.http.clone()).chat(llamacpp::LLAMA_CPP);
         let (slot, hidden): (_, &[&str]) = match shown {
-            Shown::All => (0, &[]),
+            Shown::All | Shown::AllAndOneIsRight => (0, &[]),
             Shown::NothingSaved => (1, &ON_SAVED),
         };
         let question = CompletionRequest::new(request)
@@ -157,6 +160,10 @@ impl Asker {
             .temperature(0.0)
             .max_tokens(MOST_WORD_PIECES)
             .provider_option(LlamaCppOptions::new().id_slot(slot));
+        let question = match shown {
+            Shown::AllAndOneIsRight => question.tool_choice(ToolChoice::Required),
+            Shown::All | Shown::NothingSaved => question,
+        };
         let reply = self
             .runtime
             .block_on(async { tokio::time::timeout(self.patience, model.call(question)).await })
@@ -262,6 +269,16 @@ mod tests {
             .collect();
         assert_eq!(names.len(), 44);
         assert!(!names.iter().any(|name| ON_SAVED.contains(name)));
+    }
+
+    /// The same words and the same place, so nothing is read again.
+    #[test]
+    fn having_to_name_one_changes_nothing_else() {
+        let (_, all) = sent(Shown::All);
+        let (_, mut must) = sent(Shown::AllAndOneIsRight);
+        let choice = must.as_object_mut().unwrap().remove("tool_choice");
+        assert_eq!(choice, Some(json!("required")));
+        assert_eq!(must, all);
     }
 
     /// Changed on purpose, with a model that knows the new words? Then change

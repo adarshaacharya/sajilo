@@ -6,14 +6,10 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, Wry};
 
-/// Every one of them is this wide.
-pub const WIDTH: f64 = 560.0;
 /// How far down the screen it opens, as a share of its height.
 const DROP: f64 = 0.22;
-/// Kept clear of the screen's top and bottom edges.
-const MARGIN: f64 = 16.0;
 /// A focus lost this soon after showing is the window still arriving, not the
 /// user clicking away.
 const SETTLING: Duration = Duration::from_millis(400);
@@ -44,7 +40,11 @@ pub struct Floating<'a> {
     pub title: &'a str,
     /// The page's query, after `index.html?`.
     pub query: &'a str,
+    pub width: f64,
     pub height: f64,
+    /// Where it was last put, its left and top edges; `None` for the usual
+    /// place on the screen the pointer is on.
+    pub at: Option<(f64, f64)>,
 }
 
 /// Shows the window over the app in front, on the screen the pointer is on.
@@ -52,9 +52,10 @@ pub struct Floating<'a> {
 /// `true` when it was there already and only came up again: its page is
 /// running, so the caller tells it. A new one starts from its query.
 pub fn show(app: &AppHandle<Wry>, floating: &Floating<'_>) -> bool {
-    let place = place(app);
+    let place = floating.at.or_else(|| place(app, floating.width));
     note_shown(floating.label);
     if let Some(window) = app.get_webview_window(floating.label) {
+        let _ = window.set_size(tauri::LogicalSize::new(floating.width, floating.height));
         if let Some((x, y)) = place {
             let _ = window.set_position(tauri::LogicalPosition::new(x, y));
         }
@@ -73,7 +74,7 @@ pub fn show(app: &AppHandle<Wry>, floating: &Floating<'_>) -> bool {
         WebviewUrl::App(format!("index.html?{}", floating.query).into()),
     )
     .title(floating.title)
-    .inner_size(WIDTH, floating.height)
+    .inner_size(floating.width, floating.height)
     // GTK won't resize a fixed-size window from code either.
     .resizable(cfg!(target_os = "linux"))
     .maximizable(false)
@@ -115,50 +116,49 @@ pub fn hide(app: &AppHandle<Wry>, label: &str) {
     }
 }
 
+/// The window is about to be dragged. Some window managers take the focus for
+/// that, which isn't a click somewhere else.
+pub fn dragged(label: &str) {
+    note_shown(label);
+}
+
 /// Whether losing focus means the user clicked somewhere else.
 pub fn clicked_away(label: &str, focused: bool) -> bool {
     !focused && !settling(label)
 }
 
-/// Makes the window as tall as its page. It grows downwards from where it is,
-/// moving up only when it would run off the bottom of the screen, and never
-/// gets taller than the screen: past that its page scrolls.
-pub fn fit(window: &WebviewWindow, height: f64) {
-    let screen = window.current_monitor().ok().flatten().map(|monitor| {
+fn place(app: &AppHandle<Wry>, width: f64) -> Option<(f64, f64)> {
+    let area = Area::of(&monitor_under_pointer(app)?);
+    Some((
+        area.left + (area.width - width) / 2.0,
+        area.top + area.height * DROP,
+    ))
+}
+
+/// The part of a screen that windows may use, in the units they are placed in.
+#[derive(Debug, Clone, Copy)]
+pub struct Area {
+    pub left: f64,
+    pub top: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Area {
+    pub fn of(monitor: &tauri::Monitor) -> Self {
         let scale = monitor.scale_factor();
         let area = monitor.work_area();
-        let top = f64::from(area.position.y) / scale;
-        (scale, top, top + f64::from(area.size.height) / scale)
-    });
-    let Some((scale, top, bottom)) = screen else {
-        let _ = window.set_size(tauri::LogicalSize::new(WIDTH, height.max(1.0)));
-        return;
-    };
-    let height = height.clamp(1.0, (bottom - top - 2.0 * MARGIN).max(1.0));
-    if let Ok(at) = window.outer_position() {
-        let (x, y) = (f64::from(at.x) / scale, f64::from(at.y) / scale);
-        let fits = lifted(y, height, bottom);
-        if fits < y {
-            let _ = window.set_position(tauri::LogicalPosition::new(x, fits));
+        Self {
+            left: f64::from(area.position.x) / scale,
+            top: f64::from(area.position.y) / scale,
+            width: f64::from(area.size.width) / scale,
+            height: f64::from(area.size.height) / scale,
         }
     }
-    let _ = window.set_size(tauri::LogicalSize::new(WIDTH, height));
-}
 
-/// Where a window at `y` has to start for all of `height` to show.
-fn lifted(y: f64, height: f64, bottom: f64) -> f64 {
-    y.min(bottom - MARGIN - height)
-}
-
-fn place(app: &AppHandle<Wry>) -> Option<(f64, f64)> {
-    let monitor = monitor_under_pointer(app)?;
-    let scale = monitor.scale_factor();
-    let area = monitor.work_area();
-    let left = f64::from(area.position.x) / scale;
-    let top = f64::from(area.position.y) / scale;
-    let width = f64::from(area.size.width) / scale;
-    let height = f64::from(area.size.height) / scale;
-    Some((left + (width - WIDTH) / 2.0, top + height * DROP))
+    pub fn bottom(&self) -> f64 {
+        self.top + self.height
+    }
 }
 
 pub fn monitor_under_pointer(app: &AppHandle<Wry>) -> Option<tauri::Monitor> {
@@ -171,12 +171,6 @@ pub fn monitor_under_pointer(app: &AppHandle<Wry>) -> Option<tauri::Monitor> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_window_moves_up_only_to_stay_on_the_screen() {
-        assert_eq!(lifted(176.0, 300.0, 800.0), 176.0);
-        assert_eq!(lifted(176.0, 690.0, 800.0), 94.0);
-    }
 
     #[test]
     fn only_a_settled_window_is_clicked_away_from() {

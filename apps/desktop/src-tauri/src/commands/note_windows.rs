@@ -491,6 +491,7 @@ fn new_sticky_place(app: &AppHandle<Wry>) -> Option<(f64, f64)> {
 pub const QUICK_NOTE: &str = "quick-note";
 /// Tells the quick note it's been brought up, so it starts empty and focused.
 const QUICK_NOTE_SHOWN: &str = "sajilo://quick-note-shown";
+const QUICK_WIDTH: f64 = 560.0;
 const QUICK_HEIGHT: f64 = 116.0;
 
 /// Brings the quick note up over whatever app is in front, or puts it away
@@ -511,7 +512,9 @@ fn show_quick_note(app: &AppHandle<Wry>) {
             label: QUICK_NOTE,
             title: "Sajilo — Quick note",
             query: "surface=quick-note",
+            width: QUICK_WIDTH,
             height: QUICK_HEIGHT,
+            at: None,
         },
     );
     if again {

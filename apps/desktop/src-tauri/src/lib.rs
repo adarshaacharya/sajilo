@@ -305,6 +305,9 @@ pub fn run() {
                     window::remember_move(&main);
                 }
             }
+            WindowEvent::Moved(_) if window.label() == commands::assistant::ASSISTANT => {
+                commands::assistant::window_moved(window);
+            }
             WindowEvent::Resized(size) if window.label() == window::MAIN => {
                 if let Some(main) = window.get_webview_window(window::MAIN) {
                     window::remember_resize(&main, *size);
@@ -487,6 +490,7 @@ pub fn run() {
             commands::assistant::assistant_undo,
             commands::assistant::assistant_hide,
             commands::assistant::assistant_fit,
+            commands::assistant::assistant_drag,
             commands::news::news_sources,
             commands::tips::break_tip,
             commands::news_follow::news_follows,

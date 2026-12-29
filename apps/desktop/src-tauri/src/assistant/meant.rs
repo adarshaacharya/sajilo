@@ -59,6 +59,8 @@ pub enum Understood {
         missing: String,
         meant: Meant,
     },
+    /// It can't be made out, and this is the closest thing to it.
+    Perhaps(Meant),
     /// More than one thing fits.
     Unsure(Vec<Meant>),
     /// Different things at once.
@@ -152,6 +154,10 @@ pub fn checked(understood: Understood, plans: &[DayPlan], today: NepaliDate) -> 
                 reply(actions, Some(missing))
             }
             _ => AssistantReply::NoPlan { title: missing },
+        },
+        Understood::Perhaps(meant) => match check(meant, plans, today).as_deref() {
+            Ok([AssistantAction::Look { look }]) => AssistantReply::Perhaps { look: look.clone() },
+            _ => AssistantReply::Unclear,
         },
         Understood::Unsure(meant) => reply(every(meant), None),
         Understood::Several => AssistantReply::Several,

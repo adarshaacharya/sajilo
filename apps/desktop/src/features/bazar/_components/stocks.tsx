@@ -83,6 +83,7 @@ export function Stocks({
   onRetryIpos,
   onRetryDividends,
   onRetryIntraday,
+  linkedSection = null,
   linkedIpo = null,
   linkedIpoList = false,
   linkedBoid = false,
@@ -97,6 +98,8 @@ export function Stocks({
   onRetryIpos: () => void;
   onRetryDividends: () => void;
   onRetryIntraday: () => void;
+  /** `market` or `mine`, for a link to one of them. */
+  linkedSection?: string | null;
   /** An issue key to open on arrival, e.g. from the home screen's up-next row. */
   linkedIpo?: string | null;
   linkedIpoList?: boolean;
@@ -120,8 +123,11 @@ export function Stocks({
   const [watchlist, setWatchlist] = usePersistedList(WATCHLIST_KEY);
   const [board, setBoard] = useState<MoverBoard>("gainers");
   const [savedSection, saveSection] = usePersistedString(SECTION_KEY);
-  const section: Section = savedSection === "mine" ? "mine" : "market";
+  // What was asked for, before what was looked at last.
+  const [asked, setAsked] = useState(linkedSection);
+  const section: Section = (asked ?? savedSection) === "mine" ? "mine" : "market";
   const pickSection = (next: Section) => {
+    setAsked(null);
     saveSection(next);
     setPanel(null);
     setQuery("");

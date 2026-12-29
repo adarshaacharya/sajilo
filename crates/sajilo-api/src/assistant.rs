@@ -165,6 +165,9 @@ dto! {
         },
         /// Several of one kind, answered together. Never a page.
         Together { looks: Vec<AssistantLook> },
+        /// It wasn't made out, most often because it was misheard. This is
+        /// the closest thing to it, shown as a guess.
+        Perhaps { look: AssistantLook },
         /// More than one thing fits; the user picks.
         Unsure { choices: Vec<AssistantAction> },
         /// There is no such plan to change.

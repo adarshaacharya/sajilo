@@ -93,7 +93,7 @@ export function PlanCard({
       <h1 className="assistant__title" aria-live="polite">
         {t("assistant.save-plan")}
       </h1>
-      <div className="mt-1.5">
+      <div className="mt-1">
         <Detail label={t("assistant.what")} value={title || "…"} {...line("what")}>
           <input
             type="text"
@@ -173,7 +173,7 @@ export function PlanCard({
           </Detail>
         )}
       </div>
-      <div className="assistant__bar justify-end">
+      <div className="assistant__foot justify-end">
         <button type="button" disabled={busy} onClick={onCancel} className="assistant__quiet">
           {t("assistant.dont-save")}
         </button>

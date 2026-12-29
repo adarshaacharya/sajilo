@@ -85,7 +85,7 @@ export function MoveCard({
           };
         })}
       />
-      <p className="assistant__muted mt-3">{t("assistant.move-nothing-yet")}</p>
+      <p className="assistant__muted mt-2">{t("assistant.move-nothing-yet")}</p>
     </fieldset>
   );
 }

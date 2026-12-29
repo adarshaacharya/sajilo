@@ -43,24 +43,37 @@ const NONE: &str = "none";
 /// with the same words in Devanagari, which it reads better. This second look
 /// may only show something: a guess at what to save or change is no better for
 /// being the second one.
+///
+/// If that comes to nothing too, the words were most likely misheard. Then it
+/// has to say what they are closest to, and the user is asked whether that is
+/// it.
 pub fn understood(
     request: &Request,
     mut ask: impl FnMut(&str, Shown) -> Result<Said>,
 ) -> Result<Understood> {
     let first = ask(request.text, Shown::All)?;
-    if first.calls.is_empty()
-        && first.word != SEVERAL
-        && let Some(text) = in_devanagari(request.text)
-    {
+    if first.calls.is_empty() && first.word != SEVERAL {
+        let turned = in_devanagari(request.text);
         let request = Request {
-            text: &text,
+            text: turned.as_deref().unwrap_or(request.text),
             ..*request
         };
-        let second = ask(&text, Shown::All)?;
-        match read(&second, &request) {
-            Understood::Act(meant) if meant.only_shows() => return Ok(Understood::Act(meant)),
-            Understood::Together(all) => return Ok(Understood::Together(all)),
-            _ => {}
+        if turned.is_some() {
+            let second = ask(request.text, Shown::All)?;
+            match read(&second, &request) {
+                Understood::Act(meant) if meant.only_shows() => return Ok(Understood::Act(meant)),
+                Understood::Together(all) => return Ok(Understood::Together(all)),
+                _ => {}
+            }
+        }
+        // Not where it said that nothing here does that.
+        if first.word != NONE {
+            let closest = ask(request.text, Shown::AllAndOneIsRight)?;
+            if let Understood::Act(meant) = read(&closest, &request)
+                && meant.only_shows()
+            {
+                return Ok(Understood::Perhaps(meant));
+            }
         }
     }
     if let [call] = first.calls.as_slice()
@@ -200,7 +213,8 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
             _ => SHARES,
         },
         "get_forex" => FOREX,
-        "share_price" | "nepse_index" | "my_shares" | "get_dividend" | "record_trade" => SHARES,
+        "share_price" | "nepse_index" | "get_dividend" => SHARES,
+        "my_shares" | "record_trade" => MY_SHARES,
         "fund_nav" => FUNDS,
         "list_ipos" => IPOS,
         "ipo_result" => IPO_RESULTS,
@@ -248,7 +262,8 @@ const METALS: &str = "/bazar?tab=metals";
 const FUEL: &str = "/bazar?tab=fuel";
 const VEGETABLES: &str = "/bazar?tab=vegetables";
 const FOREX: &str = "/bazar?tab=forex";
-const SHARES: &str = "/bazar?tab=stocks&view=nepse";
+const SHARES: &str = "/bazar?tab=stocks&view=nepse&section=market";
+const MY_SHARES: &str = "/bazar?tab=stocks&view=nepse&section=mine";
 const FUNDS: &str = "/bazar?tab=stocks&view=funds";
 const CRYPTO: &str = "/bazar?tab=stocks&view=crypto";
 const IPOS: &str = "/bazar?tab=stocks&ipos=1";
@@ -950,6 +965,38 @@ mod tests {
         assert_eq!(read(&unknown, &request("x", &[])), Understood::Beyond);
     }
 
+    /// Misheard words come to what they are closest to, as a guess: never to
+    /// something to save, and not where it knew that nothing fits.
+    #[test]
+    fn what_cannot_be_made_out_comes_to_the_closest_thing() {
+        let run = |word: &str, closest: Said| {
+            let word = word.to_owned();
+            understood(
+                &request("आज कति गति हो", &[]),
+                |_, shown| {
+                    Ok(if shown == Shown::AllAndOneIsRight {
+                        closest.clone()
+                    } else {
+                        Said {
+                            calls: Vec::new(),
+                            word: word.clone(),
+                        }
+                    })
+                },
+            )
+            .unwrap()
+        };
+        let day = calls(vec![call("day_info", json!({ "date": "आज = today" }))]);
+        assert!(matches!(
+            run("unclear", day.clone()),
+            Understood::Perhaps(Meant::Day { .. })
+        ));
+        assert_eq!(run("none", day.clone()), Understood::Beyond);
+        assert_eq!(run("several", day), Understood::Several);
+        let save = calls(vec![call("add_plan", json!({ "title": "गति" }))]);
+        assert_eq!(run("unclear", save), Understood::Unclear);
+    }
+
     /// The words the model makes nothing of in English letters, once more in
     /// Devanagari, and only to show something.
     #[test]
@@ -958,21 +1005,24 @@ mod tests {
             calls: Vec::new(),
             word: word.to_owned(),
         };
-        let run = |text: &str, first: Said, second: Said| {
-            let mut asked = Vec::new();
-            let got = understood(&request(text, &doctor()), |text, _| {
-                asked.push(text.to_owned());
-                Ok([&first, &second][asked.len() - 1].clone())
-            });
-            (got.unwrap(), asked)
-        };
-        let day = || calls(vec![call("day_info", json!({ "date": "भोलि = tomorrow" }))]);
         let add = || {
             calls(vec![call(
                 "add_plan",
                 json!({ "title": "मिटिङ", "date": "भोलि = tomorrow" }),
             )])
         };
+        let run = |text: &str, first: Said, second: Said| {
+            let mut asked = Vec::new();
+            let got = understood(&request(text, &doctor()), |text, shown| {
+                if shown == Shown::AllAndOneIsRight {
+                    return Ok(add());
+                }
+                asked.push(text.to_owned());
+                Ok([&first, &second][asked.len() - 1].clone())
+            });
+            (got.unwrap(), asked)
+        };
+        let day = || calls(vec![call("day_info", json!({ "date": "भोलि = tomorrow" }))]);
         for word in ["unclear", "none"] {
             let (got, asked) = run("bholi kati gate ho", nothing(word), day());
             assert_eq!(got, Understood::Act(Meant::Day { date: poush(13) }));

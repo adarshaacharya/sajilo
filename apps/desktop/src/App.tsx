@@ -102,7 +102,9 @@ function TrayNavigation() {
           // A screen was asked for (a reminder's Open, the tray menu): the
           // mini strip has no screens, so it opens the full view first.
           if (isMini()) setMini(false);
-          navigate(event.payload);
+          // Asked for again, so a screen that is open already goes to the
+          // part that was asked for now; see `PARTS`.
+          navigate(event.payload, { state: { asked: Date.now() } });
         }),
       )
       .then((stop) => {
@@ -115,6 +117,9 @@ function TrayNavigation() {
 
   return null;
 }
+
+/** Screens that read which part of them to open once, when they are opened. */
+const PARTS: readonly string[] = ["/bazar", "/tools", "/bills", "/games"];
 
 /** Tells the shell when the pointer enters or leaves the popover. The page
  * always knows, even where the shell cannot read the pointer (a Wayland
@@ -172,6 +177,8 @@ function DismissOnEscape() {
 function Shell() {
   const { t } = useSettings();
   const location = useLocation();
+  const screenKey = (path: string) =>
+    PARTS.includes(path) ? `${path} ${location.state?.asked ?? ""}` : path;
   const mini = useMini();
 
   return (
@@ -195,7 +202,10 @@ function Shell() {
                   element={
                     // Keyed so each screen gets its own scroll box: otherwise React
                     // reuses one, and a tab opens as far down as the last was left.
-                    <div key={route.path} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <div
+                      key={screenKey(route.path)}
+                      className="flex min-h-0 min-w-0 flex-1 flex-col"
+                    >
                       {route.path !== "/" && <Header title={t(route.titleKey)} />}
                       <main
                         className={`min-w-0 flex-1 overflow-x-hidden overflow-y-auto ${

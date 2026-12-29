@@ -992,7 +992,10 @@ export const api = {
   /** Takes the last change back. */
   assistantUndo: () => invoke<void>("assistant_undo"),
   assistantHide: () => invoke<void>("assistant_hide"),
-  assistantFit: (height: number) => invoke<void>("assistant_fit", { height }),
+  /** `true` when the window opens upwards, with its bar at the bottom. */
+  assistantFit: (height: number, bar: number) => invoke<boolean>("assistant_fit", { height, bar }),
+  /** Moves the window with the pointer, until the button is let go. */
+  assistantDrag: () => invoke<void>("assistant_drag"),
   /** The saved links and the folders inside Links. */
   linksList: () => invoke<LinksList>("links_list"),
   /** Saves a web address with a few words, in a folder inside Links (null

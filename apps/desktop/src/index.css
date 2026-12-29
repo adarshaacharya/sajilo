@@ -7227,8 +7227,8 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 10.5px;
 }
 
-/* The assistant: the quick note's bigger sibling, over any app. As tall as
-   what it shows; `useFitHeight` keeps the window to it. */
+/* The assistant: a slim bar over any app, and under it what came of a
+   request. As tall as that; `useFitHeight` keeps the window to it. */
 .ask-btn {
   color: var(--color-accent-mark);
 }
@@ -7245,115 +7245,154 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 12.5px;
+  line-height: 18px;
+  cursor: default;
+  user-select: none;
   -webkit-font-smoothing: antialiased;
 }
-/* Three parts at every step: what was asked, what came of it, and a row with
-   what can be done next. The window is the only box, and only the next step
-   is in the accent. */
+/* Low on the screen it opens upwards: the bar stays where it is, and what is
+   scrolled starts there too. */
+.assistant--up {
+  display: flex;
+  flex-direction: column-reverse;
+}
 .assistant__page {
   display: flex;
   flex-direction: column;
 }
-/* What was asked, on top of whatever came of it: click to correct it. */
-.assistant__asked {
+.assistant--up .assistant__page {
+  flex-direction: column-reverse;
+}
+/* The text box holds what was asked, and the microphone its place, at every
+   step: nothing here moves. */
+.assistant__bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
   display: flex;
-  min-height: 26px; /* the stop button's, so nothing moves when it goes */
-  align-items: center;
-  gap: 12px;
-  padding: 15px 14px 0 20px;
-}
-.assistant__asked-words {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-muted);
-  text-align: left;
-}
-.assistant__asked-words:hover {
-  color: var(--color-text);
-}
-.assistant__asked-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* While the answer is read out. */
-.assistant__hush {
-  display: inline-flex;
-  height: 26px;
+  height: 52px;
   flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--color-surface-hover);
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
+  padding: 0 10px 0 16px;
+  background: var(--color-surface);
 }
-.assistant__hush:hover {
+.assistant__bar.is-working::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent-mark);
+  content: "";
+  animation: assistant-search 1s ease-in-out infinite alternate;
+}
+.assistant--up .assistant__bar.is-working::after {
+  top: 0;
+  bottom: auto;
+}
+@keyframes assistant-search {
+  to {
+    transform: translateX(233%);
+  }
+}
+.assistant__input {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  background: transparent;
+  font-size: 15px;
+  outline: none;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+/* The caret says where the keyboard is; the bar is the box. */
+.assistant__bar .assistant__input:focus-visible {
+  box-shadow: none;
+}
+.assistant__input::placeholder {
+  color: var(--color-text-muted);
+}
+/* What was asked waits to be written over, without shouting about it. */
+.assistant__input::selection {
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
   color: var(--color-text);
 }
+/* The one thing to press. */
+.assistant__round {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-ink);
+}
+.assistant__round:hover {
+  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
+}
+.assistant__round:disabled {
+  opacity: 0.5;
+}
+.assistant__small {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.assistant__small:hover,
+.assistant__small[aria-expanded="true"] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.assistant__small:first-child {
+  margin-left: -7px;
+}
 .assistant__body {
-  padding: 14px 20px 18px;
-  animation: assistant-in 160ms ease-out;
+  padding: 10px 16px 13px;
+  border-top: 1px solid var(--color-divider);
+  animation: assistant-in 120ms ease-out;
+}
+.assistant--up .assistant__body {
+  border-top: 0;
+  border-bottom: 1px solid var(--color-divider);
 }
 @keyframes assistant-in {
   from {
     opacity: 0;
   }
 }
-/* The row at the bottom: the text box, or a step's own buttons. */
-.assistant__bar {
+/* A card's own row of buttons. */
+.assistant__foot {
   display: flex;
-  min-height: 58px;
   align-items: center;
-  gap: 10px;
-  padding: 0 11px 0 20px;
-  border-top: 1px solid var(--color-divider);
-}
-.assistant__body .assistant__bar {
-  margin: 16px -20px -18px;
-}
-/* Written before what came of the last request, and shown under it: the one
-   box, so the keyboard never leaves it. */
-.assistant__box {
-  order: 1;
-}
-.assistant__bar--listening {
-  padding-left: 7px;
-}
-.assistant__input {
-  min-width: 0;
-  flex: 1;
-  height: 56px;
-  background: transparent;
-  font-size: 15px;
-  outline: none;
-}
-/* The caret says where the keyboard is; the row is the box. */
-.assistant__box .assistant__input:focus-visible {
-  box-shadow: none;
-}
-.assistant__input::placeholder {
-  color: var(--color-text-muted);
+  gap: 6px;
+  margin-top: 10px;
 }
 /* The next step. One at a time, so it is never in doubt. */
 .assistant__gold {
   display: inline-flex;
-  height: 36px;
+  height: 32px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 0 16px 0 13px;
+  padding: 0 14px;
   border-radius: 999px;
   background: var(--color-accent-fill);
   color: var(--color-accent-ink);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 .assistant__gold:hover {
@@ -7362,22 +7401,17 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__gold:disabled {
   opacity: 0.5;
 }
-.assistant__gold--round {
-  width: 36px;
-  padding: 0;
-}
 .assistant__gold--wide {
-  min-width: 112px;
-  padding: 0 16px;
+  min-width: 96px;
 }
 /* Everything that isn't: the way out, or back. */
 .assistant__quiet {
-  height: 36px;
+  height: 32px;
   flex-shrink: 0;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: 999px;
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 .assistant__quiet:hover {
@@ -7386,12 +7420,12 @@ input[type="search"]::-webkit-search-decoration {
 }
 .assistant__try {
   display: block;
-  width: calc(100% + 20px);
-  margin: 0 -10px;
-  padding: 7px 10px;
-  border-radius: 9px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: 8px;
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 20px;
   text-align: left;
 }
@@ -7399,19 +7433,14 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
-.assistant__try:last-child {
-  margin-bottom: -7px;
-}
 .assistant__muted {
   color: var(--color-text-muted);
-  font-size: 13px;
-  line-height: 19px;
 }
 .assistant__title {
   overflow-wrap: anywhere;
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 23px;
 }
 /* An answer, and beside its last line the page it came from; under it, where
    there is no room. */
@@ -7430,24 +7459,22 @@ input[type="search"]::-webkit-search-decoration {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 .assistant__about {
   color: var(--color-text-secondary);
 }
 .assistant__answer {
   overflow-wrap: anywhere;
-  font-size: 34px;
+  font-size: 24px;
   font-weight: 600;
-  line-height: 48px; /* room for the marks over and under Devanagari */
+  line-height: 35px; /* room for the marks over and under Devanagari */
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 .assistant__note {
   display: block;
   color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 19px;
 }
 /* To the page an answer came from: there when wanted, never in its way. */
 .assistant__more {
@@ -7463,12 +7490,12 @@ input[type="search"]::-webkit-search-decoration {
 /* What a plan was understood as: pressed where it is wrong. */
 .assistant__detail-line {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 16px;
+  grid-template-columns: 60px minmax(0, 1fr) 16px;
   align-items: baseline;
-  width: calc(100% + 20px);
-  margin: 0 -10px;
-  padding: 7px 10px;
-  border-radius: 9px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 8px;
   color: var(--color-text-muted);
   text-align: left;
 }
@@ -7479,9 +7506,9 @@ input[type="search"]::-webkit-search-decoration {
   display: block;
   overflow-wrap: anywhere;
   color: var(--color-text);
-  font-size: 18px;
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
 }
 /* On a line that wasn't said clearly. */
@@ -7494,8 +7521,8 @@ input[type="search"]::-webkit-search-decoration {
   padding: 4px 0 10px;
 }
 .assistant__field .control-field {
-  height: 36px;
-  font-size: 15px;
+  height: 34px;
+  font-size: 14px;
 }
 /* `BsDateField`'s caption, which the line already has. */
 .assistant__field span:empty {
@@ -7510,7 +7537,7 @@ input[type="search"]::-webkit-search-decoration {
 }
 .assistant__btn {
   display: inline-flex;
-  height: 32px;
+  height: 30px;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
@@ -7531,11 +7558,11 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__choice {
   display: flex;
   width: 100%;
-  min-height: 50px;
+  min-height: 40px;
   align-items: center;
-  gap: 12px;
-  padding: 9px 14px;
-  border-radius: 11px;
+  gap: 10px;
+  padding: 6px 11px;
+  border-radius: 9px;
   background: var(--color-surface-hover);
   text-align: left;
 }
@@ -7545,52 +7572,49 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__choice-label {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 24px;
+  line-height: 21px;
 }
 .assistant__choice-note {
   display: block;
   color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 19px;
 }
 .assistant__name {
   width: 100%;
-  height: 40px;
-  margin-top: 10px;
-  padding: 0 12px;
+  height: 34px;
+  margin-top: 8px;
+  padding: 0 11px;
   border: 1px solid var(--color-control-border);
   border-radius: 9px;
   background: transparent;
-  font-size: 15px;
+  font-size: 14px;
 }
 .assistant__saved {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 10px;
 }
 .assistant__wave {
   display: flex;
   min-width: 0;
   flex: 1;
-  height: 28px;
+  height: 24px;
   align-items: center;
   justify-content: space-between;
 }
 .assistant__wave span {
-  width: 3px;
+  width: 2.5px;
   height: 100%;
   border-radius: 2px;
   background: var(--color-accent-mark);
   transition: transform 80ms linear;
 }
-/* Not hearing yet: a flat line. */
-.assistant__wave.is-still span {
-  opacity: 0.35;
-}
 /* Mostly over before it is seen: only a wait worth explaining shows. */
 .assistant__late {
+  flex: 1;
+  color: var(--color-text-secondary);
+  font-size: 14px;
   animation: assistant-late 160ms ease-out 350ms both;
 }
 @keyframes assistant-late {
@@ -7598,27 +7622,17 @@ input[type="search"]::-webkit-search-decoration {
     opacity: 0;
   }
 }
-.assistant__working {
-  color: var(--color-text-secondary);
-  font-size: 15px;
-  line-height: 24px;
-  animation: assistant-wait 900ms ease-in-out infinite alternate;
-}
-@keyframes assistant-wait {
-  from {
-    opacity: 0.55;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .assistant__body,
-  .assistant__working {
+  .assistant__body {
+    animation: none;
+  }
+  .assistant__bar.is-working::after {
+    width: 100%;
     animation: none;
   }
 }
 .assistant__stand-in {
-  order: 2;
-  padding: 9px 20px 11px;
-  border-top: 1px dashed var(--color-border);
+  margin-top: 8px;
   color: var(--color-text-muted);
   font-size: 11px;
   line-height: 15px;

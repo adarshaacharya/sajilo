@@ -24,7 +24,7 @@ export function Choices({
     <section aria-live="polite">
       <h1 className="assistant__title">{title}</h1>
       {about && <p className="assistant__note">{about}</p>}
-      <ul className="mt-3 space-y-2">
+      <ul className="mt-2 space-y-1.5">
         {choices.map((choice) => (
           <li key={choice.id}>
             <button type="button" className="assistant__choice" onClick={choice.pick}>

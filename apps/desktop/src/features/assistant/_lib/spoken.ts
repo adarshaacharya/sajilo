@@ -102,6 +102,7 @@ export const spoken = {
   saved: "सेभ भयो।",
   moved: "सारियो।",
   which: "कुन चाहिन्छ?",
+  perhaps: "के यो भन्नुभएको हो?",
   whichPlace: "कुन ठाउँ?",
   whichBill: "कुन बिल?",
   unknownPlace: "त्यो ठाउँ मैले चिनिनँ।",

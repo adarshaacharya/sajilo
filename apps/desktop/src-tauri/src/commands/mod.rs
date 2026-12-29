@@ -1,4 +1,5 @@
 pub mod announcement;
+pub mod ask_place;
 pub mod assistant;
 pub mod attachments;
 pub mod backup;

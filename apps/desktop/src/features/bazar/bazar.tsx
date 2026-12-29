@@ -395,6 +395,7 @@ export function Bazar() {
           onRetryIpos={retryIpos}
           onRetryDividends={retryDividends}
           onRetryIntraday={retryIntraday}
+          linkedSection={linked.get("section")}
           linkedIpo={linked.get("ipo")}
           linkedIpoList={linked.has("ipos")}
           linkedBoid={linked.has("boid")}

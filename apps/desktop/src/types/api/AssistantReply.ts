@@ -10,4 +10,4 @@ export type AssistantReply = { "kind": "act", action: AssistantAction,
  * The plan that was asked to be changed and isn't there, when
  * this is what the request comes to without it.
  */
-missing: string | null, } | { "kind": "together", looks: Array<AssistantLook>, } | { "kind": "unsure", choices: Array<AssistantAction>, } | { "kind": "noPlan", title: string, } | { "kind": "several" } | { "kind": "help" } | { "kind": "unclear" } | { "kind": "beyond" };
+missing: string | null, } | { "kind": "together", looks: Array<AssistantLook>, } | { "kind": "perhaps", look: AssistantLook, } | { "kind": "unsure", choices: Array<AssistantAction>, } | { "kind": "noPlan", title: string, } | { "kind": "several" } | { "kind": "help" } | { "kind": "unclear" } | { "kind": "beyond" };

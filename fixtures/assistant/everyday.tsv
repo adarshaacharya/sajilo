@@ -45,8 +45,8 @@ petrol kati pugyo	page /bazar?tab=fuel
 golbheda ko bhau	page /bazar?tab=vegetables
 dollar ko rate aaja	page /bazar?tab=forex
 1 dollar kati ho	page /bazar?tab=forex
-nepse kati cha aaja	page /bazar?tab=stocks&view=nepse
-nabil ko share price	page /bazar?tab=stocks&view=nepse
+nepse kati cha aaja	page /bazar?tab=stocks&view=nepse&section=market
+nabil ko share price	page /bazar?tab=stocks&view=nepse&section=market
 kathmandu ma pani parcha aaja	page /weather
 aaja mausam kasto cha	page /weather
 भोलि पानी पर्छ	page /weather

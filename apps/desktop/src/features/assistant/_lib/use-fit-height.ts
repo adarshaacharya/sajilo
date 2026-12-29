@@ -1,18 +1,25 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../../shared/lib/ipc";
 import { pageZoom } from "../../../shared/lib/page-zoom";
 import { isLinux } from "../../../shared/lib/platform";
 
 /** The window's hairline, above and below the page it scrolls. */
 const BORDERS = 2;
-/** The window gets shorter only after this. What shows does so at once, but a
- * double click on Save would land its second click below the window, which
- * counts as clicking away and takes Undo with it. */
 const SHRINK_AFTER_MS = 500;
 
-/** Keeps the assistant's window as tall as what it shows, which changes with
- * every step: a text box, then an answer, then a plan with its fields. */
-export function useFitHeight(element: HTMLElement | null) {
+/**
+ * `element` is the page, with the bar as its first child.
+ *
+ * Keeps the assistant's window as tall as what it shows, which changes with
+ * every step: the bar, then an answer, then a plan with its fields. With
+ * `slowly`, it gets shorter only a moment later.
+ *
+ * Returns whether the window opens upwards, over its bar.
+ */
+export function useFitHeight(element: HTMLElement | null, slowly: boolean): boolean {
+  const [up, setUp] = useState(false);
+  const slow = useRef(slowly);
+  slow.current = slowly;
   useLayoutEffect(() => {
     if (!element) return;
     let zoom = 1;
@@ -20,17 +27,17 @@ export function useFitHeight(element: HTMLElement | null) {
     let shown = 0;
     let shrinking: number | undefined;
     const fit = () => {
-      // And its border. A couple of spare pixels on Linux, so a fraction
-      // short never clips.
-      const height =
-        Math.ceil(element.getBoundingClientRect().height) + BORDERS + (isLinux ? 2 : 0);
-      const wanted = Math.ceil(height * zoom);
+      const wanted = inWindow(element, zoom);
+      const bar = element.firstElementChild;
       const apply = () => {
         shown = wanted;
-        api.assistantFit(wanted).catch(() => {});
+        api
+          .assistantFit(wanted, bar ? inWindow(bar, zoom) : wanted)
+          .then((opensUp) => live && setUp(opensUp))
+          .catch(() => {});
       };
       window.clearTimeout(shrinking);
-      if (wanted >= shown) apply();
+      if (wanted >= shown || !slow.current) apply();
       else shrinking = window.setTimeout(apply, SHRINK_AFTER_MS);
     };
     fit();
@@ -47,4 +54,12 @@ export function useFitHeight(element: HTMLElement | null) {
       observer.disconnect();
     };
   }, [element]);
+  return up;
+}
+
+/** With the window's border. A couple of spare pixels on Linux, so a fraction
+ * short never clips. */
+function inWindow(element: Element, zoom: number): number {
+  const height = Math.ceil(element.getBoundingClientRect().height) + BORDERS + (isLinux ? 2 : 0);
+  return Math.ceil(height * zoom);
 }

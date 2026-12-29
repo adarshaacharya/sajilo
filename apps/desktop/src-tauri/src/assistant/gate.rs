@@ -22,6 +22,7 @@ impl Gate {
             AssistantReply::Act { action, .. } => std::slice::from_ref(action),
             AssistantReply::Unsure { choices } => choices,
             AssistantReply::Together { .. }
+            | AssistantReply::Perhaps { .. }
             | AssistantReply::NoPlan { .. }
             | AssistantReply::Several
             | AssistantReply::Help
