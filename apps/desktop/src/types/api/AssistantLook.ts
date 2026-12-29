@@ -35,7 +35,7 @@ place: Place | null,
 /**
  * The day, when it wasn't for now.
  */
-on: NepaliDate | null, } | { "kind": "rashifal", sign: RashiSign | null, period: RashifalPeriod, } | { "kind": "nextHoliday" } | { "kind": "plans", date: NepaliDate | null, } | { "kind": "contact", name: string, website: boolean, } | { "kind": "news", source: NewsSource | null, about: string | null, } | { "kind": "land", value: number, from: LandUnit, to: LandUnit, worth: number, } | { "kind": "weight", value: number, from: WeightUnit, to: WeightUnit, worth: number, } | { "kind": "vat", added: boolean, base: number, vat: number, total: number, } | { "kind": "interest", principal: number, rate: number, years: number, interest: number, total: number, } | { "kind": "openScreen", route: string, 
+on: NepaliDate | null, } | { "kind": "rashifal", sign: RashiSign | null, period: RashifalPeriod, } | { "kind": "nextHoliday" } | { "kind": "plans", date: NepaliDate | null, } | { "kind": "contact", name: string, website: boolean, } | { "kind": "news", source: NewsSource | null, about: string | null, } | { "kind": "water" } | { "kind": "land", value: number, from: LandUnit, to: LandUnit, worth: number, } | { "kind": "weight", value: number, from: WeightUnit, to: WeightUnit, worth: number, } | { "kind": "vat", added: boolean, base: number, vat: number, total: number, } | { "kind": "interest", principal: number, rate: number, years: number, interest: number, total: number, } | { "kind": "openScreen", route: string, 
 /**
  * The screen itself was asked for, so it opens at once. Otherwise
  * it only has what was asked, and the user is told so.

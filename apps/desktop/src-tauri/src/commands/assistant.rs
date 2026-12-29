@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{Timelike, Utc};
 use sajilo_api::assistant::{
-    AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantNote, AssistantPart,
+    AssistantDue, AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantNote, AssistantPart,
     AssistantParts, AssistantReply, AssistantYes,
 };
 use sajilo_core::numerals::to_devanagari_digits;
@@ -19,11 +19,13 @@ use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
-use crate::assistant::meant::Saved;
+use crate::assistant::meant::{Saved, SavedBill};
 use crate::assistant::parts::{self, Parts};
 use crate::assistant::{End, Ends, Engine, Request, engine, meant};
 use crate::commands::float_window::{self, Floating};
-use crate::commands::{ask_place, notes as note_commands, notify, plans, reminder_card};
+use crate::commands::{
+    ask_place, focus, keeper, notes as note_commands, notify, plans, reminder_card,
+};
 use crate::notes;
 
 type Result<T> = std::result::Result<T, String>;
@@ -336,6 +338,7 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
         let plans = plans::load(&app)?;
         // Without them only a note's name is missed.
         let notes = note_names(&app).unwrap_or_default();
+        let bills = open_bills(&app).unwrap_or_default();
         let understood = engine().ok_or(NO_ENGINE)?.understand(&Request {
             text: &request,
             today,
@@ -348,6 +351,7 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
         let saved = Saved {
             plans: &plans,
             notes: &notes,
+            bills: &bills,
         };
         Ok::<_, String>(meant::checked(understood, saved, today))
     })
@@ -369,11 +373,32 @@ fn note_names(app: &AppHandle<Wry>) -> Result<Vec<AssistantNote>> {
         .collect())
 }
 
+/// The reminders that were made as a bill of some kind.
+fn open_bills(app: &AppHandle<Wry>) -> Result<Vec<SavedBill>> {
+    keeper::open_items(app)?
+        .into_iter()
+        .filter_map(|item| {
+            let service = item.template.clone()?;
+            Some(keeper::due_and_next(&item).map(|(due, next)| SavedBill {
+                service,
+                due: AssistantDue {
+                    id: item.id,
+                    title: item.title,
+                    due,
+                    next,
+                },
+            }))
+        })
+        .collect()
+}
+
 /// How to take a change back.
 enum Undo {
     Remove(String),
     PutBack(Box<DayPlan>),
     TakeOut(notes::Added),
+    Owe(Box<keeper::KeeperItem>),
+    Drink(i32),
 }
 
 /// Carries out a change the user was shown and said yes to: the only way the
@@ -459,6 +484,14 @@ fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
             note_commands::changed(app, Some(&added.id));
             Ok(Undo::TakeOut(added))
         }
+        AssistantYes::PayBill { id } => {
+            let before = keeper::settle(app, &id)?;
+            Ok(Undo::Owe(Box::new(before)))
+        }
+        AssistantYes::LogWater { glasses } => {
+            focus::log_glasses(app, glasses)?;
+            Ok(Undo::Drink(-glasses))
+        }
     }
 }
 
@@ -483,6 +516,10 @@ pub fn assistant_undo(app: AppHandle<Wry>) -> Result<()> {
         Undo::TakeOut(added) => {
             notes::take_back(&mut note_commands::connection(&app)?, &added, Utc::now())?;
             note_commands::changed(&app, Some(&added.id));
+        }
+        Undo::Owe(bill) => keeper::unsettle(&app, &bill)?,
+        Undo::Drink(glasses) => {
+            focus::log_glasses(&app, glasses)?;
         }
     }
     notify::reschedule();

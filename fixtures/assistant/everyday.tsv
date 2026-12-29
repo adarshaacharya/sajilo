@@ -85,3 +85,17 @@ malai thakai lagyo	nothing
 flight ticket book garideu	nothing
 movie herna man cha	nothing
 kasle jityo hijo ko match	nothing
+aaja kati baje ho	time Asia/Kathmandu
+kati baje ho	time Asia/Kathmandu	perhaps time Asia/Kathmandu
+kati gate ho	day today	perhaps day today
+aaja ko gate	day today	perhaps day today
+gate kati ho aaja	day today	page /bazar?tab=vegetables
+time k cha	time Asia/Kathmandu	nothing
+nepse	nepse	perhaps nepse
+nepse index	nepse
+नेप्से	nepse	perhaps nepse
+मौसम	weather	perhaps weather
+bill khola	page /bills
+news khola	page /news
+dentist ko plan hatau	remove Dentist
+dentist sakiyo	tick Dentist

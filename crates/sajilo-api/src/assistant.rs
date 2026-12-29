@@ -147,6 +147,16 @@ dto! {
         pub title: String,
     }
 
+    /// A bill the user is reminded of, to be marked as paid.
+    pub struct AssistantDue {
+        pub id: String,
+        pub title: String,
+        /// `None` for one with no day of its own.
+        pub due: Option<NepaliDate>,
+        /// When it is due again; `None` for one that doesn't come round.
+        pub next: Option<NepaliDate>,
+    }
+
     /// Something to show. Never touches what the user has saved.
     #[serde(tag = "kind")]
     pub enum AssistantLook {
@@ -191,6 +201,8 @@ dto! {
         Contact { name: String, website: bool },
         /// The newest stories: of one newsroom, or about one thing.
         News { source: Option<NewsSource>, about: Option<String> },
+        /// How much water was drunk today.
+        Water,
         /// An area in another unit.
         Land { value: f64, from: LandUnit, to: LandUnit, worth: f64 },
         /// A weight in another unit.
@@ -230,6 +242,9 @@ dto! {
             /// The note that was named and isn't there.
             missing: Option<String>,
         },
+        PayBill { bill: AssistantDue },
+        /// Glasses of water drunk just now; below nothing, taken back.
+        LogWater { glasses: i32, ml: u32 },
     }
 
     /// One thing the assistant can do with a request.
@@ -277,6 +292,8 @@ dto! {
         RemovePlan { id: String },
         TickPlan { id: String, date: NepaliDate },
         AddNote { text: String, to: Option<String> },
+        PayBill { id: String },
+        LogWater { glasses: i32 },
     }
 
     /// What the microphone does while a request is spoken.

@@ -159,9 +159,14 @@ pub fn disable_breaks(app: AppHandle<Wry>) -> Result<FocusSnapshot> {
 
 #[tauri::command]
 pub fn log_focus_water(app: AppHandle<Wry>, delta: i32) -> Result<FocusSnapshot> {
-    with_tracker(&app, |tracker| {
-        focus::log_water(&mut tracker.state, now().1, delta.clamp(-1, 1));
-        save_state(&app, tracker)?;
+    log_glasses(&app, delta.clamp(-1, 1))
+}
+
+/// So many glasses drunk just now, or taken back.
+pub fn log_glasses(app: &AppHandle<Wry>, glasses: i32) -> Result<FocusSnapshot> {
+    with_tracker(app, |tracker| {
+        focus::log_water(&mut tracker.state, now().1, glasses);
+        save_state(app, tracker)?;
         Ok(view(tracker))
     })
 }

@@ -275,8 +275,8 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
             Some("bill") => "/bills",
             Some(_) => "/settings/notifications",
         },
-        "mark_done" if call.text("service").is_some() => "/bills",
-        "mark_done" => return on_a_plan(call, request, |title, on| Meant::TickPlan { title, on }),
+        "mark_done" => return mark_done(call, request),
+        "log_water" => return log_water(call),
         "add_note" => {
             return Some(Meant::AddNote {
                 text: call.text("text")?,
@@ -333,7 +333,7 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "add_vat" => "/tools?tab=vat",
         "calc_interest" => "/tools?tab=interest",
         "stopwatch" => "/tools?tab=stopwatch",
-        "log_water" | "water_today" => "/focus",
+        "water_today" => return Some(Meant::Shows(AssistantLook::Water)),
         "pause_reminders" if call.is("what", "all") => "/settings/notifications",
         "pause_reminders" => "/focus",
         "change_setting" => match call.text("setting")?.as_str() {
@@ -882,6 +882,33 @@ fn on_a_plan(
     let on = one_day(call, request).unwrap_or_default();
     let named = call.text("title");
     Some(named.map_or_else(|| open("/events"), |title| to_do(title, on)))
+}
+
+/// A plan ticked off, or a bill marked as paid.
+fn mark_done(call: &Call, request: &Request) -> Option<Meant> {
+    let Some(service) = call.text("service") else {
+        return on_a_plan(call, request, |title, on| Meant::TickPlan { title, on });
+    };
+    Some(match service.as_str() {
+        "sip" => open(FUNDS),
+        _ => Meant::PayBill {
+            // The one that goes by another name on the Bills page.
+            service: if service == "phone" {
+                "telephone".to_owned()
+            } else {
+                service
+            },
+            title: call.text("title"),
+        },
+    })
+}
+
+fn log_water(call: &Call) -> Option<Meant> {
+    let glasses = match call.text("glasses") {
+        Some(glasses) => to_ascii_digits(&glasses).parse().ok()?,
+        None => 1,
+    };
+    Some(Meant::LogWater { glasses })
 }
 
 /// Where the user can change a plan by hand.

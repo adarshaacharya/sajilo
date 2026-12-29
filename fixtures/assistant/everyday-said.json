@@ -99,12 +99,46 @@
       "word": ""
     }
   },
+  "aaja kati baje ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "city": "Kathmandu"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
   "aaja kati gate ho": {
     "first": {
       "calls": [],
       "word": "unclear"
     },
     "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "date": "आज = today"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aaja ko gate": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
       "calls": [
         {
           "args": {
@@ -306,6 +340,19 @@
       "word": ""
     }
   },
+  "bill khola": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "service": "all"
+          },
+          "name": "get_bill"
+        }
+      ],
+      "word": ""
+    }
+  },
   "chandi ko price": {
     "first": {
       "calls": [
@@ -342,6 +389,20 @@
       "word": ""
     }
   },
+  "dentist ko plan hatau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "kind": "plan",
+            "title": "dentist"
+          },
+          "name": "remove_item"
+        }
+      ],
+      "word": ""
+    }
+  },
   "dentist lai parsi sara": {
     "first": {
       "calls": [
@@ -351,6 +412,19 @@
             "title": "dentist"
           },
           "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dentist sakiyo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "title": "dentist sakne"
+          },
+          "name": "mark_done"
         }
       ],
       "word": ""
@@ -414,6 +488,19 @@
     "in Devanagari": {
       "calls": [],
       "word": "none"
+    }
+  },
+  "gate kati ho aaja": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "item": "lemon"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
     }
   },
   "golbheda ko bhau": {
@@ -537,6 +624,27 @@
       "word": ""
     }
   },
+  "kati baje ho": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "city": "Kathmandu"
+          },
+          "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
   "kati bajyo": {
     "first": {
       "calls": [
@@ -545,6 +653,25 @@
             "city": "Kathmandu"
           },
           "name": "world_time"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "kati gate ho": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {},
+          "name": "day_info"
         }
       ],
       "word": ""
@@ -628,12 +755,55 @@
       "word": ""
     }
   },
+  "nepse": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {},
+          "name": "nepse_index"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "nepse index": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "nepse_index"
+        }
+      ],
+      "word": ""
+    }
+  },
   "nepse kati cha aaja": {
     "first": {
       "calls": [
         {
           "args": {},
           "name": "nepse_index"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "news khola": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "screen": "news"
+          },
+          "name": "open_screen"
         }
       ],
       "word": ""
@@ -781,6 +951,30 @@
             "name": "Tihar"
           },
           "name": "festival_date"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "time k cha": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
+        }
+      ],
+      "word": ""
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
         }
       ],
       "word": ""
@@ -945,6 +1139,21 @@
       "word": ""
     }
   },
+  "नेप्से": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {},
+          "name": "nepse_index"
+        }
+      ],
+      "word": ""
+    }
+  },
   "नेप्से कति छ": {
     "first": {
       "calls": [
@@ -994,6 +1203,21 @@
             "title": "आमालाई फोन गर्नु"
           },
           "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मौसम": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {},
+          "name": "get_weather"
         }
       ],
       "word": ""

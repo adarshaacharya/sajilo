@@ -7,6 +7,7 @@ import { HolidayAnswer, PlansAnswer } from "./plans-answer";
 import { ForexAnswer, FuelAnswer, MetalAnswer, ShareAnswer } from "./price-answer";
 import { RashifalAnswer } from "./rashifal-answer";
 import { ConversionAnswer, InterestAnswer, VatAnswer } from "./sum-answer";
+import { WaterAnswer } from "./water";
 import { WeatherAnswer } from "./weather-answer";
 
 /** The answer to something Sajilo knows itself; see `isAnswered`. A clock is
@@ -41,6 +42,8 @@ export function AnswerTo({ look }: { look: AssistantLook }) {
       return <ContactAnswer look={look} />;
     case "news":
       return <NewsAnswer look={look} />;
+    case "water":
+      return <WaterAnswer />;
     case "land":
     case "weight":
       return <ConversionAnswer look={look} />;

@@ -53,6 +53,8 @@ export function pageOf(look: AssistantLook): string {
       return look.date ? dayRoute(look.date) : "/events";
     case "contact":
       return "/directory";
+    case "water":
+      return "/focus";
     case "news":
       return "/news";
     case "land":

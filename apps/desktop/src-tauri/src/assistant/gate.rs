@@ -76,6 +76,10 @@ fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
         (AssistantYes::AddNote { to, .. }, AssistantChange::AddNote { to: shown, .. }) => {
             shown.as_ref().map(|note| &note.id) == to.as_ref()
         }
+        (AssistantYes::PayBill { id }, AssistantChange::PayBill { bill }) => bill.id == *id,
+        (AssistantYes::LogWater { glasses }, AssistantChange::LogWater { glasses: shown, .. }) => {
+            glasses == shown
+        }
         _ => false,
     }
 }

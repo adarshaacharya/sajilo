@@ -304,6 +304,19 @@ export const spoken = {
     `${withoutNumbers(title)}, ${dayWords(day)}। सकियो भनेर चिन्ह लगाऊँ?`,
   /** Not the words themselves: they can be a password. */
   addNote: "यो नोटमा राखूँ?",
+  payBill: (title: string, due: SaidDay | null) =>
+    `${withoutNumbers(title)}${due ? `, ${dayWords(due)}को` : ""}। तिरेको चिन्ह लगाऊँ?`,
+  logWater: (glasses: number, back: boolean) =>
+    back ? `${glasses} गिलास पानी हटाऊँ?` : `${glasses} गिलास पानी थपूँ?`,
+  waterToday: (ml: number) =>
+    ml === 0
+      ? "आज पानी पिएको लेखिएको छैन।"
+      : `आज ${[
+          ml >= 1000 && `${Math.floor(ml / 1000)} लिटर`,
+          ml % 1000 > 0 && `${ml % 1000} मिलिलिटर`,
+        ]
+          .filter(Boolean)
+          .join(" ")} पानी पिइयो।`,
   saved: "सेभ भयो।",
   removed: "हटाइयो।",
   ticked: "चिन्ह लगाइयो।",

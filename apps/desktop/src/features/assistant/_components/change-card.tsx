@@ -4,10 +4,12 @@ import { api } from "../../../shared/lib/ipc";
 import { announcePlansChanged } from "../../../shared/lib/plans-changed";
 import type { AssistantChange } from "../../../types/api/AssistantChange";
 import type { AssistantYes } from "../../../types/api/AssistantYes";
+import { BillCard } from "./bill-card";
 import { MoveCard } from "./move-card";
 import { NoteCard } from "./note-card";
 import { PlanCard } from "./plan-card";
 import { SavedCard } from "./saved-card";
+import { WaterCard } from "./water";
 
 /** What was done, in words, and what taking it back comes to. */
 export interface Done {
@@ -82,6 +84,10 @@ export function ChangeCard({
         return <SavedCard plan={change.plan} removes={change.kind === "removePlan"} {...answers} />;
       case "addNote":
         return <NoteCard change={change} {...answers} />;
+      case "payBill":
+        return <BillCard bill={change.bill} {...answers} />;
+      case "logWater":
+        return <WaterCard glasses={change.glasses} ml={change.ml} {...answers} />;
     }
   }
 }

@@ -183,6 +183,13 @@ impl Engine for StandIn {
                     to: None,
                 }
             }
+            "दुई गिलास पानी पिएँ" | "2 glass pani piye" => {
+                Meant::LogWater { glasses: 2 }
+            }
+            "घरभाडा तिरेँ" | "ghar bhada tire" => Meant::PayBill {
+                service: "rent".to_owned(),
+                title: None,
+            },
             "नबिल" | "nabil" => {
                 return Ok(Understood::Unsure(vec![open("/bazar"), open("/news")]));
             }

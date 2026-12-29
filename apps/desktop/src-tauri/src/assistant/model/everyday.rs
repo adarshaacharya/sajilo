@@ -99,6 +99,7 @@ fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> Stri
             let saved = meant::Saved {
                 plans: &plans,
                 notes: &[],
+                bills: &[],
             };
             in_short(&meant::checked(understood, saved, TODAY))
         }
@@ -122,6 +123,8 @@ fn in_short(reply: &AssistantReply) -> String {
                 AssistantChange::RemovePlan { plan } => format!("remove {}", plan.title),
                 AssistantChange::TickPlan { plan } => format!("tick {}", plan.title),
                 AssistantChange::AddNote { .. } => "note".into(),
+                AssistantChange::PayBill { bill } => format!("paid {}", bill.title),
+                AssistantChange::LogWater { glasses, .. } => format!("drank {glasses}"),
             },
         },
         AssistantReply::Together { looks } => {
@@ -194,6 +197,7 @@ fn look_in_short(look: &AssistantLook) -> String {
             (None, Some(about)) => format!("news about {about}"),
             (None, None) => "news".into(),
         },
+        AssistantLook::Water => "water today".into(),
         AssistantLook::Land { worth, to, .. } => format!("{worth} {to:?}"),
         AssistantLook::Weight { worth, to, .. } => format!("{worth} {to:?}"),
         AssistantLook::Vat { added, total, .. } => format!("vat {added} {total}"),

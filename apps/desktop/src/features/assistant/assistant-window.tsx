@@ -353,8 +353,9 @@ export function AssistantWindow() {
     const ready = typing && !text ? READY[picked] : undefined;
     if (listening) send();
     else if (ready) askReady(ready);
-    // What was just asked isn't asked again by a second Enter.
-    else if (begun) void ask({ text, spoken: false });
+    // What was just asked isn't asked again by a second Enter, unless it was
+    // done and taken back.
+    else if (begun || (step.kind === "undone" && text.trim())) void ask({ text, spoken: false });
   };
 
   const words = working ? (request?.text ?? hearing.words) : null;
@@ -829,6 +830,14 @@ function nameOf(
           ),
           note: change.text,
         };
+      case "payBill":
+        return {
+          icon: "bills",
+          label: t("assistant.paid-this").replace("{title}", change.bill.title),
+          note: change.bill.due ? <DayName date={change.bill.due} /> : undefined,
+        };
+      case "logWater":
+        return { icon: "notes", label: t("assistant.log-water") };
     }
   }
   const { look } = action;
@@ -883,6 +892,8 @@ function nameOf(
       return { icon: "openExternal", label: look.name };
     case "news":
       return { icon: "openExternal", label: t("screen.news") };
+    case "water":
+      return { icon: "openExternal", label: t("assistant.water-today") };
     case "land":
     case "weight":
     case "vat":

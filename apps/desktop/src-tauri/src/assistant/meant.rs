@@ -5,12 +5,13 @@
 //! data, and what doesn't hold is dropped, never guessed at.
 
 use sajilo_api::assistant::{
-    AssistantAction, AssistantBill, AssistantChange, AssistantLook, AssistantMove, AssistantNote,
-    AssistantPlan, AssistantPlanPart, AssistantReply, AssistantSaved,
+    AssistantAction, AssistantBill, AssistantChange, AssistantDue, AssistantLook, AssistantMove,
+    AssistantNote, AssistantPlan, AssistantPlanPart, AssistantReply, AssistantSaved,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
 use sajilo_core::called::called;
+use sajilo_core::focus::WATER_STEP_ML;
 use sajilo_core::limits::{NOTE, TITLE, clip};
 use sajilo_core::plan_move::{Length, any_called, moved_by, moved_to, plans_called};
 use sajilo_core::planner::{DayPlan, Recurrence, Reminder, upcoming_plans};
@@ -18,6 +19,8 @@ use sajilo_core::world_places::places_called;
 
 /// More than this to pick from is asked again rather than listed.
 const MOST_CHOICES: usize = 4;
+/// More glasses at once than this, or taken back, is a number misheard.
+const MOST_GLASSES: std::ops::RangeInclusive<i32> = -4..=8;
 /// How far ahead the next day of a repeating plan can be.
 const A_YEAR: i64 = 366;
 
@@ -54,6 +57,16 @@ pub struct Saved<'a> {
     pub plans: &'a [DayPlan],
     /// The notes with a name of their own, newest first.
     pub notes: &'a [AssistantNote],
+    /// The bills that are still to be paid, the first due first.
+    pub bills: &'a [SavedBill],
+}
+
+/// A bill the user has a reminder for.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SavedBill {
+    /// What it is for, by its template: `electricity`, `rent`.
+    pub service: String,
+    pub due: AssistantDue,
 }
 
 /// What an engine made of a request, before any of it is checked.
@@ -140,6 +153,14 @@ pub enum Meant {
         /// The note to add it to; today's when none was named.
         to: Option<String>,
     },
+    PayBill {
+        service: String,
+        /// Which one, where there are several of a kind.
+        title: Option<String>,
+    },
+    LogWater {
+        glasses: i32,
+    },
 }
 
 impl Meant {
@@ -158,7 +179,9 @@ impl Meant {
             | Self::MovePlan { .. }
             | Self::RemovePlan { .. }
             | Self::TickPlan { .. }
-            | Self::AddNote { .. } => false,
+            | Self::AddNote { .. }
+            | Self::PayBill { .. }
+            | Self::LogWater { .. } => false,
         }
     }
 }
@@ -255,7 +278,11 @@ enum Refused {
 /// The actions one meaning comes to: more than one when several plans go by
 /// the name.
 fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantAction>, Refused> {
-    let Saved { plans, notes } = saved;
+    let Saved {
+        plans,
+        notes,
+        bills,
+    } = saved;
     let look = |look| Ok(vec![AssistantAction::Look { look }]);
     match meant {
         Meant::WorldTime { place } => {
@@ -318,7 +345,60 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
         Meant::RemovePlan { title, on } => remove(named(&title)?, on, plans, today),
         Meant::TickPlan { title, on } => tick(named(&title)?, on, plans, today),
         Meant::AddNote { text, to } => add_note(&text, to, notes),
+        Meant::PayBill { service, title } => Ok(pay(&service, title.as_deref(), bills)),
+        Meant::LogWater { glasses } => {
+            if glasses == 0 || !MOST_GLASSES.contains(&glasses) {
+                return Err(Refused::Senseless);
+            }
+            Ok(vec![AssistantAction::Change {
+                change: AssistantChange::LogWater {
+                    glasses,
+                    ml: glasses.unsigned_abs() * WATER_STEP_ML,
+                },
+            }])
+        }
     }
+}
+
+/// The bills of that kind. Without a reminder for one there is nothing to
+/// mark: what is owed for electricity and internet is looked up, so that is
+/// shown, and the rest is on the page where a reminder can be made.
+fn pay(service: &str, title: Option<&str>, bills: &[SavedBill]) -> Vec<AssistantAction> {
+    let of_kind: Vec<&SavedBill> = bills
+        .iter()
+        .filter(|bill| bill.service == service)
+        .collect();
+    let named = title
+        .map(|title| called(&of_kind, |bill| &bill.due.title, title))
+        .unwrap_or_default();
+    let found = if named.is_empty() {
+        of_kind
+    } else {
+        named.into_iter().copied().collect()
+    };
+    if !found.is_empty() {
+        return found
+            .into_iter()
+            .map(|bill| AssistantAction::Change {
+                change: AssistantChange::PayBill {
+                    bill: bill.due.clone(),
+                },
+            })
+            .collect();
+    }
+    let look = match service {
+        "electricity" => AssistantLook::Bill {
+            bill: Some(AssistantBill::Electricity),
+        },
+        "internet" => AssistantLook::Bill {
+            bill: Some(AssistantBill::Internet),
+        },
+        _ => AssistantLook::OpenScreen {
+            route: "/bills".to_owned(),
+            asked: false,
+        },
+    };
+    vec![AssistantAction::Look { look }]
 }
 
 fn remove(
@@ -533,7 +613,11 @@ mod tests {
     }
 
     const fn only(plans: &[DayPlan]) -> Saved<'_> {
-        Saved { plans, notes: &[] }
+        Saved {
+            plans,
+            notes: &[],
+            bills: &[],
+        }
     }
 
     fn act(meant: Meant, plans: &[DayPlan]) -> AssistantReply {
@@ -632,6 +716,77 @@ mod tests {
     }
 
     #[test]
+    fn a_bill_is_marked_paid_where_there_is_a_reminder_for_it() {
+        let bill = |id: &str, service: &str, title: &str| SavedBill {
+            service: service.to_owned(),
+            due: AssistantDue {
+                id: id.to_owned(),
+                title: title.to_owned(),
+                due: Some(TODAY),
+                next: None,
+            },
+        };
+        let bills = [
+            bill("a", "subscription", "Netflix"),
+            bill("b", "subscription", "Spotify"),
+            bill("c", "rent", "Rent"),
+        ];
+        let paid = |service: &str, title: Option<&str>| {
+            let meant = Meant::PayBill {
+                service: service.to_owned(),
+                title: title.map(str::to_owned),
+            };
+            let saved = Saved {
+                plans: &[],
+                notes: &[],
+                bills: &bills,
+            };
+            match checked(Understood::Act(meant), saved, TODAY) {
+                AssistantReply::Act { action, .. } => vec![action],
+                AssistantReply::Unsure { choices } => choices,
+                other => panic!("{other:?}"),
+            }
+            .into_iter()
+            .map(|action| match action {
+                AssistantAction::Change {
+                    change: AssistantChange::PayBill { bill },
+                } => bill.id,
+                AssistantAction::Look { look } => format!("{look:?}"),
+                other @ AssistantAction::Change { .. } => panic!("{other:?}"),
+            })
+            .collect::<Vec<_>>()
+        };
+        assert_eq!(paid("rent", None), ["c"]);
+        assert_eq!(paid("subscription", None), ["a", "b"]);
+        assert_eq!(paid("subscription", Some("spotify")), ["b"]);
+        assert_eq!(
+            paid("electricity", None),
+            ["Bill { bill: Some(Electricity) }"]
+        );
+        assert!(paid("water", None)[0].contains("/bills"));
+    }
+
+    #[test]
+    fn water_is_logged_in_a_sensible_number_of_glasses() {
+        let log = |glasses| act(Meant::LogWater { glasses }, &[]);
+        assert!(matches!(
+            log(2),
+            AssistantReply::Act {
+                action: AssistantAction::Change {
+                    change: AssistantChange::LogWater {
+                        glasses: 2,
+                        ml: 500
+                    }
+                },
+                ..
+            }
+        ));
+        for glasses in [0, 9, 500, -5] {
+            assert_eq!(log(glasses), AssistantReply::Unclear);
+        }
+    }
+
+    #[test]
     fn a_note_goes_to_the_one_named_or_says_it_is_not_there() {
         let notes = [("n", "Shopping list"), ("m", "Ideas")].map(|(id, title)| AssistantNote {
             id: id.to_owned(),
@@ -645,6 +800,7 @@ mod tests {
             let saved = Saved {
                 plans: &[],
                 notes: &notes,
+                bills: &[],
             };
             match checked(Understood::Act(meant), saved, TODAY) {
                 AssistantReply::Act {
