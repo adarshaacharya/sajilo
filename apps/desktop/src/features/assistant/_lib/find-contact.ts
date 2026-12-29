@@ -1,4 +1,9 @@
-import { fold, type NeedFound, searchDirectory } from "../../../shared/lib/directory-search";
+import {
+  hasWords,
+  type NeedFound,
+  sameName,
+  searchDirectory,
+} from "../../../shared/lib/directory-search";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
 import type { Contact } from "../../../types/api/Contact";
 import type { DirectoryNeed } from "../../../types/api/DirectoryNeed";
@@ -69,12 +74,8 @@ function handled(
   needs: NeedFound[],
 ): DirectoryNeed | null {
   if (!first) return null;
-  const own = fold(`${first.name} ${first.nameNe}`).split(" ");
-  if (
-    fold(name)
-      .split(" ")
-      .some((word) => own.includes(word))
-  )
+  // Named by a word of its own: "police" needs no telling what it is for.
+  if (name.split(/\s+/).some((word) => hasWords(`${first.name} ${first.nameNe}`, word)))
     return null;
   const of = ({ contacts, websites }: NeedFound) =>
     [...contacts, ...websites].some((each) => each === first);
@@ -87,7 +88,6 @@ function best<T extends { name: string; nameNe: string }>(
   name: string,
   groups: T[][],
 ): T[] {
-  const asked = name.trim().toLowerCase();
-  const exact = all.find((each) => each.name.toLowerCase() === asked || each.nameNe === asked);
+  const exact = all.find((each) => sameName(each.name, name) || sameName(each.nameNe, name));
   return exact ? [exact] : (groups.find((group) => group.length > 0) ?? []).slice(0, MOST);
 }

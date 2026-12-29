@@ -5,7 +5,6 @@ import { catchAsFailed, loadedValue } from "../../../shared/lib/load-state";
 import { inDigits } from "../../../shared/lib/numerals";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
 import type { LoadState } from "../../../types/api/LoadState";
-import type { StockQuote } from "../../../types/api/StockQuote";
 import {
   fuelName,
   fuelNepaliName,
@@ -16,6 +15,7 @@ import {
   money2,
 } from "../../bazar/_lib/format";
 import { amountForNpr, nprForAmount } from "../../forex/_lib/format";
+import { findShare } from "../_lib/find-share";
 import { momentText } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
@@ -195,7 +195,7 @@ export function ShareAnswer({ look: { company } }: { look: Of<"share"> }) {
     catchAsFailed(api.getStocks(false)),
   );
   const market = loadedValue(state);
-  const quote = market && quoteOf(market.quotes, company);
+  const quote = market && findShare(market.quotes, company);
   const open = market?.marketStatus?.isOpen ?? false;
   return (
     <PriceCard
@@ -217,16 +217,6 @@ export function ShareAnswer({ look: { company } }: { look: Of<"share"> }) {
       }
     />
   );
-}
-
-/** By its symbol, else by its name when only one company has those words in
- * it: never a guess between two. */
-function quoteOf(quotes: StockQuote[], company: string): StockQuote | undefined {
-  const asked = company.trim().toUpperCase();
-  const exact = quotes.find((quote) => quote.symbol.toUpperCase() === asked);
-  if (exact) return exact;
-  const named = quotes.filter((quote) => quote.companyName?.toUpperCase().includes(asked));
-  return named.length === 1 ? named[0] : undefined;
 }
 
 const failed = (error: unknown): LoadState<never> | undefined =>
