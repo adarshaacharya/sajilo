@@ -365,7 +365,7 @@ fn build_tray_icon(app: &AppHandle) -> tauri::Result<()> {
             // The date row on macOS and Windows; Open or Hide on Linux.
             "open" => window::toggle(app),
             "settings" => open_settings(app),
-            "ask" => crate::commands::assistant::assistant_open(app.clone()),
+            "ask" => crate::commands::assistant::assistant_open(app.clone(), None),
             "stickies" => crate::commands::note_windows::toggle_stickies(app),
             "save-link" => crate::commands::link_card::save_copied(app),
             // The update is already installed; a restart is all that is left.

@@ -171,6 +171,7 @@ pub fn run() {
             // Before anything can show the popover: a kept one opens where it
             // was left.
             window::load_kept(app.handle());
+            commands::assistant::open_parts(app.handle());
             // Menu-bar utility by default: no Dock icon, no taskbar entry.
             app.manage(commands::bazar::BazarCache::default());
             app.manage(commands::stocks::StocksCache::default());
@@ -468,6 +469,13 @@ pub fn run() {
             commands::shortcuts::global_shortcuts_recording,
             commands::assistant::assistant_info,
             commands::assistant::assistant_open,
+            commands::assistant::assistant_parts,
+            commands::assistant::assistant_parts_get,
+            commands::assistant::assistant_parts_pause,
+            commands::assistant::assistant_parts_resume,
+            commands::assistant::assistant_parts_cancel,
+            commands::assistant::assistant_parts_remove,
+            commands::assistant::assistant_voice,
             commands::assistant::assistant_listen,
             commands::assistant::assistant_listen_end,
             commands::assistant::assistant_ask,

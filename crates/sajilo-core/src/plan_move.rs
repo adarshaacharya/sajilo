@@ -158,7 +158,7 @@ mod tests {
             note: String::new(),
             recurrence: Recurrence::None,
             created_at: DateTime::UNIX_EPOCH,
-            done: Default::default(),
+            done: std::collections::BTreeSet::default(),
         }
     }
 

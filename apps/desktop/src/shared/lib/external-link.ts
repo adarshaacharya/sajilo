@@ -33,3 +33,5 @@ export async function openExternalLink(url: string) {
     }).catch(() => {});
   }
 }
+
+export const PRIVACY_URL = "https://sajilo.fyi/privacy.html";

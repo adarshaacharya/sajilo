@@ -17,10 +17,63 @@ dto_enum! {
     }
 }
 
+dto_enum! {
+    /// Something the assistant needs on this computer, downloaded once.
+    pub enum AssistantPart {
+        /// Works out what was asked. The others are no use without it.
+        Understands,
+        /// Turns speech into words.
+        Hears,
+        ManVoice,
+        WomanVoice,
+    }
+
+    /// How the download is going.
+    pub enum AssistantDownload {
+        /// Nothing is on its way.
+        Idle,
+        Running,
+        Paused,
+        /// Waiting for the internet; it goes on by itself.
+        Offline,
+        /// It broke off for another reason and waits to be started again.
+        Failed,
+        /// Not begun: the disk has no room for what was asked.
+        NoSpace,
+    }
+}
+
 dto! {
+    /// What of the assistant is on this computer, and what is on its way.
+    pub struct AssistantParts {
+        /// The terms and privacy page has been agreed to.
+        pub agreed: bool,
+        pub have: Vec<AssistantPart>,
+        /// Still to come, the one being downloaded first.
+        pub queue: Vec<AssistantPart>,
+        /// Whether everything is here: understanding, hearing and one voice.
+        pub complete: bool,
+        pub download: AssistantDownload,
+        /// Of everything asked for together.
+        pub percent: u8,
+        /// Of the first in `queue`.
+        pub part_percent: u8,
+        /// The voice answers are spoken in, or will be.
+        pub voice: AssistantPart,
+        /// With `NoSpace`, how much has to be freed, in megabytes.
+        pub short_mb: Option<u32>,
+        /// With `NoSpace`, whether understanding alone would still fit.
+        pub fits_typing: bool,
+        /// What the parts here take up, in megabytes.
+        pub on_disk_mb: u32,
+    }
+
     /// What this build's assistant can do. Absent altogether when there is no
     /// assistant, and then nothing in Sajilo mentions one.
     pub struct AssistantInfo {
+        /// What it needs is on this computer. Until then, asking leads to the
+        /// download.
+        pub ready: bool,
         /// It can take a request by voice, not only typed.
         pub hears: bool,
         /// A stand-in that knows a few fixed sentences, for trying the window

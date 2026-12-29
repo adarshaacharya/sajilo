@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { SWRConfig } from "swr";
+import { AssistantSettings } from "./features/assistant/assistant-settings";
 import { AssistantWindow } from "./features/assistant/assistant-window";
 import { Bazar } from "./features/bazar/bazar";
 import { Bills } from "./features/bills/bills";
@@ -76,6 +77,11 @@ const ROUTES = [
   { path: "/links", titleKey: "screen.links", element: <Links /> },
   { path: "/more", titleKey: "screen.more", element: <More /> },
   { path: "/settings", titleKey: "screen.settings", element: <Settings /> },
+  {
+    path: "/settings/assistant",
+    titleKey: "assistant.ask",
+    element: <AssistantSettings />,
+  },
   {
     path: "/settings/notifications",
     titleKey: "screen.notifications",

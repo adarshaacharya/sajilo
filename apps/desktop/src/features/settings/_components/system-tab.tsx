@@ -190,7 +190,18 @@ export function SystemTab() {
       </SettingsSection>
 
       <ShortcutSection target="quickNote" />
-      {assistant && <ShortcutSection target="assistant" />}
+      {assistant && (
+        <SettingsSection title={t("assistant.ask")}>
+          <button
+            type="button"
+            onClick={() => navigate("/settings/assistant")}
+            className="flex w-full items-center justify-between gap-3 text-left"
+          >
+            <span className="text-[12px]">{t("assistant.settings-row")}</span>
+            <Icon name="chevronRight" className="size-3 shrink-0 text-text-muted" />
+          </button>
+        </SettingsSection>
+      )}
 
       <TypingSection />
 

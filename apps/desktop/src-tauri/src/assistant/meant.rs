@@ -19,7 +19,7 @@ const MOST_CHOICES: usize = 4;
 
 /// Every screen that can be opened by a request; the test below keeps it to
 /// the app's own routes. A `?` after one picks a part of that screen.
-const SCREENS: [&str; 20] = [
+const SCREENS: [&str; 21] = [
     "/",
     "/converter",
     "/day",
@@ -39,6 +39,7 @@ const SCREENS: [&str; 20] = [
     "/links",
     "/more",
     "/settings",
+    "/settings/assistant",
     "/settings/notifications",
 ];
 
@@ -224,7 +225,7 @@ mod tests {
             note: String::new(),
             recurrence: Recurrence::None,
             created_at: DateTime::UNIX_EPOCH,
-            done: Default::default(),
+            done: std::collections::BTreeSet::default(),
         }
     }
 

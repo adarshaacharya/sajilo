@@ -5,24 +5,31 @@
 //! [`crate::assistant`].
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use chrono::Utc;
-use sajilo_api::assistant::{AssistantHeard, AssistantInfo, AssistantReply, AssistantYes};
+use sajilo_api::assistant::{
+    AssistantHeard, AssistantInfo, AssistantPart, AssistantParts, AssistantReply, AssistantYes,
+};
 use sajilo_core::planner::{DayPlan, Reminder};
-use tauri::{AppHandle, Emitter, WebviewWindow, Wry};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
+use crate::assistant::parts::{self, Parts};
 use crate::assistant::{End, Ends, engine, meant};
 use crate::commands::float_window::{self, Floating};
-use crate::commands::{notify, plans};
+use crate::commands::{notify, plans, reminder_card};
 
 type Result<T> = std::result::Result<T, String>;
 
 pub const ASSISTANT: &str = "assistant";
 /// Tells a running page it was brought up again, and whether to listen.
 const SHOWN: &str = "sajilo://assistant-shown";
+/// Tells every page what of the assistant is here, whenever that changes.
+const PARTS_CHANGED: &str = "sajilo://assistant-parts";
+/// Where the download is offered, and later undone.
+const SETTINGS: &str = "/settings/assistant";
 /// The typing view's height; the page then fits the window to what it shows.
 const HEIGHT: f64 = 176.0;
 /// Keys down for longer than this are being held to talk, so letting go ends
@@ -42,25 +49,119 @@ static ASKED: AtomicU64 = AtomicU64::new(0);
 /// When the shortcut went down.
 static PRESSED_AT: Mutex<Option<Instant>> = Mutex::new(None);
 
+/// What is on this computer. Empty in a build without an engine.
+static PARTS: OnceLock<Arc<Parts>> = OnceLock::new();
+
+/// Looks at what is here, at launch, and goes on with a download that the
+/// last run of the app left unfinished.
+pub fn open_parts(app: &AppHandle<Wry>) {
+    let (Some(source), Some(_)) = (parts::source(), engine()) else {
+        return;
+    };
+    // The local folder, not the one that follows a Windows account around:
+    // the parts are large, and can be downloaded again.
+    let Ok(folder) = app.path().app_local_data_dir() else {
+        return;
+    };
+    let pages = app.clone();
+    let parts = PARTS.get_or_init(|| {
+        Arc::new(Parts::open(
+            folder.join("assistant"),
+            source,
+            move |state| {
+                let _ = pages.emit(PARTS_CHANGED, state);
+            },
+        ))
+    });
+    parts.go_on();
+}
+
+fn has(part: AssistantPart) -> bool {
+    PARTS.get().is_some_and(|parts| parts.has(part))
+}
+
+/// It can listen: this engine knows how, and the part for it is here.
+fn hears() -> bool {
+    has(AssistantPart::Hears) && engine().is_some_and(|engine| engine.hearing().is_some())
+}
+
 /// Whether this build has an assistant, and what it can do. The button, the
 /// setting and the window's microphone show only by this.
 #[tauri::command]
 pub fn assistant_info() -> Option<AssistantInfo> {
     engine().map(|engine| AssistantInfo {
-        hears: engine.hearing().is_some(),
+        ready: has(AssistantPart::Understands),
+        hears: hears(),
         stand_in: engine.is_stand_in(),
     })
 }
 
-/// Opens the window ready to type: the button in the header, and the tray.
+/// What of the assistant is on this computer, and what is on its way.
 #[tauri::command]
-pub fn assistant_open(app: AppHandle<Wry>) {
-    show(&app, false);
+pub fn assistant_parts() -> Option<AssistantParts> {
+    PARTS.get().map(|parts| parts.state())
+}
+
+/// Runs `with` off the main thread: it may wait for a file to be let go of.
+async fn with_parts(with: impl FnOnce(&Arc<Parts>) -> Result<()> + Send + 'static) -> Result<()> {
+    let parts = PARTS.get().ok_or(NO_ENGINE)?;
+    tauri::async_runtime::spawn_blocking(move || with(parts))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// Downloads one part, or whatever is missing. `agreed` says the terms and
+/// privacy page was ticked just now; without that, or an earlier tick,
+/// nothing is downloaded.
+#[tauri::command]
+pub async fn assistant_parts_get(part: Option<AssistantPart>, agreed: bool) -> Result<()> {
+    with_parts(move |parts| parts.get(part, agreed)).await
+}
+
+#[tauri::command]
+pub async fn assistant_parts_pause() -> Result<()> {
+    with_parts(|parts| parts.pause()).await
+}
+
+#[tauri::command]
+pub async fn assistant_parts_resume() -> Result<()> {
+    with_parts(|parts| parts.resume()).await
+}
+
+#[tauri::command]
+pub async fn assistant_parts_cancel() -> Result<()> {
+    with_parts(|parts| parts.cancel()).await
+}
+
+/// Removes a part from this computer; understanding takes the others along.
+#[tauri::command]
+pub async fn assistant_parts_remove(part: AssistantPart) -> Result<()> {
+    with_parts(move |parts| parts.remove(part)).await
+}
+
+/// Answers in this voice from now on.
+#[tauri::command]
+pub async fn assistant_voice(voice: AssistantPart) -> Result<()> {
+    with_parts(move |parts| parts.speak_as(voice)).await
+}
+
+/// Opens the window ready to type: the button in the header, and the tray.
+/// With `listen`, ready to be spoken to.
+#[tauri::command]
+pub fn assistant_open(app: AppHandle<Wry>, listen: Option<bool>) {
+    show(&app, listen.unwrap_or(false));
 }
 
 fn show(app: &AppHandle<Wry>, listen: bool) {
-    let Some(engine) = engine() else { return };
-    let listen = listen && engine.hearing().is_some();
+    if engine().is_none() {
+        return;
+    }
+    // Nothing to ask yet: to where it can be downloaded.
+    if !has(AssistantPart::Understands) {
+        reminder_card::open_screen(app.clone(), SETTINGS.to_owned());
+        return;
+    }
+    let listen = listen && hears();
     end_listening(End::Cancel);
     // The popover would lie over it, and has been left for this. Pinned, it
     // stays where the user put it.
@@ -98,8 +199,7 @@ pub fn shortcut_pressed(app: &AppHandle<Wry>) {
     if end_listening(End::Finish) {
         return;
     }
-    let hears = engine().is_some_and(|engine| engine.hearing().is_some());
-    if !hears && float_window::is_up(app, ASSISTANT) {
+    if !hears() && float_window::is_up(app, ASSISTANT) {
         float_window::hide(app, ASSISTANT);
     } else {
         show(app, true);
@@ -132,6 +232,9 @@ fn end_listening(end: End) -> bool {
 /// again cancels the one before.
 #[tauri::command]
 pub async fn assistant_listen() -> Result<AssistantHeard> {
+    if !hears() {
+        return Err("Hearing isn't on this computer.".to_owned());
+    }
     let ends = Arc::new(Ends::default());
     end_listening(End::Cancel);
     *LISTENING.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::clone(&ends));
@@ -169,6 +272,9 @@ pub fn assistant_listen_end(keep: bool) {
 #[tauri::command]
 pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<AssistantReply> {
     let request = sajilo_core::limits::clip(&request, sajilo_core::limits::ASK);
+    if !has(AssistantPart::Understands) {
+        return Err("Understanding isn't on this computer.".to_owned());
+    }
     withdraw();
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
     let today =
@@ -234,7 +340,7 @@ fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
                     note: String::new(),
                     recurrence: plan.recurrence,
                     created_at: Utc::now(),
-                    done: Default::default(),
+                    done: std::collections::BTreeSet::default(),
                 }
                 .normalised(),
             )?;

@@ -6,6 +6,11 @@
  */
 export type AssistantInfo = { 
 /**
+ * What it needs is on this computer. Until then, asking leads to the
+ * download.
+ */
+ready: boolean, 
+/**
  * It can take a request by voice, not only typed.
  */
 hears: boolean, 

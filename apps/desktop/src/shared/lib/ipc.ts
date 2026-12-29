@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AnnouncementResponse } from "../../types/api/AnnouncementResponse";
 import type { AssistantHeard } from "../../types/api/AssistantHeard";
 import type { AssistantInfo } from "../../types/api/AssistantInfo";
+import type { AssistantPart } from "../../types/api/AssistantPart";
+import type { AssistantParts } from "../../types/api/AssistantParts";
 import type { AssistantReply } from "../../types/api/AssistantReply";
 import type { AssistantYes } from "../../types/api/AssistantYes";
 import type { BaghLevel } from "../../types/api/BaghLevel";
@@ -955,7 +957,20 @@ export const api = {
 
   /** What the assistant can do; null in a build without one. */
   assistantInfo: () => invoke<AssistantInfo | null>("assistant_info"),
-  assistantOpen: () => invoke<void>("assistant_open"),
+  /** Its window, ready to type, or to `listen`; where nothing is downloaded
+   * yet, the page that offers it. */
+  assistantOpen: (listen = false) => invoke<void>("assistant_open", { listen }),
+  /** What of the assistant is on this computer, and what is on its way. */
+  assistantParts: () => invoke<AssistantParts | null>("assistant_parts"),
+  /** Downloads one part, or null for whatever is missing. Refused unless the
+   * terms were `agreed` to, now or before. */
+  assistantPartsGet: (part: AssistantPart | null, agreed: boolean) =>
+    invoke<void>("assistant_parts_get", { part, agreed }),
+  assistantPartsPause: () => invoke<void>("assistant_parts_pause"),
+  assistantPartsResume: () => invoke<void>("assistant_parts_resume"),
+  assistantPartsCancel: () => invoke<void>("assistant_parts_cancel"),
+  assistantPartsRemove: (part: AssistantPart) => invoke<void>("assistant_parts_remove", { part }),
+  assistantVoice: (voice: AssistantPart) => invoke<void>("assistant_voice", { voice }),
   /** Listens for one spoken request; answers once it has ended. */
   assistantListen: () => invoke<AssistantHeard>("assistant_listen"),
   /** Ends it early: keep what was said, or forget it. */

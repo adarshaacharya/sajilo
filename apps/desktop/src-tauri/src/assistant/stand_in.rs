@@ -3,19 +3,81 @@
 //! a model: it matches a sentence exactly or not at all, and never opens the
 //! microphone.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use chrono::Days;
-use sajilo_api::assistant::{AssistantBill, AssistantHeard, AssistantPlan};
+use sajilo_api::assistant::{AssistantBill, AssistantHeard, AssistantPart, AssistantPlan};
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use sajilo_core::planner::{PlanTime, Recurrence};
 
 use super::meant::{Meant, Understood};
+use super::parts::{Broke, Source};
 use super::{End, Ends, Engine, Hearing, Result};
 
 pub struct StandIn;
+
+const MB: u64 = 1024 * 1024;
+
+/// Downloads nothing: it fills small files with zeros, slowly enough to
+/// watch. A file called `offline` or `full` in their folder makes it act as
+/// if the internet were away or the disk full.
+impl Source for StandIn {
+    fn size(&self, part: AssistantPart) -> u64 {
+        match part {
+            AssistantPart::Understands => 5 * MB,
+            AssistantPart::Hears => 4 * MB,
+            AssistantPart::ManVoice | AssistantPart::WomanVoice => MB,
+        }
+    }
+
+    fn room(&self, folder: &Path) -> u64 {
+        if folder.join("full").exists() {
+            6 * MB
+        } else {
+            u64::MAX
+        }
+    }
+
+    fn fetch(
+        &self,
+        part: AssistantPart,
+        to: &Path,
+        stop: &AtomicBool,
+        more: &dyn Fn(),
+    ) -> std::result::Result<(), Broke> {
+        let other = |error: std::io::Error| Broke::Other(error.to_string());
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(to)
+            .map_err(other)?;
+        let mut left = self
+            .size(part)
+            .saturating_sub(file.metadata().map_err(other)?.len());
+        while left > 0 {
+            if stop.load(Ordering::SeqCst) {
+                return Err(Broke::Stopped);
+            }
+            if to.with_file_name("offline").exists() {
+                return Err(Broke::Offline);
+            }
+            let some = left.min(MB / 10);
+            file.write_all(&vec![0; usize::try_from(some).unwrap_or(0)])
+                .map_err(other)?;
+            left -= some;
+            more();
+            if !cfg!(test) {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+        Ok(())
+    }
+}
 
 /// What it "hears", one after the other, whatever is said. `None` is a
 /// request nobody spoke.

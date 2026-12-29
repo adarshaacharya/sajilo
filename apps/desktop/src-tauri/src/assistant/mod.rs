@@ -13,6 +13,7 @@
 
 pub mod gate;
 pub mod meant;
+pub mod parts;
 #[cfg(debug_assertions)]
 mod stand_in;
 

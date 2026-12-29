@@ -5,7 +5,7 @@ import { Icon, type IconName } from "../../../shared/components/icon";
 import { TrayPinTip } from "../../../shared/components/tray-pin-tip";
 import { useSettings } from "../../../shared/context/settings-context";
 import { useUpdater } from "../../../shared/context/updater-context";
-import { openExternalLink } from "../../../shared/lib/external-link";
+import { openExternalLink, PRIVACY_URL } from "../../../shared/lib/external-link";
 import { digits } from "../../../shared/lib/numerals";
 import { isWindows } from "../../../shared/lib/platform";
 import { progressPercent } from "../../../shared/lib/update-progress";
@@ -16,7 +16,6 @@ const CREDITS_URL = `${REPO_URL}/blob/main/THIRD_PARTY_ATTRIBUTIONS.md`;
 const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 const WEBSITE_URL = "https://sajilo.fyi";
 const REPORT_URL = `${WEBSITE_URL}/report`;
-const PRIVACY_URL = `${WEBSITE_URL}/privacy.html`;
 const DOCS_URL = `${WEBSITE_URL}/docs.html`;
 const CONTACT_EMAIL = "contact@sajilo.fyi";
 // The website's Support page, not a payment link: ways to give can be added
