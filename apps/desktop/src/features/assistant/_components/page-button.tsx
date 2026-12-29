@@ -1,12 +1,21 @@
 import { useSettings } from "../../../shared/context/settings-context";
+import { currentDirectory } from "../../../shared/lib/directory";
+import { openExternalLink } from "../../../shared/lib/external-link";
 import { api } from "../../../shared/lib/ipc";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
+import { findContact } from "../_lib/find-contact";
 import { pageOf, screenName } from "../_lib/screens";
 import { Action } from "./foot";
 
 /** Opens a screen of the app and leaves: the assistant's window goes away. */
 export function openPage(route: string) {
   void api.openScreen(route).catch(() => {});
+  void api.assistantHide().catch(() => {});
+}
+
+/** Opens a page of the web, and leaves too. */
+export function openSite(url: string) {
+  void openExternalLink(url);
   void api.assistantHide().catch(() => {});
 }
 
@@ -24,5 +33,17 @@ export function OpenPage({ look }: { look: AssistantLook }) {
       : look.kind === "worldTime"
         ? t("assistant.open-clock")
         : t("assistant.open-page").replace("{screen}", screenName(route, t));
-  return <Action label={label} shortcut="enter" tone="main" onPress={() => openPage(route)} />;
+  // Where the answer is itself something to open, Enter is that one's.
+  const second =
+    look.kind === "news" ||
+    (look.kind === "contact" &&
+      findContact(currentDirectory(), look.name, look.website).websites.length > 0);
+  return (
+    <Action
+      label={label}
+      shortcut={second ? undefined : "enter"}
+      tone={second ? "quiet" : "main"}
+      onPress={() => openPage(route)}
+    />
+  );
 }

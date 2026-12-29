@@ -36,6 +36,7 @@ import type { JobSourceInfo } from "../../types/api/JobSourceInfo";
 import type { JobVacancy } from "../../types/api/JobVacancy";
 import type { KataLevel } from "../../types/api/KataLevel";
 import type { KataView } from "../../types/api/KataView";
+import type { LandUnit } from "../../types/api/LandUnit";
 import type { LinkCardView } from "../../types/api/LinkCardView";
 import type { LinkSaved } from "../../types/api/LinkSaved";
 import type { LinksList } from "../../types/api/LinksList";
@@ -92,6 +93,7 @@ import type { SudokuView } from "../../types/api/SudokuView";
 import type { TypingPiece } from "../../types/api/TypingPiece";
 import type { VegetableMarketSnapshot } from "../../types/api/VegetableMarketSnapshot";
 import type { WeatherSnapshot } from "../../types/api/WeatherSnapshot";
+import type { WeightUnit } from "../../types/api/WeightUnit";
 import type { WorldLinkAccount } from "../../types/api/WorldLinkAccount";
 import type { WorldPlace } from "../../types/api/WorldPlace";
 
@@ -685,19 +687,7 @@ export interface KeeperSnapshot {
 /** Mirrors `sajilo_core::tools::PreetiMode`. */
 export type PreetiMode = "preetiToUnicode" | "unicodeToPreeti";
 
-/** Mirrors `sajilo_core::tools::land::LandUnit`. */
-export type LandUnit =
-  | "ropani"
-  | "aana"
-  | "paisa"
-  | "daam"
-  | "bigha"
-  | "kattha"
-  | "dhur"
-  | "squareFeet"
-  | "squareMetre";
-
-export type WeightUnit = "tola" | "gram" | "tenGram" | "ounce";
+export type { LandUnit, WeightUnit };
 
 export interface LandBreakdown {
   hill: { ropani: number; aana: number; paisa: number; daam: number };

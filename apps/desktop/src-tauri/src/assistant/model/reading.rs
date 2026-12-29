@@ -12,6 +12,7 @@ use sajilo_api::assistant::{
     AssistantBill, AssistantLook, AssistantPlan, AssistantPlanPart, AssistantWeight,
 };
 use sajilo_api::bazar::{Fuel, Metal};
+use sajilo_api::news::NewsSource;
 use sajilo_api::rashifal::RashifalPeriod;
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
@@ -23,7 +24,10 @@ use sajilo_core::plan_move::any_called;
 use sajilo_core::planner::{PlanTime, Recurrence, Reminder};
 use sajilo_core::said_day::{ReadTime, Wanted, read_day, read_length, read_time};
 use sajilo_core::sound::sound_key;
+use sajilo_core::tools::land::{self, LandUnit};
 use sajilo_core::tools::typing::{self, Picks, Reading};
+use sajilo_core::tools::units::{self, WeightUnit};
+use sajilo_core::tools::{interest, vat};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
@@ -414,8 +418,133 @@ fn answer(call: &Call, request: &Request) -> Option<AssistantLook> {
         "my_plans" => AssistantLook::Plans {
             date: one_day(call, request).ok()?,
         },
+        "find_contact" => AssistantLook::Contact {
+            name: call.text("name")?,
+            website: call.is("kind", "website"),
+        },
+        "latest_news" => AssistantLook::News {
+            source: match call.text("source") {
+                Some(name) => Some(newsroom(&name)?),
+                None => None,
+            },
+            about: None,
+        },
+        "search_news" => AssistantLook::News {
+            source: None,
+            about: Some(call.text("query")?),
+        },
+        "convert_land" | "convert_weight" | "add_vat" | "calc_interest" => return sum(call),
         _ => return None,
     })
+}
+
+/// A sum, worked out here: the model only says what is to be worked out.
+/// `None` where a number or a unit can't be made out, and never a number put
+/// in its place.
+fn sum(call: &Call) -> Option<AssistantLook> {
+    Some(match call.name.as_str() {
+        "convert_land" => {
+            let (value, from) = (call.amount("value")?, land_unit(&call.text("from")?)?);
+            let to = match call.text("to") {
+                Some(to) => land_unit(&to)?,
+                None if matches!(from, LandUnit::SquareFeet | LandUnit::SquareMetre) => {
+                    LandUnit::Aana
+                }
+                None => LandUnit::SquareFeet,
+            };
+            AssistantLook::Land {
+                value,
+                from,
+                to,
+                worth: land::convert(value, from, to),
+            }
+        }
+        "convert_weight" => {
+            let (mut value, mut from) = (call.amount("value")?, weight_unit(&call.text("from")?)?);
+            // Something is sold by ten grams, but weighed in grams.
+            if from == WeightUnit::TenGram {
+                (value, from) = (value * 10.0, WeightUnit::Gram);
+            }
+            let to = match call.text("to") {
+                Some(to) => weight_unit(&to)?,
+                None if from == WeightUnit::Gram => WeightUnit::Tola,
+                None => WeightUnit::Gram,
+            };
+            AssistantLook::Weight {
+                value,
+                from,
+                to,
+                worth: units::convert(value, from, to),
+            }
+        }
+        "add_vat" => {
+            let amount = call.amount("amount")?;
+            let added = !call.is("direction", "remove");
+            let vat::VatBreakdown { base, vat, total } = if added {
+                vat::adding(amount, vat::VAT_RATE)
+            } else {
+                vat::removing(amount, vat::VAT_RATE)
+            };
+            AssistantLook::Vat {
+                added,
+                base,
+                vat,
+                total,
+            }
+        }
+        "calc_interest" => {
+            let (principal, rate) = (call.amount("principal")?, call.amount("rate")?);
+            let years = match call.text("years") {
+                Some(_) => call.amount("years")?,
+                None => 1.0,
+            };
+            let worked_out = interest::simple(principal, rate, years);
+            AssistantLook::Interest {
+                principal,
+                rate,
+                years,
+                interest: worked_out.interest,
+                total: worked_out.total,
+            }
+        }
+        _ => return None,
+    })
+}
+
+fn land_unit(name: &str) -> Option<LandUnit> {
+    Some(match name.to_lowercase().as_str() {
+        "ropani" => LandUnit::Ropani,
+        "aana" => LandUnit::Aana,
+        "paisa" => LandUnit::Paisa,
+        "daam" => LandUnit::Daam,
+        "bigha" => LandUnit::Bigha,
+        "kattha" => LandUnit::Kattha,
+        "dhur" => LandUnit::Dhur,
+        "sqft" => LandUnit::SquareFeet,
+        "sqm" => LandUnit::SquareMetre,
+        _ => return None,
+    })
+}
+
+fn weight_unit(name: &str) -> Option<WeightUnit> {
+    Some(match name.to_lowercase().as_str() {
+        "tola" => WeightUnit::Tola,
+        "gram" => WeightUnit::Gram,
+        "ten_gram" => WeightUnit::TenGram,
+        "ounce" => WeightUnit::Ounce,
+        _ => return None,
+    })
+}
+
+/// A newsroom by the name the model has for it: `onlinekhabar_english`.
+fn newsroom(name: &str) -> Option<NewsSource> {
+    if name == "government" {
+        return Some(NewsSource::NepalGovernment);
+    }
+    let key = |name: &str| name.replace('_', "").to_lowercase();
+    NewsSource::ALL
+        .into_iter()
+        .find(|source| key(source.key()) == key(name))
 }
 
 fn price(call: &Call) -> Option<AssistantLook> {
@@ -1203,6 +1332,74 @@ mod tests {
     /// One letter heard wrong is put right, but only where the model is nearly
     /// certain, and only to show something.
     #[test]
+    fn a_sum_is_worked_out_here_or_left_to_its_page() {
+        let sum = |name, args| meant(&call(name, args), &request("", &[]));
+        assert_eq!(
+            sum(
+                "convert_land",
+                json!({ "value": "२", "from": "bigha", "to": "kattha" })
+            ),
+            Some(Meant::Shows(AssistantLook::Land {
+                value: 2.0,
+                from: LandUnit::Bigha,
+                to: LandUnit::Kattha,
+                worth: 40.0,
+            }))
+        );
+        // Without a unit to put it in: one everybody knows.
+        assert!(matches!(
+            sum("convert_weight", json!({ "value": "5", "from": "tola" })),
+            Some(Meant::Shows(AssistantLook::Weight { to: WeightUnit::Gram, worth, .. }))
+                if (worth - 58.319).abs() < 0.001
+        ));
+        assert!(matches!(
+            sum("add_vat", json!({ "amount": "1,130", "direction": "remove" })),
+            Some(Meant::Shows(AssistantLook::Vat { added: false, base, .. }))
+                if (base - 1000.0).abs() < 0.001
+        ));
+        assert!(matches!(
+            sum("calc_interest", json!({ "principal": "100000", "rate": "12" })),
+            Some(Meant::Shows(AssistantLook::Interest { years: 1.0, interest, .. }))
+                if (interest - 12_000.0).abs() < 0.001
+        ));
+        for (name, args, page) in [
+            (
+                "convert_land",
+                json!({ "value": "5", "from": "acre" }),
+                "/tools?tab=land",
+            ),
+            ("add_vat", json!({ "amount": "hundred" }), "/tools?tab=vat"),
+            (
+                "calc_interest",
+                json!({ "principal": "1000", "rate": "12", "years": "some" }),
+                "/tools?tab=interest",
+            ),
+        ] {
+            assert_eq!(sum(name, args), Some(open(page)));
+        }
+    }
+
+    #[test]
+    fn news_is_of_a_newsroom_there_is() {
+        let news = |args| meant(&call("latest_news", args), &request("", &[]));
+        for (name, source) in [
+            ("government", NewsSource::NepalGovernment),
+            ("onlinekhabar_english", NewsSource::OnlineKhabarEnglish),
+            ("kantipur", NewsSource::Kantipur),
+        ] {
+            assert_eq!(
+                news(json!({ "source": name })),
+                Some(Meant::Shows(AssistantLook::News {
+                    source: Some(source),
+                    about: None,
+                }))
+            );
+        }
+        // The papers the user follows are the page's to show.
+        assert_eq!(news(json!({ "source": "mine" })), Some(open("/news")));
+    }
+
+    #[test]
     fn a_word_heard_wrong_is_put_right_where_the_model_is_nearly_certain() {
         let run = |sure: Option<f64>, name: &str, args: Value| {
             let right = Said {
@@ -1236,7 +1433,7 @@ mod tests {
         }
         let save = json!({ "title": "गते", "date": "आज = today" });
         assert_eq!(run(Some(0.99), "add_plan", save), Understood::Beyond);
-        let page = run(Some(0.99), "latest_news", json!({}));
+        let page = run(Some(0.99), "list_jobs", json!({}));
         assert!(matches!(
             page,
             Understood::Perhaps(Meant::OpenScreen { .. })

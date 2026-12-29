@@ -2,11 +2,14 @@
 import type { AssistantBill } from "./AssistantBill";
 import type { AssistantWeight } from "./AssistantWeight";
 import type { Fuel } from "./Fuel";
+import type { LandUnit } from "./LandUnit";
 import type { Metal } from "./Metal";
 import type { NepaliDate } from "./NepaliDate";
+import type { NewsSource } from "./NewsSource";
 import type { Place } from "./Place";
 import type { RashiSign } from "./RashiSign";
 import type { RashifalPeriod } from "./RashifalPeriod";
+import type { WeightUnit } from "./WeightUnit";
 import type { WorldPlace } from "./WorldPlace";
 
 /**
@@ -32,7 +35,7 @@ place: Place | null,
 /**
  * The day, when it wasn't for now.
  */
-on: NepaliDate | null, } | { "kind": "rashifal", sign: RashiSign | null, period: RashifalPeriod, } | { "kind": "nextHoliday" } | { "kind": "plans", date: NepaliDate | null, } | { "kind": "openScreen", route: string, 
+on: NepaliDate | null, } | { "kind": "rashifal", sign: RashiSign | null, period: RashifalPeriod, } | { "kind": "nextHoliday" } | { "kind": "plans", date: NepaliDate | null, } | { "kind": "contact", name: string, website: boolean, } | { "kind": "news", source: NewsSource | null, about: string | null, } | { "kind": "land", value: number, from: LandUnit, to: LandUnit, worth: number, } | { "kind": "weight", value: number, from: WeightUnit, to: WeightUnit, worth: number, } | { "kind": "vat", added: boolean, base: number, vat: number, total: number, } | { "kind": "interest", principal: number, rate: number, years: number, interest: number, total: number, } | { "kind": "openScreen", route: string, 
 /**
  * The screen itself was asked for, so it opens at once. Otherwise
  * it only has what was asked, and the user is told so.

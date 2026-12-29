@@ -5,7 +5,7 @@ import type { PlanTime } from "../../../types/api/PlanTime";
  * What the assistant says aloud: always Nepali, whatever language Sajilo is
  * in, and shorter than what is on the screen beside it. A number that could
  * be an account, a phone or an identity card is never said: others may be
- * listening.
+ * listening. Only a short public one is, such as the police's.
  */
 
 /** A day, as much of it as is said. */
@@ -108,6 +108,15 @@ function withPaisa(amount: number): string {
 /** An amount someone named, which may be a half: "2.5". */
 const much = (amount: number) =>
   Number.isInteger(amount) ? inWords(amount) : String(Math.round(amount * 100) / 100);
+
+/** The same for what was worked out: 0.0625 is not nothing. */
+const muchOrLittle = (amount: number) =>
+  amount < 1 ? String(Number(amount.toPrecision(2))) : much(amount);
+
+const DIGITS = ["शून्य", "एक", "दुई", "तीन", "चार", "पाँच", "छ", "सात", "आठ", "नौ"];
+/** A number to dial, digit by digit; `null` when it is too long to keep. */
+const dialled = (number: string) =>
+  /^\d{3,4}$/.test(number) ? [...number].map((digit) => DIGITS[Number(digit)]).join(" ") : null;
 
 const CURRENCIES: Record<string, string> = {
   INR: "भारतीय रुपैयाँ",
@@ -253,6 +262,32 @@ export const spoken = {
       );
     return `${when} ${count} वटा योजना छ${count > 1 ? "न्" : ""}। ${some.join("। ")}।`.trim();
   },
+  contact: (name: string, number: string, count: number, closest: boolean) => {
+    const digits = dialled(number);
+    const near = closest ? "ठ्याक्कै त्यो भेटिएन। नजिकको, " : "";
+    return digits
+      ? `${near}${name}को नम्बर ${digits}।`
+      : `${near}${name}को नम्बर ${count > 1 ? "र अरू " : ""}स्क्रिनमा छ।`;
+  },
+  website: (count: number, noNumber: boolean) =>
+    `${noNumber ? "नम्बर छैन, तर वेबसाइट छ। " : ""}${count > 1 ? "कुन" : "यो"} वेबसाइट खोलूँ?`,
+  noContact: "यो मसँग छैन।",
+  conversion: (value: number, from: string, worth: number, to: string) =>
+    `${muchOrLittle(value)} ${from} भनेको ${muchOrLittle(worth)} ${to}।`,
+  vat: (added: boolean, answer: number, vat: number) =>
+    `भ्याट ${added ? "जोडेर" : "बाहेक"} ${withPaisa(answer)}। भ्याट ${withPaisa(vat)}।`,
+  interest: (interest: number, total: number) =>
+    `ब्याज ${withPaisa(interest)}। साँवासहित ${withPaisa(total)}।`,
+  /** The first three that are in Nepali; the voice can't read the others. */
+  news: (titles: string[], count: number) =>
+    count === 0
+      ? "यसबारे अहिले समाचार छैन।"
+      : titles.length === 0
+        ? "समाचार स्क्रिनमा छन्।"
+        : `${titles
+            .slice(0, 3)
+            .map((title) => title.replace(/[।.?!\s]+$/, ""))
+            .join("। ")}।`,
   /** Asks; nothing is saved by hearing it. */
   savePlan: (title: string, day: SaidDay, time: PlanTime | null) =>
     `${withoutNumbers(title)}, ${dayWords(day)}${time ? `, ${clockWords(time)}` : ""}। सेभ गरौँ?`,

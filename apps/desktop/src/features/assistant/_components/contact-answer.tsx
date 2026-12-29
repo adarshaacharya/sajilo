@@ -1,0 +1,81 @@
+import { useDirectory } from "../../../shared/lib/directory";
+import { inDigits } from "../../../shared/lib/numerals";
+import type { AssistantLook } from "../../../types/api/AssistantLook";
+import { findContact } from "../_lib/find-contact";
+import { spoken } from "../_lib/spoken";
+import { useSaid } from "../_lib/use-voice";
+import { useWords } from "../_lib/use-words";
+import { AnswerCard, Nothing } from "./answers";
+import { Choices } from "./choices";
+import { openSite } from "./page-button";
+
+/** The number of an office or service, or its site to open. */
+export function ContactAnswer({
+  look: { name, website },
+}: {
+  look: Extract<AssistantLook, { kind: "contact" }>;
+}) {
+  const { t, language, numerals } = useWords();
+  const directory = useDirectory();
+  const { contacts, websites, closest } = findContact(directory, name, website);
+  const [first] = contacts;
+  useSaid(
+    first
+      ? spoken.contact(first.nameNe, first.number, contacts.length, closest)
+      : websites.length > 0
+        ? spoken.website(websites.length, !website)
+        : spoken.noContact,
+  );
+  const called = (item: { name: string; nameNe: string }) =>
+    language === "ne" ? item.nameNe : item.name;
+  const about = (item: { description: string; descriptionNe: string }) =>
+    language === "ne" ? item.descriptionNe : item.description;
+  const near = closest && t("assistant.closest-contact").replace("{name}", name);
+
+  if (websites.length > 0) {
+    return (
+      <Choices
+        title={
+          near ||
+          t(
+            !website
+              ? "assistant.only-site"
+              : websites.length > 1
+                ? "assistant.which-site"
+                : "assistant.open-site",
+          )
+        }
+        choices={websites.map((site) => ({
+          id: site.url,
+          icon: "openExternal",
+          label: called(site),
+          note: about(site),
+          pick: () => openSite(site.url),
+        }))}
+      />
+    );
+  }
+  if (!first) return <Nothing about={name} text={t("assistant.no-contact")} />;
+  if (contacts.length === 1) {
+    return (
+      <AnswerCard
+        about={[near, called(first)].filter(Boolean).join(" ")}
+        answer={inDigits(first.number, numerals)}
+        note={about(first)}
+      />
+    );
+  }
+  return (
+    <section aria-live="polite">
+      <p className="assistant__about">{near || t("assistant.phone-numbers")}</p>
+      <ul className="assistant__plans">
+        {contacts.map((contact) => (
+          <li key={contact.number}>
+            <span>{called(contact)}</span>
+            <span className="assistant__number">{inDigits(contact.number, numerals)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

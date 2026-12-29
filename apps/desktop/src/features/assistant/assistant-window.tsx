@@ -879,6 +879,15 @@ function nameOf(
       return { icon: "calendar", label: t("assistant.next-holiday") };
     case "plans":
       return { icon: "calendar", label: t("assistant.your-plans") };
+    case "contact":
+      return { icon: "openExternal", label: look.name };
+    case "news":
+      return { icon: "openExternal", label: t("screen.news") };
+    case "land":
+    case "weight":
+    case "vat":
+    case "interest":
+      return { icon: "interest", label: t(`tools.${look.kind}`) };
     default: {
       const route = pageOf(look);
       return {

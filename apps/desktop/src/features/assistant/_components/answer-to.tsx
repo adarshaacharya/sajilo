@@ -1,9 +1,12 @@
 import type { AssistantLook } from "../../../types/api/AssistantLook";
 import { DayAnswer, ElectricityAnswer, FestivalAnswer, InternetAnswer } from "./answers";
+import { ContactAnswer } from "./contact-answer";
 import { NepseAnswer } from "./market-answer";
+import { NewsAnswer } from "./news-answer";
 import { HolidayAnswer, PlansAnswer } from "./plans-answer";
 import { ForexAnswer, FuelAnswer, MetalAnswer, ShareAnswer } from "./price-answer";
 import { RashifalAnswer } from "./rashifal-answer";
+import { ConversionAnswer, InterestAnswer, VatAnswer } from "./sum-answer";
 import { WeatherAnswer } from "./weather-answer";
 
 /** The answer to something Sajilo knows itself; see `isAnswered`. A clock is
@@ -34,6 +37,17 @@ export function AnswerTo({ look }: { look: AssistantLook }) {
       return <HolidayAnswer />;
     case "plans":
       return <PlansAnswer date={look.date} />;
+    case "contact":
+      return <ContactAnswer look={look} />;
+    case "news":
+      return <NewsAnswer look={look} />;
+    case "land":
+    case "weight":
+      return <ConversionAnswer look={look} />;
+    case "vat":
+      return <VatAnswer look={look} />;
+    case "interest":
+      return <InterestAnswer look={look} />;
     default:
       return null;
   }

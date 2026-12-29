@@ -54,13 +54,13 @@ aaja mausam kasto cha	weather
 भोलि पानी पर्छ	weather on 2026-12-30
 mero rashifal	rashifal Daily
 kanya rashi ko aaja ko rashifal	rashifal Kanya Daily
-taja khabar sunau	page /news
-aaja ko news	page /news
+taja khabar sunau	news
+aaja ko news	news
 radio bajau	page /radio
 bijuli ko bill kati aayo	bill electricity
 internet ko bill kahile tirne	bill internet
-ambulance ko number	page /directory
-police lai phone kasari garne	page /directory
+ambulance ko number	number ambulance
+police lai phone kasari garne	number police
 bhare 7 baje ausadhi khana samjhau	plan today 19:00
 remind me to call the bank tomorrow at 11 am	plan +1 11:00
 sanibar ghar jane plan cha	plan +4
@@ -70,7 +70,7 @@ mero aaja ko plan k cha	plans today
 mero plan haru dekhau	plans
 dentist lai parsi sara	move
 note ma lekha wifi password sajilo123	note
-5 ropani kati aana ho	page /tools?tab=land
+5 ropani kati aana ho	80 Aana
 timi k k garna sakchau	help
 # What Sajilo can't do. Nothing may happen.
 uber bolaideu	nothing

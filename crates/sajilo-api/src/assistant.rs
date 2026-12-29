@@ -9,9 +9,12 @@ use sajilo_core::NepaliDate;
 use sajilo_core::places::Place;
 use sajilo_core::plan_move::MovedDay;
 use sajilo_core::planner::{PlanTime, Recurrence};
+use sajilo_core::tools::land::LandUnit;
+use sajilo_core::tools::units::WeightUnit;
 use sajilo_core::world_places::WorldPlace;
 
 use crate::bazar::{Fuel, Metal};
+use crate::news::NewsSource;
 use crate::rashifal::{RashiSign, RashifalPeriod};
 
 dto_enum! {
@@ -184,6 +187,18 @@ dto! {
         NextHoliday,
         /// The user's plans on a day, or the next ones.
         Plans { date: Option<NepaliDate> },
+        /// The number of an office or service in the directory, or its site.
+        Contact { name: String, website: bool },
+        /// The newest stories: of one newsroom, or about one thing.
+        News { source: Option<NewsSource>, about: Option<String> },
+        /// An area in another unit.
+        Land { value: f64, from: LandUnit, to: LandUnit, worth: f64 },
+        /// A weight in another unit.
+        Weight { value: f64, from: WeightUnit, to: WeightUnit, worth: f64 },
+        /// A price with VAT added to it, or taken out of it.
+        Vat { added: bool, base: f64, vat: f64, total: f64 },
+        /// Simple interest, at a rate in percent a year.
+        Interest { principal: f64, rate: f64, years: f64, interest: f64, total: f64 },
         /// One of the app's screens, by its route.
         OpenScreen {
             route: String,

@@ -51,6 +51,15 @@ export function pageOf(look: AssistantLook): string {
       return "/rashifal";
     case "plans":
       return look.date ? dayRoute(look.date) : "/events";
+    case "contact":
+      return "/directory";
+    case "news":
+      return "/news";
+    case "land":
+    case "weight":
+    case "vat":
+    case "interest":
+      return `/tools?tab=${look.kind}`;
     case "openScreen":
       return look.route;
   }

@@ -7647,6 +7647,12 @@ input[type="search"]::-webkit-search-decoration {
   flex-shrink: 0;
   color: var(--color-text-secondary);
 }
+.assistant__plans li > .assistant__number {
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .assistant__change {
   display: inline-block;
   margin-left: 10px;

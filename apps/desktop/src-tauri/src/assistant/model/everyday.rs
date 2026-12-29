@@ -185,6 +185,21 @@ fn look_in_short(look: &AssistantLook) -> String {
             let date = date.map(|date| format!(" {}", days_from_today(date)));
             format!("plans{}", date.unwrap_or_default())
         }
+        AssistantLook::Contact { name, website } => {
+            let what = if *website { "site" } else { "number" };
+            format!("{what} {}", name.to_lowercase())
+        }
+        AssistantLook::News { source, about } => match (source, about) {
+            (Some(source), _) => format!("news {}", source.key()),
+            (None, Some(about)) => format!("news about {about}"),
+            (None, None) => "news".into(),
+        },
+        AssistantLook::Land { worth, to, .. } => format!("{worth} {to:?}"),
+        AssistantLook::Weight { worth, to, .. } => format!("{worth} {to:?}"),
+        AssistantLook::Vat { added, total, .. } => format!("vat {added} {total}"),
+        AssistantLook::Interest {
+            interest, years, ..
+        } => format!("interest {interest} in {years}"),
         AssistantLook::OpenScreen { route, .. } => format!("page {route}"),
     }
 }
