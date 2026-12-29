@@ -12,7 +12,7 @@ screen: /links
 ## Save a link
 
 1. Copy the link, in any app.
-2. Click **Save copied link** on the Links page. On macOS and Windows it's also in the menu you get by right-clicking Sajilo's icon.
+2. Click **Save copied link** at the top of the Links page, or paste the link into the box beside it. On macOS and Windows it's also in the menu you get by right-clicking Sajilo's icon.
 
 From that menu, a small card opens with the link already saved. There you can:
 
@@ -27,13 +27,13 @@ Only addresses that start with `http` or `https` can be saved, up to 2,000 chara
 
 ## Save links as you copy them
 
-Turn on **When I copy a link, ask to save it**, at the top of the Links page. After that, copying a link in any app shows a small **Save this link?** card beside the mouse. Press **Save** to keep it, or carry on with what you're doing and the card goes away.
+Turn on **When I copy a link, ask to save it**, at the foot of the Links page. After that, copying a link in any app shows a small **Save this link?** card beside the mouse. Press **Save** to keep it, or carry on with what you're doing and the card goes away.
 
 This works on macOS and Windows, and is off until you turn it on. While it's on, Sajilo checks what you copy to see whether it's a link. It doesn't look at anything a password manager marks as secret. The [privacy policy](/privacy) has the details.
 
 ## Folders
 
-Press **+** beside **All** to make a folder. To move a link, click the **three dots** beside it and choose **Move to folder…**. Right-click a folder to rename or delete it.
+Press **+** beside **All** to make a folder. To move a link, drag it onto a folder, or click the **three dots** beside it and choose **Move to folder…**. Right-click a folder to rename or delete it.
 
 ## Open, edit or delete a link
 

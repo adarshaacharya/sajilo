@@ -9,10 +9,12 @@ import { track } from "../../../shared/lib/usage";
 import type { LinkSummary } from "../../../types/api/LinkSummary";
 import type { NoteFolder } from "../../../types/api/NoteFolder";
 import { bareAddress, linkLabel } from "../../notes/_lib/link-label";
+import { useLinkDrag } from "../_lib/link-drag";
+import { linkTitle } from "../_lib/link-title";
 import { SiteMark } from "./site-mark";
 
 /**
- * One saved link. A click opens the site; ⋯ (or a right click) holds the
+ * One saved link. A click opens the site, a drag files it in a folder; ⋯ (or a right click) holds the
  * rest: edit its words in place, copy, star, move, Trash, and the note
  * behind it for anything longer. The mark and how the address reads are
  * worked out from the address alone: nothing is fetched to show a link.
@@ -44,18 +46,15 @@ export function LinkRow({
   const { t } = useSettings();
   const [menu, setMenu] = useState<"main" | "move" | null>(null);
   const label = link.address ? linkLabel(link.address) : null;
-  // What it's called: the user's words, else what the address says it is.
-  const title = link.words || label?.text || link.address || t("notes.untitled");
-  // Under it, where it leads: the site for a link with words, the address
-  // itself (without its `https://`) for one without, unless the first line
-  // already says exactly that.
-  const under = link.words
-    ? label
-      ? label.site && label.text !== label.site
-        ? `${label.site} · ${label.text}`
-        : label.text
-      : null
-    : link.address && bareAddress(link.address);
+  const title = linkTitle(link).text || t("notes.untitled");
+  const drag = useLinkDrag(link);
+  // Under it, where it leads: a site we know and the page's short name for a
+  // link with words, else the address itself (without its `https://`), unless
+  // the first line already says exactly that.
+  const under =
+    link.words && label?.site && label.text !== label.site
+      ? `${label.site} · ${label.text}`
+      : link.address && bareAddress(link.address);
   const site = under && under !== title ? under : null;
 
   const open = () => {
@@ -103,10 +102,12 @@ export function LinkRow({
   };
 
   return (
-    <div className="link-row">
+    <div className={`link-row${drag.isDragging ? " is-lifted" : ""}`}>
       <button
+        ref={drag.ref}
         type="button"
         onClick={open}
+        onPointerDown={drag.onPointerDown}
         onContextMenu={(event) => {
           event.preventDefault();
           setMenu("main");
