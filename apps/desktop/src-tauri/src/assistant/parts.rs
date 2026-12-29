@@ -509,7 +509,8 @@ pub const fn source() -> Option<&'static dyn Source> {
     None
 }
 
-#[cfg(test)]
+// With the stand-in as the source, which a release build doesn't have.
+#[cfg(all(test, debug_assertions))]
 mod tests {
     use std::sync::atomic::AtomicUsize;
 
