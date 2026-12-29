@@ -49,7 +49,7 @@ pub async fn fetch(
     now: DateTime<Utc>,
 ) -> Result<StockChart> {
     if !valid_symbol(symbol) {
-        return Err(ProviderError::parse(SOURCE, "invalid symbol"));
+        return Err(ProviderError::not_found(SOURCE, "invalid symbol"));
     }
     if range == "1d" {
         let body = client
@@ -58,7 +58,7 @@ pub async fn fetch(
         return parse_session(&body, symbol, now);
     }
     let (_, size) = span(range)
-        .ok_or_else(|| ProviderError::parse(SOURCE, format!("unsupported range: {range}")))?;
+        .ok_or_else(|| ProviderError::not_found(SOURCE, format!("unsupported range: {range}")))?;
     let url = format!("{HISTORY_URL}?symbol={symbol}&size={size}");
     let body = client.get_text(SOURCE, &url).await?;
     parse_history(&body, symbol, range, now)
@@ -118,7 +118,7 @@ pub fn parse_history(
     now: DateTime<Utc>,
 ) -> Result<StockChart> {
     let (days, _) = span(range)
-        .ok_or_else(|| ProviderError::parse(SOURCE, format!("unsupported range: {range}")))?;
+        .ok_or_else(|| ProviderError::not_found(SOURCE, format!("unsupported range: {range}")))?;
     let response: HistoryResponse = serde_json::from_str(body)
         .map_err(|error| ProviderError::parse(SOURCE, error.to_string()))?;
     let rows: Vec<(NaiveDate, f64, f64)> = response
@@ -158,7 +158,7 @@ fn chart(
     points.sort_by_key(|point| point.time);
     points.dedup_by_key(|point| point.time);
     if points.len() < 2 {
-        return Err(ProviderError::parse(SOURCE, "chart has no prices"));
+        return Err(ProviderError::not_found(SOURCE, "chart has no prices"));
     }
     Ok(StockChart {
         symbol: symbol.to_owned(),

@@ -17,6 +17,12 @@ describe("errorReport", () => {
     expect(errorReport({ ...link, place: "screen", trace })?.trace).toBe(trace);
   });
 
+  test("keeps a freeze and a source that changed", () => {
+    for (const place of ["freeze", "source"]) {
+      expect(errorReport({ ...link, place })?.place).toBe(place);
+    }
+  });
+
   test("drops what it does not know", () => {
     expect(errorReport({ ...link, installId: "x", country: "NP" })).toEqual(link);
   });

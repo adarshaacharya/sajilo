@@ -78,7 +78,7 @@ pub async fn fetch_statement(
 /// say "check the numbers" rather than "NEA is down".
 pub fn parse_statement(body: &str) -> Result<ElectricityStatement> {
     if body.contains("No Records Found") {
-        return Err(ProviderError::parse(SOURCE_NAME, NO_RECORDS));
+        return Err(ProviderError::not_found(SOURCE_NAME, NO_RECORDS));
     }
     let document = Html::parse_document(body);
     let row = css("tr");

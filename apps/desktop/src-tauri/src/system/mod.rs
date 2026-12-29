@@ -8,6 +8,7 @@ pub mod computer;
 pub mod dbus;
 pub mod display;
 pub mod dock;
+pub mod freeze;
 pub mod front;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 pub mod host_env;

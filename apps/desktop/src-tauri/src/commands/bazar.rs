@@ -132,6 +132,7 @@ async fn metals_with_fallback(
         Ok(snapshot) => return Ok(snapshot),
         Err(error) => error,
     };
+    primary.note_if_gone();
     if let Ok(snapshot) = nepalipatro::fetch(client, now).await {
         return Ok(snapshot);
     }

@@ -111,14 +111,20 @@ import Base from "../layouts/Base.astro";
       <h2>When something breaks</h2>
       <p>
         From version 0.1.52, when something in Sajilo fails, it sends a report of the error by
-        itself, so that it can be fixed. That covers a crash, a screen that doesn’t open, a link or
-        an update that fails, and other faults in the app’s code. Each report has:
+        itself, so that it can be fixed. That covers a crash, a freeze that Sajilo had to be closed
+        from, a screen that doesn’t open, a link or an update that fails, a source Sajilo can no
+        longer read, and other faults in the app’s code. Each report has:
       </p>
       <ul>
         <li>the error message, and where in Sajilo’s code it happened</li>
         <li>the app version</li>
         <li>operating system and its version, such as Ubuntu 24.04</li>
         <li>on Linux, whether Sajilo runs as an AppImage or an installed package</li>
+        <li>for a freeze, which part of Sajilo was running</li>
+        <li>
+          for a source, its name, such as WorldLink or Kalimati, and what Sajilo couldn’t read. What
+          the source answered is left out, and a customer number it doesn’t know is not reported
+        </li>
       </ul>
       <p>
         Before it is sent, Sajilo removes from the error anything that looks like a web address

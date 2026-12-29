@@ -2,9 +2,10 @@
 //!
 //! An error that only shows on one person's computer can't be fixed from "it
 //! doesn't work", so what broke is sent as it happens: a screen that failed to
-//! draw, a link or an update that failed, a crash. Each report is the error
-//! and where in the code it came from, the app version, the system, and how
-//! Sajilo was installed.
+//! draw, a link or an update that failed, a crash, a freeze, a source that
+//! answers with something Sajilo can't read. Each report is the error and
+//! where in the code it came from, the app version, the system, and how Sajilo
+//! was installed.
 //!
 //! Nobody looks a report over before it goes, so [`clean`] takes out what
 //! could be about the person: addresses of sites, email addresses, their files
@@ -23,21 +24,26 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 use chrono::Utc;
 use regex::Regex;
 use sajilo_providers::ProviderError;
+use sajilo_providers::error::watch_changed_sources;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tauri::{AppHandle, Wry};
 
 use super::telemetry;
-use crate::system::computer;
+use crate::system::{computer, freeze};
 use crate::{db, prefs};
 
 const ENDPOINT: &str = "https://sajilo-telemetry.adarshx.workers.dev/v1/error";
 const SOURCE_NAME: &str = "Sajilo error reports";
 const MAX_PER_DAY: usize = 10;
+/// Of those, how many can be about sources: several going at once must not
+/// leave a crash unreported.
+const MAX_SOURCES_PER_DAY: usize = 5;
 /// What the endpoint accepts; see `apps/telemetry/src/errors.ts`.
 const MAX_MESSAGE: usize = 500;
 const MAX_TRACE: usize = 3_000;
 const CRASH_FILE: &str = "last-crash.txt";
+const FREEZE_FILE: &str = "last-freeze.txt";
 
 /// Reading the outbox, changing it and writing it back must not interleave.
 static OUTBOX_LOCK: Mutex<()> = Mutex::new(());
@@ -55,6 +61,10 @@ pub enum Place {
     Update,
     /// A panic in the shell.
     Crash,
+    /// Closed while it wasn't answering.
+    Freeze,
+    /// A site or service that no longer answers as Sajilo expects.
+    Source,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -74,6 +84,9 @@ struct Outbox {
     day: String,
     /// Errors already reported on `day`.
     reported: Vec<String>,
+    /// How many of them were about sources.
+    #[serde(default)]
+    sources: usize,
     waiting: Vec<ErrorReport>,
 }
 
@@ -83,15 +96,19 @@ impl Outbox {
         if self.day != today {
             today.clone_into(&mut self.day);
             self.reported.clear();
+            self.sources = 0;
         }
         let error = format!("{:?} {}", report.place, report.message);
+        let is_source = report.place == Place::Source;
         if self.reported.len() >= MAX_PER_DAY
             || self.waiting.len() >= MAX_PER_DAY
             || self.reported.contains(&error)
+            || (is_source && self.sources >= MAX_SOURCES_PER_DAY)
         {
             return false;
         }
         self.reported.push(error);
+        self.sources += usize::from(is_source);
         self.waiting.push(report);
         true
     }
@@ -192,8 +209,8 @@ fn update_outbox<T>(app: &AppHandle<Wry>, change: impl FnOnce(&mut Outbox) -> T)
 
 /* ----------------------------------------------------------------- crashes */
 
-fn crash_file(app: &AppHandle<Wry>) -> Option<PathBuf> {
-    Some(db::database_file(app).ok()?.with_file_name(CRASH_FILE))
+fn note_file(app: &AppHandle<Wry>, name: &str) -> Option<PathBuf> {
+    Some(db::database_file(app).ok()?.with_file_name(name))
 }
 
 /// Reports the crash that ended the last run, and notes the next one.
@@ -201,7 +218,9 @@ fn crash_file(app: &AppHandle<Wry>) -> Option<PathBuf> {
 /// A panic is only written to a file, on the thread it happened on: that
 /// thread may hold the database, and the app may be about to close.
 pub fn watch_crashes(app: &AppHandle<Wry>) {
-    let Some(file) = crash_file(app) else { return };
+    let Some(file) = note_file(app, CRASH_FILE) else {
+        return;
+    };
     report_crash(app, &file);
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |panic| {
@@ -219,7 +238,7 @@ pub fn watch_crashes(app: &AppHandle<Wry>) {
 /// Reports a crash noted since the last look: a thread can panic without the
 /// app closing, so the hourly refresh asks too.
 pub fn report_last_crash(app: &AppHandle<Wry>) {
-    if let Some(file) = crash_file(app) {
+    if let Some(file) = note_file(app, CRASH_FILE) {
         report_crash(app, &file);
     }
 }
@@ -231,6 +250,49 @@ fn report_crash(app: &AppHandle<Wry>, file: &Path) {
     let _ = fs::remove_file(file);
     let (place, message) = noted.split_once('\n').unwrap_or(("", &noted));
     report(app, Place::Crash, message, place);
+}
+
+/// Reports the freeze the last run was closed in, and watches for the next.
+pub fn watch_freezes(app: &AppHandle<Wry>) {
+    let Some(file) = note_file(app, FREEZE_FILE) else {
+        return;
+    };
+    if let Ok(noted) = fs::read_to_string(&file) {
+        let _ = fs::remove_file(&file);
+        report(app, Place::Freeze, &noted, "");
+    }
+    freeze::watch(app, file);
+}
+
+/* ----------------------------------------------------------------- sources */
+
+/// Reports each source that answers with something Sajilo can't read, or
+/// whose address is gone. Being offline is neither.
+pub fn watch_sources(app: &AppHandle<Wry>) {
+    let app = app.clone();
+    watch_changed_sources(move |source, what| {
+        report(&app, Place::Source, &source_message(source, what), "");
+    });
+}
+
+/// "WorldLink: invalid type: string [value], expected f64".
+///
+/// A parser quotes the value it tripped over, which on a bill can be a name or
+/// a customer number, so every value goes; the name of a missing field stays.
+/// So does where in the response it was: that differs each time, and would
+/// make one fault look like many.
+fn source_message(source: &str, what: &str) -> String {
+    let p = &*PATTERNS;
+    let what = what.split(" at line ").next().unwrap_or_default();
+    let what = p.string_value.replace_all(what, "[value]");
+    let what = p.value.replace_all(&what, |found: &regex::Captures| {
+        if found.get(1).is_some() {
+            found[0].to_owned()
+        } else {
+            "[value]".to_owned()
+        }
+    });
+    format!("{source}: {what}")
 }
 
 /// A source file from its crate on: the rest is the folder it was built in.
@@ -257,6 +319,8 @@ struct Patterns {
     path: Regex,
     quoted: Regex,
     code: Regex,
+    string_value: Regex,
+    value: Regex,
     id: Regex,
     number: Regex,
     foreign: Regex,
@@ -274,6 +338,9 @@ impl Patterns {
             ),
             quoted: regex(r#""([^"\n]*)"|`([^`\n]*)`|\B'([^'\n]*)'"#),
             code: regex(r"^[\w.:()/$\[\]-]{1,60}$"),
+            // To the last quote: the value may hold quotes of its own.
+            string_value: regex(r#"(?s)".*""#),
+            value: regex(r"(field )?`[^`]*`"),
             id: regex(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"),
             // Shorter ones are line and column numbers.
             number: regex(r"\d{8,}"),
@@ -409,6 +476,43 @@ mod tests {
             .filter(|n| outbox.add(report(&format!("error {n}")), "2026-12-29"))
             .count();
         assert_eq!(taken, MAX_PER_DAY);
+    }
+
+    #[test]
+    fn sources_leave_room_for_a_crash() {
+        let mut outbox = Outbox::default();
+        let taken = (0..50)
+            .filter(|n| {
+                let source = ErrorReport {
+                    place: Place::Source,
+                    ..report(&format!("source {n}"))
+                };
+                outbox.add(source, "2026-12-29")
+            })
+            .count();
+        assert_eq!(taken, MAX_SOURCES_PER_DAY);
+        assert!(outbox.add(report("a crash"), "2026-12-29"));
+    }
+
+    #[test]
+    fn a_source_is_reported_without_what_it_answered() {
+        for (what, kept) in [
+            (
+                r#"invalid type: string "Sita \"S\" Rai", expected f64 at line 1 column 52"#,
+                "NEA: invalid type: string [value], expected f64",
+            ),
+            (
+                "invalid type: integer `4021`, expected a string at line 3 column 9",
+                "NEA: invalid type: integer [value], expected a string",
+            ),
+            (
+                "missing field `price` at line 1 column 7",
+                "NEA: missing field `price`",
+            ),
+            ("no bill table", "NEA: no bill table"),
+        ] {
+            assert_eq!(cleaned(&source_message("NEA", what)), kept);
+        }
     }
 
     #[test]

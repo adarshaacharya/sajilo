@@ -162,13 +162,13 @@ pub async fn fetch_chart(
     now: DateTime<Utc>,
 ) -> Result<CryptoChart> {
     if !CHART_DAYS.contains(&days) {
-        return Err(ProviderError::parse(
+        return Err(ProviderError::not_found(
             BINANCE_SOURCE,
             format!("unsupported chart span: {days} days"),
         ));
     }
     if !valid_id(id) {
-        return Err(ProviderError::parse(BINANCE_SOURCE, "invalid coin id"));
+        return Err(ProviderError::not_found(BINANCE_SOURCE, "invalid coin id"));
     }
     let (interval, count) = chart_steps(days);
     if let Some(symbol) = symbol_of(id)
@@ -377,7 +377,7 @@ pub fn parse_paprika_coins(body: &str) -> Result<Vec<CryptoCoin>> {
 pub fn parse_paprika_coin(body: &str) -> Result<CryptoCoin> {
     let ticker: PaprikaTicker = serde_json::from_str(body)
         .map_err(|error| ProviderError::parse(COINPAPRIKA_SOURCE, error.to_string()))?;
-    paprika_coin(ticker).ok_or_else(|| ProviderError::parse(COINPAPRIKA_SOURCE, "no price"))
+    paprika_coin(ticker).ok_or_else(|| ProviderError::not_found(COINPAPRIKA_SOURCE, "no price"))
 }
 
 fn paprika_coin(ticker: PaprikaTicker) -> Option<CryptoCoin> {
@@ -522,7 +522,7 @@ fn tidy(mut points: Vec<CryptoPricePoint>, source: &'static str) -> Result<Vec<C
     points.sort_by_key(|point| point.time);
     points.dedup_by_key(|point| point.time);
     if points.len() < 2 {
-        return Err(ProviderError::parse(source, "chart has no prices"));
+        return Err(ProviderError::not_found(source, "chart has no prices"));
     }
     Ok(points)
 }

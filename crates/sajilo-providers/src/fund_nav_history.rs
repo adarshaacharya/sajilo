@@ -26,14 +26,14 @@ const CHART_URL: &str = "https://www.sharesansar.com/mutual-fund-navs-chart";
 
 pub async fn fetch(client: &HttpClient, symbol: &str, now: DateTime<Utc>) -> Result<NavHistory> {
     if !valid_symbol(symbol) {
-        return Err(ProviderError::parse(SOURCE, "invalid symbol"));
+        return Err(ProviderError::not_found(SOURCE, "invalid symbol"));
     }
     let pages = sharesansar_tab(client, FundKind::OpenEnd).await?;
     let id = pages
         .iter()
         .find_map(|(_, body)| company_id(body, symbol).transpose())
         .transpose()?
-        .ok_or_else(|| ProviderError::parse(SOURCE, format!("no open-end fund {symbol}")))?;
+        .ok_or_else(|| ProviderError::not_found(SOURCE, format!("no open-end fund {symbol}")))?;
 
     let series = |criteria: &'static str| {
         let url = format!("{CHART_URL}?id={id}&criteria={criteria}");
@@ -113,7 +113,7 @@ pub fn parse(
         })
         .collect();
     if points.len() < 2 {
-        return Err(ProviderError::parse(SOURCE, "no NAV history"));
+        return Err(ProviderError::not_found(SOURCE, "no NAV history"));
     }
     Ok(NavHistory {
         symbol: symbol.to_owned(),

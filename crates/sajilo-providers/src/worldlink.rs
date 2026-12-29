@@ -27,7 +27,7 @@ pub async fn fetch(
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-' | '@'))
         .collect();
     if username.is_empty() {
-        return Err(ProviderError::parse(SOURCE_NAME, NOT_FOUND));
+        return Err(ProviderError::not_found(SOURCE_NAME, NOT_FOUND));
     }
     let url = format!("{LOOKUP_URL}{username}?gateway=khalti");
     match client
@@ -37,7 +37,7 @@ pub async fn fetch(
         Ok(body) => parse(&body, today),
         // WorldLink answers an unknown username with 400 and a message.
         Err(ProviderError::Status { status: 400, .. }) => {
-            Err(ProviderError::parse(SOURCE_NAME, NOT_FOUND))
+            Err(ProviderError::not_found(SOURCE_NAME, NOT_FOUND))
         }
         Err(error) => Err(error),
     }
@@ -50,7 +50,7 @@ pub fn parse(body: &str, today: NaiveDate) -> Result<InternetStatus> {
     if wire.subscribed_package_name.is_none()
         && wire.message.as_deref() == Some("Customer not found.")
     {
-        return Err(ProviderError::parse(SOURCE_NAME, NOT_FOUND));
+        return Err(ProviderError::not_found(SOURCE_NAME, NOT_FOUND));
     }
     let days: i64 = match &wire.days_remaining {
         Some(Days::Number(n)) => *n,

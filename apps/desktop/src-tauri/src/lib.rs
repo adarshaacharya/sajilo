@@ -164,6 +164,8 @@ pub fn run() {
             // notification code reads user-owned state.
             db::open(app.handle()).map_err(std::io::Error::other)?;
             commands::error_report::watch_crashes(app.handle());
+            commands::error_report::watch_freezes(app.handle());
+            commands::error_report::watch_sources(app.handle());
             commands::keeper::move_medicine_to_plans(app.handle());
             // The last verified remote config, before any screen reads a
             // joke, a holiday or a source.
@@ -319,7 +321,7 @@ pub fn run() {
             }
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(system::freeze::naming_commands(tauri::generate_handler![
             commands::bazar::get_bazar,
             commands::bazar::get_metal_history,
             commands::stocks::get_stock_chart,
@@ -590,13 +592,14 @@ pub fn run() {
             system::update_restart::fit_update_window,
             system::update_restart::update_downloaded,
             system::update_restart::set_audio_playing,
-        ])
+        ]))
         .build(context())
         .expect("error while building Sajilo");
     system::front::hold_while_starting();
     app.run(|app, event| {
         if matches!(event, tauri::RunEvent::Exit) {
             commands::link_card::quitting(app);
+            system::freeze::quitting();
         }
         // macOS never starts a second copy: opening Sajilo again from
         // Finder, Spotlight or Launchpad sends the running one a reopen
