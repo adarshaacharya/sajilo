@@ -244,23 +244,6 @@ export const remittanceRates = ["USD", "QAR", "AED", "SAR", "MYR", "KRW", "INR"]
   .map((code) => forex.rates.find((r) => r.currencyCode === code))
   .filter((r) => r !== undefined);
 
-// ---------- When it was recorded ----------
-
-/** The oldest and newest of the sources' own dates: the fixtures were not all
- * captured on one day, so no single date describes the page. */
-const sourceDates = [
-  today.gregorian,
-  kathmandu.on,
-  bazarPrices.metalsOn,
-  bazarPrices.vegetablesOn,
-  bazarPrices.fuelEffectiveFrom,
-  nepse.on,
-  forexDate,
-  ...mutualFunds.largest.map((fund) => fund.navDate),
-].sort();
-export const sampledFrom = sourceDates[0];
-export const sampledTo = sourceDates[sourceDates.length - 1];
-
 // ---------- News ----------
 
 export const newsSources = c.news_sources;
