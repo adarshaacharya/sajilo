@@ -491,6 +491,7 @@ pub fn run() {
             commands::assistant::assistant_hide,
             commands::assistant::assistant_fit,
             commands::assistant::assistant_drag,
+            commands::assistant::assistant_keep,
             commands::news::news_sources,
             commands::tips::break_tip,
             commands::news_follow::news_follows,

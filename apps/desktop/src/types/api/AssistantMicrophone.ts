@@ -3,4 +3,17 @@
 /**
  * What the microphone does while a request is spoken.
  */
-export type AssistantMicrophone = { "kind": "hears", loudness: number, } | { "kind": "closed" };
+export type AssistantMicrophone = { "kind": "hears", 
+/**
+ * 0 for a quiet room, 1 for a loud voice.
+ */
+loudness: number, 
+/**
+ * Whether anyone has spoken yet.
+ */
+voice: boolean, 
+/**
+ * How much of the pause that ends the request has gone by: 1 is
+ * the end.
+ */
+pause: number, } | { "kind": "words", text: string, } | { "kind": "closed" };

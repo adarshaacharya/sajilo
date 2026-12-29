@@ -6,17 +6,23 @@
 //! to be checked, or in the page where the user can do it, and never in a
 //! guess that looks certain.
 
-use sajilo_api::assistant::{AssistantBill, AssistantPlan, AssistantPlanPart};
+use sajilo_api::assistant::{
+    AssistantBill, AssistantLook, AssistantPlan, AssistantPlanPart, AssistantWeight,
+};
+use sajilo_api::bazar::{Fuel, Metal};
+use sajilo_api::rashifal::RashifalPeriod;
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use sajilo_core::config::Pack;
 use sajilo_core::config::kalimati::KalimatiPack;
 use sajilo_core::numerals::to_ascii_digits;
+use sajilo_core::places;
 use sajilo_core::plan_move::any_called;
 use sajilo_core::planner::{PlanTime, Recurrence, Reminder};
 use sajilo_core::said_day::{ReadTime, Wanted, read_day, read_length, read_time};
 use sajilo_core::sound::sound_key;
 use sajilo_core::tools::typing::{self, Picks, Reading};
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::asking::{Call, ON_SAVED, Said, Shown};
@@ -165,6 +171,19 @@ impl Call {
         self.text(name).is_some_and(|text| text == value)
     }
 
+    /// So much of something: more than nothing, with or without a decimal.
+    fn amount(&self, name: &str) -> Option<f64> {
+        let text = to_ascii_digits(&self.text(name)?).replace(',', "");
+        text.parse()
+            .ok()
+            .filter(|amount: &f64| amount.is_finite() && (0.000_1..1e12).contains(amount))
+    }
+
+    /// One of the words an enum of ours is written with.
+    fn one_of<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
+        serde_json::from_value(Value::String(self.text(name)?.to_lowercase())).ok()
+    }
+
     /// One written in digits, in either script.
     fn number(&self, name: &str) -> Option<u32> {
         to_ascii_digits(&self.text(name)?).parse().ok()
@@ -175,6 +194,9 @@ impl Call {
 /// otherwise the page where it is done by hand. `None` when it isn't an
 /// action Sajilo knows, or can't be made out.
 fn meant(call: &Call, request: &Request) -> Option<Meant> {
+    if let Some(look) = answer(call, request) {
+        return Some(Meant::Shows(look));
+    }
     let mine = |detail: &str| call.is(detail, MINE);
     let page = match call.name.as_str() {
         "world_time" if !mine("city") => {
@@ -278,6 +300,103 @@ fn open(route: &str) -> Meant {
 #[allow(clippy::unnecessary_wraps)] // reads as the other answers do
 fn bill(bill: AssistantBill) -> Option<Meant> {
     Some(Meant::Bill { bill: Some(bill) })
+}
+
+/// What Sajilo can say here and now, instead of opening the page it is on.
+/// `None` for the rest: how something moved over time, lists, and whatever the
+/// user has picked out for themselves.
+fn answer(call: &Call, request: &Request) -> Option<AssistantLook> {
+    if call.text("period").is_some() && call.name != "get_rashifal" {
+        return None;
+    }
+    Some(match call.name.as_str() {
+        "nepse_index" if call.text("show").is_none() => AssistantLook::Nepse,
+        "share_price" => AssistantLook::Share {
+            company: call.text("symbol").filter(|company| company != MINE)?,
+        },
+        "get_price" => return price(call),
+        "get_forex" => AssistantLook::Forex {
+            currency: call
+                .text("currency")
+                .filter(|code| code.len() == 3 && code.chars().all(|c| c.is_ascii_alphabetic()))?
+                .to_uppercase(),
+            amount: match call.text("amount") {
+                Some(_) => call.amount("amount")?,
+                None => 1.0,
+            },
+            from_npr: call.is("direction", "from_npr"),
+        },
+        "get_weather" => {
+            let asked = call.text("place").filter(|place| place != MINE);
+            AssistantLook::Weather {
+                place: asked.as_deref().and_then(places::called).cloned(),
+                asked,
+                on: one_day(call, request)
+                    .ok()?
+                    .filter(|day| *day != request.today),
+            }
+        }
+        // By someone's name, the page finds the sign.
+        "get_rashifal" if call.text("name").is_none() => AssistantLook::Rashifal {
+            sign: match call.text("sign") {
+                Some(_) => Some(call.one_of("sign")?),
+                None => None,
+            },
+            period: call.one_of("period").unwrap_or(RashifalPeriod::Daily),
+        },
+        "next_holiday" => AssistantLook::NextHoliday,
+        "my_plans" => AssistantLook::Plans {
+            date: one_day(call, request).ok()?,
+        },
+        _ => return None,
+    })
+}
+
+fn price(call: &Call) -> Option<AssistantLook> {
+    let item = call.text("item")?.to_lowercase();
+    let metal = if item.contains("tejabi") {
+        Metal::TejabiGold
+    } else if item.contains("gold") {
+        Metal::FineGold
+    } else if item.contains("silver") {
+        Metal::Silver
+    } else {
+        let fuel = match item.as_str() {
+            "petrol" => Fuel::Petrol,
+            "diesel" => Fuel::Diesel,
+            "kerosene" => Fuel::Kerosene,
+            "lpg" => Fuel::Lpg,
+            _ => return None,
+        };
+        return Some(AssistantLook::Fuel { fuel });
+    };
+    let amount = match call.text("quantity") {
+        Some(_) => call.amount("quantity")?,
+        None => 1.0,
+    };
+    let (amount, unit) = match call.text("unit").as_deref() {
+        None | Some("tola") => (amount, AssistantWeight::Tola),
+        Some("gram") => (amount, AssistantWeight::Gram),
+        Some("kg") => (amount * 1000.0, AssistantWeight::Gram),
+        Some(_) => return None,
+    };
+    Some(AssistantLook::Metal {
+        metal,
+        amount,
+        unit,
+    })
+}
+
+/// The one day that was named, if any was; an error where it was more than a
+/// day, or can't be made out.
+fn one_day(call: &Call, request: &Request) -> std::result::Result<Option<NepaliDate>, ()> {
+    let Some(value) = call.text("date") else {
+        return Ok(None);
+    };
+    read_day(&value, request.text, request.today, Wanted::Look)
+        .filter(|day| day.is_one())
+        .map(|day| Some(day.first))
+        .ok_or(())
 }
 
 /// The pages the model can name, and where they are.
@@ -1066,8 +1185,6 @@ mod tests {
     #[test]
     fn a_page_is_opened_on_the_part_that_was_meant() {
         for (name, args, route) in [
-            ("get_price", json!({ "item": "gold" }), METALS),
-            ("get_price", json!({ "item": "petrol" }), FUEL),
             ("get_price", json!({ "item": "tomato" }), VEGETABLES),
             ("get_price", json!({ "item": "bitcoin" }), CRYPTO),
             (
@@ -1080,11 +1197,6 @@ mod tests {
                 json!({ "screen": "calendar", "date": "bholi = BS 2084-01" }),
                 "/?y=2084&m=1",
             ),
-            (
-                "my_plans",
-                json!({ "date": "bholi = tomorrow" }),
-                "/day?y=2083&m=9&d=13",
-            ),
             ("world_time", json!({ "city": "mine" }), "/tools?tab=clock"),
         ] {
             assert_eq!(
@@ -1093,5 +1205,45 @@ mod tests {
                 "{args}"
             );
         }
+    }
+
+    #[test]
+    fn what_sajilo_knows_is_answered_without_opening_a_page() {
+        let shown = |name: &str, args: Value| match one("bholi", name, args) {
+            Some(Meant::Shows(look)) => Some(look),
+            _ => None,
+        };
+        assert_eq!(shown("nepse_index", json!({})), Some(AssistantLook::Nepse));
+        assert_eq!(
+            shown("get_price", json!({ "item": "petrol" })),
+            Some(AssistantLook::Fuel { fuel: Fuel::Petrol })
+        );
+        assert_eq!(
+            shown(
+                "get_price",
+                json!({ "item": "silver", "quantity": "2", "unit": "kg" })
+            ),
+            Some(AssistantLook::Metal {
+                metal: Metal::Silver,
+                amount: 2000.0,
+                unit: AssistantWeight::Gram,
+            })
+        );
+        assert_eq!(
+            shown("my_plans", json!({ "date": "bholi = tomorrow" })),
+            Some(AssistantLook::Plans {
+                date: Some(poush(13))
+            })
+        );
+        // A place without weather is said to be one, not swapped for home.
+        let Some(AssistantLook::Weather { asked, place, on }) =
+            shown("get_weather", json!({ "place": "Atlantis" }))
+        else {
+            panic!("the weather was asked for");
+        };
+        assert_eq!(
+            (asked.as_deref(), place, on),
+            (Some("Atlantis"), None, None)
+        );
     }
 }

@@ -1,7 +1,8 @@
-import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 import { api } from "../../../shared/lib/ipc";
-import { screenName } from "../_lib/screens";
+import type { AssistantLook } from "../../../types/api/AssistantLook";
+import { pageOf, screenName } from "../_lib/screens";
+import { Action } from "./foot";
 
 /** Opens a screen of the app and leaves: the assistant's window goes away. */
 export function openPage(route: string) {
@@ -10,19 +11,18 @@ export function openPage(route: string) {
 }
 
 /**
- * Beside every answer, the page it came from. The most common slip is the
- * right part of the app shown the wrong way (one bill, when the whole list
- * was wanted), and this puts that one press away. Quiet: the answer is what
- * was asked for.
+ * With every answer, the page it came from. The most common slip is the right
+ * part of the app shown the wrong way (one bill, when the whole list was
+ * wanted), and this puts that one press away.
  */
-export function PageButton({ route, label }: { route: string; label?: string }) {
+export function OpenPage({ look }: { look: AssistantLook }) {
   const { t } = useSettings();
-  return (
-    <button type="button" className="assistant__more" onClick={() => openPage(route)}>
-      <span className="truncate">
-        {label ?? t("assistant.open-page").replace("{screen}", screenName(route, t))}
-      </span>
-      <Icon name="chevronRight" className="size-3 shrink-0" />
-    </button>
-  );
+  const route = pageOf(look);
+  const label =
+    look.kind === "day"
+      ? t("assistant.open-day")
+      : look.kind === "worldTime"
+        ? t("assistant.open-clock")
+        : t("assistant.open-page").replace("{screen}", screenName(route, t));
+  return <Action label={label} shortcut="enter" tone="main" onPress={() => openPage(route)} />;
 }

@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use chrono::Days;
 use sajilo_api::assistant::{
-    AssistantBill, AssistantHeard, AssistantMicrophone, AssistantPart, AssistantPlan,
+    AssistantBill, AssistantHeard, AssistantLook, AssistantMicrophone, AssistantPart, AssistantPlan,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
@@ -86,7 +86,9 @@ impl Source for StandIn {
 
 /// What it "hears", one after the other, whatever is said. `None` is a
 /// request nobody spoke.
-const SPOKEN: [Option<&str>; 9] = [
+const SPOKEN: [Option<&str>; 11] = [
+    Some("नेप्से कति छ"),
+    Some("आज कति गति हो"),
     Some("कतारमा अहिले कति बज्यो"),
     Some("बिजुलीको बिल कति आयो"),
     Some("माघे संक्रान्ति कहिले हो"),
@@ -128,6 +130,20 @@ impl Engine for StandIn {
                 Meant::Festival {
                     name: "माघे संक्रान्ति".to_owned(),
                 }
+            }
+            "नेप्से कति छ" | "nepse kati cha" => {
+                Meant::Shows(AssistantLook::Nepse)
+            }
+            "आजको मौसम कस्तो छ" | "aaja mausam kasto cha" => {
+                Meant::Shows(AssistantLook::Weather {
+                    asked: None,
+                    place: None,
+                    on: None,
+                })
+            }
+            // Misheard: only a guess.
+            "आज कति गति हो" => {
+                return Ok(Understood::Perhaps(Meant::Day { date: today }));
             }
             "बिजुलीको बिल कति आयो" | "bijuli ko bill kati aayo" => {
                 Meant::Bill {
@@ -177,12 +193,33 @@ impl Engine for StandIn {
 
 impl Hearing for StandIn {
     fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<AssistantHeard> {
-        // Moves like a voice, for a look at the window.
+        // Moves like a voice, and then like someone who has finished, for a
+        // look at the window.
         const LOOK: Duration = Duration::from_millis(80);
+        const PAUSE: f32 = 16.0;
+        let next = SPOKEN[NEXT.load(Ordering::Relaxed) % SPOKEN.len()];
+        let words: Vec<&str> = next.unwrap_or_default().split(' ').collect();
+        let steps = LISTENS.as_millis() / LOOK.as_millis();
         let mut end = None;
-        for step in 0..LISTENS.as_millis() / LOOK.as_millis() {
-            let loudness = 0.5 + 0.45 * (step as f32 * 0.9).sin() * (step as f32 * 0.23).cos();
-            now(AssistantMicrophone::Hears { loudness });
+        for step in 0..steps {
+            let left = (steps - step) as f32;
+            let pause = next.map_or(0.0, |_| (1.0 - left / PAUSE).max(0.0));
+            let moving = 0.5 + 0.45 * (step as f32 * 0.9).sin() * (step as f32 * 0.23).cos();
+            now(AssistantMicrophone::Hears {
+                loudness: if next.is_some() && pause == 0.0 {
+                    moving
+                } else {
+                    0.0
+                },
+                voice: next.is_some() && step > 2,
+                pause,
+            });
+            let said = usize::try_from(step / 7).unwrap_or(0).min(words.len());
+            if next.is_some() && step % 7 == 0 && said > 0 {
+                now(AssistantMicrophone::Words {
+                    text: words[..said].join(" "),
+                });
+            }
             end = ends.wait(LOOK);
             if end.is_some() {
                 break;

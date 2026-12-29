@@ -22,7 +22,7 @@ what day is it today	day today
 aaja ko panchang	day today
 bholi kati gate ho	day +1
 bholi k bar parcha	day +1
-hijo kati gate thiyo	day -1	nothing
+hijo kati gate thiyo	day -1	perhaps day -1
 parsi kun bar ho	day +2
 aaja bida ho	day today
 bholi chutti cha	day +1
@@ -36,22 +36,24 @@ dashain kahile ho	festival
 tihar kati gate parcha	festival
 holi kaile ho	festival
 शिवरात्री कहिले हो	festival
-arko bida kahile ho	page /events
-next public holiday	page /events
-aaja sun ko bhau kati cha	page /bazar?tab=metals
-आज सुनको भाउ कति छ	page /bazar?tab=metals
-chandi ko price	page /bazar?tab=metals
-petrol kati pugyo	page /bazar?tab=fuel
+arko bida kahile ho	next holiday
+next public holiday	next holiday
+aaja sun ko bhau kati cha	FineGold 1 Tola
+आज सुनको भाउ कति छ	FineGold 1 Tola
+chandi ko price	Silver 1 Tola
+petrol kati pugyo	Petrol
 golbheda ko bhau	page /bazar?tab=vegetables
-dollar ko rate aaja	page /bazar?tab=forex
-1 dollar kati ho	page /bazar?tab=forex
-nepse kati cha aaja	page /bazar?tab=stocks&view=nepse&section=market
-nabil ko share price	page /bazar?tab=stocks&view=nepse&section=market
-kathmandu ma pani parcha aaja	page /weather
-aaja mausam kasto cha	page /weather
-भोलि पानी पर्छ	page /weather
-mero rashifal	page /rashifal
-kanya rashi ko aaja ko rashifal	page /rashifal
+dollar ko rate aaja	1 USD
+1 dollar kati ho	1 USD
+nepse kati cha aaja	nepse
+नेप्से कति छ	nepse
+nabil ko share price	share NABIL
+kathmandu ma pani parcha aaja	weather kathmandu
+aaja mausam kasto cha	weather
+आजको मौसम कस्तो छ	weather
+भोलि पानी पर्छ	weather on 2026-12-30
+mero rashifal	rashifal Daily
+kanya rashi ko aaja ko rashifal	rashifal Kanya Daily
 taja khabar sunau	page /news
 aaja ko news	page /news
 radio bajau	page /radio
@@ -64,8 +66,8 @@ remind me to call the bank tomorrow at 11 am	plan +1 11:00
 sanibar ghar jane plan cha	plan +4
 भोलि बिहान ८ बजे डाक्टरकहाँ जानु छ	plan +1 08:00
 ek ghanta pachi meeting cha	plan today 10:00
-mero aaja ko plan k cha	page /day?y=2083&m=9&d=14
-mero plan haru dekhau	page /events
+mero aaja ko plan k cha	plans today
+mero plan haru dekhau	plans
 dentist lai parsi sara	move
 note ma lekha wifi password sajilo123	page /notes
 5 ropani kati aana ho	page /tools?tab=land

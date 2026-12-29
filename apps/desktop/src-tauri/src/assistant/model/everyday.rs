@@ -142,6 +142,40 @@ fn look_in_short(look: &AssistantLook) -> String {
             Some(AssistantBill::Internet) => "bill internet".into(),
             None => "bill".into(),
         },
+        AssistantLook::Nepse => "nepse".into(),
+        AssistantLook::Share { company } => format!("share {company}"),
+        AssistantLook::Metal {
+            metal,
+            amount,
+            unit,
+        } => format!("{metal:?} {amount} {unit:?}"),
+        AssistantLook::Fuel { fuel } => format!("{fuel:?}"),
+        AssistantLook::Forex {
+            currency,
+            amount,
+            from_npr,
+        } => {
+            let from = if *from_npr { "NPR to " } else { "" };
+            format!("{amount} {from}{currency}")
+        }
+        AssistantLook::Weather { asked, place, on } => {
+            let place = match (place, asked) {
+                (Some(place), _) => format!(" {}", place.id),
+                (None, Some(asked)) => format!(" of {asked}, which isn't known"),
+                (None, None) => String::new(),
+            };
+            let on = on.map(|on| format!(" on {}", gregorian_date_from(on).unwrap()));
+            format!("weather{place}{}", on.unwrap_or_default())
+        }
+        AssistantLook::Rashifal { sign, period } => {
+            let sign = sign.map(|sign| format!(" {sign:?}")).unwrap_or_default();
+            format!("rashifal{sign} {period:?}")
+        }
+        AssistantLook::NextHoliday => "next holiday".into(),
+        AssistantLook::Plans { date } => {
+            let date = date.map(|date| format!(" {}", days_from_today(date)));
+            format!("plans{}", date.unwrap_or_default())
+        }
         AssistantLook::OpenScreen { route } => format!("page {route}"),
     }
 }
@@ -215,6 +249,7 @@ fn every_example_the_window_offers_is_checked() {
 /// Everything after the model, with what it really said.
 #[test]
 fn what_the_model_said_comes_to_the_right_thing() {
+    let mut wrong = Vec::new();
     for (list, said) in LISTS {
         let said: Value =
             serde_json::from_str(&std::fs::read_to_string(fixture(said)).unwrap()).unwrap();
@@ -234,9 +269,12 @@ fn what_the_model_said_comes_to_the_right_thing() {
                 Ok(from_json(answer))
             });
             let expected = question.for_now.as_ref().unwrap_or(&question.expected);
-            assert_eq!(came_to, *expected, "{}", question.text);
+            if came_to != *expected {
+                wrong.push(format!("“{}”: {came_to}, not {expected}", question.text));
+            }
         }
     }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]

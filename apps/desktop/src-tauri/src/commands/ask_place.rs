@@ -2,7 +2,9 @@
 //! put it. What comes of a request opens under the bar, or over it when the
 //! bar is low on the screen, so the bar itself never moves.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, LogicalPosition, LogicalSize, WebviewWindow, Wry};
@@ -10,14 +12,20 @@ use tauri::{AppHandle, LogicalPosition, LogicalSize, WebviewWindow, Wry};
 use crate::commands::float_window::Area;
 use crate::db;
 
-pub const WIDTH: f64 = 460.0;
-/// The bar alone, with its border.
-pub const BAR: f64 = 54.0;
+pub const WIDTH: f64 = 500.0;
+/// The bar alone: its text box, the row under it and the border.
+pub const BAR: f64 = 98.0;
 /// Kept clear of the screen's edges by what opens; the bar can go closer.
 const MARGIN: f64 = 12.0;
 /// A bar lower than this share of the screen opens upwards.
 const LOW: f64 = 0.6;
 const KEY: &str = "assistantPlace";
+/// How long it takes to get taller or shorter, and how often it moves then.
+const GROWS: Duration = Duration::from_millis(200);
+const FRAME: Duration = Duration::from_millis(12);
+
+/// Counts the sizes asked for, so that a newer one stops the one on its way.
+static SIZE: AtomicU64 = AtomicU64::new(0);
 
 /// The bar's left and top edges.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -114,7 +122,11 @@ pub fn save(app: &AppHandle<Wry>) {
 /// Makes the window as tall as its page, never taller than the screen: past
 /// that its page scrolls. `bar` is how much of that is the bar. `true` when it
 /// opens upwards, so the page puts its bar at the bottom.
-pub fn fit(window: &WebviewWindow<Wry>, height: f64, bar: f64) -> bool {
+///
+/// `smoothly` where only its lower edge moves. Takes as long as that does:
+/// called off the main thread.
+pub fn fit(window: &WebviewWindow<Wry>, height: f64, bar: f64, smoothly: bool) -> bool {
+    let mine = SIZE.fetch_add(1, Ordering::SeqCst) + 1;
     let bar = bar.max(BAR);
     let area = window
         .current_monitor()
@@ -135,13 +147,42 @@ pub fn fit(window: &WebviewWindow<Wry>, height: f64, bar: f64) -> bool {
     }
     let up = place.up;
     let top = top(&area, here, bar, height, up);
-    place.dragged = false;
+    let moves = (top - at.y).abs() >= 1.0;
+    // Its own moves aren't the user's. While only the lower edge moves, the
+    // user may well still have hold of it.
+    if moves {
+        place.dragged = false;
+    }
     drop(place);
-    let _ = window.set_size(LogicalSize::new(WIDTH, height));
-    if (top - at.y).abs() >= 1.0 {
-        let _ = window.set_position(LogicalPosition::new(at.x, top));
+    if smoothly && !moves {
+        grow(window, before, height, mine);
+    } else {
+        let _ = window.set_size(LogicalSize::new(WIDTH, height));
+        if moves {
+            let _ = window.set_position(LogicalPosition::new(at.x, top));
+        }
     }
     up
+}
+
+fn grow(window: &WebviewWindow<Wry>, before: f64, height: f64, mine: u64) {
+    let since = Instant::now();
+    loop {
+        let part = (since.elapsed().as_secs_f64() / GROWS.as_secs_f64()).min(1.0);
+        if SIZE.load(Ordering::SeqCst) != mine {
+            return;
+        }
+        // Quick at first, then settling.
+        let far = 1.0 - (1.0 - part).powi(3);
+        let _ = window.set_size(LogicalSize::new(
+            WIDTH,
+            (before + (height - before) * far).round(),
+        ));
+        if part >= 1.0 {
+            return;
+        }
+        std::thread::sleep(FRAME);
+    }
 }
 
 fn now(window: &WebviewWindow<Wry>) -> Option<(Spot, f64)> {
@@ -219,8 +260,8 @@ mod tests {
         assert!(is_low(&SCREEN, 800.0) && !is_low(&SCREEN, 200.0));
         assert_eq!(top(&SCREEN, 800.0, BAR, 300.0, true), 800.0 + BAR - 300.0);
         // The bar alone is where it was put, at the very edge too.
-        assert_eq!(top(&SCREEN, 846.0, BAR, BAR, true), 846.0);
-        assert_eq!(top(&SCREEN, 846.0, BAR, BAR, false), 846.0);
+        assert_eq!(top(&SCREEN, 802.0, BAR, BAR, true), 802.0);
+        assert_eq!(top(&SCREEN, 802.0, BAR, BAR, false), 802.0);
     }
 
     #[test]
@@ -236,6 +277,6 @@ mod tests {
         assert!(shows(&SECOND, at(1600.0, 300.0)));
         assert!(!shows(&SCREEN, at(400.0, 1200.0)), "a screen now gone");
         // Partly over an edge, it opens whole.
-        assert_eq!(within(&SCREEN, at(-80.0, 890.0)), at(0.0, 846.0));
+        assert_eq!(within(&SCREEN, at(-80.0, 890.0)), at(0.0, 900.0 - BAR));
     }
 }

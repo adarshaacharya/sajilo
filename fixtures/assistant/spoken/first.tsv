@@ -19,17 +19,17 @@
 होली कहिले पर्छ	festival
 बत्तीको बिल कति आयो	bill electricity
 इन्टरनेटको बिल कहिले तिर्ने	bill internet
-आजको सुनको भाउ कति छ	page /bazar?tab=metals
-पेट्रोलको मूल्य कति छ	page /bazar?tab=fuel
+आजको सुनको भाउ कति छ	FineGold 1 Tola
+पेट्रोलको मूल्य कति छ	Petrol
 गोलभेडाको भाउ कति छ आज	page /bazar?tab=vegetables
-डलरको भाउ कति छ	page /bazar?tab=forex
-आजको मौसम कस्तो छ	page /weather
-भोलि पानी पर्छ कि पर्दैन	page /weather
-आजको राशिफल सुनाऊ	page /rashifal
+डलरको भाउ कति छ	1 USD
+आजको मौसम कस्तो छ	weather
+भोलि पानी पर्छ कि पर्दैन	weather on 2026-12-30
+आजको राशिफल सुनाऊ	rashifal Daily
 आजको मुख्य समाचार के छ	page /news
 रेडियो बजाऊ न	page /radio
 मेरो नोट खोल	page /notes
-अर्को बिदा कहिले छ	page /events
+अर्को बिदा कहिले छ	next holiday
 एम्बुलेन्सको नम्बर चाहियो	page /directory
 भोलि बिहान आठ बजे डाक्टरकहाँ जानु छ	plan +1 08:00
 पर्सि दिउँसो तीन बजे मिटिङ छ	plan +2 15:00

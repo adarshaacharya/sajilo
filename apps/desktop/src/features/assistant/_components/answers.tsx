@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { StateBanner } from "../../../shared/components/state-banner";
 import {
   api,
@@ -28,33 +28,41 @@ import {
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
-import { PageButton } from "./page-button";
 
 /** Every answer has one shape: what it is, the answer itself, and a line
  * about it. */
-function AnswerCard({ about, answer, note }: { about: string; answer: string; note?: string }) {
+export function AnswerCard({
+  about,
+  answer,
+  aside,
+  note,
+}: {
+  about: string;
+  answer: ReactNode;
+  /** A small picture of it, at the far end. */
+  aside?: ReactNode;
+  note?: string;
+}) {
   return (
     <section aria-live="polite">
       <p className="assistant__about">{about}</p>
-      <p className="assistant__answer">{answer}</p>
+      <div className="assistant__shown">
+        <p className="assistant__answer">{answer}</p>
+        {aside}
+      </div>
       {note && <p className="assistant__note">{note}</p>}
     </section>
   );
 }
 
-/** Among several answers, one button under them all stands in for its own. */
-interface Bare {
-  bare?: boolean;
-}
-
-export function WorldTimeAnswer({ place, bare }: { place: WorldPlace } & Bare) {
+export function WorldTimeAnswer({ place, among }: { place: WorldPlace; among?: boolean }) {
   const words = useWords();
   const { t, numerals, language } = words;
   const reading = useWorldClocks([place.timeZone])[place.timeZone];
   const apart = minutesFromNepal(place.timeZone);
   // Places have only their English names here, so one is named only when it has
   // to be told from another.
-  const where = bare ? `${place.name} मा` : apart === 0 ? "" : "त्यहाँ";
+  const where = among ? `${place.name} मा` : apart === 0 ? "" : "त्यहाँ";
   const now = timeIn(place.timeZone);
   useSaid(spoken.time(now, where));
   const hours = Math.floor(Math.abs(apart) / 60);
@@ -74,18 +82,15 @@ export function WorldTimeAnswer({ place, bare }: { place: WorldPlace } & Bare) {
           amount,
         );
   return (
-    <>
-      <AnswerCard
-        about={t("assistant.time-in").replace("{place}", place.name)}
-        answer={language === "ne" ? timeTitle(now, words) : (reading?.time ?? "…")}
-        note={note}
-      />
-      {!bare && <PageButton route="/tools?tab=clock" label={t("assistant.open-clock")} />}
-    </>
+    <AnswerCard
+      about={t("assistant.time-in").replace("{place}", place.name)}
+      answer={language === "ne" ? timeTitle(now, words) : (reading?.time ?? "…")}
+      note={note}
+    />
   );
 }
 
-export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
+export function DayAnswer({ date }: { date: NepaliDate }) {
   const settings = useWords();
   const { t, language } = settings;
   const [day, setDay] = useState<Conversion | null>(null);
@@ -152,24 +157,16 @@ export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
   if (!day) return <AnswerCard about="…" answer="…" />;
   return (
-    <>
-      <AnswerCard
-        about={weekdayText(day, settings)}
-        answer={bsText(day, settings)}
-        note={[adText(day), tithiText, offText].filter(Boolean).join(" · ")}
-      />
-      {!bare && (
-        <PageButton
-          route={`/day?y=${year}&m=${month}&d=${dayOfMonth}`}
-          label={t("assistant.open-day")}
-        />
-      )}
-    </>
+    <AnswerCard
+      about={weekdayText(day, settings)}
+      answer={bsText(day, settings)}
+      note={[adText(day), tithiText, offText].filter(Boolean).join(" · ")}
+    />
   );
 }
 
 /** When a festival is next, or plainly that the calendar doesn't say. */
-export function FestivalAnswer({ name, bare }: { name: string } & Bare) {
+export function FestivalAnswer({ name }: { name: string }) {
   const settings = useWords();
   const { t, language, numerals } = settings;
   const [found, setFound] = useState<Festival | null>(null);
@@ -231,13 +228,12 @@ export function FestivalAnswer({ name, bare }: { name: string } & Bare) {
           )}
         />
       )}
-      {!bare && <PageButton route="/events" />}
     </>
   );
 }
 
 /** Said in the answer's place when there isn't one. */
-function Nothing({ about, text }: { about: string; text: string }) {
+export function Nothing({ about, text }: { about: string; text: string }) {
   return (
     <section aria-live="polite">
       <p className="assistant__about">{about}</p>
@@ -246,7 +242,7 @@ function Nothing({ about, text }: { about: string; text: string }) {
   );
 }
 
-export function ElectricityAnswer({ bare }: Bare) {
+export function ElectricityAnswer() {
   const { t } = useWords();
   const { data } = useElectricity();
   const statement = loadedValue(data);
@@ -288,12 +284,11 @@ export function ElectricityAnswer({ bare }: Bare) {
           )}
         </StateBanner>
       )}
-      {!bare && <PageButton route="/bills" />}
     </>
   );
 }
 
-export function InternetAnswer({ bare }: Bare) {
+export function InternetAnswer() {
   const { t } = useWords();
   const { data: accounts, error } = useInternet();
   useSaid(accounts?.length === 0 ? spoken.noBill : null);
@@ -316,7 +311,6 @@ export function InternetAnswer({ bare }: Bare) {
           ))}
         </div>
       )}
-      {!bare && <PageButton route="/bills" />}
     </>
   );
 }

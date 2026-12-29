@@ -20,7 +20,7 @@
 //! so it takes no memory in between.
 
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
 use std::sync::{Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
@@ -29,19 +29,29 @@ use cpal::{FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
 use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone};
 use transcribe_cpp::{Model, RunOptions, Session};
 
-use super::spoken::{Sofar, Spoken};
+use super::spoken::{RATE, Sofar, Spoken, Sure};
 use crate::assistant::{End, Ends, Hearing, Result};
 
 /// How often it looks whether the request is over.
 const LOOK: Duration = Duration::from_millis(40);
 /// How often the window is told how loud it is.
 const SHOW: Duration = Duration::from_millis(80);
+/// How often it listens again to all that was said so far, to show the words.
+/// Twice as often shows them sooner, and takes three times as many back.
+const AGAIN: Duration = Duration::from_millis(400);
 /// People press Send on their last word, and the microphone is a moment
 /// behind: how much longer it listens after that.
 const LAST_WORD: Duration = Duration::from_millis(200);
 /// How long Sajilo waits, when it closes, for the model to be let go of. Only
 /// a request being turned into words right then takes any of it.
 const LETTING_GO: Duration = Duration::from_secs(5);
+
+/// What the model is given to turn into words.
+enum Said {
+    /// While the user still speaks: only for the window to show.
+    SoFar(Vec<f32>),
+    All(Vec<f32>),
+}
 
 pub struct Ears {
     model: PathBuf,
@@ -70,17 +80,37 @@ impl Ears {
         }
     }
 
-    /// Loads the model, waits for what was said and turns it into words. The
-    /// model is gone again when this returns. No sound comes if it was
-    /// cancelled or nobody spoke.
-    fn understand(&self, ends: &Ends, said: &Receiver<Vec<f32>>) -> Result<AssistantHeard> {
+    /// Loads the model and turns what was said into words, on `words` while it
+    /// is still being said. The model is gone again when this returns. Not all
+    /// of it comes if it was cancelled or nobody spoke.
+    fn understand(
+        &self,
+        ends: &Ends,
+        said: &Receiver<Said>,
+        words: &Sender<String>,
+    ) -> Result<AssistantHeard> {
         let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
         if ends.wait(Duration::ZERO) == Some(End::Cancel) {
             return Ok(AssistantHeard::Cancelled);
         }
         let mut listener = Listener::load(&self.model, self.names.as_deref())?;
-        said.recv()
-            .map_or(Ok(AssistantHeard::Nothing), |sound| listener.words(&sound))
+        // Its first time takes most of a second, whatever it hears.
+        let _ = listener.words(&vec![0.0; RATE as usize / 2]);
+        let mut sure = Sure::default();
+        loop {
+            match said.recv() {
+                Ok(Said::SoFar(sound)) => {
+                    // Not worth a word when it fails: all of it still comes.
+                    if let Ok(AssistantHeard::Words { text }) = listener.words(&sound)
+                        && let Some(text) = sure.hear(&text)
+                    {
+                        let _ = words.send(text.to_owned());
+                    }
+                }
+                Ok(Said::All(sound)) => return listener.words(&sound),
+                Err(_) => return Ok(AssistantHeard::Nothing),
+            }
+        }
     }
 }
 
@@ -162,8 +192,9 @@ impl Hearing for Ears {
             // Moved in here, so the microphone closes first, light and all.
             let stream = stream;
             let mut spoken = Spoken::new(config.sample_rate.0);
-            let mut understanding = None;
-            let mut shown = Instant::now();
+            let mut understanding: Option<(SyncSender<Said>, _)> = None;
+            let (to_show, words) = channel();
+            let (mut shown, mut heard) = (Instant::now(), Instant::now());
             loop {
                 let end = ends.wait(LOOK);
                 if end == Some(End::Finish) {
@@ -172,8 +203,11 @@ impl Hearing for Ears {
                 for sound in sounds.try_iter() {
                     spoken.add(&sound?);
                     if understanding.is_none() {
-                        let (say, said) = channel();
-                        let thread = scope.spawn(move || self.understand(ends, &said));
+                        // Holds nothing: it takes a sound only when the model
+                        // has time for one.
+                        let (say, said) = sync_channel(0);
+                        let to_show = to_show.clone();
+                        let thread = scope.spawn(move || self.understand(ends, &said, &to_show));
                         understanding = Some((say, thread));
                     }
                 }
@@ -181,7 +215,19 @@ impl Hearing for Ears {
                     shown = Instant::now();
                     now(AssistantMicrophone::Hears {
                         loudness: spoken.loudness(),
+                        voice: spoken.has_words(),
+                        pause: spoken.pause(),
                     });
+                }
+                for text in words.try_iter() {
+                    now(AssistantMicrophone::Words { text });
+                }
+                if let Some((say, _)) = &understanding
+                    && spoken.has_words()
+                    && heard.elapsed() >= AGAIN
+                    && say.try_send(Said::SoFar(spoken.heard().to_vec())).is_ok()
+                {
+                    heard = Instant::now();
                 }
                 match (end, spoken.so_far()) {
                     (Some(End::Cancel), _) => return Ok(AssistantHeard::Cancelled),
@@ -196,7 +242,7 @@ impl Hearing for Ears {
                 return Ok(AssistantHeard::Nothing);
             };
             // Only fails when the model couldn't be loaded, which it says.
-            let _ = say.send(spoken.into_sound());
+            let _ = say.send(Said::All(spoken.into_sound()));
             thread
                 .join()
                 .map_err(|_| "The listening model stopped working.")?

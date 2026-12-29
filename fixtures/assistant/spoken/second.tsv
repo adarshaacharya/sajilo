@@ -19,12 +19,12 @@
 छठ कहिले हो	festival
 बिजुलीको बिल कति छ	bill electricity
 नेटको बिल कति आयो	bill internet
-सुन तोलाको कति पुग्यो	page /bazar?tab=metals
-डिजेलको भाउ कति छ	page /bazar?tab=fuel
+सुन तोलाको कति पुग्यो	FineGold 1 Tola
+डिजेलको भाउ कति छ	Diesel
 आलु किलोको कति छ	page /bazar?tab=vegetables
-आज मौसम कस्तो हुन्छ	page /weather
-आज पानी पर्छ	page /weather
-मेरो राशिफल हेर्न मन छ	page /rashifal
+आज मौसम कस्तो हुन्छ	weather
+आज पानी पर्छ	weather
+मेरो राशिफल हेर्न मन छ	rashifal Daily
 आज के खबर छ	page /news
 रेडियो सुन्न मन लाग्यो	page /radio
 प्रहरीको नम्बर कति हो	page /directory

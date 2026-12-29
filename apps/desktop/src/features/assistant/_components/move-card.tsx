@@ -57,6 +57,7 @@ export function MoveCard({
   return (
     <fieldset disabled={busy} className="min-w-0">
       <Choices
+        changes
         title={title.replace("{title}", moving.title)}
         about={t("assistant.move-now").replace(
           "{when}",
@@ -85,7 +86,6 @@ export function MoveCard({
           };
         })}
       />
-      <p className="assistant__muted mt-2">{t("assistant.move-nothing-yet")}</p>
     </fieldset>
   );
 }

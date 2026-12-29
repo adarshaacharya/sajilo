@@ -7236,75 +7236,56 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-accent-mark);
 }
 .assistant {
+  --assistant-glass: color-mix(in srgb, var(--color-surface) 94%, transparent);
   box-sizing: border-box;
-  max-height: 100vh;
-  overflow-x: hidden;
-  overflow-y: auto;
-  border: 1px solid var(--color-control-border);
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--color-text) 17%, var(--color-surface));
   border-radius: var(--radius-2xl);
-  background: var(--color-surface);
+  background: var(--assistant-glass);
   color: var(--color-text);
   font-family: var(--font-ui);
-  font-size: 12.5px;
-  line-height: 18px;
+  font-size: 13px;
+  line-height: 20px;
   cursor: default;
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
-/* Low on the screen it opens upwards: the bar stays where it is, and what is
-   scrolled starts there too. */
-.assistant--up {
-  display: flex;
-  flex-direction: column-reverse;
+/* Its edge glows with the voice. */
+.assistant::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 calc(var(--voice) * 2.5px)
+    color-mix(in srgb, var(--color-accent-fill) 55%, transparent);
+  content: "";
+  pointer-events: none;
+  transition: box-shadow 90ms linear;
 }
-.assistant__page {
-  display: flex;
-  flex-direction: column;
-}
-.assistant--up .assistant__page {
-  flex-direction: column-reverse;
-}
-/* The text box holds what was asked, and the microphone its place, at every
-   step: nothing here moves. */
+/* The bar holds what was asked, and the microphone its place, at every step:
+   nothing here moves. */
 .assistant__bar {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  bottom: 0;
   display: flex;
-  height: 52px;
+  height: 54px;
   flex-shrink: 0;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px 0 16px;
-  background: var(--color-surface);
+  gap: 10px;
+  padding: 0 11px 0 16px;
 }
-.assistant__bar.is-working::after {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 30%;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--color-accent-mark);
-  content: "";
-  animation: assistant-search 1s ease-in-out infinite alternate;
-}
-.assistant--up .assistant__bar.is-working::after {
-  top: 0;
-  bottom: auto;
-}
-@keyframes assistant-search {
-  to {
-    transform: translateX(233%);
-  }
-}
-.assistant__input {
+.assistant__box {
+  position: relative;
   min-width: 0;
   height: 100%;
   flex: 1;
+}
+.assistant__input {
+  width: 100%;
+  height: 100%;
   background: transparent;
-  font-size: 15px;
+  font-size: 16px;
   outline: none;
   text-overflow: ellipsis;
   user-select: text;
@@ -7313,218 +7294,413 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__bar .assistant__input:focus-visible {
   box-shadow: none;
 }
-.assistant__input::placeholder {
-  color: var(--color-text-muted);
-}
 /* What was asked waits to be written over, without shouting about it. */
 .assistant__input::selection {
   background: color-mix(in srgb, var(--color-text) 14%, transparent);
   color: var(--color-text);
 }
+.assistant__example,
+.assistant__words {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 26px;
+  white-space: nowrap;
+}
+.assistant__example {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+.assistant__example span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: assistant-rise 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes assistant-rise {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+/* Laid out from its end, so that is what shows of a long request. */
+.assistant__words {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+.assistant__words > span {
+  flex-shrink: 0;
+}
+.assistant__word {
+  display: inline-block;
+  white-space: pre;
+  animation: assistant-word 220ms ease-out;
+}
+@keyframes assistant-word {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.assistant__waiting {
+  color: var(--color-text-muted);
+}
+.assistant__thinking {
+  background: linear-gradient(
+      90deg,
+      var(--color-text) 35%,
+      var(--color-accent-mark) 50%,
+      var(--color-text) 65%
+    )
+    0 / 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: assistant-think 1.1s linear infinite;
+}
+@keyframes assistant-think {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.assistant__wave {
+  display: flex;
+  height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2.5px;
+}
+.assistant__wave span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-accent-fill);
+  transition: transform 80ms linear;
+}
+.assistant__wave.is-deaf span {
+  background: var(--color-text-muted);
+  opacity: 0.5;
+}
 /* The one thing to press. */
 .assistant__round {
+  position: relative;
   display: inline-flex;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
   background: var(--color-accent-fill);
   color: var(--color-accent-ink);
+  transition: transform 100ms;
 }
 .assistant__round:hover {
   background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
 }
+.assistant__round:active {
+  transform: scale(0.93);
+}
 .assistant__round:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
+}
+.assistant__ring {
+  position: absolute;
+  inset: -4px;
+  width: 42px;
+  height: 42px;
+  rotate: -90deg;
+}
+.assistant__ring circle {
+  fill: none;
+  stroke: var(--color-accent-mark);
+  stroke-width: 2;
+  transition: stroke-dashoffset 80ms linear;
 }
 .assistant__small {
   display: inline-flex;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
   color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 600;
 }
-.assistant__small:hover,
-.assistant__small[aria-expanded="true"] {
+.assistant__small:hover {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
-.assistant__small:first-child {
-  margin-left: -7px;
+/* What came of it: the one part that gets taller, uncovered by the row under
+   it as the window grows; see `useFitHeight`. */
+.assistant__middle {
+  min-height: 0;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.assistant__middle::-webkit-scrollbar {
+  display: none;
+}
+/* Low on the screen it opens upwards, and the bar stays where it is. */
+.assistant--up .assistant__middle {
+  order: -1;
 }
 .assistant__body {
-  padding: 10px 16px 13px;
-  border-top: 1px solid var(--color-divider);
-  animation: assistant-in 120ms ease-out;
+  padding: 4px 16px 14px;
+  animation: assistant-in 240ms ease-out 40ms both;
 }
 .assistant--up .assistant__body {
-  border-top: 0;
+  padding: 14px 16px 10px;
   border-bottom: 1px solid var(--color-divider);
 }
 @keyframes assistant-in {
   from {
     opacity: 0;
+    transform: translateY(-6px);
   }
 }
-/* A card's own row of buttons. */
-.assistant__foot {
+/* What can be done now. */
+.assistant__now {
   display: flex;
+  height: 42px;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  margin-top: 10px;
-}
-/* The next step. One at a time, so it is never in doubt. */
-.assistant__gold {
-  display: inline-flex;
-  height: 32px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--color-accent-fill);
-  color: var(--color-accent-ink);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-.assistant__gold:hover {
-  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
-}
-.assistant__gold:disabled {
-  opacity: 0.5;
-}
-.assistant__gold--wide {
-  min-width: 96px;
-}
-/* Everything that isn't: the way out, or back. */
-.assistant__quiet {
-  height: 32px;
-  flex-shrink: 0;
-  padding: 0 12px;
-  border-radius: 999px;
+  padding: 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
   color: var(--color-text-secondary);
-  font-size: 12.5px;
+}
+.assistant__actions {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.assistant__actions[hidden],
+.assistant__actions:empty {
+  display: none;
+}
+.assistant__hint {
+  overflow: hidden;
+  padding-left: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant__hint.is-deaf {
+  color: var(--color-accent-mark);
   font-weight: 500;
 }
-.assistant__quiet:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-.assistant__try {
-  display: block;
-  width: calc(100% + 16px);
-  margin: 0 -8px;
-  padding: 5px 8px;
+.assistant__act {
+  display: inline-flex;
+  min-width: 0;
+  height: 30px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
   border-radius: 8px;
   color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 20px;
-  text-align: left;
+  white-space: nowrap;
+  animation: assistant-fade 180ms ease-out;
 }
-.assistant__try:hover {
-  background: var(--color-surface-hover);
+@keyframes assistant-fade {
+  from {
+    opacity: 0;
+  }
+}
+.assistant__act:hover,
+.assistant__act.is-picked {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
   color: var(--color-text);
+}
+.assistant__act:disabled {
+  opacity: 0.5;
+}
+.assistant__act--main {
+  color: var(--color-text);
+  font-weight: 500;
+}
+.assistant__act--speak > svg {
+  color: var(--color-accent-mark);
+}
+/* The yes to a change, and only that. */
+.assistant__act--gold {
+  background: var(--color-accent-fill);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+}
+.assistant__act--gold:hover {
+  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
+  color: var(--color-accent-ink);
+}
+.assistant__key {
+  min-width: 20px;
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+}
+.assistant__act--gold .assistant__key {
+  background: rgb(0 0 0 / 14%);
+  color: inherit;
+}
+.assistant__talk {
+  display: flex;
+  height: 14px;
+  align-items: center;
+  gap: 2px;
+}
+.assistant__talk i {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-accent-mark);
+  animation: assistant-talk 500ms ease-in-out infinite alternate;
+}
+.assistant__talk i:nth-child(2) {
+  animation-delay: -200ms;
+}
+.assistant__talk i:nth-child(3) {
+  animation-delay: -370ms;
+}
+@keyframes assistant-talk {
+  from {
+    transform: scaleY(0.25);
+  }
 }
 .assistant__muted {
   color: var(--color-text-muted);
 }
 .assistant__title {
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 23px;
-}
-/* An answer, and beside its last line the page it came from; under it, where
-   there is no room. */
-.assistant__answers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-.assistant__answers > * {
-  min-width: 0;
-  max-width: 100%;
+  line-height: 28px;
 }
 .assistant__several {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 10px;
 }
 .assistant__about {
   color: var(--color-text-secondary);
 }
+.assistant__shown {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
 .assistant__answer {
+  min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 600;
-  line-height: 35px; /* room for the marks over and under Devanagari */
-  letter-spacing: -0.01em;
+  line-height: 42px; /* room for the marks over and under Devanagari */
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
+}
+.assistant__change {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 14px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.assistant__spark {
+  width: 112px;
+  height: 40px;
+  flex-shrink: 0;
+  margin-bottom: 6px;
+}
+.assistant__spark path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  animation: assistant-draw 700ms ease-out 120ms both;
+}
+@keyframes assistant-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 .assistant__note {
-  display: block;
-  color: var(--color-text-secondary);
-}
-/* To the page an answer came from: there when wanted, never in its way. */
-.assistant__more {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-.assistant__more:hover {
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 /* What a plan was understood as: pressed where it is wrong. */
-.assistant__detail-line {
-  display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) 16px;
-  align-items: baseline;
-  width: calc(100% + 16px);
+.assistant__what {
+  display: block;
+  max-width: calc(100% + 16px);
   margin: 0 -8px;
-  padding: 4px 8px;
+  padding: 1px 8px;
   border-radius: 8px;
-  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 30px;
   text-align: left;
 }
-.assistant__detail-line:hover {
-  background: var(--color-surface-hover);
+.assistant__what:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
-.assistant__detail-value {
-  display: block;
-  overflow-wrap: anywhere;
-  color: var(--color-text);
-  font-size: 14.5px;
-  font-weight: 600;
-  line-height: 22px;
-  font-variant-numeric: tabular-nums;
+.assistant__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
 }
-/* On a line that wasn't said clearly. */
+.assistant__pill {
+  display: inline-flex;
+  height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.assistant__pill:hover,
+.assistant__pill[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+/* On what wasn't said clearly. */
+.assistant__what.is-unsure,
+.assistant__pill.is-unsure {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent-mark);
+}
 .assistant__check {
-  display: block;
   color: var(--color-accent-mark);
   font-weight: 600;
 }
 .assistant__field {
-  padding: 4px 0 10px;
+  padding-top: 10px;
 }
 .assistant__field .control-field {
   height: 34px;
   font-size: 14px;
 }
-/* `BsDateField`'s caption, which the line already has. */
+/* `BsDateField`'s caption, which the button already has. */
 .assistant__field span:empty {
   display: none;
 }
@@ -7554,27 +7730,33 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__btn:disabled {
   opacity: 0.5;
 }
-/* Pressing one can be the yes to a change, so it looks like a button. */
+.assistant__choices {
+  margin-top: 6px;
+}
+.assistant__choices li + li {
+  margin-top: 6px;
+}
 .assistant__choice {
   display: flex;
-  width: 100%;
-  min-height: 40px;
+  width: calc(100% + 16px);
+  min-height: 46px;
   align-items: center;
-  gap: 10px;
-  padding: 6px 11px;
-  border-radius: 9px;
-  background: var(--color-surface-hover);
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
   text-align: left;
 }
 .assistant__choice:hover {
-  background: color-mix(in srgb, var(--color-surface-hover) 92%, var(--color-text));
+  background: color-mix(in srgb, var(--color-text) 13%, transparent);
 }
 .assistant__choice-label {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 21px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
 }
 .assistant__choice-note {
   display: block;
@@ -7582,60 +7764,35 @@ input[type="search"]::-webkit-search-decoration {
 }
 .assistant__name {
   width: 100%;
-  height: 34px;
+  height: 36px;
   margin-top: 8px;
   padding: 0 11px;
   border: 1px solid var(--color-control-border);
   border-radius: 9px;
   background: transparent;
-  font-size: 14px;
+  font-size: 15px;
 }
 .assistant__saved {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-.assistant__wave {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  height: 24px;
-  align-items: center;
-  justify-content: space-between;
-}
-.assistant__wave span {
-  width: 2.5px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--color-accent-mark);
-  transition: transform 80ms linear;
-}
-/* Mostly over before it is seen: only a wait worth explaining shows. */
-.assistant__late {
-  flex: 1;
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  animation: assistant-late 160ms ease-out 350ms both;
-}
-@keyframes assistant-late {
-  from {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .assistant__body {
-    animation: none;
-  }
-  .assistant__bar.is-working::after {
-    width: 100%;
-    animation: none;
-  }
+  gap: 12px;
 }
 .assistant__stand-in {
   margin-top: 8px;
   color: var(--color-text-muted);
   font-size: 11px;
   line-height: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant *,
+  .assistant::after {
+    animation: none;
+    transition: none;
+  }
+  .assistant__thinking {
+    background: none;
+    color: var(--color-text);
+  }
 }
 
 /* What "Save copied link" shows: a card like a break's, on the same plate,

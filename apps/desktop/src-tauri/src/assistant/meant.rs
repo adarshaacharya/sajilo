@@ -97,6 +97,8 @@ pub enum Meant {
     Bill {
         bill: Option<AssistantBill>,
     },
+    /// Something of Sajilo's own to look up, already checked.
+    Shows(AssistantLook),
     OpenScreen {
         route: String,
     },
@@ -124,6 +126,7 @@ impl Meant {
             | Self::Day { .. }
             | Self::Festival { .. }
             | Self::Bill { .. }
+            | Self::Shows(_)
             | Self::OpenScreen { .. }
             | Self::SeePlan { .. } => true,
             Self::SavePlan { .. } | Self::MovePlan { .. } => false,
@@ -242,6 +245,7 @@ fn check(
             name: named(&name)?,
         }),
         Meant::Bill { bill } => look(AssistantLook::Bill { bill }),
+        Meant::Shows(shown) => look(shown),
         Meant::OpenScreen { route } => {
             let screen = route.split('?').next().unwrap_or_default();
             if !SCREENS.contains(&screen) {

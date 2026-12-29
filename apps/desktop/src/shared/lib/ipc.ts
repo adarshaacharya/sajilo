@@ -993,7 +993,10 @@ export const api = {
   assistantUndo: () => invoke<void>("assistant_undo"),
   assistantHide: () => invoke<void>("assistant_hide"),
   /** `true` when the window opens upwards, with its bar at the bottom. */
-  assistantFit: (height: number, bar: number) => invoke<boolean>("assistant_fit", { height, bar }),
+  assistantFit: (height: number, bar: number, smoothly: boolean) =>
+    invoke<boolean>("assistant_fit", { height, bar, smoothly }),
+  /** Whether a click somewhere else leaves the window where it is. */
+  assistantKeep: (keep: boolean) => invoke<void>("assistant_keep", { keep }),
   /** Moves the window with the pointer, until the button is let go. */
   assistantDrag: () => invoke<void>("assistant_drag"),
   /** The saved links and the folders inside Links. */

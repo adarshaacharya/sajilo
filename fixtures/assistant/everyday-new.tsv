@@ -8,14 +8,14 @@ bholi ko gate kati ho	day +1
 parsi kati gate parcha	day +2
 aja kati gate	day today
 aaja kun bar ho	day today
-hijo k bar thiyo	day -1	nothing
+hijo k bar thiyo	day -1	perhaps day -1
 nikorsi kun bar parcha	day +3
 aaja ko miti kati ho	day today
 asti kati gate thiyo	day -2	nothing
 aaja kati tarikh ho	day today
 aaja gate kati bhayo	day today
 bholi tithi k ho	day +1
-bholi aunsi ho ra	day +1	page /weather
+bholi aunsi ho ra	day +1	weather on 2026-12-30
 aaja ekadashi ho	day today
 bholi office bida cha ki chaina	day +1
 yo sanibar kati gate ho	day +4
@@ -30,25 +30,25 @@ teej kahile parcha	festival
 lhosar kati gate ho	festival
 fagu purnima kahile ho	festival
 maghe sankranti kaile parcha	festival
-arko sarkari bida kahile ho	page /events
+arko sarkari bida kahile ho	next holiday
 america ma kati bajyo hola	time America/New_York
 london ma ahile time kati bhayo	time Europe/London
 australia sydney ma kati bajyo	time Australia/Sydney
 saudi riyadh ko time kati bhayo	time Asia/Riyadh
 light ko bill kati aayo yo mahina	bill electricity
 wifi ko bill tirne din kahile ho	bill internet
-diesel ko mulya kati cha	page /bazar?tab=fuel
+diesel ko mulya kati cha	Diesel
 aalu kati rupaiya kilo cha	page /bazar?tab=vegetables
-sun tola ko kati pugyo	page /bazar?tab=metals
-100 riyal ko nepali kati huncha	page /bazar?tab=forex
-pokhara ko mausam kasto cha	page /weather
-bholi jhari parcha ki	page /weather
-mesh rashi ko rashifal	page /rashifal
+sun tola ko kati pugyo	FineGold 1 Tola
+100 riyal ko nepali kati huncha	100 SAR	100 AED
+pokhara ko mausam kasto cha	weather pokhara
+bholi jhari parcha ki	weather on 2026-12-30
+mesh rashi ko rashifal	rashifal Mesh Daily
 fm sunna man lagyo	page /radio
 aaja k naya khabar cha	page /news
 hospital ko number chahiyo	page /directory
 mero note dekhau	page /notes
-bholi mero k plan cha	page /day?y=2083&m=9&d=15
+bholi mero k plan cha	plans +1
 bholi bihana 7 baje jogging jane	plan +1 07:00
 parsi 2 baje bank janu paryo	plan +2 14:00
 aaja beluka 6 baje tarkari kinna samjhau	plan today 18:00

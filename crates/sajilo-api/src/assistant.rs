@@ -6,15 +6,27 @@
 //! third kind, so a new action can't be added without saying which it is.
 
 use sajilo_core::NepaliDate;
+use sajilo_core::places::Place;
 use sajilo_core::plan_move::MovedDay;
 use sajilo_core::planner::{PlanTime, Recurrence};
 use sajilo_core::world_places::WorldPlace;
+
+use crate::bazar::{Fuel, Metal};
+use crate::rashifal::{RashiSign, RashifalPeriod};
 
 dto_enum! {
     /// A bill Sajilo looks up for itself.
     pub enum AssistantBill {
         Electricity,
         Internet,
+    }
+}
+
+dto_enum! {
+    /// What an amount of gold or silver was given in.
+    pub enum AssistantWeight {
+        Tola,
+        Gram,
     }
 }
 
@@ -130,6 +142,30 @@ dto! {
         Festival { name: String },
         /// The user's own bill; `None` when it wasn't said which.
         Bill { bill: Option<AssistantBill> },
+        /// The NEPSE index now.
+        Nepse,
+        /// One company's share, by its symbol or name.
+        Share { company: String },
+        /// What so much gold or silver costs.
+        Metal { metal: Metal, amount: f64, unit: AssistantWeight },
+        Fuel { fuel: Fuel },
+        /// What an amount of money comes to, from rupees or into them.
+        Forex { currency: String, amount: f64, from_npr: bool },
+        /// The weather now, or on a day.
+        Weather {
+            /// As it was asked for; `None` for the user's own place.
+            asked: Option<String>,
+            /// `None` with `asked`: no place by that name.
+            place: Option<Place>,
+            /// The day, when it wasn't for now.
+            on: Option<NepaliDate>,
+        },
+        /// `None` for the user's own sign.
+        Rashifal { sign: Option<RashiSign>, period: RashifalPeriod },
+        /// The next public holiday.
+        NextHoliday,
+        /// The user's plans on a day, or the next ones.
+        Plans { date: Option<NepaliDate> },
         /// Opens one of the app's screens, by its route.
         OpenScreen { route: String },
     }
@@ -193,10 +229,19 @@ dto! {
     /// What the microphone does while a request is spoken.
     #[serde(tag = "kind")]
     pub enum AssistantMicrophone {
-        /// It hears, this loudly: 0 for a quiet room, 1 for a loud voice. The
-        /// first one says that it is open, which can wait for the user to
-        /// allow it.
-        Hears { loudness: f32 },
+        /// It hears. The first one says that it is open, which can wait for
+        /// the user to allow it.
+        Hears {
+            /// 0 for a quiet room, 1 for a loud voice.
+            loudness: f32,
+            /// Whether anyone has spoken yet.
+            voice: bool,
+            /// How much of the pause that ends the request has gone by: 1 is
+            /// the end.
+            pause: f32,
+        },
+        /// The words so far, as far as it is sure of them.
+        Words { text: String },
         /// It is closed, and the words are being worked out.
         Closed,
     }

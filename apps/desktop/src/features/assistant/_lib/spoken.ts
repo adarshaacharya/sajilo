@@ -43,12 +43,41 @@ export function clockWords({ hour, minute }: PlanTime, after = ""): string {
     : `${part} ${twelve} बजेर ${minute} मिनेट${after}`;
 }
 
+/** The English months, written out: not every computer has them in Nepali. */
+export const ENGLISH_MONTHS = [
+  "जनवरी",
+  "फेब्रुअरी",
+  "मार्च",
+  "अप्रिल",
+  "मे",
+  "जुन",
+  "जुलाई",
+  "अगस्ट",
+  "सेप्टेम्बर",
+  "अक्टोबर",
+  "नोभेम्बर",
+  "डिसेम्बर",
+];
+
 /** A title without any long number in it. */
 export function withoutNumbers(title: string): string {
   return title
     .replace(/[\d०-९](?:[\s/-]?[\d०-९]){4,}/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** "माइनस २ डिग्री". */
+const degrees = (value: number) => {
+  const whole = Math.round(value);
+  return `${whole < 0 ? "माइनस " : ""}${Math.abs(whole)}`;
+};
+
+/** What the sky is like, on a day. */
+interface SaidWeather {
+  high: number;
+  low: number;
+  sky: string;
 }
 
 const money = (amount: number) => `${Math.round(amount)} रुपैयाँ`;
@@ -89,6 +118,34 @@ export const spoken = {
         ? "इन्टरनेटको म्याद आज सकिन्छ।"
         : `इन्टरनेट अझै ${daysLeft} दिन चल्छ।`,
   noBill: "यो बिल अझै राखिएको छैन।",
+  /** `when` is "now" while the exchange is open, else when it was last true:
+   * an old number is never said as today's. */
+  nepse: (value: number, change: number, when: string) => {
+    const points = Math.round(Math.abs(change));
+    const went = points === 0 ? "" : ` ${points} अङ्कले ${change > 0 ? "बढेको" : "घटेको"}।`;
+    return when === "now"
+      ? `नेप्से अहिले ${Math.round(value)} अङ्कमा छ।${went}`
+      : `पछिल्लो पटक, ${when}, नेप्से ${Math.round(value)} अङ्कमा थियो।${went}`;
+  },
+  weatherNow: (
+    place: string,
+    { degrees: now, high, low, sky }: SaidWeather & { degrees: number },
+    old: boolean,
+  ) =>
+    `${old ? "पछिल्लो पटक हेर्दा, " : ""}${place}मा ${old ? "" : "अहिले "}${degrees(now)} डिग्री ${
+      old ? "थियो" : "छ"
+    }, ${sky}। अधिकतम ${degrees(high)}, न्यूनतम ${degrees(low)} डिग्री।`,
+  weatherOn: (
+    place: string,
+    { away, weekday }: SaidDay,
+    { high, low, sky, rain }: SaidWeather & { rain: number | null },
+  ) =>
+    `${place}मा ${NEAR[away] ?? WEEKDAYS_NE_LONG[weekday] ?? ""} ${sky}। अधिकतम ${degrees(high)}, न्यूनतम ${degrees(low)} डिग्री।${
+      rain === null ? "" : ` पानी पर्ने सम्भावना ${Math.round(rain)} प्रतिशत।`
+    }`,
+  noWeatherThere: "त्यहाँको मौसम मसँग छैन।",
+  beyondForecast: "त्यति टाढाको मौसम थाहा छैन।",
+  notReached: "अहिले ल्याउन सकिनँ। इन्टरनेट हेर्नुहोस्।",
   /** Asks; nothing is saved by hearing it. */
   savePlan: (title: string, day: SaidDay, time: PlanTime | null) =>
     `${withoutNumbers(title)}, ${dayWords(day)}${time ? `, ${clockWords(time)}` : ""}। सेभ गरौँ?`,

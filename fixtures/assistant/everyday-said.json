@@ -447,6 +447,17 @@
     "in Devanagari": {
       "calls": [],
       "word": "none"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "date": "हिजो = yesterday"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
     }
   },
   "holi kaile ho": {

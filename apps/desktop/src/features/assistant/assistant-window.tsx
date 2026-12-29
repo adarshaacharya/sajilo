@@ -1,31 +1,29 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Icon } from "../../shared/components/icon";
+import { Icon, type IconName } from "../../shared/components/icon";
 import { useSettings } from "../../shared/context/settings-context";
 import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
+import { placeName } from "../../shared/lib/places";
 import { announcePlansChanged } from "../../shared/lib/plans-changed";
 import type { AssistantAction } from "../../types/api/AssistantAction";
-import type { AssistantBill } from "../../types/api/AssistantBill";
 import type { AssistantChange } from "../../types/api/AssistantChange";
 import type { AssistantLook } from "../../types/api/AssistantLook";
-import type { NepaliDate } from "../../types/api/NepaliDate";
 import type { WorldPlace } from "../../types/api/WorldPlace";
-import {
-  DayAnswer,
-  ElectricityAnswer,
-  FestivalAnswer,
-  InternetAnswer,
-  WorldTimeAnswer,
-} from "./_components/answers";
+import { AnswerTo } from "./_components/answer-to";
+import { WorldTimeAnswer } from "./_components/answers";
 import { ChangeCard, type Done } from "./_components/change-card";
 import { type Choice, Choices } from "./_components/choices";
-import { Listening, MOMENTS } from "./_components/listening";
+import { DayName } from "./_components/day-name";
+import { Action, Foot, FootPlace } from "./_components/foot";
+import { ExampleRequest, READY, type Ready, ReadyRow } from "./_components/idle";
+import { type Hearing, Listening, MOMENTS, NOT_YET } from "./_components/listening";
 import { PlanWhen } from "./_components/move-card";
-import { openPage, PageButton } from "./_components/page-button";
+import { OpenPage, openPage } from "./_components/page-button";
 import { Together } from "./_components/together";
 import { clocksOf } from "./_lib/clocks";
-import { screenName } from "./_lib/screens";
+import { Begun, KEY_LABELS } from "./_lib/keys";
+import { isAnswered, pageOf, screenName } from "./_lib/screens";
 import { spoken } from "./_lib/spoken";
 import { useDrag } from "./_lib/use-drag";
 import { useFitHeight } from "./_lib/use-fit-height";
@@ -37,24 +35,24 @@ const SHOWN = "sajilo://assistant-shown";
 const HIDDEN = "sajilo://assistant-hidden";
 /** Long enough to read what was done and reach Undo. */
 const DONE_MS = 8000;
+/** An open microphone and nobody speaking, for this long: it says so. */
+const DEAF_MS = 2500;
 
 type Step =
   | { kind: "typing" }
   | { kind: "listening" }
   | { kind: "working" }
-  | { kind: "time"; place: WorldPlace }
-  | { kind: "day"; date: NepaliDate }
-  | { kind: "festival"; name: string }
-  | { kind: "bill"; bill: AssistantBill }
-  | { kind: "chooseBill" }
+  | { kind: "answer"; look: AssistantLook }
+  | { kind: "time"; place: WorldPlace; look: AssistantLook }
   | { kind: "together"; looks: AssistantLook[] }
+  | { kind: "chooseBill" }
   | { kind: "change"; change: AssistantChange }
   | { kind: "done"; done: Done }
   | { kind: "undone"; text: string }
   | { kind: "noPlan"; title: string }
   | { kind: "choose"; actions: AssistantAction[] }
-  | { kind: "perhaps"; page: AssistantLook }
-  | { kind: "choosePlace"; places: WorldPlace[] }
+  | { kind: "perhaps"; look: AssistantLook }
+  | { kind: "choosePlace"; places: WorldPlace[]; look: AssistantLook }
   | { kind: "unknownPlace"; name: string }
   | { kind: "several" }
   | { kind: "help" }
@@ -79,6 +77,11 @@ const LINES: Partial<Record<Step["kind"], string>> = {
   failed: spoken.failed,
 };
 
+/** Where it is over, and the next thing can be asked. */
+const ASK_NEXT: Step["kind"][] = ["answer", "time", "together", "noPlan", "done", "undone"];
+/** Where it may have been heard wrong, so saying it again is offered. */
+const AGAIN: readonly Step["kind"][] = ["perhaps", "unknownPlace", "unclear", "beyond", "silent"];
+
 interface Request {
   text: string;
   spoken: boolean;
@@ -86,13 +89,18 @@ interface Request {
 
 /**
  * The assistant: one slim bar over whatever app is in front, for a request
- * typed or spoken. The window is only ever taller for what came of it.
+ * typed or spoken.
+ *
+ * It has three parts. The bar holds what is being asked, at every step. The
+ * last row always says what can be done now, with its keys: things to ask,
+ * how to end a spoken request, where an answer is from. Between them is what
+ * came of the request, the only part that gets taller.
  *
  * What was asked, or heard, stays in the bar and is selected: typing writes
  * the next request over it, and a click puts a wrong word right. Questions
- * are answered at once, with a way to the page the answer is from; anything
- * that would change what is saved waits on a card for a yes. What was asked
- * aloud is also answered aloud; what was typed never is.
+ * are answered at once; anything that would change what is saved waits on a
+ * card for a yes. What was asked aloud is also answered aloud; what was typed
+ * never is.
  */
 export function AssistantWindow() {
   const { t } = useSettings();
@@ -103,41 +111,32 @@ export function AssistantWindow() {
   /** A plan that was to be changed and isn't there, above what the request
    * comes to without it. */
   const [missing, setMissing] = useState<string | null>(null);
-  /** What was asked wasn't made out, and the answer is to a guess at it. */
-  const [guessed, setGuessed] = useState(false);
-  /** The latest moments of the voice; none until the microphone hears. */
-  const [loudness, setLoudness] = useState<readonly number[]>([]);
-  /** Things to ask, when that was asked for. */
-  const [examples, setExamples] = useState(false);
+  const [hearing, setHearing] = useState<Hearing>(NOT_YET);
+  /** Which of the things ready to ask the arrow keys are on. */
+  const [picked, setPicked] = useState(-1);
   const { speaking, say, hush } = useVoice();
-  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [body, setBody] = useState<HTMLElement | null>(null);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   const box = useRef<HTMLInputElement>(null);
   const drag = useDrag();
   // Every new request, and closing, makes an answer still on its way stale.
   const turn = useRef(0);
   // A double click on Save would land its second click below a window that
-  // shrank at once, which counts as clicking away and takes Undo with it.
-  const up = useFitHeight(root, step.kind === "done" || step.kind === "undone");
+  // shrank at once.
+  const up = useFitHeight([bar, foot], body, step.kind === "done" || step.kind === "undone");
 
   const look = useCallback((look: AssistantLook) => {
-    switch (look.kind) {
-      case "worldTime": {
-        const places = clocksOf(look.found);
-        const only = places.length === 1 ? places[0] : undefined;
-        if (only) setStep({ kind: "time", place: only });
-        else if (places.length > 1) setStep({ kind: "choosePlace", places });
-        else setStep({ kind: "unknownPlace", name: look.place });
-        return;
-      }
-      case "day":
-        return setStep({ kind: "day", date: look.date });
-      case "festival":
-        return setStep({ kind: "festival", name: look.name });
-      case "bill":
-        return setStep(look.bill ? { kind: "bill", bill: look.bill } : { kind: "chooseBill" });
-      case "openScreen":
-        return openPage(look.route);
-    }
+    if (look.kind === "worldTime") {
+      const places = clocksOf(look.found);
+      const only = places.length === 1 ? places[0] : undefined;
+      if (only) setStep({ kind: "time", place: only, look });
+      else if (places.length > 1) setStep({ kind: "choosePlace", places, look });
+      else setStep({ kind: "unknownPlace", name: look.place });
+    } else if (look.kind === "bill" && !look.bill) setStep({ kind: "chooseBill" });
+    else if (isAnswered(look)) setStep({ kind: "answer", look });
+    else openPage(pageOf(look));
   }, []);
 
   /** Shows what was asked for, or the card a change waits on. Nothing here
@@ -150,51 +149,72 @@ export function AssistantWindow() {
     [look],
   );
 
+  /** A new request: whatever the last one left is over. */
+  const begin = useCallback(
+    (asked: Request | null) => {
+      hush();
+      setPicked(-1);
+      setMissing(null);
+      setRequest(asked);
+      setText(asked?.text ?? "");
+      return ++turn.current;
+    },
+    [hush],
+  );
+
   const ask = useCallback(
     async (asked: Request) => {
-      if (!asked.text.trim()) return;
-      const mine = ++turn.current;
-      hush();
-      setExamples(false);
-      setRequest({ ...asked, text: asked.text.trim() });
-      setText(asked.text.trim());
-      setMissing(null);
-      setGuessed(false);
+      const words = asked.text.trim();
+      if (!words) return;
+      const mine = begin({ ...asked, text: words });
       setStep({ kind: "working" });
       try {
-        const reply = await api.assistantAsk(asked.text);
+        const reply = await api.assistantAsk(words);
         if (mine !== turn.current) return;
         if (reply.kind === "act") {
           setMissing(reply.missing);
           act(reply.action);
-        } else if (reply.kind === "perhaps") {
-          setGuessed(true);
-          // A page would take the place of whatever is on the screen.
-          if (reply.look.kind === "openScreen") setStep({ kind: "perhaps", page: reply.look });
-          else look(reply.look);
         } else if (reply.kind === "unsure") setStep({ kind: "choose", actions: reply.choices });
         else setStep(reply);
       } catch {
         if (mine === turn.current) setStep({ kind: "failed" });
       }
     },
-    [act, look, hush],
+    [act, begin],
   );
 
+  /** One of the things most open this for: there is nothing to make out. */
+  const askReady = (ready: Ready) => {
+    const mine = begin({ text: t(ready.asks), spoken: false });
+    if (ready.look === "nepse") return look({ kind: "nepse" });
+    if (ready.look === "weather") {
+      return look({ kind: "weather", asked: null, place: null, on: null });
+    }
+    api
+      .today()
+      .then((today) => mine === turn.current && look({ kind: "day", date: today.nepali }))
+      .catch(() => mine === turn.current && setStep({ kind: "failed" }));
+  };
+
   const listen = useCallback(async () => {
-    const mine = ++turn.current;
-    // Or it would hear itself.
-    hush();
-    setExamples(false);
-    setRequest(null);
-    setText("");
-    setLoudness([]);
+    // Quiet first, or it would hear itself.
+    const mine = begin(null);
+    setHearing(NOT_YET);
     setStep({ kind: "listening" });
+    let opened: number | undefined;
     try {
       const heard = await api.assistantListen((now) => {
         if (mine !== turn.current) return;
-        if (now.kind === "closed") setStep({ kind: "working" });
-        else setLoudness((before) => [...before.slice(1 - MOMENTS), now.loudness]);
+        if (now.kind === "closed") return setStep({ kind: "working" });
+        if (now.kind === "words") return setHearing((before) => ({ ...before, words: now.text }));
+        opened ??= performance.now();
+        const deaf = !now.voice && performance.now() - opened > DEAF_MS;
+        setHearing(({ loudness, words }) => ({
+          loudness: [...loudness.slice(1 - MOMENTS), now.loudness],
+          words,
+          pause: now.pause,
+          deaf,
+        }));
       });
       if (mine !== turn.current) return;
       if (heard.kind === "words") void ask({ text: heard.text, spoken: true });
@@ -202,11 +222,11 @@ export function AssistantWindow() {
     } catch {
       if (mine === turn.current) setStep({ kind: "failed" });
     }
-  }, [ask, hush]);
+  }, [ask, begin]);
 
   /** What was said is all there is: no waiting for the pause after it. */
   const send = () => {
-    if (loudness.length === 0) return;
+    if (hearing.loudness.length === 0) return;
     setStep({ kind: "working" });
     void api.assistantListenEnd(true).catch(() => {});
   };
@@ -214,27 +234,18 @@ export function AssistantWindow() {
   /** Back to the bar alone, empty or holding what was asked to be corrected. */
   const type = useCallback(
     (start = "") => {
-      turn.current += 1;
-      hush();
+      begin(null);
       void api.assistantListenEnd(false).catch(() => {});
-      setExamples(false);
-      setRequest(null);
       setText(start);
       setStep({ kind: "typing" });
     },
-    [hush],
+    [begin],
   );
 
   const close = useCallback(() => {
     turn.current += 1;
     hush();
     void api.assistantHide().catch(() => {});
-  }, [hush]);
-
-  // Clicking away closes the window, and a voice from nowhere is unwelcome.
-  useEffect(() => {
-    window.addEventListener("blur", hush);
-    return () => window.removeEventListener("blur", hush);
   }, [hush]);
 
   // Opened, now or again: by the shortcut to listen, by the button to type.
@@ -273,6 +284,16 @@ export function AssistantWindow() {
     if (step.kind !== "typing" && step.kind !== "listening") box.current?.select();
   }, [step]);
 
+  const listening = step.kind === "listening";
+  const working = step.kind === "working";
+  const typing = step.kind === "typing";
+  // An empty bar goes away with a click elsewhere. An answer stays: it is
+  // often wanted beside the work it was asked for.
+  const keep = !typing && !listening;
+  useEffect(() => {
+    void api.assistantKeep(keep).catch(() => {});
+  }, [keep]);
+
   const aloud = Boolean(info?.speaks && request?.spoken);
   useEffect(() => {
     const line = LINES[step.kind];
@@ -280,208 +301,266 @@ export function AssistantWindow() {
   }, [step, aloud, say]);
 
   // Whoever has begun on the next one isn't done here.
-  const begun = text.trim() !== (request?.text ?? "");
+  const begun = !listening && !working && text.trim() !== (request?.text ?? "");
   useEffect(() => {
     if (begun || (step.kind !== "done" && step.kind !== "undone")) return;
     const timer = window.setTimeout(close, step.kind === "done" ? DONE_MS : 1500);
     return () => window.clearTimeout(timer);
   }, [step, begun, close]);
 
-  const choices: Choice[] = choicesFor(step).map((choice) => ({
-    ...choice,
-    pick: () => {
-      hush();
-      choice.pick();
-    },
-  }));
-
   const onKeyDown = (event: React.KeyboardEvent) => {
     // A key that confirms a word in a Nepali input method isn't ours.
     if (event.nativeEvent.isComposing || event.defaultPrevented) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      if (step.kind === "listening") type();
+      if (listening || working || step.kind === "change" || (typing && text)) type();
       else close();
       return;
     }
-    // 1, 2, 3 or १, २, ३, whichever the keyboard types.
-    const picked =
-      choices[Number(event.key.replace(/[०-९]/, (d) => "०१२३४५६७८९".indexOf(d).toString())) - 1];
-    if (picked && !begun) {
-      event.preventDefault();
-      picked.pick();
-    }
+    if (!typing || text) return;
+    const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    setPicked((now) =>
+      now < 0 ? (by > 0 ? 0 : READY.length - 1) : (now + by + READY.length) % READY.length,
+    );
   };
 
-  const listening = step.kind === "listening";
-  // Where nothing has come of anything yet, or nothing could.
-  const lost = ["typing", "unclear", "beyond", "silent"].includes(step.kind);
-  const again = info?.hears ? (
-    <button type="button" className="assistant__quiet" onClick={() => void listen()}>
-      {t("assistant.say-again")}
-    </button>
-  ) : null;
-  const below = listening ? null : body();
+  const submit = () => {
+    const ready = typing && !text ? READY[picked] : undefined;
+    if (listening) send();
+    else if (ready) askReady(ready);
+    // What was just asked isn't asked again by a second Enter.
+    else if (begun) void ask({ text, spoken: false });
+  };
+
+  const words = working ? (request?.text ?? hearing.words) : null;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: keys for the whole window, and moving it
-    <div className={`assistant${up ? " assistant--up" : ""}`} onKeyDown={onKeyDown} {...drag}>
-      <div className="assistant__page" ref={setRoot}>
-        {/* Never leaves, and never moves: the keyboard is always in it. */}
-        <form
-          className={`assistant__bar${step.kind === "working" ? " is-working" : ""}`}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (listening) send();
-            // What was just asked isn't asked again by a second Enter.
-            else if (begun || step.kind === "failed") void ask({ text, spoken: false });
-          }}
+    <Begun value={begun}>
+      <FootPlace value={actions}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: keys for the whole window, and moving it */}
+        <div
+          className={`assistant${up ? " assistant--up" : ""}`}
+          style={
+            { "--voice": listening ? (hearing.loudness.at(-1) ?? 0) : 0 } as React.CSSProperties
+          }
+          onKeyDown={onKeyDown}
+          {...drag}
         >
-          {listening && <Listening loudness={loudness} onSend={send} onCancel={() => type()} />}
-          <input
-            ref={box}
-            type="text"
-            value={text}
-            maxLength={LIMITS.ASK}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (listening) return type(value);
-              // The answer stays to be read while the next one is typed.
-              hush();
-              setText(value);
+          {/* Never leaves, and never moves: the keyboard is always in it. */}
+          <form
+            ref={setBar}
+            className="assistant__bar"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
             }}
-            placeholder={t("assistant.placeholder")}
-            aria-label={t("assistant.placeholder")}
-            className={listening ? "sr-only" : "assistant__input"}
-          />
-          {!listening && speaking && (
-            <button
-              type="button"
-              className="assistant__small"
-              onClick={hush}
-              aria-label={t("assistant.stop-voice")}
-              title={t("assistant.stop-voice")}
-            >
-              <Icon name="stop" className="size-3" />
-            </button>
-          )}
-          {lost && !begun && (
-            <button
-              type="button"
-              className="assistant__small"
-              onClick={() => setExamples((shown) => !shown)}
-              aria-expanded={examples}
-              aria-label={t("assistant.can-ask")}
-              title={t("assistant.can-ask")}
-            >
-              ?
-            </button>
-          )}
-          {!listening && begun && text.trim() ? (
-            <button
-              type="submit"
-              className="assistant__round"
-              aria-label={t("assistant.send")}
-              title={t("assistant.send")}
-            >
-              <Icon name="send" className="size-3.5" />
-            </button>
-          ) : (
-            !listening &&
-            info?.hears && (
-              <button
-                type="button"
-                className="assistant__round"
-                onClick={() => void listen()}
-                aria-label={t("assistant.speak")}
-                title={t("assistant.speak")}
-              >
-                <Icon name="mic" className="size-4" />
-              </button>
-            )
-          )}
-        </form>
-
-        {(below || examples) && (
-          <div className="assistant__body" key={step.kind}>
-            {missing && (step.kind === "change" || isAnswer(step)) && (
-              <p className="assistant__muted mb-2">
-                {t("assistant.no-plan").replace("{title}", missing)}
+          >
+            {listening && <Listening hearing={hearing} onSend={send} />}
+            {working && (
+              <p className="assistant__words">
+                <span className="assistant__thinking">{words || t("assistant.working")}</span>
               </p>
             )}
-            {guessed && isAnswer(step) && (
-              <p className="assistant__muted mb-1">{t("assistant.guessed")}</p>
+            <div className={listening || working ? "sr-only" : "assistant__box"}>
+              <input
+                ref={box}
+                type="text"
+                value={text}
+                maxLength={LIMITS.ASK}
+                onChange={(event) => {
+                  const { value } = event.target;
+                  if (listening || working) return type(value);
+                  // The answer stays to be read while the next one is typed.
+                  hush();
+                  setPicked(-1);
+                  setText(value);
+                }}
+                aria-label={t("assistant.placeholder")}
+                autoComplete="off"
+                spellCheck={false}
+                className="assistant__input"
+              />
+              {!text && <ExampleRequest />}
+            </div>
+            {keep && !working && (
+              <button
+                type="button"
+                className="assistant__small"
+                onClick={close}
+                aria-label={t("assistant.close")}
+                title={`${t("assistant.close")} (Esc)`}
+              >
+                <Icon name="close" className="size-3" />
+              </button>
             )}
-            <Say value={aloud ? say : null}>
-              {isAnswer(step) ? <div className="assistant__answers">{below}</div> : below}
-            </Say>
-            {examples && step.kind !== "help" && (
-              <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
-            )}
-            {info?.standIn && <p className="assistant__stand-in">{t("assistant.stand-in")}</p>}
+            {!listening &&
+              (begun && text.trim() ? (
+                <button
+                  type="submit"
+                  className="assistant__round"
+                  aria-label={t("assistant.send")}
+                  title={`${t("assistant.send")} (↵)`}
+                >
+                  <Icon name="send" className="size-4" />
+                </button>
+              ) : (
+                info?.hears && (
+                  <button
+                    type="button"
+                    className="assistant__round"
+                    disabled={working}
+                    onClick={() => void listen()}
+                    aria-label={t("assistant.speak")}
+                    title={t("assistant.speak")}
+                  >
+                    <Icon name="mic" className="size-4" />
+                  </button>
+                )
+              ))}
+          </form>
+
+          <div className="assistant__middle">
+            <div ref={setBody}>
+              {keep && !working && (
+                <div className="assistant__body" key={step.kind}>
+                  {missing && ["answer", "time", "together", "change"].includes(step.kind) && (
+                    <p className="assistant__muted mb-2">
+                      {t("assistant.no-plan").replace("{title}", missing)}
+                    </p>
+                  )}
+                  <Say value={aloud ? say : null}>{result()}</Say>
+                  {info?.standIn && (
+                    <p className="assistant__stand-in">{t("assistant.stand-in")}</p>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        )}
-        <p className="sr-only" role="status">
-          {step.kind === "working" && t("assistant.working")}
-        </p>
-      </div>
-    </div>
+
+          <div className="assistant__now" ref={setFoot}>
+            {typing && !text && <ReadyRow picked={picked} onPick={askReady} />}
+            {listening && (
+              <p
+                className={`assistant__hint${hearing.deaf ? " is-deaf" : ""}`}
+                role={hearing.deaf ? "alert" : undefined}
+              >
+                {hearing.deaf ? (
+                  t("assistant.cant-hear")
+                ) : (
+                  <>
+                    {t("assistant.pause-or")}{" "}
+                    <kbd className="assistant__key">{KEY_LABELS.enter}</kbd>
+                  </>
+                )}
+              </p>
+            )}
+            {working && (
+              <p className="assistant__hint" role="status">
+                {t("assistant.working")}
+              </p>
+            )}
+            {speaking && !listening && (
+              <button type="button" className="assistant__act" onClick={hush}>
+                <span className="assistant__talk" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                {t("assistant.stop-voice")}
+              </button>
+            )}
+            {!speaking && !begun && info?.hears && ASK_NEXT.includes(step.kind) && (
+              <button
+                type="button"
+                className="assistant__act assistant__act--speak"
+                onClick={() => void listen()}
+              >
+                <Icon name="mic" className="size-3.5 shrink-0" />
+                {t("assistant.speak")}
+              </button>
+            )}
+            <div className="assistant__actions" ref={setActions} hidden={begun} />
+            {begun && text.trim() && (
+              <div className="assistant__actions">
+                <button
+                  type="button"
+                  className="assistant__act assistant__act--main"
+                  onClick={submit}
+                >
+                  {t("assistant.ask-now")}
+                  <kbd className="assistant__key">{KEY_LABELS.enter}</kbd>
+                </button>
+              </div>
+            )}
+            <Foot>{next()}</Foot>
+          </div>
+        </div>
+      </FootPlace>
+    </Begun>
   );
 
-  function choicesFor(now: Step): Choice[] {
-    switch (now.kind) {
-      case "choose": {
-        const actions = now.actions.map((action, index) => ({
-          id: String(index),
-          ...actionText(action, t),
-          pick: () => act(action),
-        }));
-        // Two close meanings are the whole question; the words in the bar
-        // are the way out. Unrelated ones may all be wrong.
-        if (isPageOrBill(now.actions)) return actions;
-        const other = () => type(request?.text);
-        return [...actions, { id: "other", label: t("assistant.something-else"), pick: other }];
+  /** What can be done at this step, in the last row. The cards for a change
+   * have their own. */
+  function next(): ReactNode {
+    switch (step.kind) {
+      case "listening":
+      case "working":
+        return <Action label={t("assistant.cancel")} shortcut="escape" onPress={() => type()} />;
+      case "answer":
+      case "time":
+        return <OpenPage key={request?.text} look={step.look} />;
+      case "together": {
+        const [first] = step.looks;
+        const one = new Set(step.looks.map((look) => look.kind)).size === 1;
+        return first && one && <OpenPage key={request?.text} look={first} />;
       }
-      case "perhaps":
-        return [
-          {
-            id: "page",
-            ...actionText({ kind: "look", look: now.page }, t),
-            pick: () => look(now.page),
-          },
-        ];
-      case "choosePlace":
-        return now.places.map((place) => ({
-          id: place.timeZone,
-          label: place.name,
-          note: place.country,
-          pick: () => setStep({ kind: "time", place }),
-        }));
-      case "chooseBill":
-        return [
-          {
-            id: "electricity",
-            label: t("electricity.title"),
-            pick: () => setStep({ kind: "bill", bill: "electricity" }),
-          },
-          {
-            id: "internet",
-            label: t("internet.title"),
-            pick: () => setStep({ kind: "bill", bill: "internet" }),
-          },
-          {
-            id: "other",
-            label: t("assistant.another-bill"),
-            note: t("assistant.another-bill-note"),
-            pick: () => openPage("/bills"),
-          },
-        ];
+      case "noPlan":
+        return <OpenPage look={{ kind: "openScreen", route: "/events" }} />;
+      case "done":
+        return <Action label={t("notes.undo")} shortcut="undo" onPress={undo} />;
+      case "failed":
+        return (
+          <Action
+            label={t("assistant.try-again")}
+            shortcut="enter"
+            tone="main"
+            onPress={() => (request ? void ask(request) : type())}
+          />
+        );
       default:
-        return [];
+        return (
+          <>
+            {AGAIN.includes(step.kind) && info?.hears && (
+              <Action label={t("assistant.say-again")} icon="mic" onPress={() => void listen()} />
+            )}
+            {["unclear", "beyond"].includes(step.kind) && (
+              <Action
+                label={t("assistant.examples")}
+                tone="main"
+                shortcut="enter"
+                onPress={() => setStep({ kind: "help" })}
+              />
+            )}
+          </>
+        );
     }
   }
 
-  function body(): ReactNode {
+  function undo() {
+    if (step.kind !== "done") return;
+    const text = step.done.undone;
+    api
+      .assistantUndo()
+      .then(() => {
+        void announcePlansChanged();
+        setStep({ kind: "undone", text });
+      })
+      .catch(() => setStep({ kind: "failed" }));
+  }
+
+  function result(): ReactNode {
     switch (step.kind) {
       case "typing":
       case "listening":
@@ -489,21 +568,15 @@ export function AssistantWindow() {
         return null;
       case "time":
         return <WorldTimeAnswer place={step.place} />;
-      case "day":
-        return <DayAnswer date={step.date} />;
-      case "festival":
-        return <FestivalAnswer name={step.name} />;
-      case "bill":
-        return step.bill === "electricity" ? <ElectricityAnswer /> : <InternetAnswer />;
+      case "answer":
+        return <AnswerTo look={step.look} />;
       case "together":
         return <Together looks={step.looks} onLook={look} />;
-      case "chooseBill":
-        return <Choices title={t("assistant.which-bill")} choices={choices} />;
       case "change":
         return (
           <ChangeCard
             change={step.change}
-            onCancel={close}
+            onCancel={() => type()}
             onDone={(done) => {
               hush();
               setStep({ kind: "done", done });
@@ -514,26 +587,11 @@ export function AssistantWindow() {
       case "done":
         return (
           <div className="assistant__saved" role="status">
-            <Icon name="checkmark" className="size-5 shrink-0 text-positive" />
-            <span className="min-w-0 flex-1">
-              <span className="assistant__title block">{step.done.title}</span>
-              <span className="assistant__note truncate">{step.done.about}</span>
-            </span>
-            <button
-              type="button"
-              className="assistant__quiet"
-              onClick={() =>
-                api
-                  .assistantUndo()
-                  .then(() => {
-                    void announcePlansChanged();
-                    setStep({ kind: "undone", text: step.done.undone });
-                  })
-                  .catch(() => setStep({ kind: "failed" }))
-              }
-            >
-              {t("notes.undo")}
-            </button>
+            <Icon name="checkmark" className="size-6 shrink-0 text-positive" />
+            <div className="min-w-0 flex-1">
+              <p className="assistant__title">{step.done.title}</p>
+              <p className="assistant__note truncate">{step.done.about}</p>
+            </div>
           </div>
         );
       case "undone":
@@ -544,27 +602,78 @@ export function AssistantWindow() {
         );
       case "noPlan":
         return (
-          <div className="assistant__answers">
-            <section aria-live="polite">
-              <h1 className="assistant__title">
-                {t("assistant.no-plan").replace("{title}", step.title)}
-              </h1>
-              <p className="assistant__note">{t("assistant.no-plan-hint")}</p>
-            </section>
-            <PageButton route="/events" />
-          </div>
-        );
-      case "choose":
-        return (
-          <Choices
-            title={t(isPageOrBill(step.actions) ? "assistant.page-or-bill" : "assistant.which")}
-            choices={choices}
+          <Told
+            title={t("assistant.no-plan").replace("{title}", step.title)}
+            hint={t("assistant.no-plan-hint")}
           />
         );
-      case "perhaps":
-        return <Choices title={t("assistant.perhaps")} choices={choices} />;
+      case "choose": {
+        const choices = step.actions.map((action, index) => ({
+          id: String(index),
+          ...nameOf(action, t),
+          pick: () => act(action),
+        }));
+        // Two close meanings are the whole question; the words in the bar
+        // are the way out. Unrelated ones may all be wrong.
+        if (isPageOrBill(step.actions)) {
+          return <Choices title={t("assistant.page-or-bill")} choices={quietly(choices)} />;
+        }
+        const other = {
+          id: "other",
+          label: t("assistant.something-else"),
+          pick: () => type(request?.text),
+        };
+        return <Choices title={t("assistant.which")} choices={quietly([...choices, other])} />;
+      }
+      case "perhaps": {
+        const guess: Choice = {
+          id: "guess",
+          ...nameOf({ kind: "look", look: step.look }, t),
+          pick: () => look(step.look),
+        };
+        return <Choices title={t("assistant.perhaps")} choices={quietly([guess])} />;
+      }
       case "choosePlace":
-        return <Choices title={t("assistant.which-place")} choices={choices} />;
+        return (
+          <Choices
+            title={t("assistant.which-place")}
+            choices={quietly(
+              step.places.map((place) => ({
+                id: place.timeZone,
+                label: place.name,
+                note: place.country,
+                pick: () => setStep({ kind: "time", place, look: step.look }),
+              })),
+            )}
+          />
+        );
+      case "chooseBill":
+        return (
+          <Choices
+            title={t("assistant.which-bill")}
+            choices={quietly([
+              {
+                id: "electricity",
+                icon: "bolt",
+                label: t("electricity.title"),
+                pick: () => look({ kind: "bill", bill: "electricity" }),
+              },
+              {
+                id: "internet",
+                icon: "wifi",
+                label: t("internet.title"),
+                pick: () => look({ kind: "bill", bill: "internet" }),
+              },
+              {
+                id: "other",
+                icon: "bills",
+                label: t("assistant.another-bill"),
+                note: t("assistant.another-bill-note"),
+                pick: () => openPage("/bills"),
+              },
+            ])}
+          />
+        );
       case "unknownPlace":
         return (
           <UnknownPlace
@@ -576,64 +685,58 @@ export function AssistantWindow() {
                 .then((found) => look({ kind: "worldTime", place, found }))
                 .catch(() => setStep({ kind: "failed" }))
             }
-            again={again}
           />
         );
       case "several":
-        return (
-          <section aria-live="polite">
-            <h1 className="assistant__title">{t("assistant.several")}</h1>
-            <p className="assistant__note">{t("assistant.several-hint")}</p>
-          </section>
-        );
+        return <Told title={t("assistant.several")} hint={t("assistant.several-hint")} />;
       case "help":
         return (
-          <section aria-live="polite">
-            <h1 className="assistant__title mb-1">{t("assistant.can-ask")}</h1>
-            <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
-          </section>
+          <Choices
+            title={t("assistant.can-ask")}
+            choices={quietly(
+              [
+                t("assistant.example-day"),
+                t("assistant.example-time"),
+                t("assistant.example-plan"),
+              ].map((example) => ({
+                id: example,
+                label: example,
+                pick: () => void ask({ text: example, spoken: false }),
+              })),
+            )}
+          />
         );
       case "unclear":
-        return (
-          <section aria-live="polite">
-            <h1 className="assistant__title">{t("assistant.unclear")}</h1>
-            <p className="assistant__note">{t("assistant.unclear-hint")}</p>
-          </section>
-        );
+        return <Told title={t("assistant.unclear")} hint={t("assistant.unclear-hint")} />;
       case "beyond":
-        return (
-          <section aria-live="polite">
-            <h1 className="assistant__title">{t("assistant.beyond")}</h1>
-            <p className="assistant__note">{t("assistant.beyond-hint")}</p>
-          </section>
-        );
+        return <Told title={t("assistant.beyond")} hint={t("assistant.beyond-hint")} />;
       case "silent":
-        return (
-          <section aria-live="polite">
-            <h1 className="assistant__title">{t("assistant.silent")}</h1>
-            <p className="assistant__note">{t("assistant.silent-hint")}</p>
-          </section>
-        );
+        return <Told title={t("assistant.silent")} hint={t("assistant.silent-hint")} />;
       case "failed":
-        return (
-          <section role="alert">
-            <h1 className="assistant__title">{t("assistant.failed")}</h1>
-            <button
-              type="button"
-              className="assistant__btn mt-2.5 mb-0.5"
-              onClick={() => (request ? void ask(request) : type())}
-            >
-              {t("assistant.try-again")}
-            </button>
-          </section>
-        );
+        return <Told title={t("assistant.failed")} />;
     }
+  }
+
+  /** Whoever has picked needn't hear the question to its end. */
+  function quietly(choices: Choice[]): Choice[] {
+    return choices.map((choice) => ({
+      ...choice,
+      pick: () => {
+        hush();
+        choice.pick();
+      },
+    }));
   }
 }
 
-/** A step that shows an answer, rather than asking or reporting something. */
-function isAnswer(step: Step): boolean {
-  return ["time", "day", "festival", "bill", "together"].includes(step.kind);
+/** Said in an answer's place, when there is none. */
+function Told({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <section role={hint ? undefined : "alert"} aria-live="polite">
+      <h1 className="assistant__title">{title}</h1>
+      {hint && <p className="assistant__note">{hint}</p>}
+    </section>
+  );
 }
 
 /** The Bills page or one bill: the pair that is hardest to tell apart. */
@@ -646,15 +749,19 @@ function isPageOrBill(actions: readonly AssistantAction[]): boolean {
   );
 }
 
-function actionText(
-  action: AssistantAction,
-  t: ReturnType<typeof useSettings>["t"],
-): Pick<Choice, "label" | "note"> {
+type TFn = ReturnType<typeof useSettings>["t"];
+
+/** What an action is, on a button that does it. */
+function nameOf(action: AssistantAction, t: TFn): Pick<Choice, "label" | "note" | "icon"> {
   if (action.kind === "change") {
     const { change } = action;
     return change.kind === "savePlan"
-      ? { label: t("assistant.save-as-plan").replace("{title}", change.plan.title) }
+      ? {
+          icon: "calendar",
+          label: t("assistant.save-as-plan").replace("{title}", change.plan.title),
+        }
       : {
+          icon: "calendar",
           label: t("assistant.move").replace("{title}", change.moving.title),
           note: <PlanWhen moving={change.moving} />,
         };
@@ -662,68 +769,54 @@ function actionText(
   const { look } = action;
   switch (look.kind) {
     case "worldTime":
-      return { label: t("assistant.time-in").replace("{place}", look.place) };
+      return { icon: "clock", label: t("assistant.time-in").replace("{place}", look.place) };
     case "day":
-      return { label: t("screen.date-details") };
+      return { icon: "calendar", label: <DayName date={look.date} /> };
     case "festival":
-      return { label: look.name };
+      return { icon: "calendar", label: look.name };
     case "bill":
       return look.bill
-        ? { label: t(look.bill === "electricity" ? "electricity.title" : "internet.title") }
-        : { label: t("assistant.find-bill"), note: t("assistant.find-bill-note") };
-    case "openScreen":
+        ? {
+            icon: "bills",
+            label: t(look.bill === "electricity" ? "electricity.title" : "internet.title"),
+          }
+        : {
+            icon: "bills",
+            label: t("assistant.find-bill"),
+            note: t("assistant.find-bill-note"),
+          };
+    case "nepse":
+      return { icon: "interest", label: t("assistant.nepse") };
+    case "weather":
+      return { icon: "weather", label: <WeatherName look={look} /> };
+    default: {
+      const route = pageOf(look);
       return {
-        label: t("assistant.open-the-page").replace("{screen}", screenName(look.route, t)),
-        note: look.route === "/bills" ? t("assistant.all-bills") : undefined,
+        icon: iconOf(route),
+        label: t("assistant.open-the-page").replace("{screen}", screenName(route, t)),
+        note: route === "/bills" ? t("assistant.all-bills") : undefined,
       };
+    }
   }
 }
 
-/** Things to ask, for a first look at an empty box. */
-function Examples({ onPick }: { onPick: (example: string) => void }) {
-  const { t } = useSettings();
-  const examples = [
-    t("assistant.example-day"),
-    t("assistant.example-time"),
-    t("assistant.example-plan"),
-  ];
-  return (
-    <div>
-      {examples.map((example) => (
-        <button
-          type="button"
-          key={example}
-          className="assistant__try"
-          onClick={() => onPick(example)}
-        >
-          {example}
-        </button>
-      ))}
-    </div>
-  );
+function iconOf(route: string): IconName {
+  return route.startsWith("/bills") ? "bills" : "openExternal";
+}
+
+function WeatherName({ look }: { look: Extract<AssistantLook, { kind: "weather" }> }) {
+  const { t, language } = useSettings();
+  const place = look.place ? placeName(look.place, language) : look.asked;
+  return [t("screen.weather"), place].filter(Boolean).join(" · ");
 }
 
 /** No clock is kept for that name: said plainly, and asked again, never
  * answered with somewhere else. */
-function UnknownPlace({
-  name,
-  onName,
-  again,
-}: {
-  name: string;
-  onName: (name: string) => void;
-  again: ReactNode;
-}) {
+function UnknownPlace({ name, onName }: { name: string; onName: (name: string) => void }) {
   const { t } = useSettings();
   const [right, setRight] = useState(name);
   return (
-    <form
-      aria-live="polite"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (right.trim()) onName(right);
-      }}
-    >
+    <section aria-live="polite">
       <h1 className="assistant__title">{t("assistant.unknown-place").replace("{name}", name)}</h1>
       <p className="assistant__note">{t("assistant.unknown-place-hint")}</p>
       <input
@@ -737,12 +830,15 @@ function UnknownPlace({
         aria-label={t("assistant.unknown-place-hint")}
         className="assistant__name"
       />
-      <div className="assistant__foot justify-end">
-        {again}
-        <button type="submit" disabled={!right.trim()} className="assistant__gold">
-          {t("assistant.use-name")}
-        </button>
-      </div>
-    </form>
+      <Foot>
+        <Action
+          label={t("assistant.use-name")}
+          shortcut="enter"
+          tone="main"
+          disabled={!right.trim()}
+          onPress={() => onName(right)}
+        />
+      </Foot>
+    </section>
   );
 }

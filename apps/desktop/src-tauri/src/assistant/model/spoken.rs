@@ -36,6 +36,9 @@ pub struct Spoken {
     sound: Vec<f32>,
     /// Samples already looked at.
     judged: usize,
+    /// The start of `sound` at [`RATE`]: all of it that later sound can't
+    /// change any more.
+    heard: Vec<f32>,
     /// The quietest block so far: the room itself.
     room: f32,
     loud: Duration,
@@ -48,6 +51,7 @@ impl Spoken {
             rate,
             sound: Vec::new(),
             judged: 0,
+            heard: Vec::new(),
             room: f32::MAX,
             loud: Duration::ZERO,
             quiet: Duration::ZERO,
@@ -56,6 +60,7 @@ impl Spoken {
 
     pub fn add(&mut self, samples: &[f32]) {
         self.sound.extend_from_slice(samples);
+        at_rate(&self.sound, self.rate, &mut self.heard, false);
         let block = (self.rate as usize * BLOCK.as_millis() as usize / 1000).max(1);
         while self.sound.len() - self.judged >= block {
             let level = level(&self.sound[self.judged..self.judged + block]);
@@ -86,6 +91,15 @@ impl Spoken {
         }
     }
 
+    /// How much of the pause that ends it has gone by, 0 to 1.
+    pub fn pause(&self) -> f32 {
+        if self.has_words() {
+            (self.quiet.as_secs_f32() / PAUSE.as_secs_f32()).min(1.0)
+        } else {
+            0.0
+        }
+    }
+
     /// How loud it was in the last moment: 0 for a quiet room, 1 for a loud
     /// voice. In steps the ear hears as even, so a soft voice shows too.
     pub fn loudness(&self) -> f32 {
@@ -102,9 +116,46 @@ impl Spoken {
         self.loud >= A_WORD
     }
 
+    /// What was said so far, at [`RATE`].
+    pub fn heard(&self) -> &[f32] {
+        &self.heard
+    }
+
     /// All of it, at [`RATE`].
-    pub fn into_sound(self) -> Vec<f32> {
-        at_rate(&self.sound, self.rate, RATE)
+    pub fn into_sound(mut self) -> Vec<f32> {
+        at_rate(&self.sound, self.rate, &mut self.heard, true);
+        self.heard
+    }
+}
+
+/// The words to show while someone is still speaking.
+///
+/// The model doesn't follow a voice: it is given the sound so far again and
+/// again, and gets the word being spoken wrong until it is over. So a word
+/// counts once two hearings in a row have it.
+#[derive(Default)]
+pub struct Sure {
+    last: Vec<String>,
+    shown: String,
+}
+
+impl Sure {
+    /// Takes what was heard this time; the words to show, when they changed.
+    pub fn hear(&mut self, text: &str) -> Option<&str> {
+        let now: Vec<String> = text.split_whitespace().map(str::to_owned).collect();
+        let agreed = now
+            .iter()
+            .zip(&self.last)
+            .take_while(|(now, last)| now == last)
+            .count();
+        let words = now[..agreed].join(" ");
+        self.last = now;
+        // Never fewer: the next hearing mostly has them again.
+        if words.is_empty() || self.shown.starts_with(&words) {
+            return None;
+        }
+        self.shown = words;
+        Some(&self.shown)
     }
 }
 
@@ -114,21 +165,31 @@ fn level(samples: &[f32]) -> f32 {
     (sum / samples.len().max(1) as f32).sqrt()
 }
 
-/// The same sound with `to` samples a second. A plain pick of every third
+/// The same sound with [`RATE`] samples a second. A plain pick of every third
 /// sample would fold hiss down into the voice, so each new one is weighed out
-/// of its neighbours (a windowed sinc), leaving out what `to` can't hold.
-fn at_rate(sound: &[f32], from: u32, to: u32) -> Vec<f32> {
+/// of its neighbours (a windowed sinc), leaving out what that rate can't hold.
+///
+/// Goes on where `made` stops. Unless this is `all` of the sound, it leaves
+/// out the end, which the sound to come has a part in.
+fn at_rate(sound: &[f32], from: u32, made: &mut Vec<f32>, all: bool) {
     /// Crossings of zero on each side: more is sharper and slower.
     const SIDE: f64 = 16.0;
-    if from == to || sound.is_empty() {
-        return sound.to_vec();
+    if from == RATE {
+        made.extend_from_slice(&sound[made.len()..]);
+        return;
     }
+    let to = RATE;
     let step = f64::from(from) / f64::from(to);
     let narrow = (1.0 / step).min(1.0);
     let reach = SIDE / narrow;
-    let length = (sound.len() as f64 / step) as usize;
-    (0..length)
-        .map(|index| {
+    let ready = if all {
+        sound.len() as f64
+    } else {
+        sound.len() as f64 - reach - 1.0
+    };
+    let length = (ready / step).max(0.0) as usize;
+    for index in made.len()..length {
+        made.push({
             let centre = index as f64 * step;
             let first = (centre - reach).ceil().max(0.0) as usize;
             let last = ((centre + reach) as usize).min(sound.len() - 1);
@@ -141,8 +202,8 @@ fn at_rate(sound: &[f32], from: u32, to: u32) -> Vec<f32> {
                 weights += weight;
             }
             (sum / weights) as f32
-        })
-        .collect()
+        });
+    }
 }
 
 fn sinc(x: f64) -> f64 {
@@ -237,16 +298,56 @@ mod tests {
                     })
                     .collect()
             };
-            let voice = at_rate(&wave(1000.0), from, RATE);
+            let at_rate = |sound: &[f32]| {
+                let mut made = Vec::new();
+                super::at_rate(sound, from, &mut made, true);
+                made
+            };
+            let voice = at_rate(&wave(1000.0));
             assert_eq!(voice.len(), RATE as usize, "{from}");
             for (at, sample) in voice.iter().enumerate().take(15_000).skip(1000) {
                 let expected = (at as f64 / f64::from(RATE) * 1000.0 * std::f64::consts::TAU).sin();
                 assert!((f64::from(*sample) - expected).abs() < 0.02, "{from} {at}");
             }
             if from > 2 * 12_000 {
-                assert!(level(&at_rate(&wave(12_000.0), from, RATE)[1000..15_000]) < 0.01);
+                assert!(level(&at_rate(&wave(12_000.0))[1000..15_000]) < 0.01);
             }
         }
-        assert!(at_rate(&[], 48_000, RATE).is_empty());
+    }
+
+    #[test]
+    fn a_little_at_a_time_gives_the_same_sound() {
+        let sound = [tone(200.0, 0.3, 400), tone(700.0, 0.1, 300)].concat();
+        let mut whole = Vec::new();
+        at_rate(&sound, MIC, &mut whole, true);
+        let spoken = after(&[sound]);
+        let sofar = spoken.heard().to_vec();
+        assert!(whole.len() - sofar.len() < 40, "{}", sofar.len());
+        assert_eq!(sofar[..], whole[..sofar.len()]);
+        assert_eq!(spoken.into_sound(), whole);
+        assert!(Spoken::new(MIC).into_sound().is_empty());
+    }
+
+    #[test]
+    fn the_ring_fills_only_after_someone_spoke() {
+        let quiet = |millis| tone(90.0, 0.001, millis);
+        assert!(after(&[quiet(2000)]).pause() < 0.001);
+        let word = [quiet(300), tone(200.0, 0.1, 500)].concat();
+        assert!(after(std::slice::from_ref(&word)).pause() < 0.05);
+        let half = after(&[word.clone(), quiet(650)]).pause();
+        assert!((0.4..0.6).contains(&half), "{half}");
+        assert!(after(&[word, quiet(1500)]).pause() > 0.99);
+    }
+
+    #[test]
+    fn a_word_shows_once_it_was_heard_twice() {
+        let mut sure = Sure::default();
+        assert_eq!(sure.hear(""), None);
+        assert_eq!(sure.hear("आजको"), None);
+        assert_eq!(sure.hear("आज कति"), None, "the first guess was wrong");
+        assert_eq!(sure.hear("आज कति गर्दै"), Some("आज कति"));
+        assert_eq!(sure.hear("आज"), None, "never fewer");
+        assert_eq!(sure.hear("आज कति गते हो"), None);
+        assert_eq!(sure.hear("आज कति गते हो"), Some("आज कति गते हो"));
     }
 }

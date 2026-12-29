@@ -2,58 +2,66 @@ import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 
 /** How many of the latest moments are drawn. */
-export const MOMENTS = 44;
+export const MOMENTS = 18;
+
+/** What the microphone gives, as the bar shows it. */
+export interface Hearing {
+  /** The latest moments, 0 to 1, oldest first; none until it hears. */
+  loudness: readonly number[];
+  /** The words so far. */
+  words: string;
+  /** How much of the pause that ends the request has gone by, 0 to 1. */
+  pause: number;
+  /** Open for a while, and nobody spoke. */
+  deaf: boolean;
+}
+
+export const NOT_YET: Hearing = { loudness: [], words: "", pause: 0, deaf: false };
+
+const RING = 2 * Math.PI * 18;
 
 /**
- * The microphone at work, in the bar's own row: a line that moves with the
- * voice, and the two ways to end it. It also ends by itself after a pause,
- * but nobody has to wait for that, or wonder whether it noticed.
+ * The microphone at work, in the bar's own row: the words as they are made
+ * out, a line that moves with the voice, and a ring that fills while nothing
+ * is said. When it is full the request goes by itself; the button sends it
+ * sooner.
  *
- * `loudness` is the latest moments, 0 to 1, oldest first; none until the
- * microphone hears. Until it does, this must not look as if it did: what is
- * said then is lost.
+ * Until the microphone hears, this must not look as if it did: what is said
+ * then is lost.
  */
-export function Listening({
-  loudness,
-  onSend,
-  onCancel,
-}: {
-  loudness: readonly number[];
-  onSend: () => void;
-  onCancel: () => void;
-}) {
+export function Listening({ hearing, onSend }: { hearing: Hearing; onSend: () => void }) {
   const { t } = useSettings();
+  const { loudness, words, pause, deaf } = hearing;
   const opened = loudness.length > 0;
-  const quiet = Array.from({ length: MOMENTS - loudness.length }, () => 0);
+  const moments = [...Array<number>(MOMENTS).fill(0), ...loudness].slice(-MOMENTS);
   return (
     <>
-      <button
-        type="button"
-        className="assistant__small"
-        onClick={onCancel}
-        aria-label={t("assistant.cancel-listening")}
-        title={`${t("assistant.cancel-listening")} (Esc)`}
-      >
-        <Icon name="close" className="size-3.5" />
-      </button>
-      <p className="sr-only" aria-live="assertive">
-        {opened && t("assistant.listening")}
+      {/* The end of a long request is what was just said. */}
+      <p className="assistant__words" aria-live="polite">
+        <span>
+          {words ? (
+            words.split(" ").map((word, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a word is its place in the sentence
+              <span key={`${index}-${word}`} className="assistant__word">
+                {word}{" "}
+              </span>
+            ))
+          ) : (
+            <span className="assistant__waiting">
+              {t(opened ? "assistant.listening" : "assistant.opening-microphone")}
+            </span>
+          )}
+        </span>
       </p>
-      {opened ? (
-        <div className="assistant__wave" aria-hidden="true">
-          {[...quiet, ...loudness].map((level, index) => (
-            <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
-              key={index}
-              style={{ transform: `scaleY(${Math.max(0.1, level)})` }}
-            />
-          ))}
-        </div>
-      ) : (
-        <p className="assistant__late" role="status">
-          {t("assistant.opening-microphone")}
-        </p>
-      )}
+      <div className={`assistant__wave${deaf ? " is-deaf" : ""}`} aria-hidden="true">
+        {moments.map((level, index) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
+            key={index}
+            style={{ transform: `scaleY(${Math.max(0.1, level)})` }}
+          />
+        ))}
+      </div>
       <button
         type="button"
         disabled={!opened}
@@ -62,7 +70,16 @@ export function Listening({
         aria-label={t("assistant.send")}
         title={`${t("assistant.send")} (↵)`}
       >
-        <Icon name="send" className="size-3.5" />
+        <Icon name="send" className="size-4" />
+        <svg viewBox="0 0 40 40" className="assistant__ring" aria-hidden="true">
+          <circle
+            cx="20"
+            cy="20"
+            r="18"
+            strokeDasharray={RING}
+            strokeDashoffset={RING * (1 - pause)}
+          />
+        </svg>
       </button>
     </>
   );

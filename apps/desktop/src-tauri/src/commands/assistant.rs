@@ -50,6 +50,9 @@ static ALLOWED: AtomicBool = AtomicBool::new(!cfg!(target_os = "macos"));
 static GATE: Mutex<Gate> = Mutex::new(Gate::new());
 /// How to take back the last change, while it is still offered.
 static UNDO: Mutex<Option<Undo>> = Mutex::new(None);
+/// Whether the window holds something that a click elsewhere mustn't lose; see
+/// [`assistant_keep`].
+static KEPT: AtomicBool = AtomicBool::new(false);
 /// Counts the requests, so a late answer to an earlier one offers nothing.
 static ASKED: AtomicU64 = AtomicU64::new(0);
 /// When the shortcut went down.
@@ -92,12 +95,12 @@ fn understands() -> bool {
     has(AssistantPart::Understands) || engine().is_some_and(Engine::is_complete)
 }
 
-/// It can listen: this engine knows how, and has what it needs.
 /// Whether it can say an answer aloud.
 fn speaks() -> bool {
     engine().is_some_and(|engine| engine.speaking().is_some())
 }
 
+/// It can listen: this engine knows how, and has what it needs.
 fn hears() -> bool {
     engine().is_some_and(|engine| {
         engine.hearing().is_some() && (engine.is_complete() || has(AssistantPart::Hears))
@@ -269,7 +272,8 @@ pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Resul
                 .and_then(|engine| engine.hearing())
                 .ok_or(NO_ENGINE)?
                 .hear(&ends, &|now| {
-                    if matches!(now, AssistantMicrophone::Hears { loudness } if loudness > 0.0) {
+                    if matches!(now, AssistantMicrophone::Hears { loudness, .. } if loudness > 0.0)
+                    {
                         ALLOWED.store(true, Ordering::Relaxed);
                     }
                     let _ = microphone.send(now);
@@ -451,9 +455,17 @@ pub fn assistant_hide(app: AppHandle<Wry>) {
 }
 
 fn put_away(app: &AppHandle<Wry>) {
+    KEPT.store(false, Ordering::Relaxed);
     float_window::hide(app, ASSISTANT);
     let _ = app.emit_to(ASSISTANT, HIDDEN, ());
     ask_place::save(app);
+}
+
+/// Whether the window stays when the user clicks somewhere else: an answer is
+/// often wanted beside the work it was asked for. The empty bar goes away.
+#[tauri::command]
+pub fn assistant_keep(keep: bool) {
+    KEPT.store(keep, Ordering::Relaxed);
 }
 
 /// Moves the window with the pointer, from any empty part of its page.
@@ -483,7 +495,7 @@ pub fn quitting() {
 
 /// Puts the window away when the user clicks somewhere else.
 pub fn focus_changed(window: &tauri::Window<Wry>, focused: bool) {
-    if float_window::clicked_away(ASSISTANT, focused) {
+    if float_window::clicked_away(ASSISTANT, focused) && !KEPT.load(Ordering::Relaxed) {
         let listening = LISTENING
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -496,9 +508,14 @@ pub fn focus_changed(window: &tauri::Window<Wry>, focused: bool) {
     }
 }
 
-/// Fits the window to what it shows now. `true` when it opens upwards, and
-/// the page's bar belongs at the bottom.
+/// Fits the window to what it shows now, `smoothly` or at once. `true` when it
+/// opens upwards, and the page's bar belongs at the bottom.
 #[tauri::command]
-pub fn assistant_fit(window: WebviewWindow<Wry>, height: f64, bar: f64) -> bool {
-    window.label() == ASSISTANT && ask_place::fit(&window, height, bar)
+pub async fn assistant_fit(
+    window: WebviewWindow<Wry>,
+    height: f64,
+    bar: f64,
+    smoothly: bool,
+) -> bool {
+    window.label() == ASSISTANT && ask_place::fit(&window, height, bar, smoothly)
 }

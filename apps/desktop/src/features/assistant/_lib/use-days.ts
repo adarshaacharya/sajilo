@@ -16,6 +16,7 @@ export function useDays(dates: readonly NepaliDate[]): Days | null {
 
   useEffect(() => {
     let live = true;
+    if (!key) return setFound(null);
     const asked = key.split(",").map((date) => date.split("-").map(Number));
     Promise.all([
       api.today(),

@@ -453,6 +453,17 @@
     "in Devanagari": {
       "calls": [],
       "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "date": "हिजो = yesterday"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
     }
   },
   "hospital ko number chahiyo": {
