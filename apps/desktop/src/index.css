@@ -7617,6 +7617,36 @@ input[type="search"]::-webkit-search-decoration {
   letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
+/* Several sentences to read, not one thing to see. */
+.assistant__reading {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 24px;
+}
+.assistant__plans {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.assistant__plans li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+}
+.assistant__plans li > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant__plans li > :last-child {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
 .assistant__change {
   display: inline-block;
   margin-left: 10px;

@@ -80,7 +80,77 @@ interface SaidWeather {
   sky: string;
 }
 
-const money = (amount: number) => `${Math.round(amount)} रुपैयाँ`;
+/** "3 लाख 6 हजार 800": how a large number is said, in whole ones. */
+function inWords(amount: number): string {
+  let left = Math.round(Math.abs(amount));
+  const parts: string[] = [];
+  for (const [size, name] of [
+    [10_000_000, "करोड"],
+    [100_000, "लाख"],
+    [1000, "हजार"],
+  ] as const) {
+    if (left >= size) parts.push(`${Math.floor(left / size)} ${name}`);
+    left %= size;
+  }
+  if (left > 0 || parts.length === 0) parts.push(String(left));
+  return parts.join(" ");
+}
+
+const money = (amount: number) => `${inWords(amount)} रुपैयाँ`;
+
+/** "152 रुपैयाँ 39 पैसा", while the sum is small enough for it to matter. */
+function withPaisa(amount: number): string {
+  const paisa = Math.round(amount * 100);
+  if (amount >= 1000 || paisa % 100 === 0) return money(amount);
+  return `${Math.floor(paisa / 100)} रुपैयाँ ${paisa % 100} पैसा`;
+}
+
+/** An amount someone named, which may be a half: "2.5". */
+const much = (amount: number) =>
+  Number.isInteger(amount) ? inWords(amount) : String(Math.round(amount * 100) / 100);
+
+const CURRENCIES: Record<string, string> = {
+  INR: "भारतीय रुपैयाँ",
+  USD: "अमेरिकी डलर",
+  EUR: "युरो",
+  GBP: "ब्रिटिस पाउन्ड",
+  CHF: "स्विस फ्र्याङ्क",
+  AUD: "अस्ट्रेलियन डलर",
+  CAD: "क्यानेडियन डलर",
+  SGD: "सिंगापुर डलर",
+  JPY: "जापानी येन",
+  CNY: "चिनियाँ युआन",
+  SAR: "साउदी रियाल",
+  QAR: "कतारी रियाल",
+  THB: "थाई भाट",
+  AED: "युएई दिराम",
+  MYR: "मलेसियन रिङ्गेट",
+  KRW: "कोरियन वन",
+  SEK: "स्विडिस क्रोनर",
+  DKK: "डेनिस क्रोनर",
+  HKD: "हङकङ डलर",
+  KWD: "कुवेती दिनार",
+  BHD: "बहराइन दिनार",
+  OMR: "ओमानी रियाल",
+};
+
+/** As much as is listened to: whole sentences, and always one. */
+const LISTENED_TO = 220;
+function opening(text: string): string {
+  let said = "";
+  for (const sentence of text.split(/(?<=।)\s*/)) {
+    if (said && said.length + sentence.length > LISTENED_TO) break;
+    said = `${said} ${sentence}`.trim();
+  }
+  return said;
+}
+
+interface SaidPlan {
+  title: string;
+  time: PlanTime | null;
+  /** Null where the day has been said already. */
+  day: SaidDay | null;
+}
 
 export const spoken = {
   /** `where` is empty for the time here, which goes by itself. */
@@ -146,6 +216,43 @@ export const spoken = {
   noWeatherThere: "त्यहाँको मौसम मसँग छैन।",
   beyondForecast: "त्यति टाढाको मौसम थाहा छैन।",
   notReached: "अहिले ल्याउन सकिनँ। इन्टरनेट हेर्नुहोस्।",
+  /** Goes before a number that is no longer fresh. */
+  lastKnown: (when: string) => `नयाँ आएको छैन, ${when}को हो।`,
+  noPrice: "यसको भाउ मसँग छैन।",
+  metal: (name: string, amount: number, unit: "tola" | "gram", worth: number) =>
+    `${name} ${much(amount)} ${unit === "tola" ? "तोला" : "ग्राम"}को ${money(worth)}।`,
+  fuel: (name: string, cylinder: boolean, price: number) =>
+    `${name} ${cylinder ? "एउटाको" : "एक लिटरको"} ${money(price)}।`,
+  forex: (currency: string, amount: number, fromRupees: boolean, worth: number) => {
+    const name = CURRENCIES[currency] ?? "";
+    return fromRupees
+      ? `${money(amount)}को ${worth < 10 ? much(worth) : inWords(worth)} ${name}।`
+      : `${much(amount)} ${name}को ${withPaisa(worth)}।`;
+  },
+  /** Without the company: its English name would be read out wrong, and it is
+   * on the screen. */
+  share: (price: number, change: number) => {
+    const by = Math.round(Math.abs(change));
+    return `यो शेयरको भाउ ${money(price)}।${
+      by === 0 ? "" : ` ${money(by)}ले ${change > 0 ? "बढेको" : "घटेको"}।`
+    }`;
+  },
+  rashifal: (sign: string, reading: string) => `${sign} राशि। ${opening(reading)}`,
+  noSign: "पहिले राशिफल पेजमा आफ्नो राशि छान्नुहोस्।",
+  nextHoliday: (name: string, day: SaidDay) =>
+    `अर्को बिदा ${name}, ${dayWords(day)}${day.away > 2 ? `, अबको ${day.away} दिनमा` : ""}।`,
+  plans: (day: SaidDay | null, count: number, first: SaidPlan[]) => {
+    const when = day ? (NEAR[day.away] ?? dayWords(day)) : "";
+    if (count === 0) return `${when} कुनै योजना छैन।`.trim();
+    const some = first
+      .slice(0, 2)
+      .map(({ title, time, day: on }) =>
+        [on && (NEAR[on.away] ?? dayWords(on)), time && clockWords(time), withoutNumbers(title)]
+          .filter(Boolean)
+          .join(" "),
+      );
+    return `${when} ${count} वटा योजना छ${count > 1 ? "न्" : ""}। ${some.join("। ")}।`.trim();
+  },
   /** Asks; nothing is saved by hearing it. */
   savePlan: (title: string, day: SaidDay, time: PlanTime | null) =>
     `${withoutNumbers(title)}, ${dayWords(day)}${time ? `, ${clockWords(time)}` : ""}। सेभ गरौँ?`,

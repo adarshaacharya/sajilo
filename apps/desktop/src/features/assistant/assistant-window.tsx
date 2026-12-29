@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Icon, type IconName } from "../../shared/components/icon";
 import { useSettings } from "../../shared/context/settings-context";
 import { useAssistant } from "../../shared/lib/assistant";
+import type { Language } from "../../shared/lib/i18n";
 import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
 import { placeName } from "../../shared/lib/places";
@@ -10,6 +11,7 @@ import type { AssistantAction } from "../../types/api/AssistantAction";
 import type { AssistantChange } from "../../types/api/AssistantChange";
 import type { AssistantLook } from "../../types/api/AssistantLook";
 import type { WorldPlace } from "../../types/api/WorldPlace";
+import { fuelName, fuelNepaliName, metalName, metalNepaliName } from "../bazar/_lib/format";
 import { AnswerTo } from "./_components/answer-to";
 import { WorldTimeAnswer } from "./_components/answers";
 import { ChangeCard, type Done } from "./_components/change-card";
@@ -103,7 +105,7 @@ interface Request {
  * never is.
  */
 export function AssistantWindow() {
-  const { t } = useSettings();
+  const { t, language } = useSettings();
   const info = useAssistant();
   const [step, setStep] = useState<Step>({ kind: "typing" });
   const [request, setRequest] = useState<Request | null>(null);
@@ -610,7 +612,7 @@ export function AssistantWindow() {
       case "choose": {
         const choices = step.actions.map((action, index) => ({
           id: String(index),
-          ...nameOf(action, t),
+          ...nameOf(action, t, language),
           pick: () => act(action),
         }));
         // Two close meanings are the whole question; the words in the bar
@@ -628,7 +630,7 @@ export function AssistantWindow() {
       case "perhaps": {
         const guess: Choice = {
           id: "guess",
-          ...nameOf({ kind: "look", look: step.look }, t),
+          ...nameOf({ kind: "look", look: step.look }, t, language),
           pick: () => look(step.look),
         };
         return <Choices title={t("assistant.perhaps")} choices={quietly([guess])} />;
@@ -752,7 +754,11 @@ function isPageOrBill(actions: readonly AssistantAction[]): boolean {
 type TFn = ReturnType<typeof useSettings>["t"];
 
 /** What an action is, on a button that does it. */
-function nameOf(action: AssistantAction, t: TFn): Pick<Choice, "label" | "note" | "icon"> {
+function nameOf(
+  action: AssistantAction,
+  t: TFn,
+  language: Language,
+): Pick<Choice, "label" | "note" | "icon"> {
   if (action.kind === "change") {
     const { change } = action;
     return change.kind === "savePlan"
@@ -789,6 +795,31 @@ function nameOf(action: AssistantAction, t: TFn): Pick<Choice, "label" | "note" 
       return { icon: "interest", label: t("assistant.nepse") };
     case "weather":
       return { icon: "weather", label: <WeatherName look={look} /> };
+    case "share":
+      return { icon: "interest", label: look.company };
+    case "metal":
+      return {
+        icon: "interest",
+        label: language === "ne" ? metalNepaliName(look.metal) : metalName(look.metal),
+      };
+    case "fuel":
+      return {
+        icon: "interest",
+        label: language === "ne" ? fuelNepaliName(look.fuel) : fuelName(look.fuel),
+      };
+    case "forex":
+      return {
+        icon: "interest",
+        label: look.from_npr
+          ? `Rs ${look.amount} → ${look.currency}`
+          : `${look.amount} ${look.currency}`,
+      };
+    case "rashifal":
+      return { icon: "openExternal", label: t("tab.rashifal") };
+    case "nextHoliday":
+      return { icon: "calendar", label: t("assistant.next-holiday") };
+    case "plans":
+      return { icon: "calendar", label: t("assistant.your-plans") };
     default: {
       const route = pageOf(look);
       return {

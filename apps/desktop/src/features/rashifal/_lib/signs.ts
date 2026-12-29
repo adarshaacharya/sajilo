@@ -1,5 +1,8 @@
 import type { RashiSign } from "../../../types/api/RashiSign";
 
+/** The setting that keeps the person's own sign. */
+export const MY_SIGN = "selectedRashi";
+
 export const SIGNS: readonly {
   id: RashiSign;
   en: string;

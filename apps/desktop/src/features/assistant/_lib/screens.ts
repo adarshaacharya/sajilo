@@ -60,5 +60,5 @@ const dayRoute = ({ year, month, day }: NepaliDate) => `/day?y=${year}&m=${month
 
 /** Whether the window answers it itself; the rest is only on its page. */
 export function isAnswered(look: AssistantLook): boolean {
-  return ["worldTime", "day", "festival", "bill", "nepse", "weather"].includes(look.kind);
+  return look.kind !== "openScreen";
 }

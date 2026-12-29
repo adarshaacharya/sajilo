@@ -26,9 +26,7 @@ import { ReadingCard, ReadingCardSkeleton } from "./_components/reading-card";
 import { SignFinder } from "./_components/sign-finder";
 import { SignGrid } from "./_components/sign-grid";
 import { publishedStamp } from "./_lib/format";
-import { SIGNS, validSign } from "./_lib/signs";
-
-const STORAGE_KEY = "selectedRashi";
+import { MY_SIGN, SIGNS, validSign } from "./_lib/signs";
 
 /** Who to credit, by source. Proper names, so not translated. */
 const SOURCES: Record<RashifalSource, { name: string; href: string }> = {
@@ -57,7 +55,7 @@ export function Rashifal() {
       ),
     [mutate, daily, period],
   );
-  const [storedSign, setStoredSign] = usePersistedString(STORAGE_KEY);
+  const [storedSign, setStoredSign] = usePersistedString(MY_SIGN);
   const mine = validSign(storedSign);
   const mineInfo = SIGNS.find((sign) => sign.id === mine);
   const [viewing, setViewing] = useState<RashiSign | null>(null);
