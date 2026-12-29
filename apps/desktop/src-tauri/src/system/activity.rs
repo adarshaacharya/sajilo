@@ -687,12 +687,13 @@ mod platform {
     use std::fs;
     use std::io::Read;
     use std::path::{Path, PathBuf};
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     use std::time::{Duration, Instant};
 
     use zbus::zvariant::{OwnedValue, Value};
 
     use super::super::dbus::session;
+    use super::super::host_env::host_command;
     use super::{Moment, Supported};
 
     const ASOUND: &str = "/proc/asound";
@@ -735,7 +736,7 @@ mod platform {
     /// recording stream is a "source output". `None` where `pactl` is not
     /// installed or does not answer within half a second.
     fn sound_server_recording() -> Option<bool> {
-        let mut child = Command::new("pactl")
+        let mut child = host_command("pactl")
             .args(["list", "short", "source-outputs"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

@@ -12,7 +12,7 @@ use sajilo_api::electricity::{BillDue, DueStage, ElectricityStatement, NeaAccoun
 use sajilo_api::load_state::LoadState;
 use sajilo_core::electricity::{self, REBATE_PERCENT, Stage, UnpaidBill};
 use sajilo_core::notify::PlannedNotification;
-use sajilo_providers::HttpClient;
+use sajilo_providers::{HttpClient, ProviderError};
 use tauri::{AppHandle, Manager, Wry};
 
 use crate::feed::Feed;
@@ -107,10 +107,7 @@ pub async fn set_nea_account(
     )
     .await
     .map_err(|error| {
-        if error
-            .to_string()
-            .contains(sajilo_providers::nea::NO_RECORDS)
-        {
+        if matches!(error, ProviderError::NotFound { .. }) {
             "NEA has no bills for these numbers. Check them against your bill.".to_owned()
         } else {
             "Couldn't reach NEA. Try again in a moment.".to_owned()

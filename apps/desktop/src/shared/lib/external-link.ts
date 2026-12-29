@@ -1,4 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { reportError } from "./error-report";
 import { api } from "./ipc";
 import { isKept } from "./popover-kept";
 
@@ -23,6 +24,7 @@ export async function openExternalLink(url: string) {
     // disappeared into the tray, which made a failed Linux launcher look like
     // the article itself had opened.
     console.error("Could not open external link", error);
+    reportError("link", error);
     const { message } = await import("@tauri-apps/plugin-dialog");
     // Worded for any link: a web page goes to the browser, an email address
     // to the mail app, and naming the wrong one sends people looking for the

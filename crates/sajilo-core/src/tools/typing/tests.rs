@@ -143,15 +143,10 @@ fn the_word_being_typed_waits() {
 }
 
 fn picks(learned: &[(&str, &str)], here: &[(&str, &str)]) -> Picks {
-    let map = |pairs: &[(&str, &str)]| {
-        pairs
-            .iter()
-            .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
-            .collect()
-    };
+    let owned = |(a, b): &(&str, &str)| ((*a).to_owned(), (*b).to_owned());
     Picks {
-        learned: map(learned),
-        here: map(here),
+        learned: learned.iter().map(owned).collect(),
+        here: here.iter().map(owned).collect(),
     }
 }
 

@@ -6,14 +6,26 @@ import { officeName, siteOf } from "../../../shared/lib/offices";
 import { usePlaces } from "../../../shared/lib/places";
 import { track } from "../../../shared/lib/usage";
 import type { Office } from "../../../types/api/Office";
+import type { OfficeEmail } from "../../../types/api/OfficeEmail";
 import type { OfficePerson } from "../../../types/api/OfficePerson";
 import type { OfficePhone } from "../../../types/api/OfficePhone";
+import type { SocialNetwork } from "../../../types/api/SocialNetwork";
+import { copyText } from "../../tools/_components/result-card";
 import { listOf, officeIcon } from "../_lib/office-lists";
 import { DirectoryIcon } from "./directory-icon";
-import { copyText } from "./result-card";
 
 /** Lines of one kind shown before "Show all": one office lists 28 phones. */
 const LINES = 4;
+
+/** The networks' own names, the same in both languages. */
+const NETWORKS: Record<SocialNetwork, string> = {
+  facebook: "Facebook",
+  x: "X",
+  youtube: "YouTube",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  linkedin: "LinkedIn",
+};
 
 /**
  * An office, told apart from a website by its building and its chevron: a tap
@@ -78,7 +90,9 @@ function OfficeDetail({
   readOn: string;
 }) {
   const { t, language } = useSettings();
-  const { phones = [], emails = [], people = [], complaints, website } = office;
+  const { phones = [], fax = [], emails = [], people = [], social = [], website } = office;
+  const { whatsapp, viber, complaints } = office;
+  const complainAt = complaints?.url;
   const source = office.source ?? office.website;
   const read = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
@@ -104,10 +118,10 @@ function OfficeDetail({
           <span className="text-[11px] text-text-muted">{t("offices.no-site")}</span>
         )}
         <CopyButton text={() => asText(office, place, language, t)} />
-        {complaints && (
+        {complainAt && (
           <button
             type="button"
-            onClick={() => openExternalLink(complaints)}
+            onClick={() => openExternalLink(complainAt)}
             className="settings-btn"
           >
             <Icon name="compose" className="size-3" />
@@ -120,8 +134,21 @@ function OfficeDetail({
         <Lines label={t("offices.phone")} items={phones}>
           {(phone) => <Phone key={phone.number} phone={phone} />}
         </Lines>
+        <Lines label="WhatsApp" items={whatsapp ? [whatsapp] : []}>
+          {(phone) => <WhatsApp key={phone.number} phone={phone} />}
+        </Lines>
+        <Lines label="Viber" items={viber ? [viber] : []}>
+          {(phone) => <Phone key={phone.number} phone={phone} />}
+        </Lines>
+        <Lines label={t("offices.fax")} items={fax}>
+          {(number) => (
+            <span key={number} className="block tabular-nums select-text">
+              {number}
+            </span>
+          )}
+        </Lines>
         <Lines label={t("offices.email")} items={emails}>
-          {(email) => <Email key={email} email={email} />}
+          {(email) => <Email key={email.address} email={email} />}
         </Lines>
         {(office.address || place) && (
           <Lines label={t("offices.address")} items={[office.address ?? place ?? ""]}>
@@ -131,6 +158,38 @@ function OfficeDetail({
         {people.map((person) => (
           <Person key={`${person.name}:${person.roles[0]}`} person={person} />
         ))}
+        {(complaints?.phones || complaints?.emails) && (
+          <Lines
+            label={t("offices.complaints")}
+            items={[
+              ...(complaints.phones ?? []).map((phone) => (
+                <Phone key={phone.number} phone={phone} />
+              )),
+              ...(complaints.emails ?? []).map((address) => (
+                <Email key={address} email={{ address }} />
+              )),
+            ]}
+          >
+            {(line) => line}
+          </Lines>
+        )}
+        {social.length > 0 && (
+          <>
+            <dt className="text-text-muted">{t("offices.social")}</dt>
+            <dd className="flex min-w-0 flex-wrap gap-x-2.5 gap-y-0.5">
+              {social.map(({ network, url }) => (
+                <button
+                  key={network}
+                  type="button"
+                  onClick={() => openExternalLink(url)}
+                  className={LINK}
+                >
+                  {NETWORKS[network]}
+                </button>
+              ))}
+            </dd>
+          </>
+        )}
       </dl>
 
       <p className="text-[10px] text-text-muted">
@@ -196,15 +255,33 @@ function Phone({ phone }: { phone: OfficePhone }) {
   );
 }
 
-function Email({ email }: { email: string }) {
+/** Opens a chat on WhatsApp's own page, which hands over to the app. */
+function WhatsApp({ phone }: { phone: OfficePhone }) {
+  const { tel } = phone;
+  if (!tel) return <Phone phone={phone} />;
   return (
     <button
       type="button"
-      onClick={() => openExternalLink(`mailto:${email}`)}
-      className={`block max-w-full break-all text-left ${LINK}`}
+      onClick={() => openExternalLink(`https://wa.me/${tel.replace("+", "")}`)}
+      className={`block tabular-nums ${LINK}`}
     >
-      {email}
+      {phone.number}
     </button>
+  );
+}
+
+function Email({ email }: { email: OfficeEmail }) {
+  return (
+    <span className="block">
+      <button
+        type="button"
+        onClick={() => openExternalLink(`mailto:${email.address}`)}
+        className={`max-w-full break-all text-left ${LINK}`}
+      >
+        {email.address}
+      </button>
+      {email.label && <span className="text-text-muted"> {email.label}</span>}
+    </span>
   );
 }
 
@@ -214,11 +291,14 @@ function Person({ person }: { person: OfficePerson }) {
     <>
       <dt className="max-w-[92px] text-text-muted">{roles(person)}</dt>
       <dd className="min-w-0 space-y-0.5 break-words">
-        <span className="block">{person.name}</span>
+        <span className="block">
+          {person.name}
+          {person.title && <span className="text-text-muted"> {person.title}</span>}
+        </span>
         {person.phones?.map((phone) => (
           <Phone key={phone.number} phone={phone} />
         ))}
-        {person.email && <Email email={person.email} />}
+        {person.email && <Email email={{ address: person.email }} />}
       </dd>
     </>
   );
@@ -285,7 +365,10 @@ function asText(
     officeName(office, language),
     line(t("offices.address"), office.address ?? place),
     line(t("offices.phone"), numbers(office.phones)),
-    line(t("offices.email"), office.emails?.join(", ")),
+    line("WhatsApp", office.whatsapp?.number),
+    line("Viber", office.viber?.number),
+    line(t("offices.fax"), office.fax?.join(", ")),
+    line(t("offices.email"), office.emails?.map((email) => email.address).join(", ")),
     line(t("offices.website"), office.website),
     ...(office.people ?? []).map((person) => {
       const role = person.roles.find((item) => item !== "other");
@@ -294,6 +377,16 @@ function asText(
         [person.name, numbers(person.phones), person.email].filter(Boolean).join(", "),
       );
     }),
+    line(
+      t("offices.complaints"),
+      [
+        office.complaints?.url,
+        numbers(office.complaints?.phones),
+        office.complaints?.emails?.join(", "),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ),
   ]
     .filter(Boolean)
     .join("\n");

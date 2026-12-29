@@ -24,6 +24,7 @@ export const TABS: readonly {
     | "keeperEnabled"
     | "focusEnabled"
     | "notesEnabled"
+    | "directoryEnabled"
     | "toolsEnabled"
     | "jobsEnabled"
     | "billsEnabled"
@@ -36,6 +37,7 @@ export const TABS: readonly {
   { to: "/bazar", labelKey: "tab.bazar", icon: "bazar", module: "bazarEnabled" },
   { to: "/rashifal", labelKey: "tab.rashifal", icon: "rashifal", module: "rashifalEnabled" },
   { to: "/radio", labelKey: "tab.radio", icon: "radio", module: "radioEnabled" },
+  { to: "/directory", labelKey: "tab.directory", icon: "government", module: "directoryEnabled" },
   { to: "/tools", labelKey: "tab.tools", icon: "tools", module: "toolsEnabled" },
   { to: "/focus", labelKey: "tab.focus", icon: "focus", module: "focusEnabled" },
   { to: "/notes", labelKey: "tab.notes", icon: "notes", module: "notesEnabled" },

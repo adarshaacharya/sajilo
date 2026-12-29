@@ -11,7 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sajilo_core::config::check::{email, web_url};
 use sajilo_core::config::offices::{
-    Office, OfficeKind, OfficePerson, OfficePhone, OfficeRole, OfficeStatus, OfficesPack,
+    Office, OfficeComplaints, OfficeEmail, OfficeKind, OfficePerson, OfficePhone, OfficeRole,
+    OfficeSocial, OfficeStatus, OfficesPack, SocialNetwork,
 };
 use sajilo_core::places;
 use serde::Deserialize;
@@ -40,7 +41,15 @@ struct Entry {
     address: String,
     phones: Vec<Line>,
     toll_free: Vec<Line>,
+    #[serde(default)]
+    whatsapp: String,
+    #[serde(default)]
+    viber: String,
+    #[serde(default)]
+    fax: String,
     emails: Vec<Email>,
+    #[serde(default)]
+    social: BTreeMap<String, String>,
     people: Vec<Person>,
     complaints: Vec<Complaint>,
     keywords: String,
@@ -57,6 +66,7 @@ struct Line {
 
 #[derive(Deserialize)]
 struct Email {
+    label: String,
     email: String,
 }
 
@@ -74,6 +84,8 @@ struct Person {
 #[derive(Deserialize)]
 struct Complaint {
     url: String,
+    phone: String,
+    email: String,
 }
 
 /// Names and places corrected by hand, by office id.
@@ -160,12 +172,12 @@ fn office(
         }
     };
     let website = link("website", &entry.website);
-    let complaints = entry
-        .complaints
+    let complaint_page = complaint_page(entry).and_then(|url| link("complaints", url));
+    let social = entry
+        .social
         .iter()
-        // One site links its complaint system's admin page.
-        .find(|c| !c.url.is_empty() && !c.url.contains("/admin/"))
-        .and_then(|c| link("complaints", &c.url));
+        .filter_map(|(network, url)| social(network, url))
+        .collect();
     // Worth keeping only when it isn't the office's own site.
     let source = entry
         .sources
@@ -184,20 +196,24 @@ fn office(
             }
         }
     };
-    let mut emails: Vec<String> = Vec::new();
+    let mut emails: Vec<OfficeEmail> = Vec::new();
     for line in &entry.emails {
-        if let Some(email) = address(&line.email)
-            && !emails.contains(&email)
+        if let Some(address) = address(&line.email)
+            && !emails.iter().any(|email| email.address == address)
         {
-            emails.push(email);
+            emails.push(OfficeEmail {
+                address,
+                label: label(&line.label),
+            });
         }
     }
-    let people = entry
+    let people: Vec<OfficePerson> = entry
         .people
         .iter()
         .filter(|written| !written.name.trim().is_empty())
         .map(|written| person(written, address(&written.email)))
         .collect();
+    let complaints = complaints(entry, complaint_page, &people, address);
     let mut keywords = vec![entry.keywords.clone()];
     keywords.extend(entry.formerly.iter().cloned());
 
@@ -212,9 +228,15 @@ fn office(
         website,
         address: non_empty(&tidy(&entry.address)),
         phones: phones(entry),
+        whatsapp: chat(&entry.whatsapp),
+        viber: chat(&entry.viber),
+        fax: non_empty(&tidy(&ascii_digits(&entry.fax)))
+            .into_iter()
+            .collect(),
         emails,
         people,
         complaints,
+        social,
         keywords: non_empty(&tidy(&keywords.join(" "))),
         status: match entry.status.as_str() {
             "live" => OfficeStatus::Live,
@@ -471,21 +493,25 @@ fn non_empty(text: &str) -> Option<String> {
 
 // ------------------------------------------------------------------ phones
 
+/// Whether two entries are one line, however each is written.
+fn same(a: &OfficePhone, b: &OfficePhone) -> bool {
+    match (&a.tel, &b.tel) {
+        (Some(a), Some(b)) => a == b,
+        _ => a.number == b.number,
+    }
+}
+
 fn phones(entry: &Entry) -> Vec<OfficePhone> {
     let mut lines: Vec<OfficePhone> = Vec::new();
     let sources = [(&entry.toll_free, true), (&entry.phones, false)];
     for (source, toll_free) in sources {
         for line in source {
             for phone in split_numbers(&line.number, &line.tel) {
-                let same = |other: &OfficePhone| match (&other.tel, &phone.tel) {
-                    (Some(a), Some(b)) => a == b,
-                    _ => other.number == phone.number,
-                };
-                if lines.iter().any(same) {
+                if lines.iter().any(|other| same(other, &phone)) {
                     continue;
                 }
                 lines.push(OfficePhone {
-                    label: phone_label(&line.label).or(phone.label),
+                    label: label(&line.label).or(phone.label),
                     toll_free,
                     ..phone
                 });
@@ -495,11 +521,11 @@ fn phones(entry: &Entry) -> Vec<OfficePhone> {
     lines
 }
 
-/// What a number is for, when its label says: "Lalitpur Branch". Not one that
-/// only says it is a number, nor that it is toll-free, which the source marks
-/// itself and some offices write beside an ordinary mobile.
-fn phone_label(written: &str) -> Option<String> {
-    const SAYS_NOTHING: [&str; 18] = [
+/// What a number or an email is for, when its label says: "Lalitpur Branch".
+/// Not one that only says it is a number, nor that it is toll-free, which the
+/// source marks itself and some offices write beside an ordinary mobile.
+fn label(written: &str) -> Option<String> {
+    const SAYS_NOTHING: [&str; 28] = [
         "phone",
         "telephone",
         "tel",
@@ -518,13 +544,116 @@ fn phone_label(written: &str) -> Option<String> {
         "टोल",
         "फ्री",
         "फ्रि",
+        "email",
+        "e",
+        "mail",
+        "address",
+        "इमेल",
+        "ईमेल",
+        "ई",
+        "मेल",
+        "ठेगाना",
+        "official",
     ];
     let label = tidy(written);
     let says_something = label
-        .split(|c: char| c.is_whitespace() || matches!(c, '.' | '-' | '–' | ':' | '(' | ')'))
+        .split(|c: char| c.is_whitespace() || matches!(c, '.' | '-' | '–' | ':' | 'ः' | '(' | ')'))
         .filter(|word| !word.is_empty())
         .any(|word| !SAYS_NOTHING.contains(&word.to_lowercase().as_str()));
     says_something.then_some(label)
+}
+
+/// A WhatsApp or Viber number, written as a number or as a link to chat with
+/// it ("https://wa.me/9779851145045").
+fn chat(written: &str) -> Option<OfficePhone> {
+    let digits = written
+        .contains("://")
+        .then(|| written.rsplit(['/', '=']).next().unwrap_or_default());
+    let number = digits.map_or_else(|| written.to_owned(), |digits| format!("+{digits}"));
+    split_numbers(&number, "").into_iter().next()
+}
+
+/// The page to complain on: the office's own before Hello Sarkar's, which
+/// most offices link too. One site links its complaint system's admin page,
+/// and some the page that tracks a complaint already filed.
+fn complaint_page(entry: &Entry) -> Option<&str> {
+    const HELLO_SARKAR: &str = "gunaso.opmcm.gov.np";
+    let pages = || {
+        entry
+            .complaints
+            .iter()
+            .map(|complaint| complaint.url.as_str())
+            .filter(|url| !url.is_empty() && !url.contains("/admin/") && !url.contains("/track"))
+    };
+    pages()
+        .find(|url| host(url) != HELLO_SARKAR)
+        .or_else(|| pages().next())
+}
+
+/// Where else complaints go, leaving out what is already on the card under
+/// the officer named for them.
+fn complaints(
+    entry: &Entry,
+    url: Option<String>,
+    people: &[OfficePerson],
+    mut address: impl FnMut(&str) -> Option<String>,
+) -> Option<OfficeComplaints> {
+    let officers = || {
+        people
+            .iter()
+            .filter(|person| person.roles.contains(&OfficeRole::GrievanceOfficer))
+    };
+    let mut phones: Vec<OfficePhone> = Vec::new();
+    let mut emails: Vec<String> = Vec::new();
+    for complaint in &entry.complaints {
+        // "1111" is a hotline: short, and whole as it is.
+        let digits = ascii_digits(complaint.phone.trim());
+        let is_hotline =
+            (3..=4).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_digit());
+        let tel = if is_hotline { digits.as_str() } else { "" };
+        for phone in split_numbers(&complaint.phone, tel) {
+            if !officers()
+                .flat_map(|p| &p.phones)
+                .chain(&phones)
+                .any(|other| same(other, &phone))
+            {
+                phones.push(phone);
+            }
+        }
+        if let Some(email) = address(&complaint.email)
+            && !emails.contains(&email)
+            && !officers().any(|person| person.email.as_ref() == Some(&email))
+        {
+            emails.push(email);
+        }
+    }
+    let any = url.is_some() || !phones.is_empty() || !emails.is_empty();
+    any.then_some(OfficeComplaints {
+        url,
+        phones,
+        emails,
+    })
+}
+
+/// A page on a network, at the one address each network uses now.
+fn social(network: &str, url: &str) -> Option<OfficeSocial> {
+    let network = match network {
+        "facebook" => SocialNetwork::Facebook,
+        "x" => SocialNetwork::X,
+        "youtube" => SocialNetwork::Youtube,
+        "instagram" => SocialNetwork::Instagram,
+        "tiktok" => SocialNetwork::Tiktok,
+        "linkedin" => SocialNetwork::Linkedin,
+        _ => return None,
+    };
+    let (_, rest) = url.split_once("://")?;
+    let (_, path) = rest.split_once('/')?;
+    // Pasted from the page's own admin view.
+    let path = path.trim_end_matches("?modal=admin_todo_tour");
+    (!path.is_empty()).then(|| OfficeSocial {
+        network,
+        url: format!("https://www.{}/{path}", network.host()),
+    })
 }
 
 fn person(person: &Person, email: Option<String>) -> OfficePerson {
@@ -543,10 +672,13 @@ fn person(person: &Person, email: Option<String>) -> OfficePerson {
     if roles.is_empty() {
         roles.push(OfficeRole::Other);
     }
+    let title = non_empty(&tidy(&person.title));
+    let post = non_empty(&tidy(&person.role_as_written)).or_else(|| title.clone());
     OfficePerson {
         name: tidy(&person.name),
         roles,
-        post: non_empty(&tidy(&person.role_as_written)).or_else(|| non_empty(&tidy(&person.title))),
+        title: title.filter(|title| post.as_ref() != Some(title)),
+        post,
         phones: split_numbers(&person.phone, &person.tel),
         email,
     }
@@ -569,9 +701,9 @@ fn split_numbers(written: &str, tel: &str) -> Vec<OfficePhone> {
         .iter()
         .map(|part| {
             // "Mobile: 9851371415"
-            let (label, number) = part.rsplit_once(':').unwrap_or(("", part));
+            let (name, number) = part.rsplit_once(':').unwrap_or(("", part));
             Some(OfficePhone {
-                label: phone_label(label),
+                label: label(name),
                 number: number.trim().to_owned(),
                 tel: Some(dialable(number)?),
                 toll_free: false,
@@ -643,13 +775,41 @@ mod tests {
 
     #[test]
     fn a_label_that_only_says_phone_is_dropped() {
-        for label in ["फोन नं.", "Phone No.", "टोल - फ्री", "टोल फ्री नं.", ""]
+        for written in ["फोन नं.", "Phone No.", "टोल - फ्री", "टोल फ्री नं.", ""]
         {
-            assert_eq!(phone_label(label), None, "{label}");
+            assert_eq!(label(written), None, "{written}");
         }
-        for label in ["Lalitpur Branch", "NEOC Toll Free", "नागरिकता"] {
-            assert_eq!(phone_label(label).as_deref(), Some(label));
+        for written in ["Lalitpur Branch", "NEOC Toll Free", "नागरिकता"] {
+            assert_eq!(label(written).as_deref(), Some(written));
         }
+    }
+
+    #[test]
+    fn a_chat_number_is_read_from_a_number_or_a_link() {
+        for written in [
+            "९८५१४०५०२१",
+            "https://wa.me/9779851405021",
+            "viber://chat?number=9779851405021",
+        ] {
+            let tel = chat(written).and_then(|phone| phone.tel);
+            assert_eq!(tel.as_deref(), Some("+9779851405021"), "{written}");
+        }
+        assert_eq!(chat(""), None);
+    }
+
+    #[test]
+    fn a_social_page_keeps_its_path_on_the_networks_own_address() {
+        let url = |network, url| social(network, url).map(|page| page.url);
+        assert_eq!(
+            url("x", "https://twitter.com/hello_sarkar").as_deref(),
+            Some("https://www.x.com/hello_sarkar")
+        );
+        assert_eq!(
+            url("facebook", "http://facebook.com/dao/?modal=admin_todo_tour").as_deref(),
+            Some("https://www.facebook.com/dao/")
+        );
+        assert_eq!(url("facebook", "https://www.facebook.com/"), None);
+        assert_eq!(url("orkut", "https://orkut.com/dao"), None);
     }
 
     #[test]

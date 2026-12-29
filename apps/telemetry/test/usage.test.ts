@@ -33,7 +33,7 @@ describe("usageEvents", () => {
   test("ignores a missing, wrong-shaped or oversized map", () => {
     expect(usageEvents(undefined)).toEqual([]);
     expect(usageEvents(["screen.news"])).toEqual([]);
-    const many = Object.fromEntries(Array.from({ length: 81 }, (_, i) => [`screen.s${i}`, 1]));
+    const many = Object.fromEntries(Array.from({ length: 251 }, (_, i) => [`screen.s${i}`, 1]));
     expect(usageEvents(many)).toEqual([]);
   });
 });

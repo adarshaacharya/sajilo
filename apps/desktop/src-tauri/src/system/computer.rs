@@ -1,7 +1,8 @@
 //! What kind of computer this is: memory, free disk, processor, graphics,
 //! model and system version.
 //!
-//! Read for `commands::telemetry::send_computer_specs` and nothing else. Every
+//! Read for `commands::telemetry::send_computer_specs`, and the system version
+//! alone for `commands::error_report`. Every
 //! value describes a kind of computer, never this one: the computer's name,
 //! the user's name, serial numbers, hardware and disk ids and network
 //! addresses are not read here and must never be. A value that can't be read
@@ -40,6 +41,11 @@ pub struct ComputerSpecs {
     pub free_disk: Option<&'static str>,
 }
 
+/// "Ubuntu 24.04". Also sent with an error; see `commands::error_report`.
+pub fn system() -> Option<String> {
+    platform::system().as_deref().and_then(clean)
+}
+
 /// Reads the specs. `data_dir` picks the disk: the one Sajilo keeps its data
 /// on, where a download would go. Blocks, so call it off the async runtime.
 pub fn read(data_dir: &Path) -> ComputerSpecs {
@@ -50,7 +56,7 @@ pub fn read(data_dir: &Path) -> ComputerSpecs {
     )
     .ok();
     ComputerSpecs {
-        system: platform::system().as_deref().and_then(clean),
+        system: system(),
         model: platform::model().as_deref().and_then(clean),
         processor: hardware
             .as_ref()

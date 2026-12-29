@@ -77,6 +77,7 @@ const WRITES = new Set([
   "set_setting",
   "delete_setting",
   "record_usage",
+  "report_error",
   "save_plan",
   "delete_plan",
   "set_focus_settings",

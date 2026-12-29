@@ -9,7 +9,7 @@ mod sound;
 mod verbs;
 mod words;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::nepali::word_to_devanagari;
 
@@ -28,7 +28,7 @@ pub struct Picks {
     /// Remembered for good: the typed word in small letters → its reading.
     pub learned: HashMap<String, String>,
     /// Chosen for one place in this text: a [`Word::key`] → its reading.
-    pub here: HashMap<String, String>,
+    pub here: BTreeMap<String, String>,
 }
 
 /// A stretch of the text read: a word that was typed, or what stands between.

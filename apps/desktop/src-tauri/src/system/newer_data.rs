@@ -6,7 +6,8 @@
 
 use tauri::{AppHandle, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tauri_plugin_opener::OpenerExt;
+
+use super::open_link::open_link;
 
 const DOWNLOAD_URL: &str = "https://sajilo.fyi/download.html";
 
@@ -25,7 +26,7 @@ pub fn explain_and_quit(app: &AppHandle<Wry>) {
         ))
         .show(move |download| {
             if download {
-                let _ = handle.opener().open_url(DOWNLOAD_URL, None::<&str>);
+                let _ = open_link(DOWNLOAD_URL);
             }
             handle.exit(0);
         });

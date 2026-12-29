@@ -22,7 +22,7 @@ const A_YEAR: i64 = 366;
 
 /// Every screen that can be opened by a request; the test below keeps it to
 /// the app's own routes. A `?` after one picks a part of that screen.
-const SCREENS: [&str; 21] = [
+const SCREENS: [&str; 22] = [
     "/",
     "/converter",
     "/day",
@@ -32,6 +32,7 @@ const SCREENS: [&str; 21] = [
     "/bazar",
     "/rashifal",
     "/radio",
+    "/directory",
     "/tools",
     "/focus",
     "/notes",

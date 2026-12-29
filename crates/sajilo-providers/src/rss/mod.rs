@@ -17,7 +17,7 @@ use sajilo_api::load_state::Freshness;
 use sajilo_api::news::{DatePrecision, NewsDigest, NewsItem, NewsSource, NewsSourcesPack};
 use sajilo_core::config::Pack;
 
-use crate::error::Result;
+use crate::error::{ProviderError, Result, source_changed};
 use crate::http::HttpClient;
 use crate::{government_updates, kantipur};
 
@@ -44,11 +44,9 @@ pub async fn fetch(client: &HttpClient, now: DateTime<Utc>, limit: usize) -> Res
 
         let mut desks = Vec::new();
         for url in source.rss_feeds() {
-            if let Ok(body) = client.get_text(SOURCE_NAME, url).await {
-                let items = parser::parse(&body, source, parser::DEFAULT_LIMIT);
-                if !items.is_empty() {
-                    desks.push(items);
-                }
+            let items = desk(client, source.display_name(), url, source).await;
+            if !items.is_empty() {
+                desks.push(items);
             }
         }
 
@@ -68,15 +66,13 @@ pub async fn fetch(client: &HttpClient, now: DateTime<Utc>, limit: usize) -> Res
     for source in &NewsSourcesPack::active().sources {
         let mut desks = Vec::new();
         for url in &source.feeds {
-            if let Ok(body) = client.get_text(SOURCE_NAME, url).await {
-                let mut items = parser::parse(&body, NewsSource::Custom, parser::DEFAULT_LIMIT);
-                for item in &mut items {
-                    item.source_key = Some(source.id.clone());
-                    item.source_name.clone_from(&source.name);
-                }
-                if !items.is_empty() {
-                    desks.push(items);
-                }
+            let mut items = desk(client, &source.name, url, NewsSource::Custom).await;
+            for item in &mut items {
+                item.source_key = Some(source.id.clone());
+                item.source_name.clone_from(&source.name);
+            }
+            if !items.is_empty() {
+                desks.push(items);
             }
         }
         let items = interleave(&desks, parser::DEFAULT_LIMIT);
@@ -102,6 +98,28 @@ pub async fn fetch(client: &HttpClient, now: DateTime<Utc>, limit: usize) -> Res
         failed_sources: failed,
         freshness: Freshness::new(now),
     })
+}
+
+/// One feed's headlines, or none. A feed that is gone, or answers without a
+/// headline in it, is one to fix; a dropped connection is not.
+async fn desk(client: &HttpClient, name: &str, url: &str, source: NewsSource) -> Vec<NewsItem> {
+    match client.get_text(SOURCE_NAME, url).await {
+        Ok(body) => {
+            let items = parser::parse(&body, source, parser::DEFAULT_LIMIT);
+            if items.is_empty() {
+                source_changed(name, "no headlines in the feed");
+            }
+            items
+        }
+        Err(ProviderError::Status {
+            status: status @ (404 | 410),
+            ..
+        }) => {
+            source_changed(name, &format!("HTTP {status}"));
+            Vec::new()
+        }
+        Err(_) => Vec::new(),
+    }
 }
 
 /// Takes one headline from each source in turn.

@@ -1,8 +1,8 @@
 //! Anonymous daily count, and which features were used.
 //!
-//! On by default; switching it off in Settings stops it entirely, and nothing
-//! is even counted locally while it is off. The desktop app owns that switch
-//! and daily de-duplication. The endpoint receives a small bucket — version,
+//! Always on. Up to 0.1.51 Settings had a switch for it, and an install where
+//! it was switched off stays off: nothing is sent, or even counted locally.
+//! The desktop app owns daily de-duplication. The endpoint receives a small bucket — version,
 //! platform, architecture, day — plus a random id this install generates for
 //! itself, so returning installs can be told apart from new ones.
 //!
@@ -68,6 +68,7 @@ pub const EVENTS: &[&str] = &[
     "screen.bills",
     "screen.games",
     "screen.links",
+    "screen.directory",
     "screen.settings-notifications",
     // Tabs inside a screen.
     "tab.bazar.stocks",
@@ -81,7 +82,9 @@ pub const EVENTS: &[&str] = &[
     "tab.stocks.market",
     "tab.stocks.mine",
     "tab.stocks.boid",
-    "tab.tools.emergency",
+    "tab.directory.phones",
+    "tab.directory.websites",
+    "tab.directory.offices",
     "tab.tools.clock",
     "tab.tools.date",
     "tab.tools.land",
@@ -123,6 +126,8 @@ pub const EVENTS: &[&str] = &[
     "action.tip-open",
     "action.keeper-save",
     "action.plan-save",
+    // A price alert set, never on what.
+    "action.price-alert",
     // A note made, never what it says.
     "action.note-create",
     // Notes outside the popover: the window, a sticky, the quick note.
@@ -152,10 +157,13 @@ pub const EVENTS: &[&str] = &[
     "action.job-remind",
     // An office's contacts opened, never which.
     "action.office-open",
+    // The Directory searched, never what for.
+    "action.directory-search",
     // That a question was answered, never which answer.
     "action.quiz-answer",
     "action.quiz-daily-answer",
-    // An update that couldn't install itself, by rough cause; never the error.
+    // An update that couldn't install itself, by rough cause. The error
+    // itself goes to `error_report`.
     "action.update-fail.offline",
     "action.update-fail.stalled",
     "action.update-fail.permission",
@@ -254,7 +262,7 @@ fn upgraded_from(previous: Option<String>, current: &str) -> Option<String> {
     previous.filter(|previous| previous != current && previous != env!("CARGO_PKG_VERSION"))
 }
 
-/// A missing preference is a count nobody switched off.
+/// On, unless switched off back when Settings had the switch.
 fn is_enabled(saved: Option<bool>) -> bool {
     saved.unwrap_or(true)
 }
@@ -263,7 +271,7 @@ fn read(app: &AppHandle<Wry>, key: &str) -> Option<Value> {
     db::get_json(app, key).ok().flatten()
 }
 
-fn enabled(app: &AppHandle<Wry>) -> bool {
+pub(super) fn enabled(app: &AppHandle<Wry>) -> bool {
     is_enabled(read(app, prefs::USAGE_INSIGHTS_ENABLED).and_then(|value| value.as_bool()))
 }
 
@@ -286,13 +294,6 @@ fn valid_install_id(stored: Option<String>) -> Option<String> {
 ///
 /// Deliberately called from the send path and nowhere else, so an install whose
 /// owner switched the count off before it ever ran never generates one at all.
-///
-/// Kept — not deleted — when the count is switched off. While it is off nothing
-/// is sent, so the id tracks nothing; it simply waits in the local database. A
-/// fresh one on every switch-back-on would file the same person as a new
-/// install each time, which makes someone toggling the setting look like
-/// several users. Nothing else replaces it: the switch is the control, and a
-/// second one that silently forks the counts would only blur them.
 fn install_id(app: &AppHandle<Wry>) -> String {
     if let Some(existing) = valid_install_id(read_string(app, prefs::USAGE_INSIGHTS_INSTALL_ID)) {
         return existing;
@@ -420,6 +421,7 @@ fn settings_snapshot(app: &AppHandle<Wry>) -> BTreeMap<&'static str, String> {
         ("bills", on_off(prefs::BILLS_ENABLED, true)),
         ("games", on_off(prefs::GAMES_ENABLED, true)),
         ("links", on_off(prefs::LINKS_ENABLED, true)),
+        ("directory", on_off(prefs::DIRECTORY_ENABLED, true)),
         ("clocks", on_off("clocksEnabled", false)),
         ("rashifalDaily", rashifal_daily(app).to_owned()),
     ])
@@ -449,9 +451,8 @@ fn rashifal_daily(app: &AppHandle<Wry>) -> &'static str {
 /// requests leave the local marker untouched so the next hourly background
 /// refresh can try again.
 pub async fn send_usage_ping(app: AppHandle<Wry>) -> bool {
-    // A Settings toggle and the hourly background refresh can overlap. The
-    // second caller leaves immediately, so only one can read, send and mark a
-    // day at a time.
+    // A second caller leaves immediately, so only one can read, send and mark
+    // a day at a time.
     if USAGE_PING_IN_FLIGHT
         .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
         .is_err()
@@ -575,28 +576,6 @@ async fn send_computer_specs_inner(app: &AppHandle<Wry>) {
             &json!(version),
         );
     }
-}
-
-#[tauri::command]
-pub fn usage_insights_enabled(app: AppHandle<Wry>) -> bool {
-    enabled(&app)
-}
-
-#[tauri::command]
-pub async fn set_usage_insights_enabled(app: AppHandle<Wry>, enabled: bool) -> db::Result<bool> {
-    db::set_json(&app, prefs::USAGE_INSIGHTS_ENABLED, &json!(enabled))?;
-    if !enabled {
-        // Switching off means nothing waits to be sent later either.
-        let _guard = EVENTS_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _ = db::delete_json(&app, EVENTS_KEY);
-    }
-    // The id is left alone. Switching off already stops everything being sent;
-    // deleting it as well would only mean that switching back on reports a new
-    // install, counting one undecided person several times. `install_id` has
-    // the reasoning.
-    Ok(enabled && send_usage_ping(app).await)
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ pub mod calendar;
 pub mod crypto;
 pub mod dividends;
 pub mod electricity;
+pub mod error_report;
 pub mod external;
 pub mod float_window;
 pub mod focus;

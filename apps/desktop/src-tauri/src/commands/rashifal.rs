@@ -66,7 +66,10 @@ async fn fetch_period(
 ) -> sajilo_providers::Result<RashifalSnapshot> {
     match hamropatro::fetch_period(client, period, now).await {
         Ok(snapshot) => Ok(snapshot),
-        Err(_) => ratopati_rashifal::fetch(client, period, now).await,
+        Err(error) => {
+            error.note_if_gone();
+            ratopati_rashifal::fetch(client, period, now).await
+        }
     }
 }
 

@@ -122,12 +122,19 @@ impl<T: Clone + Serialize + DeserializeOwned> Feed<T> {
                 LoadState::Fresh(value)
             }
             // A dead upstream must not discard a good value we already hold.
-            Err(error) => match cached {
-                Some((value, fetched_at)) => {
-                    LoadState::from_cache(value, fetched_at, max_age_secs, now)
+            Err(error) => {
+                // A feed keyed at runtime is about one stock or account, and a
+                // 404 there may only mean that one.
+                if matches!(self.key, Cow::Borrowed(_)) {
+                    error.note_if_gone();
                 }
-                None => LoadState::Failed(error.to_string()),
-            },
+                match cached {
+                    Some((value, fetched_at)) => {
+                        LoadState::from_cache(value, fetched_at, max_age_secs, now)
+                    }
+                    None => LoadState::Failed(error.to_string()),
+                }
+            }
         }
     }
 

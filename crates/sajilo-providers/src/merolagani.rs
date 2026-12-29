@@ -91,11 +91,10 @@ pub fn parse(body: &str, symbol: &str, now: DateTime<Utc>) -> Result<StockFundam
             .map(|(_, value)| value.as_str())
             .filter(|value| !value.is_empty())
     };
-    // A page for a symbol Merolagani doesn't know has none of the rows.
     if get("Market Price").is_none() && get("EPS").is_none() {
         return Err(ProviderError::parse(
             SOURCE,
-            format!("no company page for {symbol}"),
+            "no market price or EPS on the company page",
         ));
     }
     Ok(StockFundamentals {

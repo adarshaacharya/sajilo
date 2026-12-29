@@ -86,7 +86,7 @@ mod platform {
 
     pub fn play(file: &Path) {
         for player in PLAYERS {
-            let mut command = std::process::Command::new(player);
+            let mut command = crate::system::host_env::host_command(player);
             if player == "aplay" {
                 command.arg("-q");
             }

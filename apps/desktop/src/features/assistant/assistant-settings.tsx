@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Icon } from "../../shared/components/icon";
+import { ShortcutField } from "../../shared/components/shortcut-field";
 import { useSettings } from "../../shared/context/settings-context";
 import { api } from "../../shared/lib/ipc";
 import type { AssistantPart } from "../../types/api/AssistantPart";
-import { ShortcutSection } from "../settings/_components/shortcut-section";
+import { SettingsSection } from "../settings/_components/settings-section";
 import { Agree } from "./_components/agree";
 import { DownloadBar, useDownloadNote } from "./_components/download-progress";
 import { PartList, PartProgress } from "./_components/part-list";
@@ -19,6 +20,7 @@ const VOICES = [
 /** Settings › Ask Sajilo: the download, the voice, the shortcut, and what is
  * on this computer. */
 export function AssistantSettings() {
+  const { t } = useSettings();
   const control = useParts();
   const [removing, setRemoving] = useState<Removing | null>(null);
   if (!control) return null;
@@ -27,7 +29,15 @@ export function AssistantSettings() {
     <div className="space-y-3">
       <Download control={control} />
       {(have.includes("manVoice") || have.includes("womanVoice")) && <Voices control={control} />}
-      {have.includes("understands") && <ShortcutSection target="assistant" />}
+      {have.includes("understands") && (
+        <SettingsSection title={t("settings.ask-shortcut")}>
+          <ShortcutField
+            target="assistant"
+            hint={t("settings.ask-hint")}
+            wayland={t("settings.ask-wayland")}
+          />
+        </SettingsSection>
+      )}
       <Downloads control={control} onRemove={setRemoving} />
       {removing && (
         <RemoveSheet parts={control.parts} removing={removing} onClose={() => setRemoving(null)} />

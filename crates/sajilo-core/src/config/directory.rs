@@ -15,6 +15,9 @@ use super::{Pack, Slot};
 const MAX_ENTRIES: usize = 200;
 const MAX_LABEL: usize = 120;
 const MAX_NOTE: usize = 400;
+const MAX_NEEDS: usize = 200;
+const MAX_PHRASES: usize = 60;
+const MAX_TARGETS: usize = 8;
 
 macro_rules! dto_enum {
     ($(#[$meta:meta])* pub enum $name:ident { $($variant:ident),+ $(,)? }) => {
@@ -32,6 +35,11 @@ dto_enum! { pub enum WebsiteType { Checker, Portal, App } }
 dto_enum! {
     /// Stored on reminders for filtering and backups.
     pub enum TemplateCategory { Identity, Vehicle, Home, Money, Health, Application }
+}
+dto_enum! {
+    /// An office everyone has their own of, found by the place named in the
+    /// search or, with none named, by the reader's district.
+    pub enum LocalOffice { DistrictOffice, Municipality }
 }
 dto_enum! { pub enum TemplateRecurrence { None, Monthly, MonthlyBs, YearlyAd, YearlyBs } }
 
@@ -124,11 +132,46 @@ pub const RENEWABLE_DOCUMENTS: [&str; 5] = [
     derive(ts_rs::TS),
     ts(export, export_to = "api/")
 )]
+pub struct DirectoryNeed {
+    pub id: String,
+    pub title: String,
+    pub title_ne: String,
+    /// How people say it, in English, Nepali and romanised Nepali. A phrase
+    /// counts when every word of it is in the search.
+    pub phrases: Vec<String>,
+    /// `number`s of the pack's own contacts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<String>>"))]
+    pub numbers: Vec<String>,
+    /// `url`s of the pack's own websites.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<String>>"))]
+    pub websites: Vec<String>,
+    /// `id`s in the `offices` pack. One it doesn't have is left out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<String>>"))]
+    pub offices: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(optional))]
+    pub local: Option<LocalOffice>,
+}
+
+/// Everything the Directory and the renewal reminders are drawn from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export, export_to = "api/")
+)]
 pub struct DirectoryPack {
     pub contacts: Vec<Contact>,
     pub websites: Vec<Website>,
     pub reminder_templates: Vec<ReminderTemplate>,
     pub renewal_guides: BTreeMap<String, RenewalGuide>,
+    /// What people come for, in their own words, and where each is handled.
+    #[serde(default)]
+    pub needs: Vec<DirectoryNeed>,
 }
 
 /// An official link: empty, or a public https URL.
@@ -137,6 +180,48 @@ fn link(field: &str, url: &str) -> Result<(), String> {
         Ok(())
     } else {
         https_url(field, url)
+    }
+}
+
+impl DirectoryPack {
+    /// A need must lead somewhere this pack really has, or a search would
+    /// answer with a heading and nothing under it.
+    fn check_needs(&self) -> Result<(), String> {
+        if self.needs.len() > MAX_NEEDS {
+            return Err(format!("more than {MAX_NEEDS} needs"));
+        }
+        let numbers: BTreeSet<_> = self.contacts.iter().map(|c| c.number.as_str()).collect();
+        let urls: BTreeSet<_> = self.websites.iter().map(|w| w.url.as_str()).collect();
+        let mut ids = BTreeSet::new();
+        for (i, need) in self.needs.iter().enumerate() {
+            let field = format!("needs[{i}]");
+            text(&format!("{field}.id"), &need.id, 40)?;
+            if !ids.insert(need.id.as_str()) {
+                return Err(format!("{field}.id is used twice"));
+            }
+            text(&format!("{field}.title"), &need.title, MAX_LABEL)?;
+            text(&format!("{field}.titleNe"), &need.title_ne, MAX_LABEL)?;
+            if need.phrases.is_empty() || need.phrases.len() > MAX_PHRASES {
+                return Err(format!("{field} needs 1 to {MAX_PHRASES} phrases"));
+            }
+            for (j, phrase) in need.phrases.iter().enumerate() {
+                text(&format!("{field}.phrases[{j}]"), phrase, 60)?;
+            }
+            if let Some(number) = need.numbers.iter().find(|n| !numbers.contains(n.as_str())) {
+                return Err(format!("{field}: no contact has the number {number}"));
+            }
+            if let Some(url) = need.websites.iter().find(|u| !urls.contains(u.as_str())) {
+                return Err(format!("{field}: no website has the url {url}"));
+            }
+            for (j, office) in need.offices.iter().enumerate() {
+                text(&format!("{field}.offices[{j}]"), office, 60)?;
+            }
+            let targets = need.numbers.len() + need.websites.len() + need.offices.len();
+            if targets > MAX_TARGETS || (targets == 0 && need.local.is_none()) {
+                return Err(format!("{field} must lead to 1 to {MAX_TARGETS} places"));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -236,7 +321,7 @@ impl Pack for DirectoryPack {
                 optional_text(&format!("{field}.note"), note, MAX_NOTE)?;
             }
         }
-        Ok(())
+        self.check_needs()
     }
 
     fn slot() -> &'static Slot<Self> {

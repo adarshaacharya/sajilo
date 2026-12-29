@@ -85,6 +85,7 @@ pub const RADIO_ENABLED: &str = "radioEnabled";
 pub const KEEPER_ENABLED: &str = "keeperEnabled";
 pub const FOCUS_ENABLED: &str = "focusEnabled";
 pub const NOTES_ENABLED: &str = "notesEnabled";
+pub const DIRECTORY_ENABLED: &str = "directoryEnabled";
 pub const TOOLS_ENABLED: &str = "toolsEnabled";
 pub const JOBS_ENABLED: &str = "jobsEnabled";
 pub const BILLS_ENABLED: &str = "billsEnabled";
@@ -141,9 +142,11 @@ pub const RADIO_FAVOURITES: &str = "radioFavourites";
 /// Same key `commands/notify.rs` reads/writes — kept here too since backup
 /// import/export needs it and that module's copy is private.
 pub const NOTIFICATION_OPTIONS: &str = "notificationOptions";
-/// One anonymous aggregate count per UTC day. On unless switched off — a
-/// missing value is a count nobody turned off.
+/// Whether the daily count and error reports are sent. Settings had a switch
+/// for it up to 0.1.51; there is none now, but `false` left by it still holds.
 pub const USAGE_INSIGHTS_ENABLED: &str = "usageInsightsEnabled";
+/// Errors waiting to be sent and those sent today. Dropped from backups.
+pub const ERROR_REPORTS: &str = "errorReports";
 pub const USAGE_INSIGHTS_LAST_PING_DAY: &str = "usageInsightsLastPingDay";
 pub const USAGE_INSIGHTS_LAST_PING_VERSION: &str = "usageInsightsLastPingVersion";
 /// The app version this computer's specs were last counted under. They go once

@@ -1,7 +1,7 @@
 {
   "name": "sajilo-desktop",
   "private": true,
-  "version": "0.1.51",
+  "version": "0.1.52",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "tauri": "tauri",
     "lint": "biome check . && bun scripts/check-input-limits.ts",
     "format": "biome check --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test test"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

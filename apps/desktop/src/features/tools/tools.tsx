@@ -5,7 +5,6 @@ import { useSettings } from "../../shared/context/settings-context";
 import { track } from "../../shared/lib/usage";
 import { Converter } from "../calendar/converter";
 import { ClockTab } from "./_components/clock-tab";
-import { DirectoryTab } from "./_components/directory-tab";
 import { InterestTab } from "./_components/interest-tab";
 import { LandTab } from "./_components/land-tab";
 import { NepaliTypingTab } from "./_components/nepali-typing-tab";
@@ -13,8 +12,6 @@ import { StopwatchTab } from "./_components/stopwatch-tab";
 import { type ToolId, ToolsHome } from "./_components/tools-home";
 import { VatTab } from "./_components/vat-tab";
 import { WeightTab } from "./_components/weight-tab";
-import type { DirectorySection } from "./_lib/directory";
-import type { OfficeList } from "./_lib/office-lists";
 
 type Tab = ToolId;
 
@@ -23,7 +20,6 @@ type Tab = ToolId;
 const LINKABLE = new Set<string>([
   "clock",
   "nepali",
-  "emergency",
   "stopwatch",
   "land",
   "weight",
@@ -39,14 +35,11 @@ export function Tools() {
     const requested = new URLSearchParams(search).get("tab");
     return requested && LINKABLE.has(requested) ? (requested as Tab) : null;
   });
-  const [directorySection, setDirectorySection] = useState<DirectorySection>("phones");
-  const [officeList, setOfficeList] = useState<OfficeList | null>(null);
   useEffect(() => {
     if (tab) track(`tab.tools.${tab}`);
   }, [tab]);
 
   const titles: Record<Tab, string> = {
-    emergency: t("tools.directory"),
     clock: t("tools.clock"),
     stopwatch: t("tools.stopwatch"),
     date: t("tools.date"),
@@ -56,21 +49,12 @@ export function Tools() {
     interest: t("tools.interest"),
     nepali: t("tools.typing"),
   };
-  // A list of offices is a step inside the Directory: back closes it first.
-  const inner = officeList
-    ? { title: t(`offices.${officeList}`), onBack: () => setOfficeList(null) }
-    : tab && { title: titles[tab], onBack: () => setTab(null) };
-  useHeaderInner(inner);
+  useHeaderInner(tab && { title: titles[tab], onBack: () => setTab(null) });
 
   return (
     <div className="min-w-0 space-y-2.5">
       {tab === null ? (
-        <ToolsHome
-          onOpen={(tool, section) => {
-            setDirectorySection(section ?? "phones");
-            setTab(tool);
-          }}
-        />
+        <ToolsHome onOpen={setTab} />
       ) : (
         <>
           {tab === "date" && <Converter />}
@@ -81,14 +65,6 @@ export function Tools() {
           {tab === "nepali" && <NepaliTypingTab />}
           {tab === "clock" && <ClockTab />}
           {tab === "stopwatch" && <StopwatchTab />}
-          {tab === "emergency" && (
-            <DirectoryTab
-              section={directorySection}
-              onSection={setDirectorySection}
-              list={officeList}
-              onList={setOfficeList}
-            />
-          )}
         </>
       )}
     </div>

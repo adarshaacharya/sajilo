@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use super::check::{email, optional_text, text, web_url};
+use super::check::{email, https_url, optional_text, text, web_url};
 use super::{Pack, Slot};
 
 const MAX_OFFICES: usize = 3000;
@@ -126,6 +126,25 @@ dto_enum! {
     }
 }
 
+dto_enum! {
+    pub enum SocialNetwork { Facebook, X, Youtube, Instagram, Tiktok, Linkedin }
+}
+
+impl SocialNetwork {
+    /// The one site its pages live on.
+    #[must_use]
+    pub const fn host(self) -> &'static str {
+        match self {
+            Self::Facebook => "facebook.com",
+            Self::X => "x.com",
+            Self::Youtube => "youtube.com",
+            Self::Instagram => "instagram.com",
+            Self::Tiktok => "tiktok.com",
+            Self::Linkedin => "linkedin.com",
+        }
+    }
+}
+
 dto! {
     pub struct OfficePhone {
         /// What the office calls the line, in its own words.
@@ -153,12 +172,44 @@ dto! {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "typescript", ts(optional))]
         pub post: Option<String>,
+        /// Their rank, when the site gives one besides the post.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "typescript", ts(optional))]
+        pub title: Option<String>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<OfficePhone>>"))]
         pub phones: Vec<OfficePhone>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "typescript", ts(optional))]
         pub email: Option<String>,
+    }
+
+    pub struct OfficeEmail {
+        pub address: String,
+        /// What the office uses it for, in its own words.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "typescript", ts(optional))]
+        pub label: Option<String>,
+    }
+
+    /// Where an office takes complaints, besides an officer it names for them.
+    pub struct OfficeComplaints {
+        /// The page to file one on.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "typescript", ts(optional))]
+        pub url: Option<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<OfficePhone>>"))]
+        pub phones: Vec<OfficePhone>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<String>>"))]
+        pub emails: Vec<String>,
+    }
+
+    /// One of an office's own pages on a social network.
+    pub struct OfficeSocial {
+        pub network: SocialNetwork,
+        pub url: String,
     }
 
     pub struct Office {
@@ -186,16 +237,28 @@ dto! {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<OfficePhone>>"))]
         pub phones: Vec<OfficePhone>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "typescript", ts(optional))]
+        pub whatsapp: Option<OfficePhone>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "typescript", ts(optional))]
+        pub viber: Option<OfficePhone>,
+        /// As the office writes them, in 0-9.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<String>>"))]
-        pub emails: Vec<String>,
+        pub fax: Vec<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<OfficeEmail>>"))]
+        pub emails: Vec<OfficeEmail>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<OfficePerson>>"))]
         pub people: Vec<OfficePerson>,
-        /// Where to file a complaint online.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "typescript", ts(optional))]
-        pub complaints: Option<String>,
+        pub complaints: Option<OfficeComplaints>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[cfg_attr(feature = "typescript", ts(optional, as = "Option<Vec<OfficeSocial>>"))]
+        pub social: Vec<OfficeSocial>,
         /// Other words people search it by, in either script.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "typescript", ts(optional))]
@@ -229,6 +292,36 @@ fn phone(field: &str, phone: &OfficePhone) -> Result<(), String> {
     Ok(())
 }
 
+fn complaints(field: &str, to: &OfficeComplaints) -> Result<(), String> {
+    if let Some(url) = &to.url {
+        web_url(&format!("{field}.url"), url)?;
+    }
+    if to.phones.len() > MAX_LINES || to.emails.len() > MAX_LINES {
+        return Err(format!("{field} has more than {MAX_LINES} of one contact"));
+    }
+    for (i, line) in to.phones.iter().enumerate() {
+        phone(&format!("{field}.phones[{i}]"), line)?;
+    }
+    for (i, address) in to.emails.iter().enumerate() {
+        email(&format!("{field}.emails[{i}]"), address)?;
+    }
+    Ok(())
+}
+
+/// A page on the network it is shown as, never a link to somewhere else.
+fn social(field: &str, page: &OfficeSocial) -> Result<(), String> {
+    https_url(field, &page.url)?;
+    let host = page.url["https://".len()..]
+        .split(['/', '?', '#', ':'])
+        .next()
+        .unwrap_or_default();
+    let home = page.network.host();
+    if host != home && !host.ends_with(&format!(".{home}")) {
+        return Err(format!("{field} is not on {home}"));
+    }
+    Ok(())
+}
+
 fn office(field: &str, office: &Office) -> Result<(), String> {
     text(&format!("{field}.name"), &office.name, MAX_NAME)?;
     text(&format!("{field}.nameNe"), &office.name_ne, MAX_NAME)?;
@@ -242,11 +335,7 @@ fn office(field: &str, office: &Office) -> Result<(), String> {
             optional_text(&format!("{field}.{name}"), value, MAX_TEXT)?;
         }
     }
-    for (name, value) in [
-        ("website", &office.website),
-        ("complaints", &office.complaints),
-        ("source", &office.source),
-    ] {
+    for (name, value) in [("website", &office.website), ("source", &office.source)] {
         if let Some(value) = value {
             web_url(&format!("{field}.{name}"), value)?;
         }
@@ -257,17 +346,38 @@ fn office(field: &str, office: &Office) -> Result<(), String> {
     if office.kind.is_provincial() && office.province.is_none() {
         return Err(format!("{field} is a provincial office without a province"));
     }
-    if office.phones.len() > MAX_LINES
-        || office.emails.len() > MAX_LINES
-        || office.people.len() > MAX_LINES
-    {
+    let lines = [
+        office.phones.len(),
+        office.fax.len(),
+        office.emails.len(),
+        office.people.len(),
+        office.social.len(),
+    ];
+    if lines.into_iter().any(|count| count > MAX_LINES) {
         return Err(format!("{field} has more than {MAX_LINES} of one contact"));
     }
     for (i, line) in office.phones.iter().enumerate() {
         phone(&format!("{field}.phones[{i}]"), line)?;
     }
-    for (i, address) in office.emails.iter().enumerate() {
-        email(&format!("{field}.emails[{i}]"), address)?;
+    for (name, line) in [("whatsapp", &office.whatsapp), ("viber", &office.viber)] {
+        if let Some(line) = line {
+            phone(&format!("{field}.{name}"), line)?;
+        }
+    }
+    for (i, number) in office.fax.iter().enumerate() {
+        text(&format!("{field}.fax[{i}]"), number, MAX_TEXT)?;
+    }
+    for (i, line) in office.emails.iter().enumerate() {
+        email(&format!("{field}.emails[{i}]"), &line.address)?;
+        if let Some(label) = &line.label {
+            text(&format!("{field}.emails[{i}].label"), label, MAX_TEXT)?;
+        }
+    }
+    if let Some(to) = &office.complaints {
+        complaints(&format!("{field}.complaints"), to)?;
+    }
+    for (i, page) in office.social.iter().enumerate() {
+        social(&format!("{field}.social[{i}]"), page)?;
     }
     for (i, person) in office.people.iter().enumerate() {
         let field = format!("{field}.people[{i}]");
@@ -277,6 +387,9 @@ fn office(field: &str, office: &Office) -> Result<(), String> {
         }
         if let Some(post) = &person.post {
             text(&format!("{field}.post"), post, MAX_TEXT)?;
+        }
+        if let Some(title) = &person.title {
+            text(&format!("{field}.title"), title, MAX_TEXT)?;
         }
         for (j, line) in person.phones.iter().enumerate() {
             phone(&format!("{field}.phones[{j}]"), line)?;

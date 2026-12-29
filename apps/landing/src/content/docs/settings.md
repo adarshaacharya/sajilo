@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: "Every Sajilo setting, tab by tab: appearance, language and numerals, the menu bar date, tabs and Today cards, reminders, privacy and backups."
+description: "Every Sajilo setting, tab by tab: appearance, language and numerals, the menu bar date, tabs and Today cards, reminders and backups."
 section: features
 order: 16
 screen: /settings
@@ -58,12 +58,6 @@ What Sajilo shows, and where.
 ### Reminders
 
 How reminders appear (**Card** or **Notification**), and switches for **Public holiday tomorrow**, **Festival tomorrow**, **IPO closing day** and **SIP payment due**. See [Reminders](/docs/reminders).
-
-### Privacy
-
-**Help improve Sajilo** sends one anonymous count a day: the app version (and the one before it), your operating system and processor type, a random number that isn't tied to you, how many times each screen and a few features were used, and your language, digits and which modules are on. It never includes anything you type, search, read, play or save. Once per version, it also sends what kind of computer you have: memory, a range of free disk space, processor, graphics card, model and system version. That goes separately, without the random number. Turn it off here, and nothing is read, counted or sent. The [privacy policy](/privacy) lists exactly what's sent.
-
-**When I copy a link, ask to save it** shows a small card when you copy a web link, on macOS and Windows. It's off until you turn it on. See [Links](/docs/links).
 
 ### Backup
 

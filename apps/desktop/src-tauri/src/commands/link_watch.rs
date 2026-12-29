@@ -1,8 +1,8 @@
 //! Notices a link copied in any app, so the save card can offer to keep it.
 //!
-//! Off unless switched on, on the Links page or in Settings › System ›
-//! Privacy, and on macOS and Windows only. It is the one place Sajilo looks at the clipboard without
-//! being asked each time, so it looks at as little as it can:
+//! Off unless switched on, on the Links page, and on macOS and Windows only.
+//! It is the one place Sajilo looks at the clipboard without being asked each
+//! time, so it looks at as little as it can:
 //!
 //! - Twice a second it asks the system for the clipboard's change number.
 //!   That is a counter, not what was copied.

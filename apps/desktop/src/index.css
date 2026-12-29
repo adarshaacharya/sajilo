@@ -2998,6 +2998,7 @@ input[type="search"]::-webkit-search-decoration {
   border-color: color-mix(in srgb, var(--color-accent-mark) 45%, transparent);
 }
 .notes-jot__add {
+  flex-shrink: 0;
   height: 26px;
   padding: 0 10px;
   border-radius: 7px;
@@ -3005,6 +3006,15 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-accent-ink);
   font-size: 12px;
   font-weight: 600;
+}
+/* Something the box offers while it is empty: tinted, so the solid fill is
+   kept for saving what was typed. */
+.notes-jot__add.is-quiet {
+  background: color-mix(in srgb, var(--color-accent-fill) 14%, transparent);
+  color: var(--color-accent-mark);
+}
+.notes-jot__add.is-quiet:hover {
+  background: color-mix(in srgb, var(--color-accent-fill) 24%, transparent);
 }
 /* Typing Nepali in English letters: the flag and ने on a raised pill, so it
    reads as a button in the light theme too, where bare text would not. */
@@ -3045,6 +3055,18 @@ input[type="search"]::-webkit-search-decoration {
 }
 .notes-chips::-webkit-scrollbar {
   display: none;
+}
+/* While a link is held, the folders stay at the top of the screen however far
+   down the list it was picked up. */
+.notes-chips.is-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-canvas);
+  /* Over the screen's own padding too, where rows would show above it. */
+  box-shadow:
+    0 -10px 0 var(--color-canvas),
+    0 6px 0 var(--color-canvas);
 }
 .notes-chip {
   flex-shrink: 0;
@@ -6883,8 +6905,22 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
-/* Settings › System › Quick note: the recorded keys, and the field that
-   listens for new ones. */
+/* Notes' quick note shortcut: the way in at the end of the jot box, the
+   recorded keys, and the field that listens for new ones. */
+.notes-shortcut {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  transition: background 120ms ease, color 120ms ease;
+}
+.notes-shortcut:hover,
+.notes-shortcut[aria-expanded="true"] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
 .shortcut-field {
   height: 24px;
 }
@@ -7792,6 +7828,10 @@ input[type="search"]::-webkit-search-decoration {
 .link-row:focus-within {
   background: var(--color-surface-hover);
 }
+/* Being dragged to a folder: the row stays, faded, where it came from. */
+.link-row.is-lifted {
+  opacity: 0.4;
+}
 .link-row__open {
   display: flex;
   align-items: center;
@@ -7915,12 +7955,18 @@ input[type="search"]::-webkit-search-decoration {
   font-weight: 600;
   color: var(--color-accent-mark);
 }
-/* The switch for offering links as they are copied, over the list. */
+.links-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100%;
+}
+/* The switch for offering links as they are copied: at the foot of the
+   screen, or after the last link of a long list. */
 .links-offer {
-  padding: 8px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  margin-top: auto;
+  padding: 10px 8px 2px;
+  border-top: 1px solid var(--color-border);
 }
 .links-empty {
   display: flex;

@@ -8,11 +8,15 @@ pub mod computer;
 pub mod dbus;
 pub mod display;
 pub mod dock;
+pub mod freeze;
 pub mod front;
+#[cfg(any(target_os = "linux", all(test, unix)))]
+pub mod host_env;
 pub mod idle;
 #[cfg(target_os = "macos")]
 pub mod move_to_applications;
 pub mod newer_data;
+pub mod open_link;
 pub mod tray_pin;
 pub mod update_restart;
 #[cfg(target_os = "windows")]

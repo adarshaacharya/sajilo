@@ -351,7 +351,7 @@ fn switch(on: bool) -> bool {
 }
 
 fn read_setting(key: &str) -> Option<String> {
-    std::process::Command::new("gsettings")
+    crate::system::host_env::host_command("gsettings")
         .args(["get", "org.gnome.shell", key])
         .output()
         .ok()
@@ -360,7 +360,7 @@ fn read_setting(key: &str) -> Option<String> {
 }
 
 fn write_setting(key: &str, ids: &[String]) -> bool {
-    std::process::Command::new("gsettings")
+    crate::system::host_env::host_command("gsettings")
         .args(["set", "org.gnome.shell", key, format_list(ids).as_str()])
         .status()
         .is_ok_and(|status| status.success())

@@ -8,6 +8,7 @@ import { Toggle } from "../../shared/components/toggle";
 import { useSettings } from "../../shared/context/settings-context";
 import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
+import { track } from "../../shared/lib/usage";
 import { useLinkOffer } from "../../shared/lib/use-link-offer";
 import type { LinkSaved } from "../../types/api/LinkSaved";
 import type { LinkSummary } from "../../types/api/LinkSummary";
@@ -16,6 +17,8 @@ import { NoteEditor } from "../notes/_components/note-editor";
 import { useNotesChanged } from "../notes/_lib/use-note-editing";
 import { LinkFolders } from "./_components/link-folders";
 import { LinkRow } from "./_components/link-row";
+import { SaveBar } from "./_components/save-bar";
+import { LinkDragProvider } from "./_lib/link-drag";
 
 /** The folder picked, kept while the app runs so leaving the page and coming
  * back returns to it. */
@@ -24,8 +27,8 @@ let folderInSession = "all";
 /**
  * Links: web addresses kept to come back to, each with a few words, in
  * folders of their own. A link is saved in one step (copy it anywhere, then
- * "Save copied link" here or in the tray menu); the words come after, and
- * are optional.
+ * "Save copied link" here or in the tray menu, or paste it in the box at the
+ * top); the words come after, and are optional.
  *
  * A link is stored as a note (`crate::notes::save_link`), so it is searched,
  * backed up, reminded of and trashed like one. This page never reads the
@@ -64,21 +67,38 @@ export function Links() {
   }, [refresh]);
   useHeaderInner(editing ? { title: t("links.title"), onBack: closeEditor } : null);
 
+  /** Shows a link just saved in the list, ready for its words. */
+  const settle = async (saved: LinkSaved) => {
+    // Saved from inside a folder, a new link belongs in it; one saved before
+    // stays where it was filed.
+    const here =
+      saved.created && picked !== "all"
+        ? await api.linksSave(saved.address, "", picked).catch(() => saved)
+        : saved;
+    await mutate();
+    setChanging(null);
+    setFresh({ ...here, created: saved.created });
+    if (!saved.created) setToast({ text: t("links.already") });
+  };
+
+  const savePasted = async (address: string) => {
+    setBusy(true);
+    try {
+      const saved = await api.linksSave(address, "", null);
+      track("action.link-save");
+      await settle(saved);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const saveCopied = async () => {
     if (busy) return;
     setBusy(true);
     try {
       const result = await api.linksSaveCopied();
       if (result.saved) {
-        const saved = result.saved;
-        // Saved from inside a folder, a new link belongs in it.
-        const here =
-          saved.created && picked !== "all"
-            ? await api.linksSave(saved.address, "", picked).catch(() => saved)
-            : saved;
-        await mutate();
-        setFresh({ ...here, created: saved.created });
-        if (!saved.created) setToast({ text: t("links.already") });
+        await settle(result.saved);
       } else {
         setToast({ text: result.tooLong ? t("links.too-long") : t("links.nothing-copied") });
       }
@@ -142,8 +162,9 @@ export function Links() {
   const groups = groupLinks(shown, t("notes.pinned"));
 
   return (
-    <>
-      <div className="space-y-2">
+    <LinkDragProvider onMoved={refresh} onToast={setToast}>
+      <div className="links-page">
+        <SaveBar busy={busy} onSave={savePasted} onSaveCopied={() => void saveCopied()} />
         <LinkFolders
           folders={folders}
           rootId={rootId}
@@ -153,11 +174,6 @@ export function Links() {
           onChanged={refresh}
           onToast={setToast}
         />
-        {offer !== null && (
-          <div className="links-offer">
-            <Toggle label={t("settings.link-offer")} checked={offer} onChange={setOffer} />
-          </div>
-        )}
         {list && shown.length === 0 && (
           <div className="links-empty">
             <Icon name="link" className="size-5 text-text-muted" />
@@ -214,20 +230,14 @@ export function Links() {
             </ul>
           </section>
         ))}
-        <div className="notes-new">
-          <button
-            type="button"
-            onClick={() => void saveCopied()}
-            disabled={busy}
-            className="notes-new__btn"
-          >
-            <Icon name="link" className="size-3.5" />
-            {t("links.save-copied")}
-          </button>
-        </div>
+        {offer !== null && (
+          <div className="links-offer">
+            <Toggle label={t("settings.link-offer")} checked={offer} onChange={setOffer} />
+          </div>
+        )}
       </div>
       <ToastBar toast={toast} onDone={() => setToast(null)} />
-    </>
+    </LinkDragProvider>
   );
 }
 

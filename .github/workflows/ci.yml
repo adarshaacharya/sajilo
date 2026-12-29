@@ -147,6 +147,7 @@ jobs:
         run: |
           bun run lint
           bun run typecheck
+          bun run test
       - name: Build the frontend
         working-directory: apps/desktop
         run: bun run build

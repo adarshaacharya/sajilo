@@ -39,7 +39,9 @@ Links has its own page from the first version: a `/links` tab with a link icon
 that sits under More by default (never added to the default tab bar; like any
 tab, the user can drag it there).
 
-- The page has the folder row, the list and the "Save copied link" button.
+- The page has a bar at the top (a box to paste a link into, with the "Save
+  copied link" button in it), the folder row and the list. A link dragged onto
+  a folder moves there.
 - Links and their folders do not appear in the Notes screen or the Notes
   window. Notes search still finds them, and a result that is a link opens the
   site.
@@ -272,6 +274,7 @@ was last dragged.
 ### The Links page
 
 ```
+[ Paste a link            Save copied link ]
 [All 4] [Research papers 2] [YouTube 1] [+]
 
 STARRED
@@ -282,17 +285,18 @@ TODAY
   f Facebook · groups  🔔
   GitHub · tauri-apps/tauri                           ↗
   github.com
-                 [ Save copied link ]
 ```
 
 - Line one is the user's words; line two is the site's mark and name from
-  `linkLabel()`. With no words, line one is the `linkLabel()` text.
+  `linkLabel()`. With no words, line one is the `linkLabel()` text for a
+  site it knows, and the whole address (without its `https://`) for any other.
 - Click opens the site through `open_external_url`. The ⋯ button and a
   right-click give: Open link, Edit, Copy link, Star, Move to folder, Open as
   note, Move to Trash.
 - Right after "Save copied link", a line for a few words opens under the new
   row, with Undo.
-- With no words, line two is the address without its `https://`.
+- With no words, line two is the address without its `https://`, unless line
+  one already is.
 
 ### Privacy, not optional
 

@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 
 <Base
   title="Privacy policy: Sajilo"
-  description="Sajilo stores your data on your device. There is no account. Anonymous counts of features used and computer types can be switched off."
+  description="Sajilo stores your data on your device. There is no account. It sends anonymous counts of features used and computer types, and reports of errors."
   path="/privacy"
 >
   <main class="wrap policy" id="main">
@@ -13,7 +13,11 @@ import Base from "../layouts/Base.astro";
       Sajilo is a menu-bar app with no account. What you write stays on your computer. This page is
       the whole policy.
     </p>
-    <p class="policy-updated">Last updated 28 December 2026: from version 0.1.52, Sajilo also counts what kind of computers people use (see below).</p>
+    <p class="policy-updated">
+      Last updated 29 December 2026. From version 0.1.52, Sajilo also counts what kind of computers
+      people use, sends a report when something breaks, and no longer has a switch in Settings for
+      what it sends. All three are described below.
+    </p>
 
     <section class="policy-block">
       <h2>On your device</h2>
@@ -27,9 +31,8 @@ import Base from "../layouts/Base.astro";
     <section class="policy-block">
       <h2>Anonymous daily count</h2>
       <p>
-        To know how many people use the app, and which parts of it are worth improving, Sajilo can
-        send at most one count per UTC day. It is on by default. Switching it off in Settings › System › Privacy stops it; nothing is sent
-        after that.
+        To know how many people use the app, and which parts of it are worth improving, Sajilo
+        sends at most one count per UTC day.
       </p>
       <p>Each count includes:</p>
       <ul>
@@ -55,16 +58,12 @@ import Base from "../layouts/Base.astro";
         Features are counted by name only, from a fixed list in the app’s source code. The count
         never includes what you type or search for, which story you read, which station you play,
         which rashi you picked, what you save, dates, places, amounts, or anything else you enter.
-        While the count is switched off, nothing is counted even on your computer, and switching it
-        off deletes any counts not yet sent.
       </p>
       <p>
         That id is a random number. It is not derived from your device, your name, your network or
-        anything else about you, and it is not shared with anyone. Switching the count off in
-        Settings › System › Privacy stops anything being sent at all; the id stays on your computer
-        unused, so turning the count back on later does not make you look like a new person.
-        Restoring a backup onto another computer generates a new id rather than reusing the one from
-        the computer the backup came from.
+        anything else about you, and it is not shared with anyone. Restoring a
+        backup onto another computer generates a new id rather than reusing the one from the
+        computer the backup came from.
       </p>
       <p>
         Alongside the id, the service records the day each count was for and the time it arrived, so
@@ -76,7 +75,7 @@ import Base from "../layouts/Base.astro";
       <p>
         Cloudflare derives an approximate country from the connection. The service does not store an
         account, your name, an email address, an IP address, or anything identifying your device.
-        What you search for, read, play and save is never sent anywhere.
+        The count never includes what you search for, read, play or save.
       </p>
     </section>
 
@@ -104,8 +103,52 @@ import Base from "../layouts/Base.astro";
       </p>
       <p>
         Sajilo never collects your computer’s name, your user name, a serial number, a hardware or
-        disk ID, or a MAC address. The same switch in Settings › System › Privacy covers this: while
-        it is off, these details are neither read nor sent.
+        disk ID, or a MAC address.
+      </p>
+    </section>
+
+    <section class="policy-block">
+      <h2>When something breaks</h2>
+      <p>
+        From version 0.1.52, when something in Sajilo fails, it sends a report of the error by
+        itself, so that it can be fixed. That covers a crash, a freeze that Sajilo had to be closed
+        from, a screen that doesn’t open, a link or an update that fails, a source Sajilo can no
+        longer read, and other faults in the app’s code. Each report has:
+      </p>
+      <ul>
+        <li>the error message, and where in Sajilo’s code it happened</li>
+        <li>the app version</li>
+        <li>operating system and its version, such as Ubuntu 24.04</li>
+        <li>on Linux, whether Sajilo runs as an AppImage or an installed package</li>
+        <li>for a freeze, which part of Sajilo was running</li>
+        <li>
+          for a source, its name, such as WorldLink or Kalimati, and what Sajilo couldn’t read. What
+          the source answered is left out, and a customer number it doesn’t know is not reported
+        </li>
+      </ul>
+      <p>
+        Before it is sent, Sajilo removes from the error anything that looks like a web address
+        other than its own, an email address, a folder or file of yours, quoted text, a number of
+        eight digits or more, and anything not in English letters. This is done automatically and
+        is made to remove too much rather than too little, but an error message is written by many
+        programs and we can’t promise it catches everything. Your notes, plans, documents and
+        account numbers are never added to a report.
+      </p>
+      <p>
+        A report does not carry the random id from the daily count, and your country and IP address
+        are not stored with it. The same error is sent at most once a day, and at most ten
+        different errors a day. If you are offline, it waits on your computer and is sent later.
+        Reports are stored by day, and those older than 90 days are deleted.
+      </p>
+    </section>
+
+    <section class="policy-block">
+      <h2>No switch in Settings</h2>
+      <p>
+        Up to version 0.1.51, “Help improve Sajilo” in Settings › System › Privacy turned the daily
+        count off. From 0.1.52 there is no such switch, and the count, the computer details and the
+        error reports are always sent. If you had switched it off before updating, that still
+        holds: Sajilo sends none of the three from your computer.
       </p>
     </section>
 

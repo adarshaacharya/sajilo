@@ -4,7 +4,7 @@
 //!
 //! All off the main thread: the first word typed loads the word lists.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use sajilo_api::typing::TypingPiece;
 use sajilo_core::tools::typing::{self, Picks, Reading};
@@ -30,7 +30,7 @@ pub fn typing_read(
     app: AppHandle<Wry>,
     text: String,
     keep_english: bool,
-    here: HashMap<String, String>,
+    here: BTreeMap<String, String>,
 ) -> Vec<TypingPiece> {
     let picks = Picks {
         learned: learned(&app),

@@ -18,11 +18,11 @@ The box at the top of the list says **Jot into today's note…**. Type and press
 
 Open it with the **Quick note** button in the Notes window (the expand button beside a note opens it), or give it a keyboard shortcut:
 
-1. Open **Settings › System**.
-2. Under **Quick note**, click **Record**.
+1. In **Notes**, click **Set shortcut** at the end of the box at the top.
+2. Click **Record**.
 3. Hold two keys like **Alt** and **Shift** (**⌥** and **⇧** on a Mac) and press a letter, for example **Alt + Shift + N**.
 
-The shortcut is off until you record one. **Change** records a new one, and **×** turns it off. Sajilo won't take keys other apps rely on: it needs two of **Ctrl**, **Alt**, **Shift** and **⌘** or **Win** (or one with an F-key), and leaves **Esc**, **Enter**, **Tab** and **Backspace** alone. If another app already uses the keys you pressed, Settings says so; record different ones.
+The shortcut is off until you record one. **Change** records a new one, and **×** turns it off. Sajilo won't take keys other apps rely on: it needs two of **Ctrl**, **Alt**, **Shift** and **⌘** or **Win** (or one with an F-key), and leaves **Esc**, **Enter**, **Tab** and **Backspace** alone. If another app already uses the keys you pressed, Sajilo says so; record different ones.
 
 On Linux with Wayland, apps can't listen for keys over other apps. Add a shortcut in your desktop's own keyboard settings that runs `sajilo-desktop --quick-note`.
 

@@ -5,14 +5,13 @@ import { useSettings } from "../../../shared/context/settings-context";
 import { openExternalLink } from "../../../shared/lib/external-link";
 import { digits } from "../../../shared/lib/numerals";
 import { officeName } from "../../../shared/lib/offices";
-import { usePersistedString } from "../../../shared/lib/persisted";
 import { usePlaces } from "../../../shared/lib/places";
 import type { Office } from "../../../types/api/Office";
 import type { OfficesPack } from "../../../types/api/OfficesPack";
 import { groupBy, OFFICE_LISTS, type OfficeList, officesIn } from "../_lib/office-lists";
+import { useDistrict } from "../_lib/use-district";
 import { OfficeRow } from "./office-row";
 
-const DISTRICT_KEY = "directoryDistrict";
 const GOVTECH_URL = "https://govtechnepal.com/";
 
 const NEARBY: OfficeList[] = ["district", "provinces"];
@@ -207,15 +206,6 @@ function Group({ title, offices, readOn }: { title: string; offices: Office[]; r
       </ul>
     </section>
   );
-}
-
-/** The district last looked at; before that, the one weather is shown for. */
-function useDistrict(): [string, (district: string) => void] {
-  const { modules } = useSettings();
-  const places = usePlaces();
-  const [saved, save] = usePersistedString(DISTRICT_KEY);
-  const home = places.find((place) => place.id === modules.weatherPins[0]);
-  return [saved ?? home?.district ?? "Kathmandu", save];
 }
 
 function useDistrictLabel() {

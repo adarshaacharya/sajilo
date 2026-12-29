@@ -7,7 +7,6 @@ import { useNepalDay } from "../../../shared/lib/nepal-day";
 import { digits } from "../../../shared/lib/numerals";
 import * as stopwatch from "../../../shared/lib/stopwatch";
 import { cityFor, flagFor, formatDayOffset, useWorldClocks } from "../../../shared/lib/world-clock";
-import type { DirectorySection } from "../_lib/directory";
 import { clockText } from "./stopwatch-tab";
 
 export type ToolId =
@@ -18,7 +17,6 @@ export type ToolId =
   | "interest"
   | "clock"
   | "stopwatch"
-  | "emergency"
   | "nepali";
 
 /** A tool's row: icon, name, one line of live detail, and where it goes. */
@@ -28,15 +26,9 @@ type Row = { id: ToolId; icon: IconName; label: string; detail: ReactNode };
  * Tools' front page: one row style throughout, grouped by what the tools
  * are for, so the page reads as a list rather than a collage. Each row's
  * second line carries its live answer — today's date, a city's time, the
- * stopwatch — where it used to take a tile of its own. The Directory
- * comes first: numbers and official sites are what people come here for.
+ * stopwatch — where it used to take a tile of its own.
  */
-export function ToolsHome({
-  onOpen,
-}: {
-  /** `section` picks which part of the Directory a link lands on. */
-  onOpen: (tool: ToolId, section?: DirectorySection) => void;
-}) {
+export function ToolsHome({ onOpen }: { onOpen: (tool: ToolId) => void }) {
   const { t } = useSettings();
 
   const everyday: Row[] = [
@@ -68,37 +60,6 @@ export function ToolsHome({
 
   return (
     <div className="space-y-3 pt-0.5">
-      {/* Numbers and official sites first: what people come to Tools for. */}
-      <Group title={t("tools.directory")}>
-        <ToolRow
-          row={{
-            id: "emergency",
-            icon: "phone",
-            label: t("tools.directory-more-numbers"),
-            detail: t("tools.directory-numbers-hint"),
-          }}
-          onOpen={() => onOpen("emergency", "phones")}
-        />
-        <ToolRow
-          row={{
-            id: "emergency",
-            icon: "globe",
-            label: t("tools.directory-more-sites"),
-            detail: t("tools.directory-sites-hint"),
-          }}
-          onOpen={() => onOpen("emergency", "websites")}
-        />
-        <ToolRow
-          row={{
-            id: "emergency",
-            icon: "government",
-            label: t("tools.directory-offices"),
-            detail: t("tools.directory-offices-hint"),
-          }}
-          onOpen={() => onOpen("emergency", "offices")}
-        />
-      </Group>
-
       <Group title={t("tools.everyday")}>
         {everyday.map((row) => (
           <ToolRow key={row.id} row={row} onOpen={() => onOpen(row.id)} />

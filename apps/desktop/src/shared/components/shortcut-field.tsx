@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CONTROL, CONTROL_LABEL } from "../../../shared/components/control";
-import { Icon } from "../../../shared/components/icon";
-import { useSettings } from "../../../shared/context/settings-context";
-import { api } from "../../../shared/lib/ipc";
-import { isLinux, isWindows } from "../../../shared/lib/platform";
-import type { GlobalShortcut } from "../../../types/api/GlobalShortcut";
-import type { ShortcutTarget } from "../../../types/api/ShortcutTarget";
-import { SettingsSection } from "./settings-section";
+import useSWR from "swr";
+import type { ShortcutTarget } from "../../types/api/ShortcutTarget";
+import { useSettings } from "../context/settings-context";
+import { api } from "../lib/ipc";
+import { isLinux, isWindows } from "../lib/platform";
+import { CONTROL } from "./control";
+import { Icon } from "./icon";
 
 const isMac = !isWindows && !isLinux;
-const OFF = "off";
+export const SHORTCUT_OFF = "off";
 
 /** Modifier keys, in the order the shell expects them, as the keyboard event
  * reports them held. */
@@ -88,7 +87,7 @@ function keyLabel(key: string): string {
   }
 }
 
-function Keys({ keys }: { keys: string[] }) {
+export function Keys({ keys }: { keys: string[] }) {
   return (
     <span className="flex items-center gap-0.5">
       {keys.map((key) => (
@@ -100,31 +99,28 @@ function Keys({ keys }: { keys: string[] }) {
   );
 }
 
-/** What each shortcut is called here. */
-const WORDS = {
-  quickNote: {
-    title: "notes.quick-note",
-    label: "settings.quick-note-shortcut",
-    hint: "settings.quick-note-hint",
-    wayland: "settings.quick-note-wayland",
-  },
-  assistant: {
-    title: "assistant.ask",
-    label: "settings.ask-shortcut",
-    hint: "settings.ask-hint",
-    wayland: "settings.ask-wayland",
-  },
-} as const satisfies Record<ShortcutTarget, object>;
+/** One shortcut as it stands, shared by everything that shows it. */
+export const useShortcut = (target: ShortcutTarget) =>
+  useSWR(["shortcut", target], () => api.globalShortcut(target));
 
 /**
  * Which keys open something from any app, recorded by pressing them, or
  * none. Off until someone records one. The shell decides what's allowed (two
  * modifiers, or one with a function key) and says why when it isn't.
  */
-export function ShortcutSection({ target }: { target: ShortcutTarget }) {
+export function ShortcutField({
+  target,
+  hint,
+  wayland,
+}: {
+  target: ShortcutTarget;
+  /** What the shortcut does, under the keys. */
+  hint: string;
+  /** What to do instead on Wayland. */
+  wayland: string;
+}) {
   const { t } = useSettings();
-  const words = WORDS[target];
-  const [shortcut, setShortcut] = useState<GlobalShortcut | null>(null);
+  const { data: shortcut, mutate: load } = useShortcut(target);
   const [recording, setRecording] = useState(false);
   const [held, setHeld] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -132,23 +128,6 @@ export function ShortcutSection({ target }: { target: ShortcutTarget }) {
   // Held keys repeat: the first full combination is the one kept.
   const saving = useRef(false);
   const listening = useRef(false);
-
-  const load = useCallback(
-    () =>
-      api
-        .globalShortcut(target)
-        .then((current) => {
-          setShortcut(current);
-          if (!current.working) setProblem(t("settings.shortcut-taken"));
-        })
-        .catch(() => {}),
-    [t, target],
-  );
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on open
-  useEffect(() => {
-    void load();
-  }, []);
 
   const why = useCallback(
     (error: unknown) => {
@@ -235,63 +214,61 @@ export function ShortcutSection({ target }: { target: ShortcutTarget }) {
   );
 
   if (!shortcut) return null;
-  const on = shortcut.current !== OFF;
+  const on = shortcut.current !== SHORTCUT_OFF;
+
+  const note =
+    problem ??
+    (recording
+      ? t("settings.shortcut-recording-hint")
+      : !shortcut.working
+        ? t("settings.shortcut-taken")
+        : shortcut.wayland
+          ? wayland
+          : hint);
 
   return (
-    <SettingsSection
-      title={t(words.title)}
-      footnote={
-        problem ??
-        (recording
-          ? t("settings.shortcut-recording-hint")
-          : shortcut.wayland
-            ? t(words.wayland)
-            : t(words.hint))
-      }
-    >
-      <div>
-        <span className={CONTROL_LABEL}>{t(words.label)}</span>
-        <div className="flex items-center gap-1.5">
-          <button
-            ref={field}
-            type="button"
-            onClick={recording ? stop : start}
-            aria-pressed={recording}
-            className={`${CONTROL} shortcut-field flex cursor-pointer items-center gap-1.5 text-left${
-              recording ? " is-recording" : ""
-            }`}
-          >
-            {recording ? (
-              held.length > 0 ? (
-                <Keys keys={held} />
-              ) : (
-                <span className="text-accent-mark">{t("settings.shortcut-press")}</span>
-              )
-            ) : on ? (
-              <Keys keys={shortcut.current.split("+")} />
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-1.5">
+        <button
+          ref={field}
+          type="button"
+          onClick={recording ? stop : start}
+          aria-pressed={recording}
+          className={`${CONTROL} shortcut-field flex cursor-pointer items-center gap-1.5 text-left${
+            recording ? " is-recording" : ""
+          }`}
+        >
+          {recording ? (
+            held.length > 0 ? (
+              <Keys keys={held} />
             ) : (
-              <span className="text-text-muted">{t("settings.shortcut-off")}</span>
-            )}
-            <span className="flex-1" />
-            {!recording && (
-              <span className="text-[10px] text-text-muted">
-                {on ? t("settings.shortcut-change") : t("settings.shortcut-record")}
-              </span>
-            )}
-          </button>
-          {on && !recording && (
-            <button
-              type="button"
-              className="icon-btn shrink-0"
-              onClick={() => save(OFF)}
-              aria-label={t("settings.shortcut-turn-off")}
-              title={t("settings.shortcut-turn-off")}
-            >
-              <Icon name="close" className="size-3" />
-            </button>
+              <span className="text-accent-mark">{t("settings.shortcut-press")}</span>
+            )
+          ) : on ? (
+            <Keys keys={shortcut.current.split("+")} />
+          ) : (
+            <span className="text-text-muted">{t("settings.shortcut-off")}</span>
           )}
-        </div>
+          <span className="flex-1" />
+          {!recording && (
+            <span className="text-[10px] text-text-muted">
+              {on ? t("settings.shortcut-change") : t("settings.shortcut-record")}
+            </span>
+          )}
+        </button>
+        {on && !recording && (
+          <button
+            type="button"
+            className="icon-btn shrink-0"
+            onClick={() => save(SHORTCUT_OFF)}
+            aria-label={t("settings.shortcut-turn-off")}
+            title={t("settings.shortcut-turn-off")}
+          >
+            <Icon name="close" className="size-3" />
+          </button>
+        )}
       </div>
-    </SettingsSection>
+      <p className="text-[10.5px] leading-snug text-text-muted">{note}</p>
+    </div>
   );
 }

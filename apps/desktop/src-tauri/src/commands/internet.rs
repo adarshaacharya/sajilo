@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use chrono::{DateTime, Utc};
 use sajilo_api::internet::{InternetAccount, InternetStatus, WorldLinkAccount};
 use sajilo_core::notify::PlannedNotification;
-use sajilo_providers::HttpClient;
+use sajilo_providers::{HttpClient, ProviderError};
 use tauri::{AppHandle, Manager, Wry};
 
 use crate::feed::Feed;
@@ -91,10 +91,7 @@ pub async fn add_worldlink_account(
     )
     .await
     .map_err(|error| {
-        if error
-            .to_string()
-            .contains(sajilo_providers::worldlink::NOT_FOUND)
-        {
+        if matches!(error, ProviderError::NotFound { .. }) {
             "WorldLink doesn't know this username. Check it on your bill or app.".to_owned()
         } else {
             "Couldn't reach WorldLink. Try again in a moment.".to_owned()

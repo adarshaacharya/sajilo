@@ -164,6 +164,9 @@ pub fn run() {
             // Create and migrate the single local database before any tray or
             // notification code reads user-owned state.
             db::open(app.handle()).map_err(std::io::Error::other)?;
+            commands::error_report::watch_crashes(app.handle());
+            commands::error_report::watch_freezes(app.handle());
+            commands::error_report::watch_sources(app.handle());
             commands::keeper::move_medicine_to_plans(app.handle());
             // The last verified remote config, before any screen reads a
             // joke, a holiday or a source.
@@ -322,7 +325,7 @@ pub fn run() {
             }
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(system::freeze::naming_commands(tauri::generate_handler![
             commands::bazar::get_bazar,
             commands::bazar::get_metal_history,
             commands::stocks::get_stock_chart,
@@ -498,8 +501,6 @@ pub fn run() {
             remote_config::check_remote_config,
             remote_config::config_directory,
             remote_config::config_offices,
-            commands::telemetry::usage_insights_enabled,
-            commands::telemetry::set_usage_insights_enabled,
             commands::calendar::today,
             commands::calendar::month_grid,
             commands::calendar::shift_month,
@@ -571,6 +572,7 @@ pub fn run() {
             commands::backup::import_backup,
             commands::backup::is_first_run,
             commands::telemetry::record_usage,
+            commands::error_report::report_error,
             commands::backup::mark_launched,
             commands::notify::notification_permission,
             commands::notify::request_notification_permission,
@@ -611,7 +613,7 @@ pub fn run() {
             system::update_restart::fit_update_window,
             system::update_restart::update_downloaded,
             system::update_restart::set_audio_playing,
-        ])
+        ]))
         .build(context())
         .expect("error while building Sajilo");
     system::front::hold_while_starting();
@@ -619,6 +621,7 @@ pub fn run() {
         if matches!(event, tauri::RunEvent::Exit) {
             commands::link_card::quitting(app);
             commands::assistant::quitting();
+            system::freeze::quitting();
         }
         // macOS never starts a second copy: opening Sajilo again from
         // Finder, Spotlight or Launchpad sends the running one a reopen

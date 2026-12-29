@@ -1,46 +1,48 @@
-import { type ReactNode, useDeferredValue, useMemo, useState } from "react";
-import { Icon, type IconName } from "../../../shared/components/icon";
-import { SearchField } from "../../../shared/components/search-field";
-import { Segmented } from "../../../shared/components/segmented";
-import { StateBanner } from "../../../shared/components/state-banner";
-import { useSettings } from "../../../shared/context/settings-context";
-import { useDirectory } from "../../../shared/lib/directory";
-import { openExternalLink } from "../../../shared/lib/external-link";
-import { digits } from "../../../shared/lib/numerals";
-import { loadOffices, searchOffices, useOffices } from "../../../shared/lib/offices";
-import { usePlaces } from "../../../shared/lib/places";
-import type { Office } from "../../../types/api/Office";
-import type { Category, Contact, DirectorySection, Website, WebsiteType } from "../_lib/directory";
-import type { OfficeList } from "../_lib/office-lists";
-import { DirectoryIcon } from "./directory-icon";
-import { OfficeRow } from "./office-row";
-import { OfficesBrowse } from "./offices-browse";
+import { type ReactNode, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useHeaderInner } from "../../shared/components/header-slot";
+import { Icon, type IconName } from "../../shared/components/icon";
+import { SearchField } from "../../shared/components/search-field";
+import { Segmented } from "../../shared/components/segmented";
+import { StateBanner } from "../../shared/components/state-banner";
+import { useSettings } from "../../shared/context/settings-context";
+import { useDirectory } from "../../shared/lib/directory";
+import { searchDirectory } from "../../shared/lib/directory-search";
+import { openExternalLink } from "../../shared/lib/external-link";
+import { digits } from "../../shared/lib/numerals";
+import { loadOffices, useOffices } from "../../shared/lib/offices";
+import { usePlaces } from "../../shared/lib/places";
+import { track } from "../../shared/lib/usage";
+import type { Office } from "../../types/api/Office";
+import { DirectoryIcon } from "./_components/directory-icon";
+import { OfficeRow } from "./_components/office-row";
+import { OfficesBrowse } from "./_components/offices-browse";
+import type { Category, Contact, DirectorySection, Website, WebsiteType } from "./_lib/directory";
+import type { OfficeList } from "./_lib/office-lists";
+import { useDistrict } from "./_lib/use-district";
 
 /** Search results shown before asking for the rest. */
 const RESULTS = 30;
+const NO_OFFICES: Office[] = [];
 
 /**
  * Who to call and which site to open: helplines, official services, and every
  * government office. One search covers all three, so nobody has to know
  * which of them a thing is filed under.
  */
-export function DirectoryTab({
-  section,
-  onSection,
-  list,
-  onList,
-}: {
-  section: DirectorySection;
-  onSection: (section: DirectorySection) => void;
-  /** The list of offices open, whose title and back the app header carries. */
-  list: OfficeList | null;
-  onList: (list: OfficeList) => void;
-}) {
+export function Directory() {
   const { t } = useSettings();
+  const [section, setSection] = useState<DirectorySection>("phones");
+  // A list of offices is a step inside: back closes it first.
+  const [list, setList] = useState<OfficeList | null>(null);
+  useHeaderInner(list && { title: t(`offices.${list}`), onBack: () => setList(null) });
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
+  useEffect(() => track(`tab.directory.${section}`), [section]);
+  useEffect(() => {
+    if (searching) track("action.directory-search");
+  }, [searching]);
 
-  if (list) return <Offices list={list} onList={onList} />;
+  if (list) return <Offices list={list} onList={setList} />;
   return (
     <div className="min-w-0 space-y-2.5">
       <SearchField value={query} onChange={setQuery} placeholder={t("directory.search")} />
@@ -55,12 +57,12 @@ export function DirectoryTab({
               { id: "offices", label: t("directory.offices") },
             ]}
             value={section}
-            onChange={onSection}
-            label={t("tools.directory")}
+            onChange={setSection}
+            label={t("screen.directory")}
           />
           {section === "phones" && <Phones />}
           {section === "websites" && <Websites />}
-          {section === "offices" && <Offices list={null} onList={onList} />}
+          {section === "offices" && <Offices list={null} onList={setList} />}
         </>
       )}
     </div>
@@ -151,60 +153,77 @@ function OfficesPending({ status }: { status: "loading" | "failed" }) {
   );
 }
 
-/** Everything the query matches, the numbers and services people ask for most
- * above the offices behind them. */
+/** What the question is about first, then whatever else carries its words. */
 function Results({ query }: { query: string }) {
-  const { t } = useSettings();
-  const { contacts, websites } = useDirectory();
+  const { t, language } = useSettings();
+  const directory = useDirectory();
   const offices = useOffices();
   const places = usePlaces();
+  const [district] = useDistrict();
   const needle = useDeferredValue(query).trim();
+  const pack = offices.status === "ready" ? offices.pack : null;
 
-  const found = useMemo(() => {
-    const lower = needle.toLocaleLowerCase();
-    const has = (...texts: string[]) => texts.join(" ").toLocaleLowerCase().includes(lower);
-    return {
-      contacts: contacts.filter((c) =>
-        has(c.name, c.nameNe, c.number, c.description, c.descriptionNe),
-      ),
-      websites: websites.filter((w) => has(w.name, w.nameNe, w.description, w.descriptionNe)),
-      offices:
-        offices.status === "ready" ? searchOffices(offices.pack.offices, places, needle) : [],
-    };
-  }, [needle, contacts, websites, offices, places]);
-
-  const none =
-    found.contacts.length + found.websites.length + found.offices.length === 0 &&
-    offices.status === "ready";
-  if (none) {
+  const found = useMemo(
+    () =>
+      searchDirectory(needle, {
+        directory,
+        offices: pack?.offices ?? NO_OFFICES,
+        places,
+        district,
+      }),
+    [needle, directory, pack, places, district],
+  );
+  const { needs, contacts, websites } = found;
+  const total = needs.length + contacts.length + websites.length + found.offices.length;
+  if (total === 0 && pack) {
     return (
       <p className="px-1 py-6 text-center text-[11px] text-text-muted">{t("directory.none")}</p>
     );
   }
+  const readOn = pack?.readOn ?? "";
   return (
     <div className="space-y-3">
-      {found.contacts.length > 0 && (
-        <ResultGroup title={t("directory.phones")} count={found.contacts.length}>
-          {found.contacts.map((contact) => (
-            <ContactRow key={contact.number} contact={contact} />
-          ))}
+      {found.closest && (
+        <p className="px-0.5 text-[11px] text-text-muted">{t("directory.closest")}</p>
+      )}
+      {needs.map((item) => (
+        <ResultGroup
+          key={item.need.id}
+          title={language === "ne" ? item.need.titleNe : item.need.title}
+        >
+          <ContactRows contacts={item.contacts} />
+          <WebsiteRows websites={item.websites} />
+          {item.offices.length > 0 && (
+            <OfficeResults key={needle} offices={item.offices} readOn={readOn} />
+          )}
+        </ResultGroup>
+      ))}
+      {contacts.length > 0 && (
+        <ResultGroup title={t("directory.phones")} count={contacts.length}>
+          <ContactRows contacts={contacts} />
         </ResultGroup>
       )}
-      {found.websites.length > 0 && (
-        <ResultGroup title={t("directory.websites")} count={found.websites.length}>
-          {found.websites.map((website) => (
-            <WebsiteRow key={website.url} website={website} />
-          ))}
+      {websites.length > 0 && (
+        <ResultGroup title={t("directory.websites")} count={websites.length}>
+          <WebsiteRows websites={websites} />
         </ResultGroup>
       )}
       {offices.status !== "ready" && <OfficesPending status={offices.status} />}
-      {offices.status === "ready" && found.offices.length > 0 && (
+      {found.offices.length > 0 && (
         <ResultGroup title={t("directory.offices")} count={found.offices.length}>
-          <OfficeResults key={needle} offices={found.offices} readOn={offices.pack.readOn} />
+          <OfficeResults key={needle} offices={found.offices} readOn={readOn} />
         </ResultGroup>
       )}
     </div>
   );
+}
+
+function ContactRows({ contacts }: { contacts: Contact[] }) {
+  return contacts.map((contact) => <ContactRow key={contact.number} contact={contact} />);
+}
+
+function WebsiteRows({ websites }: { websites: Website[] }) {
+  return websites.map((website) => <WebsiteRow key={website.url} website={website} />);
 }
 
 function OfficeResults({ offices, readOn }: { offices: Office[]; readOn: string }) {
@@ -233,7 +252,8 @@ function ResultGroup({
   children,
 }: {
   title: string;
-  count: number;
+  /** Left out under a need, where every row is an answer. */
+  count?: number;
   children: ReactNode;
 }) {
   const { numerals } = useSettings();
@@ -241,7 +261,11 @@ function ResultGroup({
     <section className="space-y-1.5" aria-label={title}>
       <h2 className="flex justify-between px-0.5 text-[11px] font-semibold text-text-secondary">
         {title}
-        <span className="font-normal tabular-nums text-text-muted">{digits(count, numerals)}</span>
+        {count !== undefined && (
+          <span className="font-normal tabular-nums text-text-muted">
+            {digits(count, numerals)}
+          </span>
+        )}
       </h2>
       {children}
     </section>

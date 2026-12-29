@@ -10,6 +10,7 @@ import { Dashboard } from "./features/calendar/dashboard";
 import { DayDetail } from "./features/calendar/day-detail";
 import { Events } from "./features/calendar/events";
 import { MiniView } from "./features/calendar/mini-view";
+import { Directory } from "./features/directory/directory";
 import { BreakCard } from "./features/focus/break-card";
 import { Focus } from "./features/focus/focus";
 import { Games } from "./features/games/games";
@@ -67,6 +68,7 @@ const ROUTES = [
   { path: "/bazar", titleKey: "screen.bazar", element: <Bazar /> },
   { path: "/rashifal", titleKey: "screen.rashifal", element: <Rashifal /> },
   { path: "/radio", titleKey: "screen.radio", element: <Radio /> },
+  { path: "/directory", titleKey: "screen.directory", element: <Directory /> },
   { path: "/tools", titleKey: "screen.tools", element: <Tools /> },
   { path: "/focus", titleKey: "screen.focus", element: <Focus /> },
   { path: "/notes", titleKey: "screen.notes", element: <Notes /> },

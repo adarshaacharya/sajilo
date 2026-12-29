@@ -7,6 +7,7 @@
     "check": "tsc --noEmit",
     "dev": "wrangler dev --local",
     "deploy": "wrangler deploy",
+    "errors": "wrangler d1 execute sajilo-downloads --remote --command \"SELECT day, version, system, package, place, reports, message, trace FROM app_errors ORDER BY day DESC, reports DESC LIMIT 50\"",
     "types": "wrangler types",
     "test": "bun test"
   },
