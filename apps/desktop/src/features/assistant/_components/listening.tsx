@@ -1,7 +1,8 @@
+import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 
 /** How many of the latest moments are drawn. */
-export const MOMENTS = 36;
+export const MOMENTS = 44;
 
 /**
  * The microphone at work: a line that moves with the voice, and the two ways
@@ -30,32 +31,32 @@ export function Listening({
         <h1 className="assistant__title">
           {t(opened ? "assistant.listening" : "assistant.opening-microphone")}
         </h1>
-        <p className="assistant__muted">
+        <p className="assistant__note">
           {t(opened ? "assistant.listening-hint" : "assistant.opening-microphone-hint")}
         </p>
       </div>
-      <div className={`assistant__bars${opened ? "" : " is-still"}`} aria-hidden="true">
-        {[...quiet, ...loudness].map((level, index) => (
-          <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
-            key={index}
-            style={{ transform: `scaleY(${Math.max(0.08, level)})` }}
-          />
-        ))}
-      </div>
-      <div className="flex gap-2.5">
-        <button type="button" className="assistant__btn assistant__btn--big" onClick={onCancel}>
+      <div className="assistant__bar assistant__bar--listening">
+        <button type="button" className="assistant__quiet" onClick={onCancel} title="Esc">
           {t("assistant.cancel-listening")}
-          <kbd className="assistant__key">Esc</kbd>
         </button>
+        <div className={`assistant__wave${opened ? "" : " is-still"}`} aria-hidden="true">
+          {[...quiet, ...loudness].map((level, index) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
+              key={index}
+              style={{ transform: `scaleY(${Math.max(0.1, level)})` }}
+            />
+          ))}
+        </div>
         <button
           type="button"
           disabled={!opened}
-          className="assistant__btn assistant__btn--big assistant__btn--main"
+          className="assistant__gold"
           onClick={onSend}
+          title="↵"
         >
+          <Icon name="send" className="size-3.5" />
           {t("assistant.send")}
-          <kbd className="assistant__key">↵</kbd>
         </button>
       </div>
     </section>

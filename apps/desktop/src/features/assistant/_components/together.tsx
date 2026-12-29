@@ -30,9 +30,11 @@ export function Together({
   const page = looks[0] && kinds.size === 1 ? PAGES[looks[0].kind] : undefined;
   return (
     <>
-      {looks.map((look) => (
-        <Answer key={JSON.stringify(look)} look={look} onLook={onLook} />
-      ))}
+      <div className="assistant__several">
+        {looks.map((look) => (
+          <Answer key={JSON.stringify(look)} look={look} onLook={onLook} />
+        ))}
+      </div>
       {page && <PageButton route={page} />}
     </>
   );
@@ -47,7 +49,7 @@ function Answer({ look, onLook }: { look: AssistantLook; onLook: (look: Assistan
       if (only) return <WorldTimeAnswer place={only} bare />;
       // No clock, or several, by that name: asked on its own.
       return (
-        <button type="button" className="assistant__page-btn" onClick={() => onLook(look)}>
+        <button type="button" className="assistant__more" onClick={() => onLook(look)}>
           {t("assistant.time-in").replace("{place}", look.place)}
         </button>
       );

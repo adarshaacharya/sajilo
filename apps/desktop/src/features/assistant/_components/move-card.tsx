@@ -1,4 +1,3 @@
-import { useSettings } from "../../../shared/context/settings-context";
 import type { Conversion } from "../../../shared/lib/ipc";
 import { digits } from "../../../shared/lib/numerals";
 import { daysBetween } from "../../../shared/lib/relative-day";
@@ -8,6 +7,7 @@ import { dayNote, dayTitle, saidDay, timeTitle } from "../_lib/day-text";
 import { spoken } from "../_lib/spoken";
 import { useDays } from "../_lib/use-days";
 import { useSaid } from "../_lib/use-voice";
+import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 import { Choices } from "./choices";
 
@@ -24,7 +24,7 @@ export function MoveCard({
   busy: boolean;
   onYes: SayYes;
 }) {
-  const settings = useSettings();
+  const settings = useWords();
   const { t, numerals } = settings;
   const found = useDays([moving.date, ...moving.days.map((day) => day.date)]);
   const [now, ...days] = found?.days ?? [];
@@ -92,7 +92,7 @@ export function MoveCard({
 
 /** When a plan is, to tell two of the same name apart. */
 export function PlanWhen({ moving }: { moving: AssistantMove }) {
-  const settings = useSettings();
+  const settings = useWords();
   const found = useDays([moving.date]);
   const day = found?.days[0];
   if (!found || !day) return "…";

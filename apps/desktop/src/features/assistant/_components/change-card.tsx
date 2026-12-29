@@ -60,6 +60,11 @@ export function ChangeCard({
 
   return (
     <>
+      {failed && (
+        <p role="alert" className="mb-2 text-negative">
+          {t("assistant.not-saved")}
+        </p>
+      )}
       {change.kind === "savePlan" ? (
         <PlanCard
           plan={change.plan}
@@ -70,11 +75,6 @@ export function ChangeCard({
         />
       ) : (
         <MoveCard moving={change.moving} busy={busy} onYes={say} />
-      )}
-      {failed && (
-        <p role="alert" className="assistant__note text-negative">
-          {t("assistant.not-saved")}
-        </p>
       )}
     </>
   );

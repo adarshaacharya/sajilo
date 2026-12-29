@@ -14,6 +14,7 @@ import { dayNote, dayTitle, saidDay, timeTitle } from "../_lib/day-text";
 import { spoken } from "../_lib/spoken";
 import { useDays } from "../_lib/use-days";
 import { useSaid } from "../_lib/use-voice";
+import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 
 const NO_REMINDER = "none";
@@ -25,7 +26,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 type Line = "what" | AssistantPlanPart;
 
 /**
- * What was understood, large enough that a wrong name, day or time is seen at
+ * What was understood, clear enough that a wrong name, day or time is seen at
  * a glance. Any line opens to be put right, and one that wasn't said clearly
  * asks to be looked at until it has been. The keyboard is left off Save on
  * purpose: a second Enter would save a plan nobody had read.
@@ -43,7 +44,7 @@ export function PlanCard({
   onYes: SayYes;
   onCancel: () => void;
 }) {
-  const settings = useSettings();
+  const settings = useWords();
   const { t } = settings;
   const [plan, setPlan] = useState(understood);
   const [open, setOpen] = useState<Line | null>(null);
@@ -71,6 +72,12 @@ export function PlanCard({
   const title = plan.title.trim();
   const dayText = found && day ? dayTitle(day, found.todayIso, settings) : "…";
   const timeText = plan.time ? timeTitle(plan.time, settings) : null;
+  const reminder = REMINDERS.find((item) => item.id === plan.reminder);
+  const reminderText = !reminder
+    ? t("assistant.no-reminder")
+    : reminder.id === 0
+      ? t("assistant.reminder-then")
+      : `${t("planner.reminder")}: ${t(reminder.labelKey)}`;
   const repeat = REPEATS.find((item) => item.id === plan.recurrence);
   const line = (id: Line) => ({
     open: open === id,
@@ -86,7 +93,7 @@ export function PlanCard({
       <h1 className="assistant__title" aria-live="polite">
         {t("assistant.save-plan")}
       </h1>
-      <div className="assistant__card assistant__details mt-3">
+      <div className="mt-1.5">
         <Detail label={t("assistant.what")} value={title || "…"} {...line("what")}>
           <input
             type="text"
@@ -116,6 +123,7 @@ export function PlanCard({
         <Detail
           label={t("assistant.time")}
           value={timeText ?? t("planner.no-time")}
+          note={plan.time ? reminderText : undefined}
           {...line("time")}
           onToggle={() => {
             if (!plan.time) change({ time: FIRST_TIME, reminder: 0 });
@@ -123,14 +131,28 @@ export function PlanCard({
           }}
         >
           {plan.time && (
-            <TimeField
-              value={`${pad(plan.time.hour)}:${pad(plan.time.minute)}`}
-              ariaLabel={t("assistant.time")}
-              onChange={(value) => {
-                const [hour = 0, minute = 0] = value.split(":").map(Number);
-                change({ time: { hour, minute } });
-              }}
-            />
+            <>
+              <TimeField
+                value={`${pad(plan.time.hour)}:${pad(plan.time.minute)}`}
+                ariaLabel={t("assistant.time")}
+                onChange={(value) => {
+                  const [hour = 0, minute = 0] = value.split(":").map(Number);
+                  change({ time: { hour, minute } });
+                }}
+              />
+              <p className="assistant__muted mt-2.5 mb-1">{t("planner.reminder")}</p>
+              <Select
+                ariaLabel={t("planner.reminder")}
+                value={plan.reminder === null ? NO_REMINDER : String(plan.reminder)}
+                onChange={(value) =>
+                  change({ reminder: value === NO_REMINDER ? null : Number(value) })
+                }
+                options={[
+                  { id: NO_REMINDER, label: t("assistant.no-reminder") },
+                  ...REMINDERS.map((item) => ({ id: String(item.id), label: t(item.labelKey) })),
+                ]}
+              />
+            </>
           )}
         </Detail>
         {(understood.recurrence !== "none" || check.includes("repeat")) && (
@@ -151,31 +173,14 @@ export function PlanCard({
           </Detail>
         )}
       </div>
-      {plan.time && (
-        <div className="mt-3 flex items-center gap-2.5">
-          <Icon name="bell" className="size-4 shrink-0 text-text-muted" />
-          <span className="assistant__muted">{t("planner.reminder")}</span>
-          <div className="min-w-0 flex-1">
-            <Select
-              ariaLabel={t("planner.reminder")}
-              value={plan.reminder === null ? NO_REMINDER : String(plan.reminder)}
-              onChange={(value) =>
-                change({ reminder: value === NO_REMINDER ? null : Number(value) })
-              }
-              options={[
-                { id: NO_REMINDER, label: t("assistant.no-reminder") },
-                ...REMINDERS.map((item) => ({ id: String(item.id), label: t(item.labelKey) })),
-              ]}
-            />
-          </div>
-        </div>
-      )}
-      <p className="assistant__muted mt-3">{t("assistant.press-to-change")}</p>
-      <div className="mt-3 flex gap-2.5">
+      <div className="assistant__bar justify-end">
+        <button type="button" disabled={busy} onClick={onCancel} className="assistant__quiet">
+          {t("assistant.dont-save")}
+        </button>
         <button
           type="button"
           disabled={!title || busy || !day}
-          className="assistant__btn assistant__btn--big assistant__btn--main"
+          className="assistant__gold assistant__gold--wide"
           onClick={() =>
             onYes(
               { kind: "savePlan", plan: { ...plan, title } },
@@ -189,14 +194,6 @@ export function PlanCard({
           }
         >
           {t("assistant.save")}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onCancel}
-          className="assistant__btn assistant__btn--big"
-        >
-          {t("assistant.dont-save")}
         </button>
       </div>
     </section>
@@ -223,20 +220,21 @@ function Detail({
 }) {
   const { t } = useSettings();
   return (
-    <div className="assistant__detail">
+    <div>
       <button
         type="button"
         className="assistant__detail-line"
         onClick={onToggle}
         aria-expanded={open}
+        title={t("assistant.fix")}
       >
-        <span className="min-w-0 flex-1">
-          <span className="assistant__muted block">{label}</span>
+        <span>{label}</span>
+        <span className="min-w-0">
           <span className="assistant__detail-value">{value}</span>
-          {note && <span className="assistant__note block">{note}</span>}
+          {note && <span className="assistant__note">{note}</span>}
           {unsure && <span className="assistant__check">{t("assistant.check")}</span>}
         </span>
-        <Icon name={open ? "checkmark" : "pencil"} className="size-4 shrink-0 text-text-muted" />
+        <Icon name={open ? "checkmark" : "pencil"} className="size-3.5 shrink-0" />
       </button>
       {open && <div className="assistant__field">{children}</div>}
     </div>

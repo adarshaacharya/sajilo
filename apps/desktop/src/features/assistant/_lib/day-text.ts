@@ -1,4 +1,3 @@
-import type { useSettings } from "../../../shared/context/settings-context";
 import { clockText } from "../../../shared/lib/clock-format";
 import type { Conversion } from "../../../shared/lib/ipc";
 import { digits } from "../../../shared/lib/numerals";
@@ -6,6 +5,7 @@ import { daysBetween, relativeText } from "../../../shared/lib/relative-day";
 import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
 import type { PlanTime } from "../../../types/api/PlanTime";
 import type { SaidDay } from "./spoken";
+import type { Words } from "./use-words";
 
 /** A day as `spoken` takes it. */
 export function saidDay(day: Conversion, todayIso: string): SaidDay {
@@ -18,23 +18,20 @@ export function saidDay(day: Conversion, todayIso: string): SaidDay {
   };
 }
 
-type Settings = ReturnType<typeof useSettings>;
-
 const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 /** "Monday" or "सोमबार". */
-export function weekdayText(day: Conversion, { language }: Pick<Settings, "language">): string {
+export function weekdayText(day: Conversion, { language }: Pick<Words, "language">): string {
   if (language === "ne") return WEEKDAYS_NE_LONG[day.weekday] ?? "";
   return at(day.gregorian).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
 }
 
-/** "13 Poush 2083" or "१३ पुस २०८३". */
-export function bsText(
-  day: Conversion,
-  { language, numerals }: Pick<Settings, "language" | "numerals">,
-): string {
-  const month = language === "en" ? day.englishMonthName : day.nepaliMonthName;
-  return `${digits(day.nepali.day, numerals)} ${month} ${digits(day.nepali.year, numerals)}`;
+/** "१३ पुस २०८३", as the calendar writes it, or "13 Poush 2083" for a calendar
+ * in English digits: never both scripts in one date. */
+export function bsText(day: Conversion, { language, dates }: Pick<Words, "language" | "dates">) {
+  const inNepali = language === "ne" || dates === "devanagari";
+  const month = inNepali ? day.nepaliMonthName : day.englishMonthName;
+  return `${digits(day.nepali.day, dates)} ${month} ${digits(day.nepali.year, dates)}`;
 }
 
 /** "28 December 2026", as every screen writes a Gregorian date. */
@@ -49,7 +46,7 @@ export function adText(day: Conversion): string {
 
 /** A day as it is said, in the calendar of the language: "Thursday, 31
  * December" or "बिहीबार, १६ पुस", and "Tomorrow, Monday" when it is near. */
-export function dayTitle(day: Conversion, todayIso: string, settings: Settings): string {
+export function dayTitle(day: Conversion, todayIso: string, settings: Words): string {
   const { t, language, numerals } = settings;
   const weekday = weekdayText(day, settings);
   const away = daysBetween(todayIso, day.gregorian);
@@ -67,7 +64,7 @@ export function dayTitle(day: Conversion, todayIso: string, settings: Settings):
 
 /** The small print under `dayTitle`: the date in the other calendar, and in
  * both where the title only says "Tomorrow". */
-export function dayNote(day: Conversion, todayIso: string, settings: Settings): string {
+export function dayNote(day: Conversion, todayIso: string, settings: Words): string {
   const away = daysBetween(todayIso, day.gregorian);
   const [own, other] =
     settings.language === "ne"
@@ -77,7 +74,7 @@ export function dayNote(day: Conversion, todayIso: string, settings: Settings): 
 }
 
 /** "5:00 in the evening": AM and PM are the slip that is easiest to miss. */
-export function timeTitle(time: PlanTime, { t, numerals, clock24 }: Settings): string {
+export function timeTitle(time: PlanTime, { t, numerals, clock24 }: Words): string {
   if (clock24) return clockText(time, numerals, true);
   const part =
     time.hour < 4

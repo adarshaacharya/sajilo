@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { StateBanner } from "../../../shared/components/state-banner";
-import { useSettings } from "../../../shared/context/settings-context";
 import {
   api,
   type CalendarEvent,
@@ -17,17 +16,26 @@ import type { WorldPlace } from "../../../types/api/WorldPlace";
 import { daysText } from "../../bills/_components/internet";
 import { dueLine, rupees, useElectricity } from "../../bills/electricity-due";
 import { useInternet } from "../../bills/internet-due";
-import { adText, bsText, dayNote, dayTitle, saidDay, weekdayText } from "../_lib/day-text";
+import {
+  adText,
+  bsText,
+  dayNote,
+  dayTitle,
+  saidDay,
+  timeTitle,
+  weekdayText,
+} from "../_lib/day-text";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
+import { useWords } from "../_lib/use-words";
 import { PageButton } from "./page-button";
 
 /** Every answer has one shape: what it is, the answer itself, and a line
  * about it. */
 function AnswerCard({ about, answer, note }: { about: string; answer: string; note?: string }) {
   return (
-    <section className="assistant__card" aria-live="polite">
-      <p className="assistant__muted">{about}</p>
+    <section aria-live="polite">
+      <p className="assistant__about">{about}</p>
       <p className="assistant__answer">{answer}</p>
       {note && <p className="assistant__note">{note}</p>}
     </section>
@@ -40,13 +48,15 @@ interface Bare {
 }
 
 export function WorldTimeAnswer({ place, bare }: { place: WorldPlace } & Bare) {
-  const { t, numerals } = useSettings();
+  const words = useWords();
+  const { t, numerals, language } = words;
   const reading = useWorldClocks([place.timeZone])[place.timeZone];
   const apart = minutesFromNepal(place.timeZone);
   // Places have only their English names here, so one is named only when it has
   // to be told from another.
   const where = bare ? `${place.name} मा` : apart === 0 ? "" : "त्यहाँ";
-  useSaid(spoken.time(timeIn(place.timeZone), where));
+  const now = timeIn(place.timeZone);
+  useSaid(spoken.time(now, where));
   const hours = Math.floor(Math.abs(apart) / 60);
   const minutes = Math.abs(apart) % 60;
   const amount = [
@@ -67,18 +77,20 @@ export function WorldTimeAnswer({ place, bare }: { place: WorldPlace } & Bare) {
     <>
       <AnswerCard
         about={t("assistant.time-in").replace("{place}", place.name)}
-        answer={reading?.time ?? "…"}
+        answer={language === "ne" ? timeTitle(now, words) : (reading?.time ?? "…")}
         note={note}
       />
-      {!bare && <PageButton route="/tools?tab=clock" />}
+      {!bare && <PageButton route="/tools?tab=clock" label={t("assistant.open-clock")} />}
     </>
   );
 }
 
 export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
-  const settings = useSettings();
-  const { t } = settings;
+  const settings = useWords();
+  const { t, language } = settings;
   const [day, setDay] = useState<Conversion | null>(null);
+  /** The tithi in both languages; undefined until that is known. */
+  const [tithi, setTithi] = useState<{ en: string; ne: string } | null>();
   /** What the calendar has for it; undefined until that is known. */
   const [event, setEvent] = useState<CalendarEvent | null>();
   const [todayIso, setTodayIso] = useState("");
@@ -93,6 +105,10 @@ export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
         if (!live) return;
         setTodayIso(today.gregorian);
         setDay(found);
+        api
+          .panchangaFor(found.gregorian)
+          .then((panchanga) => live && setTithi(panchanga.almanac?.tithi ?? null))
+          .catch(() => live && setTithi(null));
       })
       .catch(() => live && setFailed(true));
     // The date stands without its tithi, for a year the calendar has none for.
@@ -122,6 +138,17 @@ export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
       : null,
   );
 
+  // The day's page takes it from the calendar, so this does too: the almanac
+  // only puts the same one in English, for a window in English.
+  const tithiText =
+    language === "ne" || !event?.tithi
+      ? event?.tithi
+      : tithi === undefined
+        ? null
+        : tithi?.ne === event.tithi
+          ? tithi.en
+          : event.tithi;
+
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
   if (!day) return <AnswerCard about="…" answer="…" />;
   return (
@@ -129,7 +156,7 @@ export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
       <AnswerCard
         about={weekdayText(day, settings)}
         answer={bsText(day, settings)}
-        note={[adText(day), event?.tithi, offText].filter(Boolean).join(" · ")}
+        note={[adText(day), tithiText, offText].filter(Boolean).join(" · ")}
       />
       {!bare && (
         <PageButton
@@ -143,7 +170,7 @@ export function DayAnswer({ date, bare }: { date: NepaliDate } & Bare) {
 
 /** When a festival is next, or plainly that the calendar doesn't say. */
 export function FestivalAnswer({ name, bare }: { name: string } & Bare) {
-  const settings = useSettings();
+  const settings = useWords();
   const { t, language, numerals } = settings;
   const [found, setFound] = useState<Festival | null>(null);
   const [day, setDay] = useState<Conversion | null>(null);
@@ -212,15 +239,15 @@ export function FestivalAnswer({ name, bare }: { name: string } & Bare) {
 /** Said in the answer's place when there isn't one. */
 function Nothing({ about, text }: { about: string; text: string }) {
   return (
-    <section className="assistant__card" aria-live="polite">
-      <p className="assistant__muted">{about}</p>
-      <p className="assistant__title mt-1">{text}</p>
+    <section aria-live="polite">
+      <p className="assistant__about">{about}</p>
+      <p className="assistant__title">{text}</p>
     </section>
   );
 }
 
 export function ElectricityAnswer({ bare }: Bare) {
-  const { t } = useSettings();
+  const { t } = useWords();
   const { data } = useElectricity();
   const statement = loadedValue(data);
   const due = statement?.due;
@@ -267,7 +294,7 @@ export function ElectricityAnswer({ bare }: Bare) {
 }
 
 export function InternetAnswer({ bare }: Bare) {
-  const { t } = useSettings();
+  const { t } = useWords();
   const { data: accounts, error } = useInternet();
   useSaid(accounts?.length === 0 ? spoken.noBill : null);
   return (
@@ -279,13 +306,15 @@ export function InternetAnswer({ bare }: Bare) {
       ) : accounts.length === 0 ? (
         <Nothing about={t("internet.title")} text={t("assistant.no-bill")} />
       ) : (
-        accounts.map((account) => (
-          <InternetAccountAnswer
-            key={account.username}
-            account={account}
-            named={accounts.length > 1}
-          />
-        ))
+        <div className="assistant__several">
+          {accounts.map((account) => (
+            <InternetAccountAnswer
+              key={account.username}
+              account={account}
+              named={accounts.length > 1}
+            />
+          ))}
+        </div>
       )}
       {!bare && <PageButton route="/bills" />}
     </>
@@ -293,7 +322,7 @@ export function InternetAnswer({ bare }: Bare) {
 }
 
 function InternetAccountAnswer({ account, named }: { account: InternetAccount; named: boolean }) {
-  const { t } = useSettings();
+  const { t } = useWords();
   const status = loadedValue(account.state);
   useSaid(status ? spoken.internet(status.disabled ? -1 : (status.daysLeft ?? 0)) : null);
   const about = named

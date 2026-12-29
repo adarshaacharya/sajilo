@@ -308,10 +308,9 @@ export function AssistantWindow() {
 
   const typing = step.kind === "typing";
   const next = NEXT.has(step.kind);
-  const inSight = typing || next;
+  const inSight = typing || next || step.kind === "working";
   const again = info?.hears ? (
-    <button type="button" className="assistant__btn" onClick={() => void listen()}>
-      <Icon name="mic" className="size-3.5" />
+    <button type="button" className="assistant__quiet" onClick={() => void listen()}>
       {t("assistant.say-again")}
     </button>
   ) : null;
@@ -328,15 +327,8 @@ export function AssistantWindow() {
               onClick={() => type(request.text)}
               title={t("assistant.fix")}
             >
-              <Icon
-                name={request.spoken ? "mic" : "keyboard"}
-                className="size-4 shrink-0 text-accent-mark"
-              />
               <span className="assistant__asked-text">{request.text}</span>
-              <span className="assistant__fix">
-                <Icon name="pencil" className="size-3.5" />
-                {t("assistant.fix")}
-              </span>
+              <Icon name="pencil" className="size-3.5 shrink-0" />
             </button>
             {speaking && (
               <button
@@ -353,16 +345,13 @@ export function AssistantWindow() {
         )}
 
         <form
-          className={
-            inSight ? `field-shell assistant__box${next ? " assistant__box--next" : ""}` : "sr-only"
-          }
+          className={inSight ? "assistant__bar assistant__box" : "sr-only"}
           onSubmit={(event) => {
             event.preventDefault();
             if (step.kind === "listening") send();
             else void ask({ text, spoken: false });
           }}
         >
-          <Icon name="ask" className="size-5 shrink-0 text-accent-mark" />
           <input
             ref={box}
             type="text"
@@ -375,14 +364,14 @@ export function AssistantWindow() {
               hush();
               setText(value);
             }}
-            placeholder={t(next ? "assistant.next" : "assistant.placeholder")}
+            placeholder={t(typing ? "assistant.placeholder" : "assistant.next")}
             aria-label={t("assistant.placeholder")}
             className="assistant__input"
           />
           {inSight && text.trim() && (
             <button
               type="submit"
-              className="assistant__send"
+              className="assistant__gold assistant__gold--round"
               aria-label={t("assistant.send")}
               title={t("assistant.send")}
             >
@@ -390,18 +379,25 @@ export function AssistantWindow() {
             </button>
           )}
           {inSight && !text.trim() && info?.hears && (
-            <button type="button" className="assistant__mic" onClick={() => void listen()}>
+            <button type="button" className="assistant__gold" onClick={() => void listen()}>
               <Icon name="mic" className="size-4" />
               {t("assistant.speak")}
             </button>
           )}
         </form>
 
-        {missing && (step.kind === "change" || isAnswer(step)) && (
-          <p className="assistant__muted">{t("assistant.no-plan").replace("{title}", missing)}</p>
-        )}
-
-        <Say value={aloud ? say : null}>{body()}</Say>
+        {/* A step with something else to press has its own row of it, in the
+            same place as the text box. */}
+        <div className="assistant__body" key={step.kind}>
+          {missing && (step.kind === "change" || isAnswer(step)) && (
+            <p className="assistant__muted mb-2">
+              {t("assistant.no-plan").replace("{title}", missing)}
+            </p>
+          )}
+          <Say value={aloud ? say : null}>
+            {isAnswer(step) ? <div className="assistant__answers">{body()}</div> : body()}
+          </Say>
+        </div>
 
         {info?.standIn && <p className="assistant__stand-in">{t("assistant.stand-in")}</p>}
       </div>
@@ -456,12 +452,17 @@ export function AssistantWindow() {
   function body(): ReactNode {
     switch (step.kind) {
       case "typing":
-        return <Examples onPick={(example) => void ask({ text: example, spoken: false })} />;
+        return (
+          <>
+            <p className="assistant__muted mb-1">{t("assistant.try")}</p>
+            <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
+          </>
+        );
       case "listening":
         return <Listening loudness={loudness} onSend={send} onCancel={() => type()} />;
       case "working":
         return (
-          <p className="assistant__muted assistant__working" role="status">
+          <p className="assistant__working" role="status">
             {t("assistant.working")}
           </p>
         );
@@ -494,12 +495,12 @@ export function AssistantWindow() {
           <div className="assistant__saved" role="status">
             <Icon name="checkmark" className="size-5 shrink-0 text-positive" />
             <span className="min-w-0 flex-1">
-              <span className="assistant__choice-label">{step.done.title}</span>
-              <span className="assistant__choice-note truncate">{step.done.about}</span>
+              <span className="assistant__title block">{step.done.title}</span>
+              <span className="assistant__note truncate">{step.done.about}</span>
             </span>
             <button
               type="button"
-              className="assistant__btn"
+              className="assistant__quiet"
               onClick={() =>
                 api
                   .assistantUndo()
@@ -516,21 +517,21 @@ export function AssistantWindow() {
         );
       case "undone":
         return (
-          <p className="assistant__saved" role="status">
+          <p className="assistant__title" role="status">
             {step.text}
           </p>
         );
       case "noPlan":
         return (
-          <>
+          <div className="assistant__answers">
             <section aria-live="polite">
               <h1 className="assistant__title">
                 {t("assistant.no-plan").replace("{title}", step.title)}
               </h1>
-              <p className="assistant__muted mt-1">{t("assistant.no-plan-hint")}</p>
+              <p className="assistant__note">{t("assistant.no-plan-hint")}</p>
             </section>
             <PageButton route="/events" />
-          </>
+          </div>
         );
       case "choose":
         return (
@@ -559,13 +560,13 @@ export function AssistantWindow() {
         return (
           <section aria-live="polite">
             <h1 className="assistant__title">{t("assistant.several")}</h1>
-            <p className="assistant__muted mt-1">{t("assistant.several-hint")}</p>
+            <p className="assistant__note">{t("assistant.several-hint")}</p>
           </section>
         );
       case "help":
         return (
           <section aria-live="polite">
-            <h1 className="assistant__title mb-2.5">{t("assistant.can-ask")}</h1>
+            <h1 className="assistant__title mb-1.5">{t("assistant.can-ask")}</h1>
             <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
           </section>
         );
@@ -573,7 +574,7 @@ export function AssistantWindow() {
         return (
           <section aria-live="polite">
             <h1 className="assistant__title">{t("assistant.unclear")}</h1>
-            <p className="assistant__muted mt-1 mb-2.5">{t("assistant.unclear-hint")}</p>
+            <p className="assistant__note mb-2">{t("assistant.unclear-hint")}</p>
             <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
           </section>
         );
@@ -581,7 +582,7 @@ export function AssistantWindow() {
         return (
           <section aria-live="polite">
             <h1 className="assistant__title">{t("assistant.beyond")}</h1>
-            <p className="assistant__muted mt-1 mb-2.5">{t("assistant.beyond-hint")}</p>
+            <p className="assistant__note mb-2">{t("assistant.beyond-hint")}</p>
             <Examples onPick={(example) => void ask({ text: example, spoken: false })} />
           </section>
         );
@@ -589,7 +590,7 @@ export function AssistantWindow() {
         return (
           <section aria-live="polite">
             <h1 className="assistant__title">{t("assistant.silent")}</h1>
-            <p className="assistant__muted mt-1">{t("assistant.silent-hint")}</p>
+            <p className="assistant__note">{t("assistant.silent-hint")}</p>
           </section>
         );
       case "failed":
@@ -598,7 +599,7 @@ export function AssistantWindow() {
             <h1 className="assistant__title">{t("assistant.failed")}</h1>
             <button
               type="button"
-              className="assistant__btn mt-2.5"
+              className="assistant__btn mt-2.5 mb-0.5"
               onClick={() => (request ? void ask(request) : type())}
             >
               {t("assistant.try-again")}
@@ -661,17 +662,17 @@ function actionText(
 function Examples({ onPick }: { onPick: (example: string) => void }) {
   const { t } = useSettings();
   const examples = [
+    t("assistant.example-day"),
     t("assistant.example-time"),
     t("assistant.example-plan"),
-    t("assistant.example-day"),
   ];
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div>
       {examples.map((example) => (
         <button
           type="button"
           key={example}
-          className="assistant__example"
+          className="assistant__try"
           onClick={() => onPick(example)}
         >
           {example}
@@ -703,7 +704,7 @@ function UnknownPlace({
       }}
     >
       <h1 className="assistant__title">{t("assistant.unknown-place").replace("{name}", name)}</h1>
-      <p className="assistant__muted mt-1">{t("assistant.unknown-place-hint")}</p>
+      <p className="assistant__note">{t("assistant.unknown-place-hint")}</p>
       <input
         type="text"
         value={right}
@@ -715,15 +716,11 @@ function UnknownPlace({
         aria-label={t("assistant.unknown-place-hint")}
         className="assistant__name"
       />
-      <div className="mt-2.5 flex gap-2">
-        <button
-          type="submit"
-          disabled={!right.trim()}
-          className="assistant__btn assistant__btn--main"
-        >
+      <div className="assistant__bar justify-end">
+        {again}
+        <button type="submit" disabled={!right.trim()} className="assistant__gold">
           {t("assistant.use-name")}
         </button>
-        {again}
       </div>
     </form>
   );

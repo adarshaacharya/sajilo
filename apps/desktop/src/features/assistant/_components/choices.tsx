@@ -22,9 +22,9 @@ export function Choices({
 }) {
   return (
     <section aria-live="polite">
-      <h1 className="assistant__question">{title}</h1>
+      <h1 className="assistant__title">{title}</h1>
       {about && <p className="assistant__note">{about}</p>}
-      <ul className="mt-3 space-y-2.5">
+      <ul className="mt-3 space-y-2">
         {choices.map((choice) => (
           <li key={choice.id}>
             <button type="button" className="assistant__choice" onClick={choice.pick}>
@@ -32,7 +32,7 @@ export function Choices({
                 <span className="assistant__choice-label">{choice.label}</span>
                 {choice.note && <span className="assistant__choice-note">{choice.note}</span>}
               </span>
-              <Icon name="chevronRight" className="size-4 shrink-0 text-accent-mark" />
+              <Icon name="chevronRight" className="size-4 shrink-0 text-text-muted" />
             </button>
           </li>
         ))}
