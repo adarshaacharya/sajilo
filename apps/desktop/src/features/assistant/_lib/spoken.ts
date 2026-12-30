@@ -146,12 +146,14 @@ const much = (amount: number) =>
 const muchOrLittle = (amount: number) =>
   amount < 1 ? String(Number(amount.toPrecision(2))) : much(amount);
 
-/** A number to dial, as people say it: 100 whole, 1145 in two pairs. `null`
+const DIGITS = ["शून्य", "एक", "दुई", "तीन", "चार", "पाँच", "छ", "सात", "आठ", "नौ"];
+
+/** A number to dial, as people say it: 100 whole, 1145 digit by digit. `null`
  * when it is too long to keep. */
 function dialled(number: string): string | null {
   if (/^[1-9]\d\d$/.test(number)) return number;
-  const pairs = /^([1-9]\d)([1-9]\d)$/.exec(number);
-  return pairs && `${pairs[1]} ${pairs[2]}`;
+  if (!/^\d{4}$/.test(number)) return null;
+  return [...number].map((digit) => DIGITS[Number(digit)]).join(" ");
 }
 
 const CURRENCIES: Record<string, string> = {
@@ -233,7 +235,7 @@ export const spoken = {
           ? ` बिदाको दिन ${past ? "थियो" : "हो"}।`
           : holiday === null || day.away === 0
             ? ""
-            : ` बिदा ${past ? "थिएन" : "होइन"}।`;
+            : ` बिदा ${past ? "थिएन" : "छैन"}।`;
     return `${near ? `${near} ` : ""}${dateWords(day)} ${is}।${off}`;
   },
   festival: (name: string, day: SaidDay) => {
@@ -348,10 +350,12 @@ export const spoken = {
   },
   contact: (name: string, number: string, count: number, closest: boolean, handles?: string) => {
     const short = dialled(number);
-    const near = closest ? "ठ्याक्कै त्यही भेटिएन। नजिकको " : handles ? `${handles}का लागि ` : "";
+    const whose = closest
+      ? `सायद ${name} खोज्नुभएको हो। त्यसको`
+      : `${handles ? `${handles}का लागि ` : ""}${name}को`;
     return short
-      ? `${near}${name}को नम्बर ${short} हो।`
-      : `${near}${name}को नम्बर ${count > 1 ? "र अरू नम्बर स्क्रिनमा छन्" : "स्क्रिनमा छ"}।`;
+      ? `${whose} नम्बर ${short} हो।`
+      : `${whose} नम्बर ${count > 1 ? "र अरू नम्बर स्क्रिनमा छन्" : "स्क्रिनमा छ"}।`;
   },
   website: (count: number, noNumber: boolean) =>
     `${noNumber ? "नम्बर त छैन, तर वेबसाइट छ। " : ""}${count > 1 ? "कुन वेबसाइट खोलूँ" : noNumber ? "खोलूँ" : "वेबसाइट खोलूँ"}?`,
@@ -382,11 +386,11 @@ export const spoken = {
   removePlan: (title: string, day: SaidDay) =>
     `${withoutNumbers(title)}, ${dayWords(day)}। यो योजना हटाऊँ?`,
   tickPlan: (title: string, day: SaidDay) =>
-    `${withoutNumbers(title)}, ${dayWords(day)}। यो सकियो भनेर राखूँ?`,
+    `${withoutNumbers(title)}, ${dayWords(day)}। यो काम सकियो?`,
   /** Not the words themselves: they can be a password. */
   addNote: "यो नोटमा लेखूँ?",
   payBill: (title: string, due: SaidDay | null) =>
-    `${withoutNumbers(title)}${due ? `, ${dayWords(due)}को` : ""}। तिरिसकियो भनेर राखूँ?`,
+    `${withoutNumbers(title)}${due ? `, ${dayWords(due)}को` : ""}। यो तिरिसक्नुभयो?`,
   logWater: (glasses: number, back: boolean) =>
     back ? `${glasses} गिलास पानी हटाऊँ?` : `${glasses} गिलास पानी थपूँ?`,
   waterToday: (ml: number) =>
@@ -400,7 +404,8 @@ export const spoken = {
           .join(" ")} पानी पिउनुभयो।`,
   saved: "हुन्छ, सेभ गरेँ।",
   removed: "हुन्छ, हटाएँ।",
-  ticked: "हुन्छ, सकियो भनेर राखेँ।",
+  ticked: "ठीक छ, यो काम सकियो।",
+  paid: "ठीक छ, यो तिरिसकियो।",
   noted: "हुन्छ, नोटमा लेखेँ।",
   moved: "हुन्छ, सारेँ।",
   which: "यीमध्ये कुन चाहिन्छ?",

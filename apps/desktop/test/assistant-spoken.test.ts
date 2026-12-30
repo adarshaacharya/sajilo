@@ -19,7 +19,7 @@ describe("what the assistant says aloud", () => {
   test("a day, and whether it is off", () => {
     expect(spoken.day(TUESDAY, false)).toBe("आज पुस 14 गते, मंगलबार हो।");
     expect(spoken.day(TUESDAY, "ल्होसार")).toEndWith("हो। ल्होसारको सार्वजनिक बिदा छ।");
-    expect(spoken.day(day(1, 3, 15), false)).toBe("भोलि पुस 15 गते, बुधबार हो। बिदा होइन।");
+    expect(spoken.day(day(1, 3, 15), false)).toBe("भोलि पुस 15 गते, बुधबार हो। बिदा छैन।");
     expect(spoken.day(day(4, 6, 18), true)).toBe("पुस 18 गते, शनिबार पर्छ। बिदाको दिन हो।");
     expect(spoken.day(day(-1, 1, 13), "ल्होसार")).toBe(
       "हिजो पुस 13 गते, सोमबार थियो। ल्होसारको सार्वजनिक बिदा थियो।",

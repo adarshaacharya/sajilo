@@ -123,7 +123,10 @@ test("a share by its symbol or its name, as written or as said", () => {
 describe("what is said of it", () => {
   test("a short number is said as people say it, a long one isn't", () => {
     expect(spoken.contact("नेपाल प्रहरी", "100", 1, false)).toBe("नेपाल प्रहरीको नम्बर 100 हो।");
-    expect(spoken.contact("महिला हेल्पलाइन", "1145", 1, false)).toEndWith("11 45 हो।");
+    expect(spoken.contact("महिला हेल्पलाइन", "1145", 1, false)).toEndWith("एक एक चार पाँच हो।");
+    expect(spoken.contact("नेपाल प्रहरी", "100", 1, true)).toBe(
+      "सायद नेपाल प्रहरी खोज्नुभएको हो। त्यसको नम्बर 100 हो।",
+    );
     expect(spoken.contact("गृह मन्त्रालय", "01-4211208", 1, false)).toEndWith("स्क्रिनमा छ।");
   });
 

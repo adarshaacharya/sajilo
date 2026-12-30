@@ -58,7 +58,7 @@ export function BillCard({
               { kind: "payBill", id: bill.id },
               {
                 title: t("assistant.paid"),
-                said: spoken.ticked,
+                said: spoken.paid,
                 about: bill.title,
                 undone: t("assistant.unpaid"),
               },

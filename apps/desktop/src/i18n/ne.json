@@ -2058,7 +2058,7 @@
   "assistant.which-site": "कुन वेबसाइट?",
   "assistant.open-site": "यो वेबसाइट खोलूँ?",
   "assistant.only-site": "नम्बर छैन, तर वेबसाइट छ",
-  "assistant.closest-contact": "“{name}” मसँग छैन। नजिकको:",
+  "assistant.closest-contact": "“{name}” मसँग छैन। यो खोज्नुभएको हो?",
   "assistant.no-contact": "यो मसँग छैन।",
   "assistant.no-news": "यसबारे अहिले समाचार छैन।",
   "assistant.next-holiday": "अर्को बिदा",
