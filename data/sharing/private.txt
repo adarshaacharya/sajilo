@@ -1,0 +1,23 @@
+# Words of things that are nobody else's business: a question to the assistant
+# with one of these in it is never sent anywhere. See README.md.
+#
+# Papers, accounts and secrets
+password pass passcode passwd pin puk otp cvv login username userid
+citizenship nagarikta passport rahadani licence license nid pan bluebook
+account khata boid demat dmat card atm customer grahak meter symbol serial id
+पासवर्ड पासकोड पिन ओटीपी युजरनेम नागरिकता पासपोर्ट राहदानी लाइसेन्स लाइसेन्सको प्यान ब्लुबुक परिचयपत्र
+खाता कार्ड एटीएम डिम्याट ग्राहक मिटर
+number numbers नम्बर नं no phone mobile sim फोन मोबाइल सिम
+# Money of one's own
+salary talab loan rin karja sapati udhaar kista emi savings debt tax
+तलब ऋण कर्जा सापटी उधारो किस्ता बचत
+# Health
+doctor hospital clinic medicine report test operation surgery pregnant pregnancy disease cancer hiv aids sugar
+pressure depression anxiety therapy suicide blood dabai aushadhi bimari rog garbha period mahinawari
+डाक्टर डाक्टरको अस्पताल क्लिनिक औषधि दबाइ रिपोर्ट अप्रेसन रोग बिरामी बिरामि गर्भ गर्भवती क्यान्सर रगत महिनावारी आत्महत्या
+# Law, faith, politics, love
+court police case mudda lawyer divorce vote party caste jaat religion sex affair breakup girlfriend boyfriend
+अदालत प्रहरी मुद्दा वकिल सम्बन्धविच्छेद मत जात धर्म प्रेमिका प्रेमी
+# Born when, living where
+birthday birth born dob janma janmadin address thegana
+जन्म जन्मदिन जन्मेको जन्ममिति ठेगाना

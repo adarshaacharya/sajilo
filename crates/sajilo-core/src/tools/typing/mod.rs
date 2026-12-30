@@ -138,6 +138,18 @@ impl Reader {
     }
 }
 
+/// Whether `word`, in small letters, is an English word on the lists.
+pub fn is_english(word: &str) -> bool {
+    words::all().is_english(word)
+}
+
+/// Whether `word`, in small letters of either script, is on the lists or
+/// close to one that is.
+pub fn is_known(word: &str) -> bool {
+    let words = words::all();
+    words.is_english(word) || words.is_written(word) || !words.find(word).is_empty()
+}
+
 /// Whether a choice for `typed` should be remembered. Not for a word its
 /// place decides (`ma`, `pani`): one sentence's choice is wrong in the next.
 /// Nor for one spelled out letter by letter, which already says what it is.

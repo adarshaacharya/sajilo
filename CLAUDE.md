@@ -50,6 +50,7 @@ Linux.
 | `data/festivals/` | Each festival's everyday name in English and Nepali, and how the almanac names its days, so one can be found by name. Never a date. |
 | `data/typing/` | Word lists behind Nepali typing (written and spoken Nepali, verbs, chat spellings, English to leave alone), embedded into `sajilo-core`. See its README for sources and licences. |
 | `data/assistant/` | What the assistant's model is told: its instructions and the 48 actions it can name. Nearly word for word as in its training, and an edit changes its answers; see its README. |
+| `data/sharing/` | Words that hold a question to the assistant back from ever being sent to teach its model (`sajilo_core::sharing`), and words that are plainly fine. Nothing is sent yet. See its README. |
 | `data/places/` | Every district headquarters plus major towns (English/Nepali names, coordinates, elevation) that weather can be shown for, embedded into `sajilo-core`. `world-cities.tsv` and `world-countries.tsv` say which clock a place in the world goes by; see its README. |
 | `fixtures/` | Recorded upstream HTML/JSON so provider parser tests never touch the network. |
 
