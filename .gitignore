@@ -78,3 +78,6 @@ apps/desktop/src-tauri/gen/
 brag-output-*/
 
 apps/promo/**/*
+# The assistant's programs, built by engine/build.sh
+engine/out/
+engine/work/

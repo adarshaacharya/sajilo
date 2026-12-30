@@ -1,0 +1,29 @@
+name: The assistant's programs
+description: >
+  Builds what engine/build.sh builds into engine/out/, or takes it from the
+  cache when nothing in engine/ has changed since.
+inputs:
+  arch:
+    description: The processor, on a Mac (arm64 or x86_64)
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Look for them in the cache
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: engine/out
+        key: engine-${{ runner.os }}-${{ inputs.arch || runner.arch }}-${{ hashFiles('engine/build.sh', 'engine/utf8.manifest', 'engine/licenses/*', 'engine/listener/Cargo.lock', 'engine/listener/Cargo.toml', 'engine/listener/build.rs', 'engine/listener/src/**') }}
+    - name: Add the Rust target
+      if: steps.cache.outputs.cache-hit != 'true' && inputs.arch != ''
+      shell: bash
+      run: rustup target add ${{ inputs.arch == 'arm64' && 'aarch64' || inputs.arch }}-apple-darwin
+    - name: Build them
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: engine/build.sh ${{ inputs.arch }}
+    # Also what came from the cache.
+    - name: Check that they run on other computers too
+      shell: bash
+      run: engine/check.sh
