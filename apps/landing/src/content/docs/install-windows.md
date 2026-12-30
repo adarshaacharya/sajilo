@@ -86,3 +86,13 @@ Sajilo opens. Point at the flag to see today's date.
 Sajilo starts with Windows from now on. You can turn that off in **Settings › Display › Startup › Launch at login**.
 
 Next: [what's where in Sajilo](/docs/first-steps).
+
+## Uninstall
+
+1. Open Windows **Settings › Apps › Installed apps** (**Apps & features** on Windows 10).
+2. Find **Sajilo**, then choose **Uninstall**. On Windows 11 it's behind the **…** beside the name.
+3. To remove your notes, plans and settings too, tick **Delete the application data**.
+
+Leave that box empty and everything is still there if you install Sajilo again.
+
+> Deleted data can't be brought back. To keep a copy, [export a backup](/docs/settings#backup) first.

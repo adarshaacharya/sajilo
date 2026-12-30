@@ -147,3 +147,78 @@ Sajilo starts when you log in from now on. You can turn that off in **Settings �
 On i3, sway, Hyprland or niri? See [tiling window managers](/docs/tiling-window-managers).
 
 Next: [what's where in Sajilo](/docs/first-steps).
+
+## Uninstall
+
+First, in Sajilo, turn off **Settings › Display › Startup › Launch at login**, then quit with the **power button** at the top right of the **Today** screen. Then remove it:
+
+<div class="pick" aria-label="Your distribution">
+<section>
+
+#### Ubuntu and Debian
+
+```bash
+sudo apt remove sajilo
+```
+
+</section>
+<section>
+
+#### Fedora
+
+```bash
+sudo dnf remove sajilo
+```
+
+</section>
+<section>
+
+#### openSUSE
+
+```bash
+sudo zypper remove sajilo
+```
+
+</section>
+<section>
+
+#### Arch
+
+```bash
+rm -f ~/.local/bin/sajilo-desktop \
+  ~/.local/share/applications/sajilo-desktop.desktop \
+  ~/.local/share/icons/hicolor/512x512/apps/sajilo.png
+rm -rf ~/.local/share/gnome-shell/extensions/sajilo@sajilo.fyi
+```
+
+</section>
+<section>
+
+#### Anything else
+
+If you used the quick install:
+
+```bash
+rm -f ~/.local/bin/sajilo-desktop \
+  ~/.local/share/applications/sajilo-desktop.desktop \
+  ~/.local/share/icons/hicolor/512x512/apps/sajilo.png
+rm -rf ~/.local/share/gnome-shell/extensions/sajilo@sajilo.fyi
+```
+
+If you downloaded the AppImage yourself, delete that file.
+
+</section>
+</div>
+
+Your notes, plans and settings stay on your computer, so they're there if you install Sajilo again.
+
+<details>
+<summary>Delete your Sajilo data too</summary>
+
+This can't be undone. To keep a copy, [export a backup](/docs/settings#backup) before you uninstall.
+
+```bash
+rm -rf ~/.local/share/com.sajilo.app
+```
+
+</details>

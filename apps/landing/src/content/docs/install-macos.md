@@ -68,3 +68,24 @@ Today's Nepali date is at the top of your screen. Click it to open Sajilo.
 Sajilo starts with your Mac from now on, and has no Dock icon. Both can be changed in **Settings › Display › Startup**.
 
 Next: [what's where in Sajilo](/docs/first-steps).
+
+## Uninstall
+
+1. In Sajilo, turn off **Settings › Display › Startup › Launch at login**.
+2. Quit Sajilo with the **power button** at the top right of the **Today** screen.
+3. In Finder, open **Applications** and drag **Sajilo** to the Trash.
+
+Your notes, plans and settings stay on your Mac, so they're there if you install Sajilo again.
+
+<details>
+<summary>Delete your Sajilo data too</summary>
+
+This can't be undone once you empty the Trash. To keep a copy, [export a backup](/docs/settings#backup) before you uninstall.
+
+In Finder, choose **Go › Go to Folder…**, paste each of these in turn, and move the **com.sajilo.app** folder it shows to the Trash:
+
+- `~/Library/Application Support/com.sajilo.app` (your notes, plans and settings)
+- `~/Library/WebKit/com.sajilo.app`
+- `~/Library/Caches/com.sajilo.app`
+
+</details>
