@@ -6,26 +6,42 @@ import { Action, Foot } from "./foot";
  * rest come down to pressing two more keys with it. */
 const TAKEN = ["taken", "in-use"];
 
+function works({ shortcut }: ShortcutRecorder): boolean {
+  return Boolean(
+    shortcut && !shortcut.wayland && shortcut.working && shortcut.current !== SHORTCUT_OFF,
+  );
+}
+
+/** The keys open this window, and haven't been used enough to be known. */
+export function areToLearn(recorder: ShortcutRecorder): boolean {
+  return works(recorder) && !recorder.shortcut?.known;
+}
+
 /**
  * The keys that open this window, learnt by seeing them there: gone once they
  * have been used a few times. Pressed, it records others. Where none work, it
- * offers to set them.
+ * offers to set them. The first answer also says in words what they do.
  */
-export function AskKeys({ recorder: { shortcut, start } }: { recorder: ShortcutRecorder }) {
+export function AskKeys({ recorder, inWords }: { recorder: ShortcutRecorder; inWords: boolean }) {
   const { t } = useSettings();
+  const { shortcut, start } = recorder;
   if (!shortcut || shortcut.wayland) return null;
-  const works = shortcut.working && shortcut.current !== SHORTCUT_OFF;
-  if (works && shortcut.known) return null;
+  const working = works(recorder);
+  if (working && !areToLearn(recorder)) return null;
+  const change = t(working ? "assistant.change-shortcut" : "assistant.set-shortcut");
   return (
-    <button
-      type="button"
-      className="assistant__act"
-      onClick={start}
-      aria-label={t(works ? "assistant.change-shortcut" : "assistant.set-shortcut")}
-      title={t(works ? "assistant.change-shortcut" : "assistant.set-shortcut")}
-    >
-      {works ? <Pressed keys={shortcut.current.split("+")} /> : t("assistant.set-shortcut")}
-    </button>
+    <>
+      {working && inWords && <p className="assistant__hint">{t("assistant.from-any-app")}</p>}
+      <button
+        type="button"
+        className="assistant__act"
+        onClick={start}
+        aria-label={change}
+        title={change}
+      >
+        {working ? <Pressed keys={shortcut.current.split("+")} /> : change}
+      </button>
+    </>
   );
 }
 

@@ -3,4 +3,4 @@
 /**
  * How a spoken request ended.
  */
-export type AssistantHeard = { "kind": "words", text: string, } | { "kind": "nothing" } | { "kind": "cancelled" };
+export type AssistantHeard = { "kind": "words", text: string, } | { "kind": "nothing" } | { "kind": "refused" } | { "kind": "cancelled" };

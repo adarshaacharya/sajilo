@@ -7814,25 +7814,6 @@ input[type="search"]::-webkit-search-decoration {
   position: static;
   margin: 6px 0 0;
 }
-.assistant__btn {
-  display: inline-flex;
-  height: 30px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  border: 1px solid var(--color-control-border);
-  border-radius: 9px;
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 500;
-}
-.assistant__btn:hover {
-  border-color: var(--color-text-muted);
-}
-.assistant__btn:disabled {
-  opacity: 0.5;
-}
 .assistant__choices {
   margin-top: 6px;
 }
@@ -8405,135 +8386,190 @@ input[type="search"]::-webkit-search-decoration {
   font-weight: 600;
 }
 
-/* Getting the assistant: the welcome's step and its page in Settings. */
-.welcome__step:has(> .assistant-setup) {
+/* Meeting the assistant on Today. A row like "Add a plan" further down, and
+   nothing louder than it. */
+.ask-bar {
+  position: relative;
   display: flex;
+  height: 42px;
+  align-items: center;
+  overflow: hidden;
+  padding-right: 4px;
 }
-.assistant-setup {
+.ask-bar.is-leaving {
+  z-index: 3;
+  pointer-events: none;
+}
+.ask-bar__ask {
   display: flex;
+  height: 100%;
   min-width: 0;
   flex: 1;
-  flex-direction: column;
-  gap: 14px;
-}
-.assistant-setup__middle {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  text-align: center;
-}
-.assistant-setup__badge {
-  display: grid;
-  width: 72px;
-  height: 72px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--color-accent-fill);
-  color: var(--color-accent-ink);
-}
-.assistant-setup__badge--press {
-  width: 96px;
-  height: 96px;
-}
-.assistant-setup__badge--press:hover {
-  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
-}
-.assistant-setup__title {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 30px;
-}
-.assistant-setup__text {
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--color-text-secondary);
-}
-.assistant-parts {
-  width: 100%;
-  padding: 0 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
+  gap: 10px;
+  padding: 0 4px 0 13px;
+  font-size: 13px;
+  line-height: 22px;
   text-align: left;
+  white-space: nowrap;
 }
-.assistant-part {
+.ask-bar__ask > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-bar__rest {
+  color: var(--color-text-muted);
+  transition: color 200ms;
+}
+.ask-bar__new {
+  font-weight: 500;
+}
+.ask-bar__gets {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: assistant-rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ask-bar__caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 15px;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: var(--color-text);
+}
+.ask-bar__aside {
+  height: 100%;
+  flex-shrink: 0;
+  padding: 0 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.ask-bar__aside:hover {
+  color: var(--color-text);
+}
+.ask-bar__mic {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--color-accent-mark);
+}
+.ask-bar__mic:hover {
+  background: var(--color-surface-hover);
+}
+.ask-bar__mic.is-off {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+.ask-bar__line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--color-text) 45%, transparent);
+  transition: width 0.2s linear;
+}
+.ask-bar button:focus-visible {
+  border-radius: 9px;
+  outline: 2px solid var(--color-accent-mark);
+  outline-offset: -3px;
+}
+
+/* Getting the assistant: the welcome's step and its page in Settings. */
+.assistant-head {
+  padding: 8px 10px 6px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.assistant-row {
   display: flex;
-  min-height: 56px;
+  width: 100%;
+  min-height: 34px;
   align-items: center;
-  gap: 12px;
-  font-size: 15px;
+  gap: 10px;
+  padding: 0 10px;
+  font-size: 12px;
 }
-li.assistant-part:not(:last-child),
-button.assistant-part[aria-expanded="true"] {
-  border-bottom: 1px solid var(--color-divider);
+.assistant-head + * > .assistant-row,
+.assistant-row + .assistant-row,
+.assistant-row--press + ul > .assistant-row:first-child {
+  border-top: 1px solid var(--color-divider);
+}
+.assistant-row--press:not(:disabled):hover {
+  background: var(--color-surface-hover);
+}
+.assistant-row--press:disabled {
+  opacity: 0.55;
+}
+.assistant-row--press:focus-visible {
+  outline: 2px solid var(--color-accent-mark);
+  outline-offset: -2px;
+}
+.assistant-say {
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary);
 }
 .assistant-wide {
   width: 100%;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid var(--color-control-border);
-  border-radius: 12px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.assistant-wide.is-on {
+  border-color: var(--color-control-border);
   background: var(--color-surface-hover);
-  font-size: 16px;
-  font-weight: 600;
+  color: var(--color-text);
 }
 .assistant-wide:hover {
   border-color: var(--color-text-muted);
 }
-.assistant-wide--main {
-  border-color: var(--color-accent-fill);
-  background: var(--color-accent-fill);
-  color: var(--color-accent-ink);
-}
-.assistant-wide--main:hover {
-  border-color: var(--color-accent-fill);
-  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
-}
-.assistant-quiet {
-  min-height: 40px;
-  padding: 0 12px;
-  font-size: 15px;
-  color: var(--color-text-secondary);
-}
+.assistant-wide.text-negative,
 .assistant-quiet.text-negative {
   color: var(--color-negative);
+}
+.assistant-quiet {
+  min-height: 28px;
+  flex-shrink: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--color-text-muted);
 }
 .assistant-quiet:hover {
   color: var(--color-text);
 }
 .assistant-agree {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  font-size: 14px;
-  line-height: 20px;
+  cursor: pointer;
 }
-.assistant-agree--nudge {
-  border-color: var(--color-accent-mark);
-  background: color-mix(in srgb, var(--color-accent-mark) 12%, transparent);
+.assistant-agree.is-nudged {
+  background: var(--color-surface-hover);
 }
 .assistant-agree__box {
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
   place-items: center;
-  border: 2px solid var(--color-text-muted);
-  border-radius: 7px;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: 4px;
 }
-.assistant-agree--nudge .assistant-agree__box {
-  border-color: var(--color-accent-mark);
+.assistant-agree.is-nudged .assistant-agree__box {
+  border-color: var(--color-text);
 }
 .assistant-agree input:checked + .assistant-agree__box {
-  border-color: var(--color-accent-fill);
-  background: var(--color-accent-fill);
-  color: var(--color-accent-ink);
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-canvas);
 }
 .assistant-agree input:focus-visible + .assistant-agree__box {
   outline: 2px solid var(--color-accent-mark);
@@ -8541,15 +8577,12 @@ button.assistant-part[aria-expanded="true"] {
 }
 .assistant-bar {
   width: 100%;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--color-text) 16%, transparent);
+  height: 2px;
+  background: var(--color-divider);
 }
 .assistant-bar > div {
   height: 100%;
-  border-radius: 4px;
-  background: var(--color-accent-fill);
+  background: color-mix(in srgb, var(--color-text) 55%, transparent);
   transition: width 0.2s linear;
 }
 .assistant-bar > .assistant-bar--still {

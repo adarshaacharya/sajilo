@@ -14,6 +14,7 @@
 
 pub mod gate;
 pub mod meant;
+pub mod microphone;
 #[cfg(debug_assertions)]
 mod model;
 pub mod parts;
@@ -139,6 +140,12 @@ impl Ends {
         self.changed.notify_all();
     }
 
+    /// Forgets an end that came before anything could be said.
+    #[cfg(any(target_os = "macos", test))]
+    pub fn start_over(&self) {
+        *self.end.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     /// Waits for the user to end it, for at most `time`.
     pub fn wait(&self, time: Duration) -> Option<End> {
         let end = self.end.lock().unwrap_or_else(PoisonError::into_inner);
@@ -161,6 +168,10 @@ mod tests {
         ends.end(End::Finish);
         ends.end(End::Cancel);
         assert_eq!(ends.wait(Duration::from_secs(60)), Some(End::Finish));
+        ends.start_over();
+        assert_eq!(ends.wait(Duration::ZERO), None);
+        ends.end(End::Cancel);
+        assert_eq!(ends.wait(Duration::ZERO), Some(End::Cancel));
     }
 
     #[test]

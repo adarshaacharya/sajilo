@@ -1,7 +1,17 @@
 import { useSettings } from "../../../shared/context/settings-context";
+import type { AssistantDownload } from "../../../types/api/AssistantDownload";
 import type { AssistantParts } from "../../../types/api/AssistantParts";
 
-/** One bar for everything on its way; grey while it stands still. */
+/** What is said of a download that stands still. */
+export const DOWNLOAD_NOTES = {
+  paused: "assistant.paused",
+  failed: "assistant.stopped",
+  offline: "assistant.offline",
+} as const satisfies Partial<Record<AssistantDownload, string>> as Partial<
+  Record<AssistantDownload, "assistant.paused" | "assistant.stopped" | "assistant.offline">
+>;
+
+/** One bar for everything on its way, fainter while it stands still. */
 export function DownloadBar({ parts }: { parts: AssistantParts }) {
   const { t } = useSettings();
   return (
@@ -19,21 +29,4 @@ export function DownloadBar({ parts }: { parts: AssistantParts }) {
       />
     </div>
   );
-}
-
-/** How it is going, in one sentence. */
-export function useDownloadNote(parts: AssistantParts): string {
-  const { t } = useSettings();
-  switch (parts.download) {
-    case "offline":
-      return t("assistant.offline");
-    case "paused":
-      return t("assistant.paused");
-    case "failed":
-      return t("assistant.stopped");
-    default:
-      return t(
-        parts.have.includes("understands") ? "assistant.typing-ready" : "assistant.downloading",
-      );
-  }
 }

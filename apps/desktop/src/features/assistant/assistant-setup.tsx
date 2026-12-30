@@ -1,223 +1,171 @@
-import { type ReactNode, useState } from "react";
-import { Icon, type IconName } from "../../shared/components/icon";
+import { useState } from "react";
 import { useSettings } from "../../shared/context/settings-context";
 import { api } from "../../shared/lib/ipc";
 import { digits } from "../../shared/lib/numerals";
 import { Agree } from "./_components/agree";
-import { DownloadBar, useDownloadNote } from "./_components/download-progress";
+import { DOWNLOAD_NOTES, DownloadBar } from "./_components/download-progress";
 import { PartList } from "./_components/part-list";
+import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
-import { isBusy, type PartsControl, useParts } from "./_lib/use-parts";
+import { useExamples } from "./_lib/use-examples";
+import { isBusy, type PartsControl } from "./_lib/use-parts";
+import { useWords } from "./_lib/use-words";
 
 /**
- * The welcome's offer to download the assistant: one button for all of it,
- * then how far it is, then a first try. "Not now" is always there, and the
- * same things stay in Settings.
+ * Getting the assistant, on its page in Settings and as a step of the
+ * welcome: what can be asked, the one button that downloads it, then how far
+ * that is and who should answer. The download goes on whatever is on screen.
  */
-export function AssistantSetup({ onNext }: { onNext: () => void }) {
-  const control = useParts();
-  if (!control) return null;
+export function AssistantSetup({ control }: { control: PartsControl }) {
   const { parts } = control;
-  const busy = isBusy(parts);
-  if (parts.have.includes("understands") && (!busy || parts.complete))
-    return <TryIt hears={parts.have.includes("hears")} onNext={onNext} />;
-  if (busy) return <Downloading control={control} onNext={onNext} />;
-  if (parts.download === "noSpace") return <NoSpace control={control} onNext={onNext} />;
-  return <Offer control={control} onNext={onNext} />;
-}
-
-interface StepProps {
-  control: PartsControl;
-  onNext: () => void;
-}
-
-/** What it says in the middle, what can be pressed at the bottom. */
-function Page({ children, actions }: { children: ReactNode; actions: ReactNode }) {
+  // A second voice shows how far it is on its own row.
+  const extra = parts.complete && parts.download === "running";
   return (
-    <div className="assistant-setup">
-      <div className="assistant-setup__middle">{children}</div>
-      <div className="flex flex-col gap-2">{actions}</div>
+    <div className="space-y-2.5">
+      {parts.first && <CanAsk />}
+      {isBusy(parts)
+        ? !extra && <OnItsWay control={control} />
+        : !parts.complete && <Offer control={control} />}
+      <Voices control={control} />
+      {parts.first && <Next control={control} />}
     </div>
   );
 }
 
-function Badge({ icon }: { icon: IconName }) {
+function CanAsk() {
+  const { t } = useSettings();
+  const examples = useExamples();
   return (
-    <span className="assistant-setup__badge" aria-hidden="true">
-      <Icon name={icon} className="size-8" />
-    </span>
+    <section className="surface-card overflow-hidden">
+      <h2 className="assistant-head">{t("assistant.can-ask-title")}</h2>
+      <ul>
+        {[...examples, { asks: t("assistant.example-plan"), gets: t("assistant.makes-plan") }].map(
+          ({ asks, gets }) => (
+            <li key={asks} className="assistant-row">
+              <span className="min-w-0 flex-1 truncate">{asks}</span>
+              <span className="shrink-0 tabular-nums text-text-muted">{gets}</span>
+            </li>
+          ),
+        )}
+      </ul>
+    </section>
   );
 }
 
-function Offer({ control, onNext }: StepProps) {
-  const { t } = useSettings();
+function Offer({ control }: { control: PartsControl }) {
+  const { t, numerals } = useWords();
   const [open, setOpen] = useState(false);
-  return (
-    <Page
-      actions={
-        <>
-          <Agree control={control} />
-          <button
-            type="button"
-            className={`assistant-wide${control.agreed ? " assistant-wide--main" : ""}`}
-            onClick={() => control.get(null)}
-          >
-            {t("assistant.download")}
-          </button>
-          <div className="flex justify-between">
-            <button
-              type="button"
-              className="assistant-quiet"
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              {t(open ? "assistant.fewer-options" : "assistant.more-options")}
-            </button>
-            <button type="button" className="assistant-quiet" onClick={onNext}>
-              {t("assistant.not-now")}
-            </button>
-          </div>
-        </>
-      }
-    >
-      {!open && <Badge icon="mic" />}
-      <h2 className="assistant-setup__title">{t("assistant.talk")}</h2>
-      {open ? (
-        <>
-          <div className="assistant-parts">
-            <PartList control={control} />
-          </div>
-          <p className="text-[13px] text-text-muted">{t("assistant.needs-first")}</p>
-        </>
-      ) : (
-        <p className="assistant-setup__text">{t("assistant.talk-body")}</p>
-      )}
-    </Page>
-  );
-}
-
-function NoSpace({ control, onNext }: StepProps) {
-  const { t, numerals } = useSettings();
-  const { shortMb, fitsTyping } = control.parts;
-  return (
-    <Page
-      actions={
-        <>
-          <button
-            type="button"
-            className="assistant-wide assistant-wide--main"
-            onClick={() => control.get(null)}
-          >
-            {t("assistant.try-again")}
-          </button>
-          <div className="flex justify-between">
-            {fitsTyping && (
-              <button
-                type="button"
-                className="assistant-quiet"
-                onClick={() => control.get("understands")}
-              >
-                {t("assistant.only-typing")}
-              </button>
-            )}
-            <button type="button" className="assistant-quiet ml-auto" onClick={onNext}>
-              {t("assistant.not-now")}
-            </button>
-          </div>
-        </>
-      }
-    >
-      <h2 className="assistant-setup__title">{t("assistant.no-space")}</h2>
-      <p className="assistant-setup__text">
-        {t("assistant.no-space-body").replace("{size}", sizeText(shortMb ?? 0, numerals))}
-      </p>
-    </Page>
-  );
-}
-
-function Downloading({ control, onNext }: StepProps) {
-  const { t, numerals } = useSettings();
   const { parts } = control;
-  const note = useDownloadNote(parts);
-  const stopped = parts.download === "paused" || parts.download === "failed";
-  return (
-    <Page
-      actions={
-        stopped ? (
-          <>
-            <button
-              type="button"
-              className="assistant-wide assistant-wide--main"
-              onClick={() => void api.assistantPartsResume().catch(() => {})}
-            >
-              {t(parts.download === "failed" ? "assistant.try-again" : "assistant.resume")}
-            </button>
-            <div className="flex justify-between">
-              <button
-                type="button"
-                className="assistant-quiet"
-                onClick={() => void api.assistantPartsCancel().catch(() => {})}
-              >
-                {t("assistant.cancel-download")}
-              </button>
-              <button type="button" className="assistant-quiet" onClick={onNext}>
-                {t("assistant.not-now")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <button type="button" className="assistant-wide assistant-wide--main" onClick={onNext}>
-              {t("assistant.continue")}
-            </button>
-            <button
-              type="button"
-              className="assistant-quiet self-center"
-              onClick={() => void api.assistantPartsPause().catch(() => {})}
-            >
-              {t("assistant.pause")}
-            </button>
-          </>
-        )
-      }
-    >
-      <p className="text-[48px] font-semibold leading-[56px] tabular-nums">
-        {digits(parts.percent, numerals)}%
-      </p>
-      <DownloadBar parts={parts} />
-      <p className="assistant-setup__text" aria-live="polite">
-        {note}
-      </p>
-    </Page>
-  );
-}
-
-function TryIt({ hears, onNext }: { hears: boolean; onNext: () => void }) {
-  const { t } = useSettings();
-  return (
-    <Page
-      actions={
-        <button type="button" className="assistant-wide assistant-wide--main" onClick={onNext}>
-          {t("assistant.done")}
+  const none = !parts.have.includes("understands");
+  if (parts.download === "noSpace")
+    return (
+      <>
+        <p className="assistant-say" role="alert">
+          {t("assistant.no-space")}.{" "}
+          {t("assistant.no-space-body").replace("{size}", sizeText(parts.shortMb ?? 0, numerals))}
+        </p>
+        <button type="button" className="assistant-wide is-on" onClick={() => control.get(null)}>
+          {t("assistant.try-again")}
         </button>
-      }
-    >
+        {parts.fitsTyping && (
+          <button
+            type="button"
+            className="assistant-quiet"
+            onClick={() => control.get("understands")}
+          >
+            {t("assistant.only-typing")}
+          </button>
+        )}
+      </>
+    );
+  return (
+    <>
+      {none && <p className="assistant-say">{t("assistant.talk-body")}</p>}
+      <Agree control={control} />
       <button
         type="button"
-        className="assistant-setup__badge assistant-setup__badge--press"
-        aria-label={t(hears ? "assistant.press-and-speak" : "assistant.ask")}
-        onClick={() => void api.assistantOpen(hears).catch(() => {})}
+        className={`assistant-wide${control.agreed ? " is-on" : ""}`}
+        onClick={() => control.get(null)}
       >
-        <Icon name={hears ? "mic" : "ask"} className="size-10" />
+        {t(none ? "assistant.download" : "assistant.download-rest")}
       </button>
-      <h2 className="assistant-setup__title">
-        {t(hears ? "assistant.press-and-speak" : "assistant.ready-to-type")}
-      </h2>
-      <p className="assistant-setup__text">
-        {hears
-          ? t("assistant.say-this").replace("{example}", t("assistant.example-spoken"))
-          : t("assistant.press-ask")}
-      </p>
-    </Page>
+      {none && (
+        <button
+          type="button"
+          className="assistant-quiet"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {t(open ? "assistant.fewer-options" : "assistant.more-options")}
+        </button>
+      )}
+      {none && open && (
+        <div className="surface-card overflow-hidden">
+          <PartList control={control} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function OnItsWay({ control }: { control: PartsControl }) {
+  const { t, numerals } = useWords();
+  const { parts } = control;
+  const stopped = parts.download === "paused" || parts.download === "failed";
+  return (
+    <section className="surface-card overflow-hidden">
+      <div className="assistant-row">
+        <span className="min-w-0 flex-1" aria-live="polite">
+          {t(DOWNLOAD_NOTES[parts.download] ?? "assistant.downloading")}
+        </span>
+        {stopped && (
+          <button
+            type="button"
+            className="assistant-quiet"
+            onClick={() => void api.assistantPartsCancel().catch(() => {})}
+          >
+            {t("assistant.cancel")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="assistant-quiet"
+          onClick={() =>
+            void (stopped ? api.assistantPartsResume() : api.assistantPartsPause()).catch(() => {})
+          }
+        >
+          {t(
+            parts.download === "failed"
+              ? "assistant.try-again"
+              : stopped
+                ? "assistant.resume"
+                : "assistant.pause",
+          )}
+        </button>
+        <span className="shrink-0 tabular-nums text-text-secondary">
+          {digits(parts.percent, numerals)}%
+        </span>
+      </div>
+      <DownloadBar parts={parts} />
+    </section>
+  );
+}
+
+/** What comes after the download, said while it runs and when it is done. */
+function Next({ control }: { control: PartsControl }) {
+  const { t } = useSettings();
+  const { parts } = control;
+  const types = parts.have.includes("understands");
+  if (!types && !isBusy(parts)) return null;
+  return (
+    <p className="assistant-say">
+      {t(
+        !isBusy(parts)
+          ? "assistant.ready-press-ask"
+          : types
+            ? "assistant.typing-ready"
+            : "assistant.goes-on",
+      )}
+    </p>
   );
 }

@@ -18,6 +18,7 @@ import { isLinux, isWindows } from "../../shared/lib/platform";
 import { WEEKDAYS_NE_LONG } from "../../shared/lib/weekdays";
 import { cityFor, flagFor, searchTimezones } from "../../shared/lib/world-clock";
 import type { RashiSign } from "../../types/api/RashiSign";
+import { useParts } from "../assistant/_lib/use-parts";
 import { AssistantSetup } from "../assistant/assistant-setup";
 import { Confetti } from "../games/_components/game-over";
 import { SignGrid } from "../rashifal/_components/sign-grid";
@@ -68,8 +69,9 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   const [direction, setDirection] = useState(1);
   const step: Step = steps[index] ?? "done";
   const last = index === steps.length - 1;
-  // Has its own buttons, "Not now" among them.
-  const alone = step === "assistant";
+  const assistant = useParts();
+  // The page is the offer, so leaving it untouched is the answer to it.
+  const offered = step === "assistant" && assistant?.parts.offer === true;
 
   const go = (next: number) => {
     setDirection(next > index ? 1 : -1);
@@ -90,7 +92,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             />
           ))}
         </div>
-        {!last && !alone && (
+        {!last && step !== "assistant" && (
           <button type="button" onClick={finish} className="welcome__skip">
             {t("welcome.skip")}
           </button>
@@ -113,30 +115,47 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {step === "rashi" && <Rashi t={t} />}
             {step === "day" && <Day t={t} />}
             {step === "tour" && <Tour t={t} />}
-            {step === "assistant" && <AssistantSetup onNext={() => go(index + 1)} />}
+            {step === "assistant" && assistant && (
+              <div className="space-y-3">
+                <h2 className="welcome__title text-center">{t("assistant.ask")}</h2>
+                <AssistantSetup control={assistant} />
+              </div>
+            )}
             {step === "done" && <Done t={t} />}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {!alone && (
-        <div className="welcome__foot">
-          {index > 0 && !last && (
-            <button type="button" onClick={() => go(index - 1)} className="welcome__back">
-              <Icon name="chevronLeft" className="size-3" />
-              {t("welcome.back")}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => (last ? finish() : go(index + 1))}
-            className="settings-btn settings-btn--accent welcome__next"
-          >
-            {t(index === 0 ? "welcome.begin" : last ? "welcome.start" : "welcome.next")}
-            {!last && <Icon name="chevronRight" className="size-3" />}
+      <div className="welcome__foot">
+        {index > 0 && !last && (
+          <button type="button" onClick={() => go(index - 1)} className="welcome__back">
+            <Icon name="chevronLeft" className="size-3" />
+            {t("welcome.back")}
           </button>
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (offered) void api.assistantDecline().catch(() => {});
+            if (last) finish();
+            else go(index + 1);
+          }}
+          className={`settings-btn welcome__next${offered ? "" : " settings-btn--accent"}`}
+        >
+          {t(
+            offered
+              ? "welcome.skip"
+              : index === 0
+                ? "welcome.begin"
+                : last
+                  ? "welcome.start"
+                  : step === "assistant"
+                    ? "assistant.continue"
+                    : "welcome.next",
+          )}
+          {!last && <Icon name="chevronRight" className="size-3" />}
+        </button>
+      </div>
     </div>,
     document.body,
   );

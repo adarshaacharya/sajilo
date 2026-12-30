@@ -6,6 +6,8 @@ export const MOMENTS = 18;
 
 /** What the microphone gives, as the bar shows it. */
 export interface Hearing {
+  /** The computer is asking whether Sajilo may listen. */
+  asks: boolean;
   /** The latest moments, 0 to 1, oldest first; none until it hears. */
   loudness: readonly number[];
   /** The words so far. */
@@ -16,7 +18,7 @@ export interface Hearing {
   deaf: boolean;
 }
 
-export const NOT_YET: Hearing = { loudness: [], words: "", pause: 0, deaf: false };
+export const NOT_YET: Hearing = { asks: false, loudness: [], words: "", pause: 0, deaf: false };
 
 const RING = 2 * Math.PI * 18;
 
@@ -29,9 +31,18 @@ const RING = 2 * Math.PI * 18;
  * Until the microphone hears, this must not look as if it did: what is said
  * then is lost.
  */
-export function Listening({ hearing, onSend }: { hearing: Hearing; onSend: () => void }) {
+export function Listening({
+  hearing,
+  first,
+  onSend,
+}: {
+  hearing: Hearing;
+  /** Nothing was asked here yet, so it says what could be. */
+  first: boolean;
+  onSend: () => void;
+}) {
   const { t } = useSettings();
-  const { loudness, words, pause, deaf } = hearing;
+  const { asks, loudness, words, pause, deaf } = hearing;
   const opened = loudness.length > 0;
   const moments = [...Array<number>(MOMENTS).fill(0), ...loudness].slice(-MOMENTS);
   return (
@@ -48,7 +59,13 @@ export function Listening({ hearing, onSend }: { hearing: Hearing; onSend: () =>
             ))
           ) : (
             <span className="assistant__waiting">
-              {t(opened ? "assistant.listening" : "assistant.opening-microphone")}
+              {asks
+                ? t("assistant.asks-once")
+                : !opened
+                  ? t("assistant.opening-microphone")
+                  : first
+                    ? t("assistant.say-this").replace("{example}", t("assistant.example-spoken"))
+                    : t("assistant.listening")}
             </span>
           )}
         </span>

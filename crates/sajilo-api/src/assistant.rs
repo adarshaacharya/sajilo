@@ -90,6 +90,11 @@ dto! {
         pub fits_typing: bool,
         /// What the parts here take up, in megabytes.
         pub on_disk_mb: u32,
+        /// Nothing of it is here, and nobody said no to it yet: Today may
+        /// offer it.
+        pub offer: bool,
+        /// Nothing was asked of it yet, so it still has to be shown how.
+        pub first: bool,
     }
 
     /// What this build's assistant can do. Absent altogether when there is no
@@ -301,6 +306,8 @@ dto! {
     /// What the microphone does while a request is spoken.
     #[serde(tag = "kind")]
     pub enum AssistantMicrophone {
+        /// The computer is asking the user whether Sajilo may listen.
+        Asks,
         /// It hears. The first one says that it is open, which can wait for
         /// the user to allow it.
         Hears {
@@ -324,6 +331,8 @@ dto! {
         Words { text: String },
         /// Nobody spoke, or nothing could be made out.
         Nothing,
+        /// The computer doesn't let Sajilo listen, because the user said so.
+        Refused,
         /// The window closed, or typing began, before it ended.
         Cancelled,
     }

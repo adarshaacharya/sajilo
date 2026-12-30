@@ -965,6 +965,14 @@ export const api = {
   assistantPartsCancel: () => invoke<void>("assistant_parts_cancel"),
   assistantPartsRemove: (part: AssistantPart) => invoke<void>("assistant_parts_remove", { part }),
   assistantVoice: (voice: AssistantPart) => invoke<void>("assistant_voice", { voice }),
+  /** The offer to download it was turned down: it isn't made again. */
+  assistantDecline: () => invoke<void>("assistant_decline"),
+  /** It answered something, so nobody has to be shown how any more. */
+  assistantMet: () => invoke<void>("assistant_met"),
+  /** The computer's own page for a microphone that was `refused`, or for
+   * choosing another one. Linux has none. */
+  assistantSoundSettings: (refused: boolean) =>
+    invoke<void>("assistant_sound_settings", { refused }),
   /** Listens for one spoken request; answers once it has ended, and says
    * what the microphone does until then. */
   assistantListen: (onMicrophone: (now: AssistantMicrophone) => void) => {

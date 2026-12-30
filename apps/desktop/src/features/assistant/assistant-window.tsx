@@ -1,12 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "../../shared/components/icon";
 import { useSettings } from "../../shared/context/settings-context";
-import { useAssistant } from "../../shared/lib/assistant";
+import { useAssistant, useAssistantParts } from "../../shared/lib/assistant";
 import type { Language } from "../../shared/lib/i18n";
 import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
 import { placeName } from "../../shared/lib/places";
 import { announcePlansChanged } from "../../shared/lib/plans-changed";
+import { isLinux, isWindows } from "../../shared/lib/platform";
 import { useShortcutRecorder } from "../../shared/lib/shortcut";
 import type { AssistantAction } from "../../types/api/AssistantAction";
 import type { AssistantChange } from "../../types/api/AssistantChange";
@@ -15,7 +16,7 @@ import type { WorldPlace } from "../../types/api/WorldPlace";
 import { fuelName, fuelNepaliName, metalName, metalNepaliName } from "../bazar/_lib/format";
 import { AnswerTo } from "./_components/answer-to";
 import { WorldTimeAnswer } from "./_components/answers";
-import { AskKeys, NewKeys } from "./_components/ask-keys";
+import { AskKeys, areToLearn, NewKeys } from "./_components/ask-keys";
 import { ChangeCard, type Done } from "./_components/change-card";
 import { type Choice, Choices } from "./_components/choices";
 import { DayName } from "./_components/day-name";
@@ -64,6 +65,7 @@ type Step =
   | { kind: "unclear" }
   | { kind: "beyond" }
   | { kind: "silent" }
+  | { kind: "refused" }
   | { kind: "failed" };
 
 /** What is said aloud at a step that has nothing of its own to say; answers
@@ -121,6 +123,11 @@ export function AssistantWindow() {
   /** What is shown is only the closest thing to what was asked. */
   const [guess, setGuess] = useState(false);
   const [hearing, setHearing] = useState<Hearing>(NOT_YET);
+  const parts = useAssistantParts();
+  const first = Boolean(parts?.first && parts.have.includes("understands"));
+  /** This is the first answer anyone got here, so it also says how to ask
+   * from anywhere. */
+  const [newcomer, setNewcomer] = useState(false);
   /** Which of the things ready to ask the arrow keys are on. */
   const [picked, setPicked] = useState(-1);
   const { speaking, say, hush } = useVoice();
@@ -165,6 +172,7 @@ export function AssistantWindow() {
       setPicked(-1);
       setMissing(null);
       setGuess(false);
+      setNewcomer(false);
       setRequest(asked);
       setText(asked?.text ?? "");
       return ++turn.current;
@@ -223,10 +231,12 @@ export function AssistantWindow() {
       const heard = await api.assistantListen((now) => {
         if (mine !== turn.current) return;
         if (now.kind === "closed") return setStep({ kind: "working" });
+        if (now.kind === "asks") return setHearing((before) => ({ ...before, asks: true }));
         if (now.kind === "words") return setHearing((before) => ({ ...before, words: now.text }));
         opened ??= performance.now();
         const deaf = !now.voice && performance.now() - opened > DEAF_MS;
         setHearing(({ loudness, words }) => ({
+          asks: false,
           loudness: [...loudness.slice(1 - MOMENTS), now.loudness],
           words,
           pause: now.pause,
@@ -236,6 +246,7 @@ export function AssistantWindow() {
       if (mine !== turn.current) return;
       if (heard.kind === "words") void ask({ text: heard.text, spoken: true });
       else if (heard.kind === "nothing") setStep({ kind: "silent" });
+      else if (heard.kind === "refused") setStep({ kind: "refused" });
     } catch {
       if (mine === turn.current) setStep({ kind: "failed" });
     }
@@ -304,6 +315,7 @@ export function AssistantWindow() {
   const listening = step.kind === "listening";
   const working = step.kind === "working";
   const typing = step.kind === "typing";
+  const refused = step.kind === "refused";
   // The models are read from the disk for the first question, which can take
   // a while: said, or it looks stuck.
   const [slow, setSlow] = useState(false);
@@ -314,10 +326,17 @@ export function AssistantWindow() {
   }, [working]);
   // An empty bar goes away with a click elsewhere. An answer stays: it is
   // often wanted beside the work it was asked for.
-  const keep = !typing && !listening;
+  const keep = !typing && !listening && !refused;
   useEffect(() => {
     void api.assistantKeep(keep).catch(() => {});
   }, [keep]);
+
+  const answered = ASK_NEXT.includes(step.kind);
+  useEffect(() => {
+    if (!answered || !first) return;
+    setNewcomer(true);
+    void api.assistantMet().catch(() => {});
+  }, [answered, first]);
 
   const aloud = Boolean(info?.speaks && request?.spoken);
   useEffect(() => {
@@ -327,6 +346,7 @@ export function AssistantWindow() {
 
   const keys = useShortcutRecorder("assistant");
   const setting = !listening && !working && (keys.recording || keys.problem !== null);
+  const teaches = newcomer && areToLearn(keys);
   const { load, forget } = keys;
   // Pressed, or changed in Settings, since the window was last looked at.
   useEffect(() => {
@@ -396,7 +416,7 @@ export function AssistantWindow() {
               submit();
             }}
           >
-            {listening && <Listening hearing={hearing} onSend={send} />}
+            {listening && <Listening hearing={hearing} first={first} onSend={send} />}
             {working && (
               <p className="assistant__words">
                 <span className="assistant__thinking">{words || t("assistant.working")}</span>
@@ -486,9 +506,11 @@ export function AssistantWindow() {
             {listening && (
               <p
                 className={`assistant__hint${hearing.deaf ? " is-deaf" : ""}`}
-                role={hearing.deaf ? "alert" : undefined}
+                role={hearing.deaf || hearing.asks ? "alert" : undefined}
               >
-                {hearing.deaf ? (
+                {hearing.asks ? (
+                  t("assistant.press-allow")
+                ) : hearing.deaf ? (
                   t("assistant.cant-hear")
                 ) : (
                   <>
@@ -496,6 +518,11 @@ export function AssistantWindow() {
                     <kbd className="assistant__key">{KEY_LABELS.enter}</kbd>
                   </>
                 )}
+              </p>
+            )}
+            {refused && !begun && (
+              <p className="assistant__hint" role="alert">
+                {t("assistant.refused")}
               </p>
             )}
             {working && (
@@ -513,7 +540,7 @@ export function AssistantWindow() {
                 {t("assistant.stop-voice")}
               </button>
             )}
-            {!speaking && !begun && !setting && info?.hears && ASK_NEXT.includes(step.kind) && (
+            {!speaking && !begun && !setting && !teaches && info?.hears && answered && (
               <button
                 type="button"
                 className="assistant__act assistant__act--speak"
@@ -524,8 +551,12 @@ export function AssistantWindow() {
               </button>
             )}
             {!begun &&
-              ASK_NEXT.includes(step.kind) &&
-              (setting ? <NewKeys recorder={keys} /> : <AskKeys recorder={keys} />)}
+              answered &&
+              (setting ? (
+                <NewKeys recorder={keys} />
+              ) : (
+                <AskKeys recorder={keys} inWords={teaches} />
+              ))}
             <div className="assistant__actions" ref={setActions} hidden={begun} />
             {begun && text.trim() && (
               <div className="assistant__actions">
@@ -552,7 +583,21 @@ export function AssistantWindow() {
     switch (step.kind) {
       case "listening":
       case "working":
-        return <Action label={t("assistant.cancel")} shortcut="escape" onPress={() => type()} />;
+        return (
+          <>
+            {listening && hearing.deaf && (
+              <SoundSettings label={t("assistant.change-microphone")} />
+            )}
+            <Action label={t("assistant.cancel")} shortcut="escape" onPress={() => type()} />
+          </>
+        );
+      case "refused":
+        return (
+          <SoundSettings
+            refused
+            label={t("assistant.open-settings").replace("{system}", isWindows ? "Windows" : "Mac")}
+          />
+        );
       case "answer":
       case "time":
         return <OpenPage key={request?.text} look={step.look} />;
@@ -617,6 +662,7 @@ export function AssistantWindow() {
       case "typing":
       case "listening":
       case "working":
+      case "refused":
         return null;
       case "time":
         return <WorldTimeAnswer place={step.place} />;
@@ -786,6 +832,18 @@ export function AssistantWindow() {
       },
     }));
   }
+}
+
+/** Leads to where the computer itself decides about the microphone. */
+function SoundSettings({ label, refused = false }: { label: string; refused?: boolean }) {
+  if (isLinux) return null;
+  return (
+    <Action
+      label={label}
+      tone="main"
+      onPress={() => void api.assistantSoundSettings(refused).catch(() => {})}
+    />
+  );
 }
 
 /** Said in an answer's place, when there is none. */

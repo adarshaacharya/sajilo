@@ -3,7 +3,7 @@
 /**
  * What the microphone does while a request is spoken.
  */
-export type AssistantMicrophone = { "kind": "hears", 
+export type AssistantMicrophone = { "kind": "asks" } | { "kind": "hears", 
 /**
  * 0 for a quiet room, 1 for a loud voice.
  */

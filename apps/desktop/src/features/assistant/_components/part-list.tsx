@@ -2,14 +2,15 @@ import { useSettings } from "../../../shared/context/settings-context";
 import { digits } from "../../../shared/lib/numerals";
 import type { AssistantPart } from "../../../types/api/AssistantPart";
 import { isBusy, type PartsControl } from "../_lib/use-parts";
+import { useWords } from "../_lib/use-words";
 
 /** How far a part on its way is: its own percent, or that it comes later. */
 export function PartProgress({ control, part }: { control: PartsControl; part: AssistantPart }) {
-  const { t, numerals } = useSettings();
+  const { t, numerals } = useWords();
   const { queue, partPercent } = control.parts;
   if (!queue.includes(part)) return null;
   return (
-    <span className="text-[14px] tabular-nums text-accent">
+    <span className="tabular-nums text-text-secondary">
       {queue[0] === part ? `${digits(partPercent, numerals)}%` : t("assistant.queued")}
     </span>
   );
@@ -34,8 +35,8 @@ export function PartList({
     { part: "hears", label: t("assistant.hears") },
     ...(both
       ? [
-          { part: "manVoice" as const, label: t("assistant.man") },
-          { part: "womanVoice" as const, label: t("assistant.woman") },
+          { part: "manVoice" as const, label: t("assistant.man-voice") },
+          { part: "womanVoice" as const, label: t("assistant.woman-voice") },
         ]
       : [{ part: parts.voice, label: t("assistant.speaks") }]),
   ];
@@ -44,13 +45,13 @@ export function PartList({
       {rows.map(({ part, label }) => {
         const here = parts.have.includes(part);
         return (
-          <li key={part} className="assistant-part">
+          <li key={part} className="assistant-row">
             <span className="min-w-0 flex-1">{label}</span>
             <PartProgress control={control} part={part} />
             {!here && !parts.queue.includes(part) && (
               <button
                 type="button"
-                className="assistant__btn"
+                className="settings-btn"
                 aria-label={`${t("assistant.get")}: ${label}`}
                 onClick={() => control.get(part)}
               >
@@ -60,7 +61,7 @@ export function PartList({
             {here && onRemove && !isBusy(parts) && (
               <button
                 type="button"
-                className="assistant__btn"
+                className="settings-btn"
                 aria-label={`${t("assistant.remove")}: ${label}`}
                 onClick={() => onRemove(part)}
               >

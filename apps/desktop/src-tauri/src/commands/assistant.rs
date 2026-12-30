@@ -20,6 +20,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
 use crate::assistant::meant::{Saved, SavedBill};
+use crate::assistant::microphone::{self, Access};
 use crate::assistant::parts::{self, Parts};
 use crate::assistant::{End, Ends, Engine, Request, engine, meant};
 use crate::commands::float_window::{self, Floating};
@@ -47,8 +48,8 @@ const NO_ENGINE: &str = "This Sajilo has no assistant.";
 
 /// The request being spoken now, if any.
 static LISTENING: Mutex<Option<Arc<Ends>>> = Mutex::new(None);
-/// Whether the microphone gave any sound since launch. macOS asks to allow it
-/// the first time, and its question takes the focus as a click elsewhere does.
+/// Whether macOS lets Sajilo listen. It asks the user the first time, and its
+/// question takes the focus as a click elsewhere does.
 static ALLOWED: AtomicBool = AtomicBool::new(!cfg!(target_os = "macos"));
 /// The changes on screen, waiting for a yes; see [`crate::assistant::gate`].
 static GATE: Mutex<Gate> = Mutex::new(Gate::new());
@@ -174,6 +175,26 @@ pub async fn assistant_voice(voice: AssistantPart) -> Result<()> {
     with_parts(move |parts| parts.speak_as(voice)).await
 }
 
+/// The offer to download it was turned down, so it isn't made again.
+#[tauri::command]
+pub async fn assistant_decline() -> Result<()> {
+    with_parts(|parts| parts.decline()).await
+}
+
+/// It answered something, so it needn't be shown how it works any more.
+#[tauri::command]
+pub async fn assistant_met() -> Result<()> {
+    with_parts(|parts| parts.met()).await
+}
+
+/// Opens where the computer keeps what a microphone needs: whether Sajilo may
+/// listen, when that was `refused`, or which microphone it listens to.
+#[tauri::command]
+pub fn assistant_sound_settings(refused: bool) -> Result<()> {
+    let page = microphone::settings(refused).ok_or("This computer has no such page.")?;
+    crate::system::open_link::open_link(page)
+}
+
 /// Opens the window ready to type: the button in the header, and the tray.
 /// With `listen`, ready to be spoken to.
 #[tauri::command]
@@ -276,16 +297,20 @@ pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Resul
     let heard = {
         let ends = Arc::clone(&ends);
         tauri::async_runtime::spawn_blocking(move || {
-            engine()
+            let hearing = engine()
                 .and_then(|engine| engine.hearing())
-                .ok_or(NO_ENGINE)?
-                .hear(&ends, &|now| {
-                    if matches!(now, AssistantMicrophone::Hears { loudness, .. } if loudness > 0.0)
-                    {
-                        ALLOWED.store(true, Ordering::Relaxed);
-                    }
-                    let _ = microphone.send(now);
-                })
+                .ok_or(NO_ENGINE)?;
+            match microphone::access(&ends, || {
+                let _ = microphone.send(AssistantMicrophone::Asks);
+            }) {
+                Access::Allowed => {}
+                Access::Refused => return Ok(AssistantHeard::Refused),
+                Access::Cancelled => return Ok(AssistantHeard::Cancelled),
+            }
+            ALLOWED.store(true, Ordering::Relaxed);
+            hearing.hear(&ends, &|now| {
+                let _ = microphone.send(now);
+            })
         })
         .await
         .map_err(|error| error.to_string())?

@@ -19,6 +19,7 @@ import { useNepalDay } from "../../shared/lib/nepal-day";
 import { digits } from "../../shared/lib/numerals";
 import { usePlansChanged } from "../../shared/lib/plans-changed";
 import { relativeText } from "../../shared/lib/relative-day";
+import { AskBar } from "../assistant/ask-bar";
 import { Welcome } from "../onboarding/welcome";
 import { BillGlance } from "./_components/bill-glance";
 import { ClockRow } from "./_components/clock-row";
@@ -242,6 +243,8 @@ export function Dashboard() {
       )}
       <DateHeader today={today} />
 
+      {/* Not behind the welcome, which makes the same offer. */}
+      {!setup.visible && <AskBar />}
       <AnnouncementBanner />
 
       {modules.clocksEnabled && modules.clocks.length > 0 && (

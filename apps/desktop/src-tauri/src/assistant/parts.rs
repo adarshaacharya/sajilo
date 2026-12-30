@@ -23,7 +23,7 @@ type Result<T> = std::result::Result<T, String>;
 const MB: u64 = 1024 * 1024;
 /// How long to wait before asking again when the internet is away.
 const RETRY: Duration = Duration::from_secs(5);
-/// Which parts are wanted, whether it was agreed to, and which voice.
+/// Which parts are wanted, which voice, and what was said to the offer.
 const NOTE: &str = "parts.json";
 
 /// Where the parts are downloaded from.
@@ -69,6 +69,10 @@ struct Note {
     voice: Option<AssistantPart>,
     queue: Vec<AssistantPart>,
     paused: bool,
+    /// Said no to it, or had it and removed it: not offered again.
+    declined: bool,
+    /// Asked it something and got an answer.
+    met: bool,
 }
 
 struct Now {
@@ -228,6 +232,11 @@ impl Parts {
                 && !self.has(Understands)
                 && self.still_needed(&[Understands]) <= room,
             on_disk_mb: u32::try_from(sizes(&have).div_ceil(MB)).unwrap_or(u32::MAX),
+            offer: have.is_empty()
+                && now.note.queue.is_empty()
+                && !now.note.declined
+                && !now.note.met,
+            first: !now.note.met,
             have,
         }
     }
@@ -404,20 +413,66 @@ impl Parts {
             if !self.has(now.voice()) {
                 now.note.voice = self.a_voice();
             }
+            now.note.declined |= part == Understands;
             self.keep(&now.note)?;
         }
         self.tell();
         Ok(())
     }
 
-    /// Speaks in a voice that is here.
-    pub fn speak_as(&self, voice: AssistantPart) -> Result<()> {
-        if !is_voice(voice) || !self.has(voice) {
+    /// Speaks in a voice that is here, or in place of the other one that is
+    /// still to come.
+    pub fn speak_as(self: &Arc<Self>, voice: AssistantPart) -> Result<()> {
+        let other = match voice {
+            ManVoice => WomanVoice,
+            WomanVoice => ManVoice,
+            Understands | Hears => return Err("That isn't a voice.".to_owned()),
+        };
+        if self.has(voice) {
+            return self.note(|note| note.voice = Some(voice));
+        }
+        if !lock(&self.now).note.queue.contains(&other) {
             return Err("That voice isn't on this computer.".to_owned());
         }
+        self.halt(|now| {
+            now.note.voice = Some(voice);
+            let Now { note, batch, .. } = now;
+            for part in note.queue.iter_mut().chain(batch) {
+                if *part == other {
+                    *part = voice;
+                }
+            }
+        })?;
+        {
+            let _files = lock(&self.files);
+            let _ = fs::remove_file(self.partial(other));
+        }
+        if matches!(
+            lock(&self.now).download,
+            AssistantDownload::Running | AssistantDownload::Offline
+        ) {
+            self.begin();
+        }
+        Ok(())
+    }
+
+    /// The offer was seen, and the answer was no.
+    pub fn decline(&self) -> Result<()> {
+        self.note(|note| note.declined = true)
+    }
+
+    /// It answered something. Only counts once it is here.
+    pub fn met(&self) -> Result<()> {
+        if lock(&self.now).note.met || !self.has(Understands) {
+            return Ok(());
+        }
+        self.note(|note| note.met = true)
+    }
+
+    fn note(&self, change: impl FnOnce(&mut Note)) -> Result<()> {
         {
             let mut now = lock(&self.now);
-            now.note.voice = Some(voice);
+            change(&mut now.note);
             self.keep(&now.note)?;
         }
         self.tell();
@@ -651,6 +706,51 @@ mod tests {
         assert_eq!(state.download, AssistantDownload::Idle);
         assert!(state.queue.is_empty());
         assert!(!folder.0.join("understands.part").exists());
+    }
+
+    #[test]
+    fn it_is_offered_until_there_is_an_answer() {
+        let folder = Folder::new();
+        let parts = folder.parts();
+        assert!(parts.state().offer);
+        parts.met().unwrap();
+        assert!(parts.state().first, "nothing is here that could answer");
+        parts.decline().unwrap();
+        assert!(!folder.parts().state().offer, "also after a restart");
+
+        // Removed is a no as well, and what was asked before stays known.
+        let folder = Folder::new();
+        let parts = folder.parts();
+        parts.get(None, true).unwrap();
+        assert!(!parts.state().offer, "it is on its way");
+        assert!(until(&parts, AssistantDownload::Idle).first);
+        parts.met().unwrap();
+        assert!(!parts.state().first);
+        parts.remove(Understands).unwrap();
+        assert!(!parts.state().offer);
+    }
+
+    #[test]
+    fn another_voice_can_be_chosen_while_it_downloads() {
+        let folder = Folder::new();
+        folder.mark("offline", true);
+        let parts = folder.parts();
+        parts.get(None, true).unwrap();
+        until(&parts, AssistantDownload::Offline);
+        parts.speak_as(WomanVoice).unwrap();
+        let state = parts.state();
+        assert_eq!(state.queue, [Understands, Hears, WomanVoice]);
+        assert_eq!(state.voice, WomanVoice);
+        folder.mark("offline", false);
+        // Paused, it stays so.
+        parts.pause().unwrap();
+        parts.speak_as(ManVoice).unwrap();
+        assert_eq!(parts.state().download, AssistantDownload::Paused);
+        parts.speak_as(WomanVoice).unwrap();
+        parts.resume().unwrap();
+        let state = until(&parts, AssistantDownload::Idle);
+        assert_eq!(state.have, [Understands, Hears, WomanVoice]);
+        assert!(state.complete);
     }
 
     #[test]

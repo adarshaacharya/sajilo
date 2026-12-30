@@ -92,6 +92,8 @@ objc2-app-kit = { version = "0.3.2", features = ["NSApplication", "NSColor", "NS
 # which answers through a block. Both are already in the build through Tauri.
 objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSError", "NSSet", "NSString"] }
 block2 = "0.6"
+# Whether the user lets Sajilo listen; see `assistant::microphone`.
+objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat", "block2"] }
 # Keeps a card from bringing the whole app to the front as it opens; see
 # `system::front`. Already in the build through Tauri.
 objc2 = "0.6"

@@ -41,4 +41,13 @@ fitsTyping: boolean,
 /**
  * What the parts here take up, in megabytes.
  */
-onDiskMb: number, };
+onDiskMb: number, 
+/**
+ * Nothing of it is here, and nobody said no to it yet: Today may
+ * offer it.
+ */
+offer: boolean, 
+/**
+ * Nothing was asked of it yet, so it still has to be shown how.
+ */
+first: boolean, };

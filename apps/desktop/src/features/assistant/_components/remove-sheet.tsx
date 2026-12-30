@@ -64,13 +64,15 @@ export function RemoveSheet({
   return createPortal(
     <div className="assistant-sheet">
       <div role="alertdialog" aria-modal="true" aria-label={t(title)}>
-        <h2 className="text-[20px] font-semibold leading-[26px]">{t(title)}</h2>
-        <p className="assistant-setup__text">{t(failed ? "assistant.failed" : body)}</p>
+        <h2 className="text-[15px] font-semibold">{t(title)}</h2>
+        <p className="text-[12px] leading-[18px] text-text-secondary">
+          {t(failed ? "assistant.failed" : body)}
+        </p>
         <div className="mt-1 flex gap-2.5">
-          <button ref={keep} type="button" className="assistant-wide" onClick={onClose}>
+          <button ref={keep} type="button" className="assistant-wide is-on" onClick={onClose}>
             {t("assistant.keep")}
           </button>
-          <button type="button" className="assistant-wide text-negative" onClick={remove}>
+          <button type="button" className="assistant-wide is-on text-negative" onClick={remove}>
             {t("assistant.remove")}
           </button>
         </div>
