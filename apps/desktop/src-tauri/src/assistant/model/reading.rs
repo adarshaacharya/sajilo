@@ -87,7 +87,15 @@ pub fn understood(
         text: request.text.to_owned(),
         parts,
     };
-    let first = ask(request.text, Shown::All)?;
+    let mut first = ask(request.text, Shown::All)?;
+    // It was taught to turn down two things in one request, and still does now
+    // and then. Made to name one, it begins, and the rest follows.
+    if first.calls.is_empty() && first.word == SEVERAL {
+        let begun = ask(request.text, Shown::AllAndOneIsRight)?;
+        if !begun.calls.is_empty() {
+            first = begun;
+        }
+    }
     if first.calls.is_empty() && first.word != SEVERAL {
         let turned = in_devanagari(request.text);
         let request = Request {
@@ -1559,7 +1567,12 @@ mod tests {
             Understood::Perhaps(Meant::Day { .. })
         ));
         assert_eq!(run("none", day.clone()), Understood::Beyond);
-        assert_eq!(run("several", day), Understood::Several);
+        // Two things in one: it begins with the first, and no guess is made.
+        assert!(matches!(
+            run("several", day),
+            Understood::Act(Meant::Day { .. })
+        ));
+        assert_eq!(run("several", calls(vec![])), Understood::Several);
         let save = calls(vec![call("add_plan", json!({ "title": "गति" }))]);
         assert_eq!(run("unclear", save), Understood::Unclear);
         let page = calls(vec![call("open_screen", json!({ "screen": "calendar" }))]);

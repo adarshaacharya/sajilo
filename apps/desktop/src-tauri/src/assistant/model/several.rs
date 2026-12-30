@@ -10,6 +10,7 @@
 
 use sajilo_api::assistant::{AssistantAction, AssistantChange, AssistantReply};
 use sajilo_core::planner::DayPlan;
+use serde_json::Value;
 
 use super::Model;
 use super::everyday::{NOW, TODAY, fixture, in_short, plans};
@@ -57,7 +58,7 @@ fn request<'a>(text: &'a str, plans: &'a [DayPlan]) -> Request<'a> {
 }
 
 /// What the window would show, step by step.
-fn went_through(model: &Model, text: &str) -> Result<Vec<AssistantReply>> {
+fn went_through(model: &Model, text: &str) -> Result<(Vec<AssistantReply>, Vec<String>)> {
     let plans = plans();
     let saved = meant::Saved {
         plans: &plans,
@@ -80,11 +81,14 @@ fn went_through(model: &Model, text: &str) -> Result<Vec<AssistantReply>> {
             steps.add(more);
         }
     }
-    Ok(shown)
+    let named = steps.done().iter().flat_map(|step| &step.calls);
+    let named = named.map(|call| format!("{} {}", call.name, Value::Object(call.args.clone())));
+    Ok((shown, named.collect()))
 }
 
-/// What would be written down, which the short form leaves out.
-fn words(reply: &AssistantReply) -> Option<&str> {
+/// What would be written down, which the short form leaves out, and what the
+/// card asks to look at twice.
+fn words(reply: &AssistantReply) -> Option<String> {
     let AssistantReply::Act {
         action: AssistantAction::Change { change },
         ..
@@ -93,8 +97,10 @@ fn words(reply: &AssistantReply) -> Option<&str> {
         return None;
     };
     match change {
-        AssistantChange::AddNote { text, .. } => Some(text),
-        AssistantChange::SavePlan { plan, .. } => Some(&plan.title),
+        AssistantChange::AddNote { text, .. } => Some(text.clone()),
+        AssistantChange::SavePlan { plan, check } => {
+            Some(format!("{}, is this right: {check:?}", plan.title))
+        }
         _ => None,
     }
 }
@@ -107,7 +113,7 @@ fn go_through_several() {
     let (mut right, mut all) = (0, 0);
     for line in list.lines().filter(|line| !line.starts_with('#')) {
         let (text, expected) = line.split_once('\t').expect("a request, a tab, what comes");
-        let shown = went_through(&model, text).unwrap();
+        let (shown, named) = went_through(&model, text).unwrap();
         let came_to: Vec<_> = shown.iter().map(in_short).collect();
         let came_to = came_to.join(" > ");
         let fine = came_to == expected;
@@ -120,6 +126,9 @@ fn go_through_several() {
         );
         if !fine {
             println!("      wanted: {expected}");
+            for call in named {
+                println!("      named: {call}");
+            }
         }
     }
     println!("{right} of {all} right");

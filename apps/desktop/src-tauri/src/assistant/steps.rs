@@ -88,6 +88,7 @@ pub struct Steps {
     /// How many of the last reply's actions the user is looking at.
     on_screen: usize,
     replies: usize,
+    over: bool,
 }
 
 impl Steps {
@@ -98,6 +99,7 @@ impl Steps {
             left: VecDeque::new(),
             on_screen: 0,
             replies: 0,
+            over: false,
         };
         steps.add(reading);
         steps
@@ -131,8 +133,16 @@ impl Steps {
     pub fn next_part(&mut self) -> Option<Understood> {
         let part = self.left.pop_front()?;
         self.on_screen = part.calls.len();
-        if part.calls.is_empty() {
+        // Where the user is told that it wasn't understood, it ends. The
+        // engine would only try the same again in other words.
+        let lost = matches!(
+            part.understood,
+            Understood::Unclear | Understood::Beyond | Understood::Several
+        );
+        if part.calls.is_empty() || lost {
             self.left.clear();
+            self.on_screen = 0;
+            self.over = true;
         } else if let Some(step) = self.done.last_mut() {
             step.calls.extend(part.calls);
         }
@@ -160,7 +170,8 @@ impl Steps {
 
     /// Whether the engine is to be asked what comes next.
     pub fn goes_on(&self) -> bool {
-        self.left.is_empty()
+        !self.over
+            && self.left.is_empty()
             && self.replies < MOST_REPLIES
             && self.done.last().is_some_and(|step| {
                 !step.calls.is_empty() && step.calls.len() == step.results.len()
@@ -248,6 +259,21 @@ mod tests {
         let mut steps = Steps::new(Reading::alone("hajur", Understood::Unclear));
         assert_eq!(steps.next_part(), Some(Understood::Unclear));
         steps.came_to(vec!["{}".to_owned()]);
+        assert!(!steps.goes_on());
+    }
+
+    #[test]
+    fn it_ends_where_a_step_makes_no_sense() {
+        let lost = Part {
+            understood: Understood::Beyond,
+            ..part("add_plan")
+        };
+        let mut steps = Steps::new(reading(vec![part("get_bill"), lost, part("add_note")]));
+        steps.next_part();
+        steps.came_to(vec!["{}".to_owned()]);
+        assert_eq!(steps.next_part(), Some(Understood::Beyond));
+        steps.came_to(vec!["{}".to_owned()]);
+        assert_eq!(steps.next_part(), None);
         assert!(!steps.goes_on());
     }
 
