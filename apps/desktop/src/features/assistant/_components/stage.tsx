@@ -12,6 +12,10 @@ import { DayAnswer, WorldTimeAnswer } from "./answers";
 import { ContactAnswer } from "./contact-answer";
 import { Wave } from "./listening";
 import { NepseAnswer } from "./market-answer";
+import { ACT, GOLD, QUIET, ROUND, TITLE, TONES, WINDOW, WORDS } from "./styles";
+
+const PILL =
+  "inline-flex h-[30px] items-center gap-[7px] rounded-[9px] bg-text/8 px-2.5 text-[12px] font-medium whitespace-nowrap";
 
 const FIVE = { hour: 17, minute: 0 };
 
@@ -70,19 +74,24 @@ export function Stage({ low }: { low?: boolean }) {
             animate={{ opacity: 1, x: 0 }}
             exit={moves ? { opacity: 0, x: -36, transition: { duration: 0.16 } } : undefined}
             transition={spring.gentle}
-            className={`assistant stage__window${step === "answered" ? " is-answered" : ""}`}
+            data-example
+            className={`relative rounded-3xl bg-surface shadow-[0_10px_28px_rgb(0_0_0/16%)] ${WINDOW}`}
             aria-hidden="true"
             inert
           >
-            <div className="assistant__bar">
-              <p className="assistant__words">
-                <span className={step === "thinking" ? "assistant__thinking" : ""}>
+            <div className="flex shrink-0 items-start gap-2.5 py-[11px] pr-2.5 pl-[15px]">
+              <p
+                className={`text-[15px] transition-colors duration-250 ${step === "answered" ? "text-text-secondary" : ""} ${WORDS}`}
+              >
+                <span className={`shrink-0 ${step === "thinking" ? "assistant__thinking" : ""}`}>
                   {words.length === 0 ? (
-                    <span className="assistant__waiting">{t("assistant.listening")}</span>
+                    <span className="text-text-muted">{t("assistant.listening")}</span>
                   ) : listens ? (
                     words.map((word) => (
                       <span key={`${scene.id}-${word}`}>
-                        <span className="assistant__word">{word}</span>{" "}
+                        <span className="inline-block max-w-full animate-[assistant-word_220ms_ease-out]">
+                          {word}
+                        </span>{" "}
                       </span>
                     ))
                   ) : (
@@ -91,7 +100,7 @@ export function Stage({ low }: { low?: boolean }) {
                 </span>
               </p>
               {listens && <Wave loudness={loudness} />}
-              <span className={`assistant__round${card ? " is-quiet" : ""}`}>
+              <span className={`${ROUND} ${card ? QUIET : GOLD}`}>
                 <Icon name={listens ? "send" : "mic"} className="size-4" />
               </span>
             </div>
@@ -100,7 +109,10 @@ export function Stage({ low }: { low?: boolean }) {
             >
               <div className="min-h-0 overflow-hidden">
                 {step === "answered" && (
-                  <div key={scene.id} className="assistant__body">
+                  <div
+                    key={scene.id}
+                    className="animate-[assistant-in_240ms_ease-out_40ms_both] px-[15px] pb-[13px]"
+                  >
                     {scene.id === "plan" ? <Plan pressed={pressed} saved={saved} /> : scene.shows}
                   </div>
                 )}
@@ -136,28 +148,28 @@ function Plan({ pressed, saved }: { pressed: boolean; saved: boolean }) {
   if (saved)
     return (
       <>
-        <p className="assistant__about">{t("assistant.saved").replace("{when}", tomorrow)}</p>
-        <p className="assistant__title flex items-center gap-2">
+        <p className="text-text-secondary">{t("assistant.saved").replace("{when}", tomorrow)}</p>
+        <p className={`flex items-center gap-2 ${TITLE}`}>
           <Icon name="checkmark" className="size-4 shrink-0 text-positive" />
           {title}
         </p>
-        <p className="assistant__note">{t("assistant.reminder-then")}</p>
+        <p className="truncate text-text-muted">{t("assistant.reminder-then")}</p>
       </>
     );
   return (
     <>
-      <p className="assistant__title">{title}</p>
-      <div className="assistant__pills">
-        <span className="assistant__pill">
+      <p className={TITLE}>{title}</p>
+      <div className="mt-1.5 flex items-center gap-1.5">
+        <span className={PILL}>
           <Icon name="calendar" className="size-3.5 shrink-0" />
           {tomorrow}
         </span>
-        <span className="assistant__pill">
+        <span className={PILL}>
           <Icon name="clock" className="size-3.5 shrink-0" />
           {timeTitle(FIVE, words)}
         </span>
         <span
-          className={`assistant__act assistant__act--gold ml-auto transition duration-120 ${pressed ? "scale-92 brightness-85" : ""}`}
+          className={`${ACT} ${TONES.gold} ml-auto transition duration-120 ${pressed ? "scale-92 brightness-85" : ""}`}
         >
           {t("assistant.save")}
         </span>

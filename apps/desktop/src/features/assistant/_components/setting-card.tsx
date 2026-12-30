@@ -7,6 +7,7 @@ import { useWords } from "../_lib/use-words";
 import { AnswerCard } from "./answers";
 import type { SayYes } from "./change-card";
 import { Action, Foot } from "./foot";
+import { TITLE } from "./styles";
 
 /** A change to Sajilo itself: how it is, how it will be, and what else comes
  * of it. */
@@ -28,12 +29,12 @@ export function SettingCard({
 
   return (
     <section aria-live="polite">
-      <h1 className="assistant__about">{about}</h1>
-      <p className="assistant__title">
+      <h1 className="text-text-secondary">{about}</h1>
+      <p className={TITLE}>
         {from && (
           <>
-            <span className="assistant__was">{from}</span>
-            <span aria-hidden="true" className="assistant__was">
+            <span className="font-medium text-text-muted">{from}</span>
+            <span aria-hidden="true" className="font-medium text-text-muted">
               {" → "}
             </span>
           </>
@@ -41,12 +42,12 @@ export function SettingCard({
         {title}
       </p>
       {check && (
-        <p className="assistant__note">
-          <span className="assistant__check">{t("assistant.check")}</span>{" "}
+        <p className="text-text-muted">
+          <span className="font-semibold text-accent-mark">{t("assistant.check")}</span>{" "}
           {t("assistant.compare-times")}
         </p>
       )}
-      {note && <p className="assistant__note">{note}</p>}
+      {note && <p className="text-text-muted">{note}</p>}
       <Foot>
         <Action
           label={t("assistant.leave-it")}

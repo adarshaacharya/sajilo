@@ -17,6 +17,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 import { Action, Foot } from "./foot";
+import { UNSURE, WHAT, WHAT_NAME } from "./styles";
 
 const NO_REMINDER = "none";
 /** Offered when a plan came without a time and one is wanted. */
@@ -102,7 +103,7 @@ export function PlanCard({
 
   return (
     <section aria-label={t("assistant.save-plan")}>
-      <h1 className="assistant__about" aria-live="polite">
+      <h1 className="text-text-secondary" aria-live="polite">
         {t("assistant.new-plan")}
       </h1>
       {open === "what" ? (
@@ -126,14 +127,14 @@ export function PlanCard({
       ) : (
         <button
           type="button"
-          className={`assistant__what${unchecked.includes("what") ? " is-unsure" : ""}`}
+          className={`${WHAT} ${WHAT_NAME} ${unchecked.includes("what") ? UNSURE : ""}`}
           onClick={line("what").onToggle}
           title={t("assistant.fix")}
         >
           {title || "…"}
         </button>
       )}
-      <div className="assistant__pills">
+      <div className="mt-1.5 flex flex-wrap gap-2">
         <Pill icon="calendar" label={t("assistant.day")} value={dayText} {...line("day")} />
         <Pill
           icon="clock"
@@ -212,9 +213,9 @@ export function PlanCard({
       )}
       {/* Both calendars' dates: a day a week off looks the same without. */}
       {found && day && (
-        <p className="assistant__note mt-2">
+        <p className="text-text-muted mt-2">
           {unchecked.length > 0 && (
-            <span className="assistant__check">{t("assistant.check")} </span>
+            <span className="font-semibold text-accent-mark">{t("assistant.check")} </span>
           )}
           {dayNote(day, found.todayIso, settings)}
         </p>
@@ -258,7 +259,7 @@ function Pill({
   return (
     <button
       type="button"
-      className={`assistant__pill${unsure ? " is-unsure" : ""}`}
+      className={`inline-flex h-[34px] items-center gap-[7px] rounded-[9px] bg-text/8 px-3 text-[13px] font-medium hover:bg-text/14 aria-expanded:bg-text/14 ${unsure ? UNSURE : ""}`}
       onClick={onToggle}
       aria-expanded={open}
       aria-label={`${label}: ${value}. ${t("assistant.fix")}`}

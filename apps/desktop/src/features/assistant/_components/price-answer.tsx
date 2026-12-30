@@ -23,6 +23,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
 import { Checking } from "./checking";
+import { CHANGE } from "./styles";
 
 type Of<Kind extends AssistantLook["kind"]> = Extract<AssistantLook, { kind: Kind }>;
 
@@ -105,7 +106,7 @@ function Change({ by }: { by: number }): ReactNode {
   const { numerals } = useWords();
   if (Math.abs(by) < 0.005) return null;
   return (
-    <span className={`assistant__change ${by > 0 ? "text-positive" : "text-negative"}`}>
+    <span className={`${CHANGE} ${by > 0 ? "text-positive" : "text-negative"}`}>
       {by > 0 ? "▲ " : "▼ "}
       {inDigits(money.format(Math.abs(by)), numerals)}
     </span>

@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect } from "react";
 import { Icon, type IconName } from "../../../shared/components/icon";
 import { KEY_LABELS, useKey } from "../_lib/keys";
+import { KeyCap } from "./foot";
+import { CHOICE } from "./styles";
 
 export interface Choice {
   id: string;
@@ -47,18 +49,20 @@ export function Choices({
 
   return (
     <section aria-live="polite">
-      <h1 className="assistant__about">{title}</h1>
-      {about && <p className="assistant__note">{about}</p>}
-      <ul className="assistant__choices">
+      <h1 className="text-text-secondary">{title}</h1>
+      {about && <p className="text-text-muted">{about}</p>}
+      <ul className="mt-1.5 space-y-1.5">
         {choices.map((choice, index) => (
           <li key={choice.id}>
-            <button type="button" className="assistant__choice" onClick={choice.pick}>
+            <button type="button" className={CHOICE} onClick={choice.pick}>
               {choice.icon && <Icon name={choice.icon} className="size-4 shrink-0" />}
               <span className="min-w-0 flex-1">
-                <span className="assistant__choice-label">{choice.label}</span>
-                {choice.note && <span className="assistant__choice-note">{choice.note}</span>}
+                <span className="block text-[15px] leading-[22px] font-medium wrap-anywhere">
+                  {choice.label}
+                </span>
+                {choice.note && <span className="block text-text-secondary">{choice.note}</span>}
               </span>
-              <kbd className="assistant__key">{only ? KEY_LABELS.enter : index + 1}</kbd>
+              <KeyCap>{only ? KEY_LABELS.enter : index + 1}</KeyCap>
             </button>
           </li>
         ))}

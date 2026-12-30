@@ -12,6 +12,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
 import { Checking } from "./checking";
+import { ROW, ROW_NAME } from "./styles";
 
 /** The next day off that isn't simply a Saturday. */
 export function HolidayAnswer() {
@@ -138,14 +139,14 @@ export function PlansAnswer({ date }: { date: NepaliDate | null }) {
   const more = rows.length - shown.length;
   return (
     <section aria-live="polite">
-      <p className="assistant__about">{about}</p>
-      <ul className="assistant__plans">
+      <p className="text-text-secondary">{about}</p>
+      <ul className="mt-1.5 flex flex-col">
         {shown.map(({ plan }, at) => {
           const day = date ? undefined : dayAt(at);
           return (
-            <li key={`${plan.id}-${day?.gregorian ?? ""}`}>
-              <span>{plan.title}</span>
-              <span>
+            <li key={`${plan.id}-${day?.gregorian ?? ""}`} className={ROW}>
+              <span className={ROW_NAME}>{plan.title}</span>
+              <span className="shrink-0 text-text-secondary">
                 {[
                   day && found && dayTitle(day, found.todayIso, words),
                   plan.time && timeTitle(plan.time, words),
@@ -158,7 +159,7 @@ export function PlansAnswer({ date }: { date: NepaliDate | null }) {
         })}
       </ul>
       {more > 0 && (
-        <p className="assistant__note">
+        <p className="text-text-muted">
           {t("assistant.more-plans").replace("{n}", digits(more, numerals))}
         </p>
       )}

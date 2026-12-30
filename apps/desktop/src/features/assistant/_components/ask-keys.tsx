@@ -1,6 +1,7 @@
 import { useSettings } from "../../../shared/context/settings-context";
 import { SHORTCUT_OFF, type ShortcutRecorder, shortKeyLabel } from "../../../shared/lib/shortcut";
-import { Action, Foot } from "./foot";
+import { Action, Foot, KeyCap } from "./foot";
+import { ACT, TONES } from "./styles";
 
 /** Two of the shell's reasons are about the keys being someone else's; the
  * rest come down to pressing two more keys with it. */
@@ -45,10 +46,10 @@ export function AskKeys({ recorder, inWords }: { recorder: ShortcutRecorder; inW
   const change = t(working ? "assistant.change-shortcut" : "assistant.set-shortcut");
   return (
     <>
-      {working && inWords && <p className="assistant__hint">{t("assistant.from-any-app")}</p>}
+      {working && inWords && <p className="truncate pl-2">{t("assistant.from-any-app")}</p>}
       <button
         type="button"
-        className="assistant__act"
+        className={`${ACT} ${TONES.quiet}`}
         onClick={start}
         aria-label={change}
         title={change}
@@ -60,7 +61,7 @@ export function AskKeys({ recorder, inWords }: { recorder: ShortcutRecorder; inW
 }
 
 function Pressed({ keys }: { keys: string[] }) {
-  return <kbd className="assistant__key">{keys.map(shortKeyLabel).join(" ")}</kbd>;
+  return <KeyCap>{keys.map(shortKeyLabel).join(" ")}</KeyCap>;
 }
 
 /** The last row while new keys are pressed, or when they couldn't be used. */
@@ -69,7 +70,7 @@ export function NewKeys({ recorder }: { recorder: ShortcutRecorder }) {
   const { recording, held, problem, start, stop } = recorder;
   return (
     <>
-      <p className="assistant__hint" role="status">
+      <p className="truncate pl-2" role="status">
         {!recording ? (
           whyNot(problem ?? "", t)
         ) : held.length > 0 ? (

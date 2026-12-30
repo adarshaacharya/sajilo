@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Icon, type IconName } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
+import { KeyCap } from "./foot";
+import { ACT, TONES } from "./styles";
 
 const CHANGES_MS = 3400;
 
@@ -33,10 +35,19 @@ export function ExampleRequest() {
   ];
   const example = at > 0 && examples[(at - 1) % examples.length];
   return (
-    <p className="assistant__example" aria-hidden="true">
+    <p
+      className="pointer-events-none absolute inset-0 flex items-center gap-1.5 overflow-hidden text-[16px] leading-[26px] whitespace-nowrap text-text-muted"
+      aria-hidden="true"
+    >
       {example ? (
         <>
-          {t("assistant.ask-colon")} <span key={at}>“{example}”</span>
+          {t("assistant.ask-colon")}{" "}
+          <span
+            key={at}
+            className="animate-[assistant-rise_350ms_cubic-bezier(0.2,0.8,0.2,1)] truncate"
+          >
+            “{example}”
+          </span>
         </>
       ) : (
         t("assistant.placeholder")
@@ -78,16 +89,16 @@ export function ReadyRow({
           // The keyboard stays in the bar; the arrow keys pick one of these.
           tabIndex={-1}
           key={ready.look}
-          className={`assistant__act${index === picked ? " is-picked" : ""}`}
+          className={`${ACT} ${index === picked ? "bg-text/9 text-text" : TONES.quiet}`}
           onClick={() => onPick(ready)}
         >
           <Icon name={ready.icon} className="size-4 shrink-0 text-accent-mark" />
           {t(ready.label)}
-          {index === picked && <kbd className="assistant__key">↵</kbd>}
+          {index === picked && <KeyCap>↵</KeyCap>}
         </button>
       ))}
       <span className="flex-1" />
-      {picked < 0 && <span className="assistant__key">↓</span>}
+      {picked < 0 && <KeyCap>↓</KeyCap>}
     </>
   );
 }

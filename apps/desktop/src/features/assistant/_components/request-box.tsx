@@ -36,7 +36,10 @@ export function RequestBox({
   }, [box]);
   return (
     // The same words again, unseen, are what makes the box as tall as them.
-    <div className="assistant__asked" data-text={`${text} `}>
+    <div
+      data-text={`${text} `}
+      className="grid max-h-[156px] text-[16px] leading-[26px] wrap-break-word whitespace-pre-wrap after:invisible after:col-start-1 after:row-start-1 after:max-h-[156px] after:min-w-0 after:overflow-hidden after:content-[attr(data-text)]"
+    >
       <textarea
         ref={box}
         rows={1}
@@ -46,7 +49,7 @@ export function RequestBox({
         aria-label={label}
         autoComplete="off"
         spellCheck={false}
-        className="assistant__input"
+        className="col-start-1 row-start-1 max-h-[156px] w-full min-w-0 resize-none overflow-x-hidden overflow-y-auto bg-transparent outline-none [scrollbar-width:none] select-text selection:bg-text/14 focus-visible:shadow-none [&::-webkit-scrollbar]:hidden"
       />
     </div>
   );

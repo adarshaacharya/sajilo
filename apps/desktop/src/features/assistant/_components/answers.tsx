@@ -33,6 +33,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { Checking } from "./checking";
 import { Alone, Copy } from "./copy";
+import { ANSWER, TITLE } from "./styles";
 
 /** Every answer has one shape: what it is, the answer itself, and a line
  * about it. */
@@ -53,15 +54,15 @@ export function AnswerCard({
 }) {
   return (
     <section aria-live="polite">
-      <p className="assistant__about">{about}</p>
-      <div className="assistant__shown">
-        <div className="assistant__copied">
-          <p className="assistant__answer">{answer}</p>
+      <p className="text-text-secondary">{about}</p>
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <p className={ANSWER}>{answer}</p>
           {copy && <Copy text={copy} />}
         </div>
         {aside}
       </div>
-      {note && <p className="assistant__note">{note}</p>}
+      {note && <p className="text-text-muted in-data-example:truncate">{note}</p>}
     </section>
   );
 }
@@ -176,7 +177,7 @@ export function DayAnswer({ date }: { date: NepaliDate }) {
           ? tithi.en
           : event.tithi;
 
-  if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
+  if (failed) return <p className={TITLE}>{t("assistant.failed")}</p>;
   if (!day) return <Checking doing={t("assistant.doing-calendar")} />;
   return (
     <AnswerCard
@@ -233,7 +234,7 @@ export function FestivalAnswer({ name }: { name: string }) {
       : nothing("the calendar has no date for it"),
   );
 
-  if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
+  if (failed) return <p className={TITLE}>{t("assistant.failed")}</p>;
   if (!found) return <Checking about={name} doing={t("assistant.doing-calendar")} />;
   const called = (language === "ne" && found.nameNe) || found.name;
   const away = found.date?.days_away ?? 0;
@@ -265,8 +266,8 @@ export function FestivalAnswer({ name }: { name: string }) {
 export function Nothing({ about, text }: { about: string; text: string }) {
   return (
     <section aria-live="polite">
-      <p className="assistant__about">{about}</p>
-      <p className="assistant__title">{text}</p>
+      <p className="text-text-secondary">{about}</p>
+      <p className={TITLE}>{text}</p>
     </section>
   );
 }
@@ -343,7 +344,7 @@ export function InternetAnswer() {
         <Nothing about={t("internet.title")} text={t("assistant.no-bill")} />
       ) : (
         <Alone value={accounts.length === 1}>
-          <div className="assistant__several">
+          <div className="flex flex-col gap-2.5">
             {accounts.map((account) => (
               <InternetAccountAnswer
                 key={account.username}

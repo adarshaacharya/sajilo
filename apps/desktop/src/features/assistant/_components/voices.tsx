@@ -7,6 +7,7 @@ import { HAS_SAMPLES, type Speaker, useSample } from "../_lib/use-sample";
 import { Face } from "./face";
 import { RINGS } from "./note";
 import { PartProgress } from "./part-list";
+import { Talking } from "./talking";
 
 const VOICES = [
   { part: "manVoice", label: "assistant.a-man", speaker: "man" },
@@ -65,11 +66,7 @@ export function Voices({ control }: { control: PartsControl }) {
                 <span className="min-w-0 flex-1 truncate text-left">{t(label)}</span>
                 {here.length > 0 && <PartProgress control={control} part={part} />}
                 {heard === speaker ? (
-                  <span className="assistant__talk" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
+                  <Talking />
                 ) : (
                   HAS_SAMPLES && !downloads && <Icon name="play" className="size-2.5 shrink-0" />
                 )}

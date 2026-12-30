@@ -10,6 +10,7 @@ import { AnswerCard, Nothing } from "./answers";
 import { Choices } from "./choices";
 import { Copy } from "./copy";
 import { openSite } from "./page-button";
+import { ROW, ROW_NAME } from "./styles";
 
 const phone = (contact: { name: string; number: string }): Found => ({
   name: contact.name,
@@ -85,12 +86,12 @@ export function ContactAnswer({ look }: { look: Extract<AssistantLook, { kind: "
   }
   return (
     <section aria-live="polite">
-      <p className="assistant__about">{near || t("assistant.phone-numbers")}</p>
-      <ul className="assistant__plans">
+      <p className="text-text-secondary">{near || t("assistant.phone-numbers")}</p>
+      <ul className="mt-1.5 flex flex-col">
         {contacts.map((contact) => (
-          <li key={contact.number}>
-            <span>{called(contact)}</span>
-            <span className="assistant__number">
+          <li key={contact.number} className={ROW}>
+            <span className={ROW_NAME}>{called(contact)}</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[15px] font-semibold tabular-nums">
               {inDigits(contact.number, numerals)}
               <Copy text={contact.number} alone={false} />
             </span>

@@ -13,6 +13,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
 import { Checking } from "./checking";
+import { CHANGE } from "./styles";
 
 const COUNTS_MS = 420;
 
@@ -70,9 +71,7 @@ export function NepseAnswer() {
       answer={
         <>
           {inDigits(money2.format(shown), numerals)}
-          <span
-            className={`assistant__change ${flat ? "" : up ? "text-positive" : "text-negative"}`}
-          >
+          <span className={`${CHANGE} ${flat ? "" : up ? "text-positive" : "text-negative"}`}>
             {!flat && (up ? "▲ " : "▼ ")}
             {inDigits(change, numerals)}
           </span>
@@ -127,10 +126,20 @@ function Spark({ points, up }: { points: IndexPoint[]; up: boolean }) {
   return (
     <svg
       viewBox={`0 0 ${WIDE} ${HIGH}`}
-      className={`assistant__spark ${up ? "text-positive" : "text-negative"}`}
+      className={`mb-1.5 h-10 w-28 shrink-0 in-data-example:w-18 ${up ? "text-positive" : "text-negative"}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={line} pathLength={1} />
+      <path
+        d={line}
+        pathLength={1}
+        strokeDasharray={1}
+        className="animate-[assistant-draw_700ms_ease-out_120ms_both]"
+      />
     </svg>
   );
 }

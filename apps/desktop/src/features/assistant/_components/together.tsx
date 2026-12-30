@@ -8,6 +8,7 @@ import { Tell, TellEach } from "../_lib/use-voice";
 import { AnswerTo } from "./answer-to";
 import { WorldTimeAnswer } from "./answers";
 import { Alone } from "./copy";
+import { CHOICE } from "./styles";
 
 /** Several answers of one kind, "the time in Qatar and Japan", one under the
  * other in the order they were asked. */
@@ -20,7 +21,7 @@ export function Together({
 }) {
   return (
     <Alone value={false}>
-      <div className="assistant__several">
+      <div className="flex flex-col gap-2.5">
         {looks.map((look, at) => (
           <TellAs key={JSON.stringify(look)} at={at}>
             <Answer look={look} onLook={onLook} />
@@ -59,7 +60,7 @@ function Elsewhere({
   const tell = useContext(Tell);
   useEffect(() => tell?.(written(SHOWN)), [tell]);
   return (
-    <button type="button" className="assistant__choice" onClick={() => onLook(look)}>
+    <button type="button" className={CHOICE} onClick={() => onLook(look)}>
       {look.kind === "worldTime"
         ? t("assistant.time-in").replace("{place}", look.place)
         : t("assistant.open-the-page").replace("{screen}", screenName(pageOf(look), t))}

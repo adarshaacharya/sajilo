@@ -10,6 +10,7 @@ import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 import { Copy } from "./copy";
 import { Action, Foot } from "./foot";
+import { ACT, ANSWER, TITLE, TONES, UNSURE, WHAT, WHAT_NAME } from "./styles";
 
 /** Stands for a number until it is asked to be seen: as long for a PIN as for
  * a bank account. */
@@ -63,7 +64,7 @@ export function NumberCard({
 
   return (
     <section>
-      <h1 className="assistant__about" aria-live="polite">
+      <h1 className="text-text-secondary" aria-live="polite">
         {t("assistant.save-number")}
       </h1>
       {named ? (
@@ -73,10 +74,10 @@ export function NumberCard({
           maxLength={LIMITS.NAME}
           onChange={(event) => setLabel(event.target.value)}
           aria-label={t("keeper.custom.name")}
-          className="assistant__what"
+          className={`${WHAT} ${WHAT_NAME}`}
         />
       ) : (
-        <p className="assistant__title">{nameOf(understood)}</p>
+        <p className={TITLE}>{nameOf(understood)}</p>
       )}
       <input
         type="text"
@@ -86,14 +87,15 @@ export function NumberCard({
         autoComplete="off"
         onChange={(event) => setWritten(event.target.value)}
         aria-label={t("keeper.custom.number")}
-        className={`assistant__what assistant__figures${looked ? "" : " is-unsure"}`}
+        // Read figure by figure, so as large as an answer.
+        className={`mt-1.5 w-[calc(100%+16px)] bg-text/6 py-1 text-[28px] leading-[38px] font-semibold tracking-[0.02em] tabular-nums ${WHAT} ${looked ? "" : UNSURE}`}
       />
-      <p className="assistant__note">
+      <p className="text-text-muted">
         {looked ? (
           t("assistant.check-number")
         ) : (
           <>
-            <span className="assistant__check">{t("assistant.check")}</span>{" "}
+            <span className="font-semibold text-accent-mark">{t("assistant.check")}</span>{" "}
             {t("assistant.compare-number")}
           </>
         )}
@@ -124,11 +126,11 @@ export function NumbersAnswer({ found }: { found: AssistantNumber[] }) {
   // What it is isn't told to the assistant either.
   useSaid(spoken.numbers(found.length), SHOWN);
   return (
-    <section aria-live="polite" className="assistant__several">
+    <section aria-live="polite" className="flex flex-col gap-2.5">
       {found.map((number, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: two can be the same, and none ever moves
         <div key={index}>
-          <p className="assistant__about">{nameOf(number)}</p>
+          <p className="text-text-secondary">{nameOf(number)}</p>
           <Covered number={number.number} name={nameOf(number)} alone={found.length === 1} />
         </div>
       ))}
@@ -140,8 +142,8 @@ function Covered({ number, name, alone }: { number: string; name: string; alone:
   const { t } = useWords();
   const [shown, setShown] = useState(false);
   return (
-    <div className="assistant__copied">
-      <p className={`assistant__answer${shown ? "" : " is-covered"}`}>
+    <div className="flex min-w-0 items-center gap-2">
+      <p className={`${ANSWER} ${shown ? "" : "text-text-muted"}`}>
         {shown ? number : <span aria-hidden="true">{COVERED}</span>}
       </p>
       {shown ? (
@@ -149,7 +151,7 @@ function Covered({ number, name, alone }: { number: string; name: string; alone:
       ) : (
         <button
           type="button"
-          className="assistant__act"
+          className={`${ACT} ${TONES.quiet}`}
           onClick={() => setShown(true)}
           aria-label={t("assistant.show-number-of").replace("{name}", name)}
         >

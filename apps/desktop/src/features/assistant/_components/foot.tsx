@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "../../../shared/components/icon";
 import { KEY_LABELS, type Key, useKey } from "../_lib/keys";
+import { ACT, TONES } from "./styles";
 
 /** The window's last row, where every step puts what can be done next. */
 export const FootPlace = createContext<HTMLElement | null>(null);
@@ -31,15 +32,21 @@ export function Action({
 }) {
   useKey(shortcut, onPress, !disabled);
   return (
-    <button
-      type="button"
-      className={`assistant__act assistant__act--${tone}`}
-      disabled={disabled}
-      onClick={onPress}
-    >
+    <button type="button" className={`${ACT} ${TONES[tone]}`} disabled={disabled} onClick={onPress}>
       {icon && <Icon name={icon} className="size-3.5 shrink-0" />}
       <span className="truncate">{label}</span>
-      {shortcut && <kbd className="assistant__key">{KEY_LABELS[shortcut]}</kbd>}
+      {shortcut && <KeyCap gold={tone === "gold"}>{KEY_LABELS[shortcut]}</KeyCap>}
     </button>
+  );
+}
+
+/** A key as it is printed, beside what it does. */
+export function KeyCap({ gold, children }: { gold?: boolean; children: ReactNode }) {
+  return (
+    <kbd
+      className={`min-w-5 shrink-0 rounded-[5px] px-[5px] text-center font-(family-name:--font-ui) text-[10px] leading-[18px] font-medium ${gold ? "bg-black/14" : "bg-text/9 text-text-secondary"}`}
+    >
+      {children}
+    </kbd>
   );
 }

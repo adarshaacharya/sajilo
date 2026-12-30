@@ -7227,28 +7227,11 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 10.5px;
 }
 
-/* The assistant: a slim bar over any app, and under it what came of a
-   request. As tall as that; `useFitHeight` keeps the window to it. */
-.assistant {
-  --assistant-glass: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  box-sizing: border-box;
-  display: flex;
-  height: 100vh;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-text) 17%, var(--color-surface));
-  border-radius: var(--radius-2xl);
-  background: var(--assistant-glass);
-  color: var(--color-text);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 20px;
-  cursor: default;
-  user-select: none;
-  -webkit-font-smoothing: antialiased;
-}
+/* The assistant's window is styled with Tailwind, in its components. Here is
+   what doesn't fit there: how things move, and what reaches into a shared
+   field. */
 /* Its edge glows with the voice. */
-.assistant::after {
+.voice-glow::after {
   position: absolute;
   z-index: 2;
   inset: 0;
@@ -7259,118 +7242,11 @@ input[type="search"]::-webkit-search-decoration {
   pointer-events: none;
   transition: box-shadow 90ms linear;
 }
-/* The bar holds what was asked, and the microphone its place, at every step.
-   A long request takes more lines; the buttons stay beside the first. */
-.assistant__bar {
-  --line: 26px;
-  --lines: calc(6 * var(--line));
-  display: flex;
-  flex-shrink: 0;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px 11px 14px 16px;
-}
-.assistant__bar > :is(button, .assistant__wave) {
-  /* Its middle on the middle of the first line, whatever its size. */
-  margin-block: calc((var(--line) - var(--high)) / 2);
-}
-.assistant__box {
-  position: relative;
-  min-width: 0;
-  flex: 1;
-}
-.assistant__asked {
-  display: grid;
-  max-height: var(--lines);
-}
-.assistant__asked::after {
-  visibility: hidden;
-  content: attr(data-text);
-}
-.assistant__asked::after,
-.assistant__input {
-  min-width: 0;
-  max-height: var(--lines);
-  overflow: hidden;
-  grid-area: 1 / 1;
-  font-size: 16px;
-  line-height: var(--line);
-  overflow-wrap: break-word;
-  white-space: pre-wrap;
-}
-.assistant__input {
-  width: 100%;
-  overflow-y: auto;
-  background: transparent;
-  outline: none;
-  resize: none;
-  scrollbar-width: none;
-  user-select: text;
-}
-.assistant__input::-webkit-scrollbar {
-  display: none;
-}
-/* The caret says where the keyboard is; the bar is the box. */
-.assistant__bar .assistant__input:focus-visible {
-  box-shadow: none;
-}
-/* What was asked waits to be written over, without shouting about it. */
-.assistant__input::selection {
-  background: color-mix(in srgb, var(--color-text) 14%, transparent);
-}
-/* Once it is answered, the answer leads. */
-.assistant__box.is-asked .assistant__input {
-  color: var(--color-text-secondary);
-}
-.assistant__example,
-.assistant__words {
-  overflow: hidden;
-  font-size: 16px;
-  line-height: var(--line);
-}
-.assistant__example {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-text-muted);
-  pointer-events: none;
-  white-space: nowrap;
-}
-.assistant__example span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  animation: assistant-rise 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 @keyframes assistant-rise {
   from {
     opacity: 0;
     transform: translateY(9px);
   }
-}
-/* Laid out from its end, so that the last lines show of a very long request. */
-.assistant__words {
-  display: flex;
-  min-width: 0;
-  max-height: var(--lines);
-  flex: 1;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow-wrap: break-word;
-}
-.assistant__words > span {
-  flex-shrink: 0;
-}
-/* As wide as the box it is about to be in, or its lines would break anew:
-   the button to close and the gap before it. */
-.assistant__words--asked {
-  margin-right: 38px;
-}
-.assistant__word {
-  display: inline-block;
-  max-width: 100%;
-  animation: assistant-word 220ms ease-out;
 }
 @keyframes assistant-word {
   from {
@@ -7378,9 +7254,28 @@ input[type="search"]::-webkit-search-decoration {
     transform: translateY(5px);
   }
 }
-.assistant__waiting {
-  color: var(--color-text-muted);
+@keyframes assistant-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
+@keyframes assistant-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes assistant-talk {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+@keyframes assistant-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+/* A light going through the words while they are being understood. */
 .assistant__thinking {
   background: linear-gradient(
       90deg,
@@ -7401,274 +7296,7 @@ input[type="search"]::-webkit-search-decoration {
     background-position: 0 0;
   }
 }
-.assistant__wave {
-  --high: 30px;
-  display: flex;
-  height: var(--high);
-  flex-shrink: 0;
-  align-items: center;
-  gap: 2.5px;
-}
-.assistant__wave span {
-  width: 3px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--color-accent-fill);
-  transition: transform 80ms linear;
-}
-.assistant__wave.is-deaf span {
-  background: var(--color-text-muted);
-  opacity: 0.5;
-}
-/* The one thing to press. */
-.assistant__round {
-  --high: 34px;
-  position: relative;
-  display: inline-flex;
-  width: var(--high);
-  height: var(--high);
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--color-accent-fill);
-  color: var(--color-accent-ink);
-  transition: transform 100ms;
-}
-.assistant__round:hover {
-  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
-}
-.assistant__round:active {
-  transform: scale(0.93);
-}
-.assistant__round:disabled {
-  opacity: 0.45;
-}
-.assistant__round.is-quiet {
-  background: color-mix(in srgb, var(--color-text) 9%, transparent);
-  color: var(--color-text-secondary);
-}
-.assistant__round.is-quiet:hover {
-  color: var(--color-text);
-}
-.assistant__ring {
-  position: absolute;
-  inset: -4px;
-  width: 42px;
-  height: 42px;
-  rotate: -90deg;
-}
-.assistant__ring circle {
-  fill: none;
-  stroke: var(--color-accent-mark);
-  stroke-width: 2;
-  transition: stroke-dashoffset 80ms linear;
-}
-.assistant__small {
-  --high: 28px;
-  display: inline-flex;
-  width: var(--high);
-  height: var(--high);
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  color: var(--color-text-muted);
-}
-.assistant__small:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-/* What came of it: the one part that gets taller, uncovered by the row under
-   it as the window grows; see `useFitHeight`. */
-.assistant__middle {
-  min-height: 0;
-  flex: 1;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.assistant__middle::-webkit-scrollbar {
-  display: none;
-}
-/* Low on the screen it opens upwards, and the bar stays where it is. */
-.assistant--up .assistant__middle {
-  order: -1;
-}
-.assistant__body {
-  padding: 4px 16px 14px;
-  animation: assistant-in 240ms ease-out 40ms both;
-}
-.assistant--up .assistant__body {
-  padding: 14px 16px 10px;
-  border-bottom: 1px solid var(--color-divider);
-}
-@keyframes assistant-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-/* What can be done now. */
-.assistant__now {
-  display: flex;
-  height: 42px;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  border-top: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
-  color: var(--color-text-secondary);
-}
-.assistant__actions {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.assistant__actions[hidden],
-.assistant__actions:empty {
-  display: none;
-}
-.assistant__hint {
-  overflow: hidden;
-  padding-left: 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.assistant__hint.is-deaf {
-  color: var(--color-accent-mark);
-  font-weight: 500;
-}
-.assistant__act {
-  display: inline-flex;
-  min-width: 0;
-  height: 30px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 9px;
-  border-radius: 8px;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-  animation: assistant-fade 180ms ease-out;
-}
-@keyframes assistant-fade {
-  from {
-    opacity: 0;
-  }
-}
-.assistant__act:hover,
-.assistant__act.is-picked {
-  background: color-mix(in srgb, var(--color-text) 9%, transparent);
-  color: var(--color-text);
-}
-.assistant__act:disabled {
-  opacity: 0.5;
-}
-.assistant__act--main {
-  color: var(--color-text);
-  font-weight: 500;
-}
-.assistant__act--speak > svg {
-  color: var(--color-accent-mark);
-}
-/* The yes to a change, and only that. */
-.assistant__act--gold {
-  background: var(--color-accent-fill);
-  color: var(--color-accent-ink);
-  font-weight: 600;
-}
-.assistant__act--gold:hover {
-  background: color-mix(in srgb, var(--color-accent-fill) 88%, var(--color-text));
-  color: var(--color-accent-ink);
-}
-.assistant__key {
-  min-width: 20px;
-  flex-shrink: 0;
-  padding: 0 5px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--color-text) 9%, transparent);
-  color: var(--color-text-secondary);
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 18px;
-  text-align: center;
-}
-.assistant__act--gold .assistant__key {
-  background: rgb(0 0 0 / 14%);
-  color: inherit;
-}
-.assistant__talk {
-  display: flex;
-  height: 14px;
-  align-items: center;
-  gap: 2px;
-}
-.assistant__talk i {
-  width: 2.5px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--color-accent-mark);
-  animation: assistant-talk 500ms ease-in-out infinite alternate;
-}
-.assistant__talk i:nth-child(2) {
-  animation-delay: -200ms;
-}
-.assistant__talk i:nth-child(3) {
-  animation-delay: -370ms;
-}
-@keyframes assistant-talk {
-  from {
-    transform: scaleY(0.25);
-  }
-}
-.assistant__muted {
-  color: var(--color-text-muted);
-}
-.assistant__title {
-  overflow-wrap: anywhere;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 28px;
-}
-.assistant__several {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.assistant__about {
-  color: var(--color-text-secondary);
-}
-/* How a setting was, beside how it will be. */
-.assistant__was {
-  color: var(--color-text-muted);
-  font-weight: 500;
-}
-/* As tall as an answer, and not there for one that comes at once. */
-.assistant__checking {
-  display: flex;
-  height: 42px;
-  align-items: center;
-  gap: 12px;
-  color: var(--color-text-secondary);
-  animation: assistant-fade 200ms ease-out 300ms backwards;
-}
-.assistant__checking svg {
-  width: 52px;
-  flex-shrink: 0;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2.5;
-}
-.assistant__checking path:first-child {
-  opacity: 0.22;
-}
+/* And one along the ridge while an answer is fetched. */
 .assistant__light {
   stroke: var(--color-accent-mark);
   stroke-dasharray: 28 72;
@@ -7678,182 +7306,6 @@ input[type="search"]::-webkit-search-decoration {
   from {
     stroke-dashoffset: 100;
   }
-}
-.assistant__shown {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-.assistant__copied {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-.assistant__copy {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  color: var(--color-text-muted);
-  transition: color 120ms ease-out;
-}
-.assistant__copy:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-.assistant__copy.is-copied {
-  color: var(--color-positive);
-}
-.assistant__answer {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 42px; /* room for the marks over and under Devanagari */
-  letter-spacing: -0.015em;
-  font-variant-numeric: tabular-nums;
-}
-.assistant__answer.is-covered {
-  color: var(--color-text-muted);
-}
-/* Several sentences to read, not one thing to see. */
-.assistant__reading {
-  margin-top: 4px;
-  font-size: 14px;
-  line-height: 24px;
-}
-.assistant__plans {
-  display: flex;
-  flex-direction: column;
-  margin-top: 6px;
-}
-.assistant__plans li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 5px 0;
-}
-.assistant__plans li > :first-child {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.assistant__plans li > :last-child {
-  flex-shrink: 0;
-  color: var(--color-text-secondary);
-}
-.assistant__plans li > .assistant__number {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-text);
-  font-size: 15px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.assistant__change {
-  display: inline-block;
-  margin-left: 10px;
-  font-size: 14px;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-.assistant__spark {
-  width: 112px;
-  height: 40px;
-  flex-shrink: 0;
-  margin-bottom: 6px;
-}
-.assistant__spark path {
-  fill: none;
-  stroke: currentcolor;
-  stroke-dasharray: 1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
-  animation: assistant-draw 700ms ease-out 120ms both;
-}
-@keyframes assistant-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-.assistant__note {
-  color: var(--color-text-muted);
-}
-/* What a plan was understood as: pressed where it is wrong. */
-.assistant__what {
-  display: block;
-  max-width: calc(100% + 16px);
-  margin: 0 -8px;
-  padding: 1px 8px;
-  border-radius: 8px;
-  overflow-wrap: anywhere;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 30px;
-  text-align: left;
-}
-.assistant__writing {
-  width: calc(100% + 16px);
-  resize: none;
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 26px;
-}
-/* Read figure by figure, so as large as an answer. */
-.assistant__figures {
-  width: calc(100% + 16px);
-  margin-top: 6px;
-  padding: 4px 8px;
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-  font-size: 28px;
-  line-height: 38px;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.assistant__what:hover {
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-}
-.assistant__pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-.assistant__pill {
-  display: inline-flex;
-  height: 34px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 12px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-  font-size: 13.5px;
-  font-weight: 500;
-}
-.assistant__pill:hover,
-.assistant__pill[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--color-text) 14%, transparent);
-}
-/* On what wasn't said clearly. */
-.assistant__what.is-unsure,
-.assistant__pill.is-unsure {
-  box-shadow: inset 0 0 0 1.5px var(--color-accent-mark);
-}
-.assistant__check {
-  color: var(--color-accent-mark);
-  font-weight: 600;
 }
 .assistant__field {
   padding-top: 10px;
@@ -7873,69 +7325,9 @@ input[type="search"]::-webkit-search-decoration {
   position: static;
   margin: 6px 0 0;
 }
-.assistant__choices {
-  margin-top: 6px;
-}
-.assistant__choices li + li {
-  margin-top: 6px;
-}
-.assistant__choice {
-  display: flex;
-  width: calc(100% + 16px);
-  min-height: 46px;
-  align-items: center;
-  gap: 12px;
-  margin: 0 -8px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-  text-align: left;
-}
-.assistant__choice:hover {
-  background: color-mix(in srgb, var(--color-text) 13%, transparent);
-}
-.assistant__choice-label {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 22px;
-}
-.assistant__choice-note {
-  display: block;
-  color: var(--color-text-secondary);
-}
-.assistant__name {
-  width: 100%;
-  height: 36px;
-  margin-top: 8px;
-  padding: 0 11px;
-  border: 1px solid var(--color-control-border);
-  border-radius: 9px;
-  background: transparent;
-  font-size: 15px;
-}
-.assistant__saved {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.assistant__was-done {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-.assistant__stand-in {
-  margin-top: 8px;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  line-height: 15px;
-}
 @media (prefers-reduced-motion: reduce) {
   .assistant *,
-  .assistant::after {
+  .voice-glow::after {
     animation: none;
     transition: none;
   }
@@ -8450,61 +7842,4 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-accent-ink);
   font-size: 12.5px;
   font-weight: 600;
-}
-
-/* The window itself, smaller, playing. */
-.assistant.stage__window {
-  position: relative;
-  height: auto;
-  border-radius: 16px;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
-  --assistant-glass: var(--color-surface);
-}
-.stage__window::after {
-  content: none;
-}
-.stage__window .assistant__bar {
-  padding: 11px 10px 11px 15px;
-}
-.stage__window .assistant__words {
-  font-size: 15px;
-  transition: color 250ms;
-}
-.stage__window.is-answered .assistant__words {
-  color: var(--color-text-secondary);
-}
-.stage__window .assistant__wave {
-  gap: 2px;
-}
-.stage__window .assistant__body {
-  padding: 0 15px 13px;
-}
-.stage__window .assistant__answer {
-  font-size: 27px;
-}
-.stage__window .assistant__change {
-  margin-left: 8px;
-  font-size: 12px;
-}
-.stage__window .assistant__spark {
-  width: 72px;
-}
-.stage__window .assistant__copy {
-  display: none;
-}
-.stage__window .assistant__note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.stage__window .assistant__pills {
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-}
-.stage__window .assistant__pill {
-  height: 30px;
-  padding: 0 10px;
-  font-size: 12.5px;
-  white-space: nowrap;
 }

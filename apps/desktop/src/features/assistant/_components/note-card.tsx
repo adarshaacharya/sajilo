@@ -6,6 +6,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 import { Action, Foot } from "./foot";
+import { WHAT } from "./styles";
 
 /** Words for a note, to be put right before they are kept, and which note
  * they go into. Never read aloud: it can be a password. */
@@ -39,7 +40,7 @@ export function NoteCard({
 
   return (
     <section>
-      <h1 className="assistant__about" aria-live="polite">
+      <h1 className="text-text-secondary" aria-live="polite">
         {t("assistant.add-note").replace("{note}", where)}
       </h1>
       <textarea
@@ -48,10 +49,10 @@ export function NoteCard({
         maxLength={LIMITS.NOTE}
         onChange={(event) => setText(event.target.value)}
         aria-label={t("assistant.note-words")}
-        className="assistant__what assistant__writing"
+        className={`w-[calc(100%+16px)] resize-none bg-text/6 py-px text-[17px] leading-[26px] font-medium ${WHAT}`}
       />
       {missing && (
-        <p className="assistant__note">{t("assistant.no-note").replace("{title}", missing)}</p>
+        <p className="text-text-muted">{t("assistant.no-note").replace("{title}", missing)}</p>
       )}
       <Foot>
         <Action

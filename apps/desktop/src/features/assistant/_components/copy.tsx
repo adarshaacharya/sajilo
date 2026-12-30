@@ -34,7 +34,7 @@ export function Copy({ text, alone = true }: { text: string; alone?: boolean }) 
   return (
     <button
       type="button"
-      className={`assistant__copy${copied ? " is-copied" : ""}`}
+      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors duration-120 hover:bg-surface-hover in-data-example:hidden ${copied ? "text-positive" : "text-text-muted hover:text-text"}`}
       onClick={copy}
       aria-label={label}
       title={only ? `${label} (${KEY_LABELS.copy})` : label}

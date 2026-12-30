@@ -23,13 +23,15 @@ import { ChangeCard, type Done } from "./_components/change-card";
 import { type Choice, Choices } from "./_components/choices";
 import { DayName } from "./_components/day-name";
 import { DeedAnswer } from "./_components/deed-answer";
-import { Action, Foot, FootPlace } from "./_components/foot";
+import { Action, Foot, FootPlace, KeyCap } from "./_components/foot";
 import { ExampleRequest, READY, type Ready, ReadyRow } from "./_components/idle";
 import { type Hearing, Listening, MOMENTS, NOT_YET } from "./_components/listening";
 import { PlanWhen } from "./_components/move-card";
 import { OpenPage, openPage } from "./_components/page-button";
 import { Part } from "./_components/part";
 import { RequestBox } from "./_components/request-box";
+import { ACT, CHOICE, GOLD, QUIET, ROUND, TITLE, TONES, WINDOW, WORDS } from "./_components/styles";
+import { Talking } from "./_components/talking";
 import { Together } from "./_components/together";
 import { WasDone } from "./_components/was-done";
 import { alertAbout, alertText } from "./_lib/alert-text";
@@ -552,12 +554,10 @@ export function AssistantWindow() {
   const notes = (
     <>
       {missing && ["answer", "time", "together", "change"].includes(step.kind) && (
-        <p className="assistant__muted mb-2">
-          {t("assistant.no-plan").replace("{title}", missing)}
-        </p>
+        <p className="text-text-muted mb-2">{t("assistant.no-plan").replace("{title}", missing)}</p>
       )}
       {guess && ["answer", "time"].includes(step.kind) && (
-        <p className="assistant__muted mb-2">{t("assistant.guess")}</p>
+        <p className="text-text-muted mb-2">{t("assistant.guess")}</p>
       )}
     </>
   );
@@ -567,7 +567,8 @@ export function AssistantWindow() {
       <FootPlace value={actions}>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: keys for the whole window, and moving it */}
         <div
-          className={`assistant${up ? " assistant--up" : ""}`}
+          data-up={up || undefined}
+          className={`voice-glow h-screen rounded-2xl bg-surface/94 ${WINDOW}`}
           style={
             { "--voice": listening ? (hearing.loudness.at(-1) ?? 0) : 0 } as React.CSSProperties
           }
@@ -577,7 +578,7 @@ export function AssistantWindow() {
           {/* Never leaves, and never moves: the keyboard is always in it. */}
           <form
             ref={setBar}
-            className="assistant__bar"
+            className="flex shrink-0 items-start gap-2.5 py-3.5 pr-[11px] pl-4"
             onSubmit={(event) => {
               event.preventDefault();
               submit();
@@ -585,15 +586,17 @@ export function AssistantWindow() {
           >
             {listening && <Listening hearing={hearing} first={first} onSend={send} />}
             {working && (
-              <p className="assistant__words assistant__words--asked">
-                <span className="assistant__thinking">{words || t("assistant.working")}</span>
+              <p className={`mr-[38px] text-[16px] ${WORDS}`}>
+                <span className="assistant__thinking shrink-0">
+                  {words || t("assistant.working")}
+                </span>
               </p>
             )}
             <div
               className={
                 listening || working
                   ? "sr-only"
-                  : `assistant__box${keep && !begun ? " is-asked" : ""}`
+                  : `relative min-w-0 flex-1 ${keep && !begun ? "text-text-secondary" : ""}`
               }
             >
               <RequestBox
@@ -615,7 +618,7 @@ export function AssistantWindow() {
             {keep && !working && (
               <button
                 type="button"
-                className="assistant__small"
+                className="-my-px inline-flex size-7 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-surface-hover hover:text-text"
                 onClick={close}
                 aria-label={t("assistant.close")}
                 title={`${t("assistant.close")} (Esc)`}
@@ -627,7 +630,7 @@ export function AssistantWindow() {
               (begun && text.trim() ? (
                 <button
                   type="submit"
-                  className="assistant__round"
+                  className={`-my-1 ${ROUND} ${GOLD}`}
                   aria-label={t("assistant.send")}
                   title={`${t("assistant.send")} (↵)`}
                 >
@@ -638,7 +641,7 @@ export function AssistantWindow() {
                   <button
                     type="button"
                     // Save is the gold thing to press while it waits.
-                    className={`assistant__round${step.kind === "change" ? " is-quiet" : ""}`}
+                    className={`-my-1 ${ROUND} ${step.kind === "change" ? QUIET : GOLD}`}
                     disabled={working}
                     onClick={() => void listen()}
                     aria-label={t("assistant.speak")}
@@ -650,10 +653,12 @@ export function AssistantWindow() {
               ))}
           </form>
 
-          <div className="assistant__middle">
+          <div
+            className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${up ? "-order-1" : ""}`}
+          >
             <div ref={setBody}>
               {keep && !working && (
-                <div className="assistant__several">
+                <div className="flex flex-col gap-2.5">
                   {[...past, step].map((each, at) => {
                     const now = at === past.length;
                     return (
@@ -670,18 +675,23 @@ export function AssistantWindow() {
                     );
                   })}
                   {info?.standIn && (
-                    <p className="assistant__stand-in px-4 pb-3">{t("assistant.stand-in")}</p>
+                    <p className="mt-2 px-4 pb-3 text-[10px] leading-[15px] text-text-muted">
+                      {t("assistant.stand-in")}
+                    </p>
                   )}
                 </div>
               )}
             </div>
           </div>
 
-          <div className="assistant__now" ref={setFoot}>
+          <div
+            className="flex h-[42px] shrink-0 items-center gap-1.5 border-t border-text/9 px-2 text-text-secondary"
+            ref={setFoot}
+          >
             {typing && !text && <ReadyRow picked={picked} onPick={askReady} />}
             {listening && (
               <p
-                className={`assistant__hint${hearing.deaf ? " is-deaf" : ""}`}
+                className={`truncate pl-2 ${hearing.deaf ? "font-medium text-accent-mark" : ""}`}
                 role={hearing.deaf || hearing.asks ? "alert" : undefined}
               >
                 {hearing.asks ? (
@@ -690,39 +700,34 @@ export function AssistantWindow() {
                   t("assistant.cant-hear")
                 ) : (
                   <>
-                    {t("assistant.pause-or")}{" "}
-                    <kbd className="assistant__key">{KEY_LABELS.enter}</kbd>
+                    {t("assistant.pause-or")} <KeyCap>{KEY_LABELS.enter}</KeyCap>
                   </>
                 )}
               </p>
             )}
             {refused && !begun && (
-              <p className="assistant__hint" role="alert">
+              <p className="truncate pl-2" role="alert">
                 {t("assistant.refused")}
               </p>
             )}
             {(working || step.kind === "between") && (
-              <p className="assistant__hint" role="status">
+              <p className="truncate pl-2" role="status">
                 {t(slow ? "assistant.first-time" : "assistant.working")}
               </p>
             )}
             {speaking && !listening && !setting && (
-              <button type="button" className="assistant__act" onClick={hush}>
-                <span className="assistant__talk" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
+              <button type="button" className={`${ACT} ${TONES.quiet}`} onClick={hush}>
+                <Talking />
                 {t("assistant.stop-voice")}
               </button>
             )}
             {!speaking && !begun && !setting && !teaches && info?.hears && answered && (
               <button
                 type="button"
-                className="assistant__act assistant__act--speak"
+                className={`${ACT} ${TONES.quiet}`}
                 onClick={() => void listen()}
               >
-                <Icon name="mic" className="size-3.5 shrink-0" />
+                <Icon name="mic" className="size-3.5 shrink-0 text-accent-mark" />
                 {t("assistant.speak")}
               </button>
             )}
@@ -733,16 +738,12 @@ export function AssistantWindow() {
               ) : (
                 <AskKeys recorder={keys} inWords={teaches} />
               ))}
-            <div className="assistant__actions" ref={setActions} hidden={begun} />
+            <div className={ACTIONS} ref={setActions} hidden={begun} />
             {begun && text.trim() && (
-              <div className="assistant__actions">
-                <button
-                  type="button"
-                  className="assistant__act assistant__act--main"
-                  onClick={submit}
-                >
+              <div className={ACTIONS}>
+                <button type="button" className={`${ACT} ${TONES.main}`} onClick={submit}>
                   {t("assistant.ask-now")}
-                  <kbd className="assistant__key">{KEY_LABELS.enter}</kbd>
+                  <KeyCap>{KEY_LABELS.enter}</KeyCap>
                 </button>
               </div>
             )}
@@ -839,7 +840,7 @@ export function AssistantWindow() {
   function before(step: Step): ReactNode {
     if (step.kind === "page") {
       return (
-        <button type="button" className="assistant__choice" onClick={() => openPage(step.route)}>
+        <button type="button" className={CHOICE} onClick={() => openPage(step.route)}>
           {t("assistant.open-the-page").replace("{screen}", screenName(step.route, t))}
         </button>
       );
@@ -892,17 +893,17 @@ export function AssistantWindow() {
         );
       case "done":
         return (
-          <div className="assistant__saved" role="status">
+          <div className="flex items-center gap-3" role="status">
             <Icon name="checkmark" className="size-6 shrink-0 text-positive" />
             <div className="min-w-0 flex-1">
-              <p className="assistant__title">{step.done.title}</p>
-              <p className="assistant__note truncate">{step.done.about}</p>
+              <p className={TITLE}>{step.done.title}</p>
+              <p className="text-text-muted truncate">{step.done.about}</p>
             </div>
           </div>
         );
       case "undone":
         return (
-          <p className="assistant__title" role="status">
+          <p className={TITLE} role="status">
             {step.text}
           </p>
         );
@@ -1044,6 +1045,8 @@ export function AssistantWindow() {
   }
 }
 
+const ACTIONS = "flex min-w-0 flex-1 items-center justify-end gap-1.5 empty:hidden";
+
 /** The page to open, for what isn't answered in this window. */
 function pageFor(action: AssistantAction): string | null {
   if (action.kind !== "look") return null;
@@ -1085,8 +1088,8 @@ function SoundSettings({ label, refused = false }: { label: string; refused?: bo
 function Told({ title, hint }: { title: string; hint?: string }) {
   return (
     <section role={hint ? undefined : "alert"} aria-live="polite">
-      <h1 className="assistant__title">{title}</h1>
-      {hint && <p className="assistant__note">{hint}</p>}
+      <h1 className={TITLE}>{title}</h1>
+      {hint && <p className="text-text-muted">{hint}</p>}
     </section>
   );
 }
@@ -1257,8 +1260,8 @@ function UnknownPlace({ name, onName }: { name: string; onName: (name: string) =
   const [right, setRight] = useState(name);
   return (
     <section aria-live="polite">
-      <h1 className="assistant__title">{t("assistant.unknown-place").replace("{name}", name)}</h1>
-      <p className="assistant__note">{t("assistant.unknown-place-hint")}</p>
+      <h1 className={TITLE}>{t("assistant.unknown-place").replace("{name}", name)}</h1>
+      <p className="text-text-muted">{t("assistant.unknown-place-hint")}</p>
       <input
         type="text"
         value={right}
@@ -1268,7 +1271,7 @@ function UnknownPlace({ name, onName }: { name: string; onName: (name: string) =
         onFocus={(event) => event.target.select()}
         onChange={(event) => setRight(event.target.value)}
         aria-label={t("assistant.unknown-place-hint")}
-        className="assistant__name"
+        className="mt-2 h-9 w-full rounded-[9px] border border-control-border bg-transparent px-[11px] text-[15px]"
       />
       <Foot>
         <Action

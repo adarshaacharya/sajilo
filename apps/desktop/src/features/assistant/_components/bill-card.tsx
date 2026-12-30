@@ -6,6 +6,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 import { Action, Foot } from "./foot";
+import { TITLE } from "./styles";
 
 /** A bill to be marked as paid: which one, and when it comes round again. */
 export function BillCard({
@@ -34,9 +35,9 @@ export function BillCard({
 
   return (
     <section aria-live="polite">
-      <h1 className="assistant__about">{t("assistant.pay-bill")}</h1>
-      <p className="assistant__title">{bill.title}</p>
-      <p className="assistant__note">
+      <h1 className="text-text-secondary">{t("assistant.pay-bill")}</h1>
+      <p className={TITLE}>{bill.title}</p>
+      <p className="text-text-muted">
         {[line("assistant.due-on", due), line("assistant.due-next", next)]
           .filter(Boolean)
           .join(" · ")}

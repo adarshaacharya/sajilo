@@ -7,6 +7,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 import { Action, Foot } from "./foot";
+import { TITLE } from "./styles";
 
 /**
  * A saved plan that is to be removed or ticked off: its name and day, so that
@@ -57,15 +58,15 @@ export function SavedCard({
 
   return (
     <section aria-live="polite">
-      <h1 className="assistant__about">
+      <h1 className="text-text-secondary">
         {t(removes ? "assistant.remove-plan" : "assistant.tick-plan")}
       </h1>
-      <p className="assistant__title">{plan.title}</p>
-      <p className="assistant__note">
+      <p className={TITLE}>{plan.title}</p>
+      <p className="text-text-muted">
         {when}
         {repeat && ` · ${t(repeat.labelKey)}`}
       </p>
-      {removes && repeat && <p className="assistant__note">{t("assistant.remove-every")}</p>}
+      {removes && repeat && <p className="text-text-muted">{t("assistant.remove-every")}</p>}
       <Foot>
         <Action
           label={t("assistant.leave-it")}

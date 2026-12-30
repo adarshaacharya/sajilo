@@ -9,6 +9,7 @@ import { AnswerCard, Nothing } from "./answers";
 import type { SayYes } from "./change-card";
 import { Checking } from "./checking";
 import { Action, Foot } from "./foot";
+import { TITLE } from "./styles";
 
 const litres = (ml: number) => String(ml / 1000);
 
@@ -63,11 +64,11 @@ export function WaterCard({
   useSaid(spoken.logWater(many, back));
   return (
     <section aria-live="polite">
-      <h1 className="assistant__about">
+      <h1 className="text-text-secondary">
         {t(back ? "assistant.water-back" : "assistant.log-water")}
       </h1>
-      <p className="assistant__title">{title}</p>
-      <p className="assistant__note">
+      <p className={TITLE}>{title}</p>
+      <p className="text-text-muted">
         {inDigits(t("assistant.ml").replace("{n}", String(ml)), numerals)}
       </p>
       <Foot>

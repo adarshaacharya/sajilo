@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
+import { GOLD, ROUND, WORDS } from "./styles";
 
 /** How many of the latest moments are drawn. */
 export const MOMENTS = 18;
@@ -49,17 +50,19 @@ export function Listening({
     <>
       {/* All of it, on more lines as it gets longer; past those the end shows,
           which is what was just said. */}
-      <p className="assistant__words" aria-live="polite">
-        <span>
+      <p className={`text-[16px] ${WORDS}`} aria-live="polite">
+        <span className="shrink-0">
           {words ? (
             words.split(" ").map((word, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a word is its place in the sentence
               <Fragment key={`${index}-${word}`}>
-                <span className="assistant__word">{word}</span>{" "}
+                <span className="inline-block max-w-full animate-[assistant-word_220ms_ease-out]">
+                  {word}
+                </span>{" "}
               </Fragment>
             ))
           ) : (
-            <span className="assistant__waiting">
+            <span className="text-text-muted">
               {asks
                 ? t("assistant.asks-once")
                 : !opened
@@ -75,14 +78,19 @@ export function Listening({
       <button
         type="button"
         disabled={!opened}
-        className="assistant__round"
+        className={`-my-1 ${ROUND} ${GOLD}`}
         onClick={onSend}
         aria-label={t("assistant.send")}
         title={`${t("assistant.send")} (↵)`}
       >
         <Icon name="send" className="size-4" />
-        <svg viewBox="0 0 40 40" className="assistant__ring" aria-hidden="true">
+        <svg
+          viewBox="0 0 40 40"
+          className="absolute -inset-1 size-[42px] -rotate-90"
+          aria-hidden="true"
+        >
           <circle
+            className="fill-none stroke-accent-mark stroke-2 transition-[stroke-dashoffset] duration-80 ease-linear"
             cx="20"
             cy="20"
             r="18"
@@ -99,11 +107,15 @@ export function Listening({
 export function Wave({ loudness, deaf = false }: { loudness: readonly number[]; deaf?: boolean }) {
   const moments = [...Array<number>(MOMENTS).fill(0), ...loudness].slice(-MOMENTS);
   return (
-    <div className={`assistant__wave${deaf ? " is-deaf" : ""}`} aria-hidden="true">
+    <div
+      className="-my-0.5 flex h-[30px] shrink-0 items-center gap-[2.5px] in-data-example:gap-0.5"
+      aria-hidden="true"
+    >
       {moments.map((level, index) => (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
           key={index}
+          className={`h-full w-[3px] rounded-[2px] transition-transform duration-80 ease-linear ${deaf ? "bg-text-muted opacity-50" : "bg-accent-fill"}`}
           style={{ transform: `scaleY(${Math.max(0.1, level)})` }}
         />
       ))}

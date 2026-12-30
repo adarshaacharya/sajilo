@@ -62,13 +62,13 @@ function Reading({ sign, period }: { sign: RashiSign; period: Asked["period"] })
   if (!reading) return <Nothing about={about} text={t("assistant.not-reached")} />;
   return (
     <section aria-live="polite">
-      <div className="assistant__copied">
-        <p className="assistant__about">{about}</p>
+      <div className="flex min-w-0 items-center gap-2">
+        <p className="text-text-secondary">{about}</p>
         <Copy text={`${about}\n${reading.prediction}`} />
       </div>
-      <p className="assistant__reading">{reading.prediction}</p>
+      <p className="mt-1 text-[14px] leading-6">{reading.prediction}</p>
       {old && from && (
-        <p className="assistant__note">{t("assistant.last-known").replace("{time}", from.shown)}</p>
+        <p className="text-text-muted">{t("assistant.last-known").replace("{time}", from.shown)}</p>
       )}
     </section>
   );

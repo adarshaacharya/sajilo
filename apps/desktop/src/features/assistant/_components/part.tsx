@@ -25,7 +25,10 @@ export function Part({
   }, []);
   const tell = useMemo(() => tells && ((result: string) => tells.found(0, result)), [tells]);
   return (
-    <div ref={part} className="assistant__body">
+    <div
+      ref={part}
+      className="animate-[assistant-in_240ms_ease-out_40ms_both] border-divider px-4 pt-1 pb-3.5 in-data-up:border-b in-data-up:pt-3.5 in-data-up:pb-2.5"
+    >
       <Alone value={alone}>
         <Say value={say}>
           <TellEach value={tells}>

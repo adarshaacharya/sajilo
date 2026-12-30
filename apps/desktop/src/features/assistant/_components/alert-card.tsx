@@ -9,6 +9,7 @@ import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import type { SayYes } from "./change-card";
 import { Action, Foot } from "./foot";
+import { TITLE } from "./styles";
 
 interface Answers {
   busy: boolean;
@@ -47,17 +48,17 @@ export function AlertCard({
 
   return (
     <section aria-live="polite">
-      <h1 className="assistant__about">
+      <h1 className="text-text-secondary">
         {t("assistant.new-alert")} · {about}
       </h1>
-      <p className="assistant__title">{alertText(alert, words)}</p>
+      <p className={TITLE}>{alertText(alert, words)}</p>
       {check && (
-        <p className="assistant__note">
-          <span className="assistant__check">{t("assistant.check")}</span>{" "}
+        <p className="text-text-muted">
+          <span className="font-semibold text-accent-mark">{t("assistant.check")}</span>{" "}
           {t("assistant.compare-price")}
         </p>
       )}
-      {today && <p className="assistant__note">{today}</p>}
+      {today && <p className="text-text-muted">{today}</p>}
       <Foot>
         <Action
           label={t("assistant.dont-save")}
@@ -101,9 +102,9 @@ export function ResetCard({ busy, onYes, onCancel }: Answers) {
   useSaid(spoken.resetWatch);
   return (
     <section aria-live="polite">
-      <h1 className="assistant__about">{t("assistant.reset-watch")}</h1>
-      <p className="assistant__title">{time}</p>
-      <p className="assistant__note">{t("assistant.reset-watch-hint")}</p>
+      <h1 className="text-text-secondary">{t("assistant.reset-watch")}</h1>
+      <p className={TITLE}>{time}</p>
+      <p className="text-text-muted">{t("assistant.reset-watch-hint")}</p>
       <Foot>
         <Action
           label={t("assistant.leave-it")}
