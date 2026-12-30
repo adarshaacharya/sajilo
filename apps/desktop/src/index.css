@@ -8507,6 +8507,22 @@ input[type="search"]::-webkit-search-decoration {
 .assistant-row--press + ul > .assistant-row:first-child {
   border-top: 1px solid var(--color-divider);
 }
+/* Pressed from edge to edge, beside a button of its own. */
+.assistant-row--voice {
+  padding: 0;
+}
+.assistant-row--voice > .settings-btn {
+  margin-right: 10px;
+}
+.assistant-row--voice > .assistant-row--press {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 10px;
+}
 .assistant-row--press:not(:disabled):hover {
   background: var(--color-surface-hover);
 }

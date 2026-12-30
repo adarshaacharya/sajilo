@@ -24,6 +24,9 @@ Development Board.
 - **Government offices:** [GovTech Nepal](https://govtechnepal.com)'s [directory](https://github.com/nirajbhusal/GovTech/tree/main/directory/data) by Niraj Bhusal, used with permission; it reads each office's own website. Searching the Directory by what you need is also his site's idea.
 - **Crypto prices:** Data provided by [CoinGecko](https://www.coingecko.com), with [Kraken](https://www.kraken.com)'s public ticker as a backup when CoinGecko is unreachable.
 - **Nepali typing:** the most common words of [Nepali Wikipedia](https://ne.wikipedia.org), by its contributors, counted by Sajilo and shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); English words from [SCOWL](http://wordlist.aspell.net/), copyright 2000-2019 Kevin Atkinson ([notice](data/typing/SCOWL-COPYRIGHT.txt)). See [data/typing](data/typing/README.md).
+- **Voices that read answers aloud:** Nepali voices made for [Piper](https://github.com/OHF-Voice/piper1-gpl), from [piper-voices](https://huggingface.co/rhasspy/piper-voices).
+  - The woman's voice is `ne_NP-google-medium`, trained on Google's [multi-speaker Nepali recordings](https://www.openslr.org/43/), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from a base voice trained on NVIDIA's [Hi-Fi TTS](https://www.openslr.org/109/) recordings, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The sample of it in this repository, `woman.wav`, is one sentence said by that voice and is shared under CC BY-SA 4.0.
+  - The man's voice is `ne_NP-chitwan-medium`, trained on [recordings](https://github.com/OHF-Voice/voice-datasets) in the public domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
 
 ## Thank you
 
