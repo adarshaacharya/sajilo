@@ -13,7 +13,44 @@
  *
  * Token names are older than the palette (ink/paper/gilt from the paper-patro
  * design); every page reads them, so they keep their names.
+ *
+ * New pages are built with Tailwind, on the same tokens: `bg-ink`,
+ * `text-paper-2`, `border-line`. Older pages keep their own styles, which sit
+ * outside Tailwind's layers and so always win over them. Tailwind's own reset
+ * is left out; the one in the base layer below is the site's.
  */
+
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("..");
+@source not "../content";
+@source not "../data";
+
+/* The site's palette and faces are the only ones: no `red-500` here. */
+@theme inline {
+  --color-*: initial;
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-paper-4: var(--paper-4);
+  --color-sindoor: var(--sindoor);
+  --color-gilt: var(--gilt);
+  --color-gilt-2: var(--gilt-2);
+  --color-accent-ink: var(--accent-ink);
+  --color-leaf: var(--leaf);
+  --font-*: initial;
+  --font-sans: var(--sans);
+  --font-deva: var(--deva);
+  --font-mono: var(--mono);
+  --spacing-gutter: var(--gutter);
+  --ease-site: var(--ease);
+}
 
 :root {
   /* Grounds, darkest first. */
@@ -197,10 +234,50 @@
   }
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+  }
+
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
 }
 
 html {
@@ -225,44 +302,6 @@ body {
 /* On the content too: a phone widens the page for what the body only hides. */
 main {
   overflow-x: clip;
-}
-
-h1,
-h2,
-h3,
-p,
-ul,
-ol,
-dl,
-dd,
-figure {
-  margin: 0;
-}
-
-ul,
-ol {
-  padding: 0;
-  list-style: none;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
 }
 
 :focus-visible {
