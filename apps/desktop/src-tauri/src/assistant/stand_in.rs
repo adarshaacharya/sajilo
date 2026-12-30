@@ -33,7 +33,7 @@ use super::{End, Ends, Engine, Heard, Hearing, Request, Result, Speaking};
 
 pub struct StandIn;
 
-const MB: u64 = 1024 * 1024;
+const MB: u64 = 1_000_000;
 
 /// Downloads nothing: it fills small files with zeros, slowly enough to
 /// watch. A file called `offline` or `full` in their folder makes it act as

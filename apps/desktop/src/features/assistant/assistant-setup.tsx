@@ -130,7 +130,10 @@ function NoSpace({ control, part }: { control: PartsControl; part: AssistantPart
     <div>
       <p className="mb-2.5 text-center text-[12px] leading-[19px]" role="alert">
         {t("assistant.no-space")}.{" "}
-        {t("assistant.no-space-body").replace("{size}", sizeText(parts.shortMb ?? 0, numerals))}
+        {t("assistant.no-space-body").replace(
+          "{size}",
+          sizeText(parts.shortMb ?? 0, numerals, Math.ceil),
+        )}
       </p>
       <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
       {part !== "understands" && parts.fitsTyping && !parts.have.includes("understands") && (

@@ -32,7 +32,8 @@ use AssistantPart::{Hears, ManVoice, Understands, WomanVoice};
 
 type Result<T> = std::result::Result<T, String>;
 
-const MB: u64 = 1024 * 1024;
+/// As data packs and disks count it, and a thousand of them are a gigabyte.
+const MB: u64 = 1_000_000;
 /// How long to wait before asking again when the internet is away: at first,
 /// and at most.
 const RETRY: Duration = Duration::from_secs(5);
@@ -1246,7 +1247,7 @@ mod tests {
         until(&parts, AssistantDownload::Idle);
         assert_eq!(to_get(&parts), (Some(0), Some(4), Some(5)));
         // What an earlier try left here isn't downloaded again.
-        fs::write(folder.0.join("hears.part"), vec![0; 3 * 1024 * 1024]).unwrap();
+        fs::write(folder.0.join("hears.part"), vec![0; 3_000_000]).unwrap();
         assert_eq!(to_get(&parts), (Some(0), Some(1), Some(2)));
     }
 
