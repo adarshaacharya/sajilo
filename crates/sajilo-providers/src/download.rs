@@ -9,7 +9,7 @@
 //! caller to check, by its hash.
 
 use std::fs::{File, OpenOptions};
-use std::io::{ErrorKind, Write};
+use std::io::{ErrorKind, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -74,10 +74,15 @@ impl Downloader {
         stop: &(dyn Fn() -> bool + Sync),
         more: &(dyn Fn() + Sync),
     ) -> Result<(), DownloadError> {
-        let mut file = OpenOptions::new().create(true).append(true).open(to)?;
-        let mut here = file.metadata()?.len();
+        // Not opened to append: Windows never lets such a file be emptied.
+        let mut file = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(to)?;
+        let mut here = file.seek(SeekFrom::End(0))?;
         if here > size {
-            file.set_len(0)?;
+            empty(&mut file)?;
             here = 0;
         }
         if here == size {
@@ -105,7 +110,7 @@ impl Downloader {
             }
             // It doesn't do parts, so all of it comes again.
             StatusCode::OK => {
-                file.set_len(0)?;
+                empty(&mut file)?;
                 here = 0;
             }
             status if status.is_server_error() || status == StatusCode::TOO_MANY_REQUESTS => {
@@ -128,6 +133,11 @@ impl Downloader {
         file.sync_all()?;
         Ok(())
     }
+}
+
+fn empty(file: &mut File) -> std::io::Result<()> {
+    file.set_len(0)?;
+    file.rewind()
 }
 
 fn write(file: &mut File, piece: &[u8]) -> Result<(), DownloadError> {
