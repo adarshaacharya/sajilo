@@ -6,6 +6,7 @@ import { digits } from "../../../shared/lib/numerals";
 import { placeLabel, usePlaces } from "../../../shared/lib/places";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
 import type { NepaliDate } from "../../../types/api/NepaliDate";
+import type { WeatherSnapshot } from "../../../types/api/WeatherSnapshot";
 import { conditionTitle, hasPrecipitation } from "../../weather/_lib/format";
 import { dayTitle, saidDay } from "../_lib/day-text";
 import { momentText } from "../_lib/moment-text";
@@ -17,6 +18,16 @@ import { AnswerCard, Nothing } from "./answers";
 import { Checking } from "./checking";
 
 type Asked = Extract<AssistantLook, { kind: "weather" }>;
+
+const WARMEST_HOUR = 14;
+
+/** Whether the day's high is still to come: not said of one that has been. */
+function canStillRise(weather: WeatherSnapshot): boolean {
+  const hour = Number(
+    new Date().toLocaleTimeString("en-GB", { hour: "2-digit", timeZone: "Asia/Kathmandu" }),
+  );
+  return hour < WARMEST_HOUR && weather.highCelsius >= weather.temperatureCelsius + 1;
+}
 
 /** A chance of rain worth a word when the sky alone doesn't say it. */
 const LIKELY = 30;
@@ -69,9 +80,8 @@ function Weather({ at, on }: { at: string; on: NepaliDate | null }) {
               said,
               {
                 degrees: weather.temperatureCelsius,
-                high: weather.highCelsius,
-                low: weather.lowCelsius,
-                sky: conditionTitle(weather.condition, "ne"),
+                high: canStillRise(weather) ? weather.highCelsius : null,
+                sky: weather.condition,
               },
               old,
             )
@@ -79,7 +89,7 @@ function Weather({ at, on }: { at: string; on: NepaliDate | null }) {
             ? spoken.weatherOn(said, saidDay(day, found.todayIso), {
                 high: forecast.highCelsius,
                 low: forecast.lowCelsius,
-                sky: conditionTitle(forecast.condition, "ne"),
+                sky: forecast.condition,
                 rain: rain(forecast.precipitationChance, forecast.condition),
               })
             : spoken.beyondForecast,

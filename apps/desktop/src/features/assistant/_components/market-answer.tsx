@@ -6,7 +6,7 @@ import { useMotionEnabled } from "../../../shared/lib/motion";
 import { inDigits } from "../../../shared/lib/numerals";
 import type { IndexPoint } from "../../../types/api/IndexPoint";
 import { money2 } from "../../bazar/_lib/format";
-import { momentText } from "../_lib/moment-text";
+import { momentText, saidOn } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
@@ -39,7 +39,15 @@ export function NepseAnswer() {
     isValidating || !data
       ? null
       : index && at
-        ? spoken.nepse(index.value, index.change, open && !old ? "now" : momentText(at, words).said)
+        ? spoken.nepse(
+            index.value,
+            index.change,
+            open && !old
+              ? { is: "open" }
+              : !open && market?.marketStatus?.asOf
+                ? { is: "closed", on: saidOn(at) }
+                : { is: "seen", at: momentText(at, words).said },
+          )
         : spoken.notReached,
   );
 

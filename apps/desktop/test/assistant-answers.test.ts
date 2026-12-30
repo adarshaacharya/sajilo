@@ -121,16 +121,21 @@ test("a share by its symbol or its name, as written or as said", () => {
 });
 
 describe("what is said of it", () => {
-  test("a short number is dialled digit by digit, a long one isn't said", () => {
-    expect(spoken.contact("नेपाल प्रहरी", "100", 1, false)).toBe("नेपाल प्रहरीको नम्बर एक शून्य शून्य।");
+  test("a short number is said as people say it, a long one isn't", () => {
+    expect(spoken.contact("नेपाल प्रहरी", "100", 1, false)).toBe("नेपाल प्रहरीको नम्बर 100 हो।");
+    expect(spoken.contact("महिला हेल्पलाइन", "1145", 1, false)).toEndWith("11 45 हो।");
     expect(spoken.contact("गृह मन्त्रालय", "01-4211208", 1, false)).toEndWith("स्क्रिनमा छ।");
   });
 
   test("sums", () => {
-    expect(spoken.conversion(5, "रोपनी", 80, "आना")).toBe("5 रोपनी भनेको 80 आना।");
-    expect(spoken.conversion(1, "आना", 0.0625, "रोपनी")).toBe("1 आना भनेको 0.063 रोपनी।");
-    expect(spoken.vat(true, 1130, 130)).toBe("भ्याट जोडेर 1 हजार 130 रुपैयाँ। भ्याट 130 रुपैयाँ।");
-    expect(spoken.interest(24000, 124000)).toBe("ब्याज 24 हजार रुपैयाँ। साँवासहित 1 लाख 24 हजार रुपैयाँ।");
+    expect(spoken.conversion(5, "रोपनी", 80, "आना")).toBe("5 रोपनी भनेको 80 आना हो।");
+    expect(spoken.conversion(1, "आना", 0.0625, "रोपनी")).toBe("1 आना भनेको 0.063 रोपनी हो।");
+    expect(spoken.vat(true, 1130, 130)).toBe(
+      "भ्याट जोड्दा 1 हजार 130 रुपैयाँ हुन्छ। भ्याट मात्र 130 रुपैयाँ हो।",
+    );
+    expect(spoken.interest(24000, 124000)).toBe(
+      "ब्याज 24 हजार रुपैयाँ हुन्छ। साँवासहित जम्मा 1 लाख 24 हजार रुपैयाँ।",
+    );
   });
 });
 
@@ -146,5 +151,7 @@ test("the news is from several newsrooms, what can be read out first", () => {
     3,
   );
   expect(shown.map((each) => each.title)).toEqual(["एक", "तीन", "दुई"]);
-  expect(spoken.news(["एक।", "दुई", "तीन", "चार"], 4)).toBe("एक। दुई। तीन।");
+  expect(spoken.news(["एक।", "दुई", "तीन", "चार"], 4)).toBe(
+    "एक। अर्को समाचार, दुई। अर्को समाचार, तीन।",
+  );
 });

@@ -53,7 +53,7 @@ function Reading({ sign, period }: { sign: RashiSign; period: Asked["period"] })
     isValidating || !state
       ? null
       : reading && named
-        ? `${old && from ? `${spoken.lastKnown(from.said)} ` : ""}${spoken.rashifal(named.ne, reading.prediction)}`
+        ? `${old && from ? `${spoken.lastKnown(from.said)} ` : ""}${spoken.rashifal(named.ne, old ? null : period, reading.prediction)}`
         : spoken.notReached,
   );
   if (!state) return <Checking about={about} doing={t("assistant.doing-rashifal")} />;

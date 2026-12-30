@@ -1,11 +1,17 @@
 import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
 import type { PlanTime } from "../../../types/api/PlanTime";
+import type { RashifalPeriod } from "../../../types/api/RashifalPeriod";
+import type { WeatherCondition } from "../../../types/api/WeatherCondition";
 
 /**
  * What the assistant says aloud: always Nepali, whatever language Sajilo is
- * in, and shorter than what is on the screen beside it. A number that could
- * be an account, a phone or an identity card is never said: others may be
- * listening. Only a short public one is, such as the police's.
+ * in, and shorter than what is on the screen beside it. Each line is what a
+ * person would say when asked, a whole sentence with its verb, not the screen
+ * read out. Every number and name in it is put there by the code around it.
+ *
+ * A number that could be an account, a phone or an identity card is never
+ * said: others may be listening. Only a short public one is, such as the
+ * police's.
  */
 
 /** A day, as much of it as is said. */
@@ -27,11 +33,23 @@ const NEAR: Record<number, string> = {
   2: "पर्सि",
 };
 
-/** "भोलि बुधबार, पुस १५ गते". */
-function dayWords({ away, weekday, month, day }: SaidDay): string {
-  const near = NEAR[away];
-  return `${near ? `${near} ` : ""}${WEEKDAYS_NE_LONG[weekday] ?? ""}, ${month} ${day} गते`;
+/** So far off that the month alone could be meant for another year. */
+const FAR_OFF_DAYS = 180;
+
+/** "पुस १५ गते, बुधबार", with the year where it could be mistaken. */
+function dateWords({ away, weekday, month, day, year }: SaidDay): string {
+  const which = Math.abs(away) > FAR_OFF_DAYS ? `${year} साल ` : "";
+  return `${which}${month} ${day} गते, ${WEEKDAYS_NE_LONG[weekday] ?? ""}`;
 }
+
+/** "भोलि पुस १५ गते, बुधबार". */
+function dayWords(day: SaidDay): string {
+  const near = NEAR[day.away];
+  return `${near ? `${near} ` : ""}${dateWords(day)}`;
+}
+
+/** How long there is to wait, where "tomorrow" doesn't say it already. */
+const daysToGo = (away: number) => (away > 2 ? ` अझै ${away} दिन बाँकी छ।` : "");
 
 /** "बेलुका ५ बजेर १० मिनेट": how a clock is read out, never "17:10". */
 export function clockWords({ hour, minute }: PlanTime, after = ""): string {
@@ -73,12 +91,27 @@ const degrees = (value: number) => {
   return `${whole < 0 ? "माइनस " : ""}${Math.abs(whole)}`;
 };
 
-/** What the sky is like, on a day. */
-interface SaidWeather {
-  high: number;
-  low: number;
-  sky: string;
-}
+/** The sky as it is, and as it will be. */
+const SKY: Record<WeatherCondition, { now: string; ahead: string }> = {
+  clear: { now: "मौसम खुला छ", ahead: "मौसम खुला हुन्छ" },
+  partlyCloudy: { now: "आंशिक बदली छ", ahead: "आंशिक बदली हुन्छ" },
+  overcast: { now: "बादल लागेको छ", ahead: "बादल लाग्छ" },
+  fog: { now: "कुहिरो लागेको छ", ahead: "कुहिरो लाग्छ" },
+  drizzle: { now: "सिमसिम पानी परिरहेको छ", ahead: "सिमसिम पानी पर्छ" },
+  rain: { now: "पानी परिरहेको छ", ahead: "पानी पर्छ" },
+  showers: { now: "पानी परिरहेको छ", ahead: "पानी पर्छ" },
+  snow: { now: "हिउँ परिरहेको छ", ahead: "हिउँ पर्छ" },
+  thunderstorm: { now: "चट्याङसहित पानी परिरहेको छ", ahead: "चट्याङसहित पानी पर्छ" },
+  unknown: { now: "", ahead: "" },
+};
+
+/** When an index was what it is said to be. */
+export type SaidSession =
+  | { is: "open" }
+  /** The day it closed on: "हिजो", "डिसेम्बर 28 मा". */
+  | { is: "closed"; on: string }
+  /** Seen while it was open, and not since. */
+  | { is: "seen"; at: string };
 
 /** "3 लाख 6 हजार 800": how a large number is said, in whole ones. */
 function inWords(amount: number): string {
@@ -113,10 +146,13 @@ const much = (amount: number) =>
 const muchOrLittle = (amount: number) =>
   amount < 1 ? String(Number(amount.toPrecision(2))) : much(amount);
 
-const DIGITS = ["शून्य", "एक", "दुई", "तीन", "चार", "पाँच", "छ", "सात", "आठ", "नौ"];
-/** A number to dial, digit by digit; `null` when it is too long to keep. */
-const dialled = (number: string) =>
-  /^\d{3,4}$/.test(number) ? [...number].map((digit) => DIGITS[Number(digit)]).join(" ") : null;
+/** A number to dial, as people say it: 100 whole, 1145 in two pairs. `null`
+ * when it is too long to keep. */
+function dialled(number: string): string | null {
+  if (/^[1-9]\d\d$/.test(number)) return number;
+  const pairs = /^([1-9]\d)([1-9]\d)$/.exec(number);
+  return pairs && `${pairs[1]} ${pairs[2]}`;
+}
 
 const CURRENCIES: Record<string, string> = {
   INR: "भारतीय रुपैयाँ",
@@ -143,16 +179,30 @@ const CURRENCIES: Record<string, string> = {
   OMR: "ओमानी रियाल",
 };
 
-/** As much as is listened to: whole sentences, and always one. */
+/** As much as is listened to: two whole sentences, or one long one. */
 const LISTENED_TO = 220;
+const SENTENCES = 2;
 function opening(text: string): string {
   let said = "";
-  for (const sentence of text.split(/(?<=।)\s*/)) {
+  for (const sentence of text.split(/(?<=।)\s*/).slice(0, SENTENCES)) {
     if (said && said.length + sentence.length > LISTENED_TO) break;
     said = `${said} ${sentence}`.trim();
   }
   return said;
 }
+
+const PERIODS: Record<RashifalPeriod, string> = {
+  daily: "आज",
+  weekly: "यो साता",
+  monthly: "यो महिना",
+  yearly: "यो वर्ष",
+};
+
+/** "26 अङ्क बढेर ", "" where nothing changed. */
+const movedBy = (by: string, change: number) => `${by} ${change > 0 ? "बढेर" : "घटेर"} `;
+
+/** One line of a list, ready to have the next one after it. */
+const withoutStop = (title: string) => title.replace(/[।.?!\s]+$/, "");
 
 interface SaidPlan {
   title: string;
@@ -170,168 +220,199 @@ export const spoken = {
         : `${clockWords(time)} भयो`;
     return `${where} अहिले ${now}।`.trim();
   },
+  /** Today's date is what most ask for, so a plain day off is only spoken of
+   * when there is one; of another day it is often the question itself. */
   day: (day: SaidDay, holiday: string | boolean | null) => {
+    const past = day.away < 0;
+    const near = NEAR[day.away];
+    const is = past ? "थियो" : near ? "हो" : "पर्छ";
     const off =
       typeof holiday === "string"
-        ? ` ${holiday}, सार्वजनिक बिदा।`
-        : holiday === null
-          ? ""
-          : holiday
-            ? " बिदाको दिन।"
-            : " बिदा छैन।";
-    return `${dayWords(day)}, ${day.year} साल।${off}`;
+        ? ` ${withoutStop(holiday)}को सार्वजनिक बिदा ${past ? "थियो" : "छ"}।`
+        : holiday
+          ? ` बिदाको दिन ${past ? "थियो" : "हो"}।`
+          : holiday === null || day.away === 0
+            ? ""
+            : ` बिदा ${past ? "थिएन" : "होइन"}।`;
+    return `${near ? `${near} ` : ""}${dateWords(day)} ${is}।${off}`;
   },
-  festival: (name: string, day: SaidDay) =>
-    `${name} ${dayWords(day)}${day.away > 2 ? `, अबको ${day.away} दिनमा` : ""}।`,
-  festivalNotPublished: (name: string) => `${name} कहिले हो, अर्को वर्षको पात्रो आएपछि थाहा हुन्छ।`,
-  festivalUnknown: "यो पात्रोमा भेटिएन।",
+  festival: (name: string, day: SaidDay) => {
+    const near = NEAR[day.away];
+    return near
+      ? `${name} ${near} हो, ${dateWords(day)}।`
+      : `${name} ${dateWords(day)} पर्छ।${daysToGo(day.away)}`;
+  },
+  festivalNotPublished: (name: string) => `${name} कहिले पर्छ, अर्को वर्षको पात्रो आएपछि मात्र थाहा हुन्छ।`,
+  festivalUnknown: "यो मैले पात्रोमा भेटिनँ।",
   electricity: (amount: number, daysLeft: number | null) =>
     `बिजुलीको बिल ${money(amount)} तिर्न बाँकी छ।${
-      daysLeft === null ? "" : daysLeft === 0 ? " आज अन्तिम दिन।" : ` ${daysLeft} दिन बाँकी।`
+      daysLeft === null || daysLeft < 0
+        ? ""
+        : daysLeft === 0
+          ? " आज अन्तिम दिन हो।"
+          : ` अझै ${daysLeft} दिन समय छ।`
     }`,
-  electricityPaid: "बिजुलीको बिल सबै तिरिसकेको छ।",
+  electricityPaid: "बिजुलीको सबै बिल तिरिसक्नुभएको छ।",
   internet: (daysLeft: number) =>
     daysLeft < 0
-      ? "इन्टरनेटको म्याद सकियो।"
+      ? "इन्टरनेटको म्याद सकिसक्यो।"
       : daysLeft === 0
         ? "इन्टरनेटको म्याद आज सकिन्छ।"
         : `इन्टरनेट अझै ${daysLeft} दिन चल्छ।`,
-  noBill: "यो बिल अझै राखिएको छैन।",
-  /** `when` is "now" while the exchange is open, else when it was last true:
-   * an old number is never said as today's. */
-  nepse: (value: number, change: number, when: string) => {
+  noBill: "तपाईंले यो बिल अझै थप्नुभएको छैन।",
+  /** An old number is never said as today's. */
+  nepse: (value: number, change: number, when: SaidSession) => {
     const points = Math.round(Math.abs(change));
-    const went = points === 0 ? "" : ` ${points} अङ्कले ${change > 0 ? "बढेको" : "घटेको"}।`;
-    return when === "now"
-      ? `नेप्से अहिले ${Math.round(value)} अङ्कमा छ।${went}`
-      : `पछिल्लो पटक, ${when}, नेप्से ${Math.round(value)} अङ्कमा थियो।${went}`;
+    const moved = points === 0 ? "" : movedBy(`${points} अङ्क`, change);
+    const at = `${moved}${Math.round(value)}`;
+    switch (when.is) {
+      case "open":
+        return `नेप्से अहिले ${at} मा छ।`;
+      case "closed":
+        return `नेप्से ${when.on} ${at} मा बन्द भयो।`;
+      case "seen":
+        return `मैले पछिल्लो पटक हेर्दा, ${when.at}, नेप्से ${at} मा थियो।`;
+    }
   },
+  /** `high` only while the day can still reach it. */
   weatherNow: (
     place: string,
-    { degrees: now, high, low, sky }: SaidWeather & { degrees: number },
+    { degrees: now, high, sky }: { degrees: number; high: number | null; sky: WeatherCondition },
     old: boolean,
-  ) =>
-    `${old ? "पछिल्लो पटक हेर्दा, " : ""}${place}मा ${old ? "" : "अहिले "}${degrees(now)} डिग्री ${
-      old ? "थियो" : "छ"
-    }, ${sky}। अधिकतम ${degrees(high)}, न्यूनतम ${degrees(low)} डिग्री।`,
+  ) => {
+    if (old) return `मैले पछिल्लो पटक हेर्दा ${place}मा ${degrees(now)} डिग्री थियो।`;
+    const is = SKY[sky].now;
+    return `${place}मा अहिले ${is ? `${is}, ` : ""}${degrees(now)} डिग्री${is ? "" : " छ"}।${
+      high === null ? "" : ` आज ${degrees(high)} डिग्रीसम्म पुग्छ।`
+    }`;
+  },
   weatherOn: (
     place: string,
     { away, weekday }: SaidDay,
-    { high, low, sky, rain }: SaidWeather & { rain: number | null },
-  ) =>
-    `${place}मा ${NEAR[away] ?? WEEKDAYS_NE_LONG[weekday] ?? ""} ${sky}। अधिकतम ${degrees(high)}, न्यूनतम ${degrees(low)} डिग्री।${
-      rain === null ? "" : ` पानी पर्ने सम्भावना ${Math.round(rain)} प्रतिशत।`
-    }`,
-  noWeatherThere: "त्यहाँको मौसम मसँग छैन।",
-  beyondForecast: "त्यति टाढाको मौसम थाहा छैन।",
-  notReached: "अहिले ल्याउन सकिनँ। इन्टरनेट हेर्नुहोस्।",
+    {
+      high,
+      low,
+      sky,
+      rain,
+    }: { high: number; low: number; sky: WeatherCondition; rain: number | null },
+  ) => {
+    const will = SKY[sky].ahead;
+    return `${NEAR[away] ?? WEEKDAYS_NE_LONG[weekday] ?? ""} ${place}मा ${will ? `${will}, ` : ""}${degrees(low)} देखि ${degrees(high)} डिग्रीसम्म।${
+      rain === null ? "" : ` पानी पर्ने सम्भावना ${Math.round(rain)} प्रतिशत छ।`
+    }`;
+  },
+  noWeatherThere: "त्यहाँको मौसम मलाई थाहा छैन।",
+  beyondForecast: "त्यति पछिको मौसम अहिले नै भन्न सकिँदैन।",
+  notReached: "अहिले जानकारी ल्याउन सकिनँ। इन्टरनेट चलेको छ कि हेर्नुहोस्।",
   /** Goes before a number that is no longer fresh. */
-  lastKnown: (when: string) => `नयाँ आएको छैन, ${when}को हो।`,
-  noPrice: "यसको भाउ मसँग छैन।",
+  lastKnown: (when: string) => `नयाँ जानकारी आएको छैन, यो ${when}को हो।`,
+  noPrice: "यसको भाउ मलाई थाहा छैन।",
   metal: (name: string, amount: number, unit: "tola" | "gram", worth: number) =>
-    `${name} ${much(amount)} ${unit === "tola" ? "तोला" : "ग्राम"}को ${money(worth)}।`,
+    `${much(amount)} ${unit === "tola" ? "तोला" : "ग्राम"} ${name}को ${money(worth)} पर्छ।`,
   fuel: (name: string, cylinder: boolean, price: number) =>
-    `${name} ${cylinder ? "एउटाको" : "एक लिटरको"} ${money(price)}।`,
+    `${cylinder ? "एउटा" : "एक लिटर"} ${name}को ${money(price)} पर्छ।`,
   forex: (currency: string, amount: number, fromRupees: boolean, worth: number) => {
     const name = CURRENCIES[currency] ?? "";
     return fromRupees
-      ? `${money(amount)}को ${worth < 10 ? much(worth) : inWords(worth)} ${name}।`
-      : `${much(amount)} ${name}को ${withPaisa(worth)}।`;
+      ? `${money(amount)}को ${worth < 10 ? much(worth) : inWords(worth)} ${name} आउँछ।`
+      : `${much(amount)} ${name}को ${withPaisa(worth)} पर्छ।`;
   },
   /** Without the company: its English name would be read out wrong, and it is
    * on the screen. */
   share: (price: number, change: number) => {
     const by = Math.round(Math.abs(change));
-    return `यो शेयरको भाउ ${money(price)}।${
-      by === 0 ? "" : ` ${money(by)}ले ${change > 0 ? "बढेको" : "घटेको"}।`
-    }`;
+    return by === 0
+      ? `यो शेयरको भाउ ${money(price)} छ।`
+      : `यो शेयरको भाउ ${movedBy(money(by), change)}${money(price)} पुग्यो।`;
   },
-  rashifal: (sign: string, reading: string) => `${sign} राशि। ${opening(reading)}`,
+  /** `period` is null for a reading that isn't of now. */
+  rashifal: (sign: string, period: RashifalPeriod | null, reading: string) =>
+    `${sign} राशिको ${period ? `${PERIODS[period]}को ` : ""}राशिफल यस्तो छ। ${opening(reading)}`,
   noSign: "पहिले राशिफल पेजमा आफ्नो राशि छान्नुहोस्।",
-  nextHoliday: (name: string, day: SaidDay) =>
-    `अर्को बिदा ${name}, ${dayWords(day)}${day.away > 2 ? `, अबको ${day.away} दिनमा` : ""}।`,
+  nextHoliday: (name: string, day: SaidDay) => {
+    const near = NEAR[day.away];
+    return near
+      ? `${near} ${name}को बिदा हो।`
+      : `अर्को बिदा ${name}को हो, ${dateWords(day)}।${daysToGo(day.away)}`;
+  },
   plans: (day: SaidDay | null, count: number, first: SaidPlan[]) => {
-    const when = day ? (NEAR[day.away] ?? dayWords(day)) : "";
-    if (count === 0) return `${when} कुनै योजना छैन।`.trim();
-    const some = first
-      .slice(0, 2)
-      .map(({ title, time, day: on }) =>
-        [on && (NEAR[on.away] ?? dayWords(on)), time && clockWords(time), withoutNumbers(title)]
-          .filter(Boolean)
-          .join(" "),
-      );
-    return `${when} ${count} वटा योजना छ${count > 1 ? "न्" : ""}। ${some.join("। ")}।`.trim();
+    const when = day ? `${NEAR[day.away] ?? dateWords(day)} ` : "";
+    if (count === 0) return `${when}कुनै योजना छैन।`;
+    const [one, two] = first.map(({ title, time, day: on }) =>
+      [on && (NEAR[on.away] ?? dateWords(on)), time && clockWords(time), withoutNumbers(title)]
+        .filter(Boolean)
+        .join(" "),
+    );
+    if (count === 1) return `${when}एउटा योजना छ, ${one}।`;
+    return `${when}${count} वटा योजना छन्। ${count > 2 ? "पहिला " : ""}${one}, अनि ${two}।`;
   },
   contact: (name: string, number: string, count: number, closest: boolean, handles?: string) => {
-    const digits = dialled(number);
-    const near = closest ? "ठ्याक्कै त्यो भेटिएन। नजिकको, " : handles ? `${handles}: ` : "";
-    return digits
-      ? `${near}${name}को नम्बर ${digits}।`
-      : `${near}${name}को नम्बर ${count > 1 ? "र अरू " : ""}स्क्रिनमा छ।`;
+    const short = dialled(number);
+    const near = closest ? "ठ्याक्कै त्यही भेटिएन। नजिकको " : handles ? `${handles}का लागि ` : "";
+    return short
+      ? `${near}${name}को नम्बर ${short} हो।`
+      : `${near}${name}को नम्बर ${count > 1 ? "र अरू नम्बर स्क्रिनमा छन्" : "स्क्रिनमा छ"}।`;
   },
   website: (count: number, noNumber: boolean) =>
-    `${noNumber ? "नम्बर छैन, तर वेबसाइट छ। " : ""}${count > 1 ? "कुन" : "यो"} वेबसाइट खोलूँ?`,
-  noContact: "यो मसँग छैन।",
+    `${noNumber ? "नम्बर त छैन, तर वेबसाइट छ। " : ""}${count > 1 ? "कुन वेबसाइट खोलूँ" : noNumber ? "खोलूँ" : "वेबसाइट खोलूँ"}?`,
+  noContact: "यो मैले भेटिनँ।",
   conversion: (value: number, from: string, worth: number, to: string) =>
-    `${muchOrLittle(value)} ${from} भनेको ${muchOrLittle(worth)} ${to}।`,
+    `${muchOrLittle(value)} ${from} भनेको ${muchOrLittle(worth)} ${to} हो।`,
   vat: (added: boolean, answer: number, vat: number) =>
-    `भ्याट ${added ? "जोडेर" : "बाहेक"} ${withPaisa(answer)}। भ्याट ${withPaisa(vat)}।`,
+    `भ्याट ${added ? "जोड्दा" : "हटाउँदा"} ${withPaisa(answer)} हुन्छ। भ्याट मात्र ${withPaisa(vat)} हो।`,
   interest: (interest: number, total: number) =>
-    `ब्याज ${withPaisa(interest)}। साँवासहित ${withPaisa(total)}।`,
+    `ब्याज ${withPaisa(interest)} हुन्छ। साँवासहित जम्मा ${withPaisa(total)}।`,
   /** The first three that are in Nepali; the voice can't read the others. */
-  news: (titles: string[], count: number) =>
-    count === 0
-      ? "यसबारे अहिले समाचार छैन।"
-      : titles.length === 0
-        ? "समाचार स्क्रिनमा छन्।"
-        : `${titles
-            .slice(0, 3)
-            .map((title) => title.replace(/[।.?!\s]+$/, ""))
-            .join("। ")}।`,
+  news: (titles: string[], count: number) => {
+    if (count === 0) return "यसबारे अहिले कुनै समाचार छैन।";
+    const [first, ...others] = titles.slice(0, 3).map(withoutStop);
+    if (!first) return "समाचार स्क्रिनमा छन्।";
+    return [`${first}।`, ...others.map((title) => `अर्को समाचार, ${title}।`)].join(" ");
+  },
   /** Asks; nothing is saved by hearing it. */
   savePlan: (title: string, day: SaidDay, time: PlanTime | null) =>
-    `${withoutNumbers(title)}, ${dayWords(day)}${time ? `, ${clockWords(time)}` : ""}। सेभ गरौँ?`,
+    `${withoutNumbers(title)}, ${dayWords(day)}${time ? `, ${clockWords(time)}` : ""}। सेभ गरूँ?`,
   movePlan: (title: string, days: SaidDay[]) => {
     const [only, ...others] = days;
     const name = withoutNumbers(title);
     return only && others.length === 0
-      ? `${name}, ${dayWords(only)}मा सारौँ?`
-      : `${name} कुन दिनमा सारौँ?`;
+      ? `${name}, ${dayWords(only)}। यो दिनमा सारूँ?`
+      : `${name} कुन दिनमा सारूँ?`;
   },
   removePlan: (title: string, day: SaidDay) =>
     `${withoutNumbers(title)}, ${dayWords(day)}। यो योजना हटाऊँ?`,
   tickPlan: (title: string, day: SaidDay) =>
-    `${withoutNumbers(title)}, ${dayWords(day)}। सकियो भनेर चिन्ह लगाऊँ?`,
+    `${withoutNumbers(title)}, ${dayWords(day)}। यो सकियो भनेर राखूँ?`,
   /** Not the words themselves: they can be a password. */
-  addNote: "यो नोटमा राखूँ?",
+  addNote: "यो नोटमा लेखूँ?",
   payBill: (title: string, due: SaidDay | null) =>
-    `${withoutNumbers(title)}${due ? `, ${dayWords(due)}को` : ""}। तिरेको चिन्ह लगाऊँ?`,
+    `${withoutNumbers(title)}${due ? `, ${dayWords(due)}को` : ""}। तिरिसकियो भनेर राखूँ?`,
   logWater: (glasses: number, back: boolean) =>
     back ? `${glasses} गिलास पानी हटाऊँ?` : `${glasses} गिलास पानी थपूँ?`,
   waterToday: (ml: number) =>
     ml === 0
-      ? "आज पानी पिएको लेखिएको छैन।"
-      : `आज ${[
+      ? "आज अहिलेसम्म पानी पिएको लेखिएको छैन।"
+      : `आज अहिलेसम्म ${[
           ml >= 1000 && `${Math.floor(ml / 1000)} लिटर`,
           ml % 1000 > 0 && `${ml % 1000} मिलिलिटर`,
         ]
           .filter(Boolean)
-          .join(" ")} पानी पिइयो।`,
-  saved: "सेभ भयो।",
-  removed: "हटाइयो।",
-  ticked: "चिन्ह लगाइयो।",
-  noted: "नोटमा राखियो।",
-  moved: "सारियो।",
-  which: "कुन चाहिन्छ?",
-  perhaps: "के यो भन्नुभएको हो?",
-  whichPlace: "कुन ठाउँ?",
-  whichBill: "कुन बिल?",
+          .join(" ")} पानी पिउनुभयो।`,
+  saved: "हुन्छ, सेभ गरेँ।",
+  removed: "हुन्छ, हटाएँ।",
+  ticked: "हुन्छ, सकियो भनेर राखेँ।",
+  noted: "हुन्छ, नोटमा लेखेँ।",
+  moved: "हुन्छ, सारेँ।",
+  which: "यीमध्ये कुन चाहिन्छ?",
+  perhaps: "यो भन्न खोज्नुभएको हो?",
+  whichPlace: "कुन ठाउँ भन्नुभएको?",
+  whichBill: "कुन बिल हेरूँ?",
   unknownPlace: "त्यो ठाउँ मैले चिनिनँ।",
-  onPage: "यो सजिलोको पेजमा छ।",
-  noPlan: "त्यो नामको योजना भेटिएन।",
-  several: "एक पटकमा एउटा मात्र भन्नुहोस्।",
-  help: "मलाई यस्ता कुरा सोध्न सक्नुहुन्छ।",
-  unclear: "मैले बुझिनँ।",
-  beyond: "यो काम म अझै गर्न सक्दिनँ।",
-  failed: "केही बिग्रियो। फेरि प्रयास गर्नुहोस्।",
+  onPage: "त्यो सजिलोको पेजमा हेर्न सकिन्छ।",
+  noPlan: "त्यो नामको योजना मैले भेटिनँ।",
+  several: "एक पटकमा एउटा मात्र सोध्नुहोस्।",
+  help: "तपाईं मलाई यस्ता कुरा सोध्न सक्नुहुन्छ।",
+  unclear: "माफ गर्नुहोस्, मैले बुझिनँ।",
+  beyond: "यो काम म अहिले गर्न सक्दिनँ।",
+  failed: "केही गडबड भयो। फेरि एक पटक भन्नुहोस्।",
 };
