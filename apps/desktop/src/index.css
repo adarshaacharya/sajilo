@@ -7269,7 +7269,7 @@ input[type="search"]::-webkit-search-decoration {
    A long request takes more lines; the buttons stay beside the first. */
 .assistant__bar {
   --line: 26px;
-  --lines: calc(4 * var(--line));
+  --lines: calc(6 * var(--line));
   display: flex;
   flex-shrink: 0;
   align-items: flex-start;
