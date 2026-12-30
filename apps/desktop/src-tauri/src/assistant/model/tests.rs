@@ -36,12 +36,12 @@ fn ask(model: &Model) -> Result<Understood> {
 fn it_starts_with_the_first_question_and_stays_for_the_next() {
     let folder = folder();
     let model = model("works", &folder);
-    assert!(!model.server.is_running());
+    assert!(!model.brain().unwrap().server.is_running());
     assert_eq!(ask(&model), Ok(Understood::Beyond));
     assert_eq!(ask(&model), Ok(Understood::Beyond));
     assert_eq!(times_started(&folder), 1);
     model.rest();
-    assert!(!model.server.is_running());
+    assert!(!model.brain().unwrap().server.is_running());
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn one_that_hangs_is_stopped_and_the_next_question_gets_another() {
     let begun = Instant::now();
     assert!(ask(&model).unwrap_err().contains("too long"));
     assert!(begun.elapsed() < Duration::from_secs(20));
-    assert!(!model.server.is_running());
+    assert!(!model.brain().unwrap().server.is_running());
     assert_eq!(ask(&model), Ok(Understood::Beyond));
 }
 
@@ -93,7 +93,7 @@ fn one_that_does_not_start_says_so() {
     let refused = ask(&model("won't start", &folder)).unwrap_err();
     assert!(refused.contains("didn't start"), "{refused}");
 
-    let nowhere = server::llama("/no/such/program".into(), "/no/such/model".into());
+    let nowhere = server::llama("/no/such/program".into(), "/no/such/model".into(), None);
     let model = Model::new(nowhere, PATIENCE, ANSWERING).unwrap();
     assert!(ask(&model).unwrap_err().contains("couldn't be started"));
 }
@@ -112,7 +112,7 @@ fn closing_sajilo_does_not_wait_for_one_still_starting() {
         assert!(begun.elapsed() < Duration::from_secs(5));
         assert!(asking.join().unwrap().is_err());
     });
-    assert!(!model.server.is_running());
+    assert!(!model.brain().unwrap().server.is_running());
 }
 
 #[test]
@@ -125,10 +125,68 @@ fn it_stops_when_nothing_was_asked_for_a_while() {
     let model = Model::new(program("works", &folder), patience, ANSWERING).unwrap();
     ask(&model).unwrap();
     let begun = Instant::now();
-    while model.server.is_running() {
+    while model.brain().unwrap().server.is_running() {
         assert!(begun.elapsed() < Duration::from_secs(10));
         std::thread::sleep(Duration::from_millis(50));
     }
     assert_eq!(ask(&model), Ok(Understood::Beyond), "and starts again");
     assert_eq!(times_started(&folder), 2);
+}
+
+/// What comes of trying one that behaves as `new` in place of one that behaves
+/// as `old`.
+fn tried(new: &'static str, old: Option<&'static str>, stop: super::Stop) -> Tried {
+    let brain = |how| {
+        let patience = Patience {
+            starting: Duration::from_secs(20),
+            quiet: Duration::from_secs(60),
+        };
+        let words = Words::built_in().unwrap();
+        Brain::new(
+            program(how, &folder()),
+            words,
+            patience,
+            Duration::from_secs(2),
+        )
+        .unwrap()
+    };
+    let new = brain(new);
+    let tried = better(&new, old.map(brain), stop);
+    assert!(!new.server.is_running());
+    tried
+}
+
+#[test]
+fn a_new_model_has_to_answer_rightly_before_it_is_used() {
+    let go_on = || false;
+    let good = "answers rightly";
+    assert_eq!(tried(good, Some(good), &go_on), Tried::Works);
+    // It runs, and is no use.
+    assert!(
+        matches!(tried("works", Some(good), &go_on), Tried::Fails(why) if why.contains("day_info"))
+    );
+    // It doesn't run, on a computer where the old one does.
+    for how in ["won't start", "always crashes", "hangs"] {
+        assert!(
+            matches!(tried(how, Some(good), &go_on), Tried::Fails(_)),
+            "{how}"
+        );
+    }
+    // Nothing runs just now, so that says nothing about the new one.
+    assert_eq!(
+        tried("won't start", Some("won't start"), &go_on),
+        Tried::Later
+    );
+    assert_eq!(tried("won't start", None, &go_on), Tried::Later);
+}
+
+#[test]
+fn trying_a_new_model_ends_when_the_window_opens() {
+    let begun = Instant::now();
+    let opened = move || begun.elapsed() > Duration::from_millis(500);
+    assert_eq!(
+        tried("never ready", Some("answers rightly"), &opened),
+        Tried::Later
+    );
+    assert!(begun.elapsed() < Duration::from_secs(10));
 }

@@ -18,6 +18,7 @@ static-assets-only Cloudflare Worker: free and unmetered.
 | Pack | Change it when |
 |---|---|
 | `announcements.json` | You want a notice on the Today screen (urgent = also a system notification) |
+| `assistant.json` | A better model for the assistant is ready, or the last one has to be taken back |
 | `calendar.json` | The government adds, moves or cancels a holiday; the Sunday-holiday rule changes |
 | `calendar-years.json` | Next year's almanac is out |
 | `directory.json` | A phone number, government site, keeper template or renewal guide is wrong |
@@ -38,7 +39,7 @@ static-assets-only Cloudflare Worker: free and unmetered.
    ```bash
    cargo run -p sajilo-config-publish -- check
    ```
-   On success it prints `13 packs valid`. Otherwise the error names the file
+   On success it prints `14 packs valid`. Otherwise the error names the file
    and the first problem, e.g. `data/config/jokes.json: jokes: decks.eyes has
    fewer than 3 lines`.
 3. Open a PR. CI runs the same check ("Remote config is valid").
@@ -335,6 +336,60 @@ the end. Everyone gets the same word on the same Nepali day.
 
 ---
 
+### Release a better model for the assistant
+
+The files are not in this repository: they are far too large. The pack says
+which files make a release, their hashes, and where they are.
+
+1. Upload the new files to a place with a lasting `https` address, such as a
+   GitHub release of their own. **Never replace a file that was published**:
+   give the new one a new name. An older Sajilo may still ask for the old one,
+   and going back needs it.
+2. Write down each one's size and hash:
+
+   ```bash
+   shasum -a 256 trained-1.1.gguf; wc -c trained-1.1.gguf
+   ```
+
+3. Put the release **first** in its list in `data/config/assistant.json`, and
+   leave the earlier ones below it:
+
+   ```jsonc
+   { "understands": [
+       { "version": "1.1",
+         "minApp": "0.2.0",          // optional: the oldest Sajilo that can use it
+         "files": [
+           { "role": "model",   "sha256": "…", "size": 1852767680, "urls": ["https://…"] },
+           { "role": "trained", "sha256": "…", "size": 101711872,  "urls": ["https://…", "https://…"] },
+           { "role": "words",   "sha256": "…", "size": 31000,      "urls": ["https://…"] } ] },
+       { "version": "1.0", "files": [ /* as it was */ ] } ],
+     "hears": [], "manVoice": [], "womanVoice": [] }
+   ```
+
+   | Role | What |
+   |---|---|
+   | `model` | The model itself. Every release has one |
+   | `trained` | What our training changed, as a file of its own, so that the next release is small |
+   | `words` | The instructions and actions it was trained with, `{"instructions": "…", "tools": […]}`. Without it, those built into Sajilo |
+   | `names` | For `hears`: names it may hear, one a line |
+   | `settings` | For the voices: the `.json` beside the model |
+
+4. Publish it like any other change.
+
+What users get: a file they already have is not downloaded again. Up to 200 MB
+comes by itself, unless the connection is one the computer calls metered or the
+user switched that off. Anything larger waits until they press the button.
+Before the new release is used, Sajilo starts it and asks it three easy
+questions while its window is closed. One that doesn't answer them is thrown
+away, and the old one goes on.
+
+**Going back** is the same change: put the earlier release first again. Whoever
+had it a moment ago still has its small files.
+
+To try a list before it is published, serve the files on this computer and
+start a debug build with `SAJILO_ASSISTANT_RELEASES=/path/to/assistant.json`.
+There, and only there, `http://` addresses are allowed.
+
 ## Yearly: next year's festivals
 
 1. When the new year's almanac is out, build its 12 month files in the same
@@ -504,6 +559,8 @@ your installed app. They store what they applied under the
 |---|---|
 | `crates/sajilo-core/src/config/` | `Pack` trait, slots, bounds helpers, most pack types |
 | `crates/sajilo-api/src/{announcement,news,radio}.rs` | The announcements, news-sources and radio packs |
+| `crates/sajilo-api/src/assistant_releases.rs` | The assistant pack |
+| `apps/desktop/src-tauri/src/assistant/{parts,releases}.rs` | Downloading what it names, trying it and changing over |
 | `crates/sajilo-config/` | Manifest, signature, hash, rev, version selection, registry, public keys |
 | `apps/config-publish/` | `check`, `build`, `keygen` |
 | `apps/config/` | The static Worker (`wrangler.jsonc`, `_headers` written by `build`) |

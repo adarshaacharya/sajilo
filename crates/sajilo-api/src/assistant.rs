@@ -110,6 +110,7 @@ dto_enum! {
 
 dto_enum! {
     /// Something the assistant needs on this computer, downloaded once.
+    #[derive(PartialOrd, Ord)]
     pub enum AssistantPart {
         /// Works out what was asked. The others are no use without it.
         Understands,
@@ -139,6 +140,19 @@ dto_enum! {
         Failed,
         /// Not begun: the disk has no room for what was asked.
         NoSpace,
+    }
+
+    /// How a newer release of a part is getting here.
+    pub enum AssistantUpdateStep {
+        /// Large, or not wanted by itself: it waits for a press.
+        Waits,
+        /// Small, and waiting for internet that isn't limited.
+        WaitsForInternet,
+        /// The disk has no room for it.
+        NoSpace,
+        Running,
+        /// It is here, and is being tried before it is used.
+        Trying,
     }
 }
 
@@ -170,6 +184,21 @@ dto! {
         pub offer: bool,
         /// Nothing was asked of it yet, so it still has to be shown how.
         pub first: bool,
+        /// Which release does the understanding, such as "1.1".
+        pub version: Option<String>,
+        /// A newer release of something that is here, until it is in use.
+        pub update: Option<AssistantUpdate>,
+        /// Small updates come by themselves.
+        pub updates_itself: bool,
+    }
+
+    pub struct AssistantUpdate {
+        pub step: AssistantUpdateStep,
+        /// What is still to be downloaded, in megabytes.
+        pub mb: u32,
+        pub percent: u8,
+        /// Today needn't mention it: it was put away there, or is on its way.
+        pub hidden: bool,
     }
 
     /// What this build's assistant can do. Absent altogether when there is no

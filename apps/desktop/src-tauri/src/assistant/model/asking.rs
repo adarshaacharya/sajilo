@@ -5,6 +5,7 @@
 //! model names, and it doesn't check it either: that is [`super::reading`]
 //! and [`crate::assistant::meant`].
 
+use std::path::Path;
 use std::time::Duration;
 
 use rig::Model;
@@ -94,23 +95,47 @@ static PLAIN_TEXT: Dialect = {
     dialect
 };
 
+/// What a model has to be told: its instructions, and the actions it can name.
+/// They belong to the model, so a release can bring its own.
+#[derive(Deserialize)]
+pub struct Words {
+    instructions: String,
+    tools: Vec<Tool>,
+}
+
+#[derive(Deserialize)]
+struct Tool {
+    name: String,
+    description: String,
+    parameters: Value,
+}
+
+impl Words {
+    /// The ones built into Sajilo.
+    pub fn built_in() -> Result<Self, String> {
+        Ok(Self {
+            instructions: INSTRUCTIONS.to_owned(),
+            tools: serde_json::from_str(TOOLS).map_err(|error| error.to_string())?,
+        })
+    }
+
+    pub fn read(path: &Path) -> Result<Self, String> {
+        let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+        serde_json::from_slice(&bytes).map_err(|error| error.to_string())
+    }
+}
+
 pub struct Asker {
     runtime: Runtime,
     http: ReqwestClient,
+    instructions: String,
     tools: Vec<ToolDefinition>,
     patience: Duration,
 }
 
 impl Asker {
     /// `patience` is how long an answer may take.
-    pub fn new(patience: Duration) -> Result<Self, String> {
-        #[derive(Deserialize)]
-        struct Tool {
-            name: String,
-            description: String,
-            parameters: Value,
-        }
-        let tools: Vec<Tool> = serde_json::from_str(TOOLS).map_err(|error| error.to_string())?;
+    pub fn new(words: Words, patience: Duration) -> Result<Self, String> {
         // An error means that it was said already.
         let _ = rustls::crypto::ring::default_provider().install_default();
         Ok(Self {
@@ -130,7 +155,9 @@ impl Asker {
                 .build()
                 .map_err(|error| error.to_string())?
                 .into(),
-            tools: tools
+            instructions: words.instructions,
+            tools: words
+                .tools
                 .into_iter()
                 .map(|tool| {
                     let name = ToolName::new(tool.name).map_err(|error| error.to_string())?;
@@ -162,7 +189,7 @@ impl Asker {
         let last = told.pop().unwrap_or_else(|| Message::user(request));
         let question = CompletionRequest::new(last)
             .messages(told)
-            .preamble(INSTRUCTIONS)
+            .preamble(self.instructions.clone())
             .tools(
                 self.tools
                     .iter()
@@ -250,7 +277,7 @@ mod tests {
     use super::*;
 
     fn asker() -> Asker {
-        Asker::new(Duration::from_secs(5)).unwrap()
+        Asker::new(Words::built_in().unwrap(), Duration::from_secs(5)).unwrap()
     }
 
     fn said(answer: impl Fn() -> Answer + Send + 'static) -> Result<Said, Trouble> {
@@ -527,7 +554,7 @@ mod tests {
             Err(Trouble::Gone(_))
         ));
         let (at, _) = on_a_thread(|_| Answer::Hang);
-        let hurried = Asker::new(Duration::from_millis(200)).unwrap();
+        let hurried = Asker::new(Words::built_in().unwrap(), Duration::from_millis(200)).unwrap();
         assert_eq!(
             hurried.ask(&at, "namaste", &[], Shown::All),
             Err(Trouble::TooLong)

@@ -1,12 +1,13 @@
 import { useRef } from "react";
 import { useNavigate } from "react-router";
-import { Icon } from "../../shared/components/icon";
+import { Icon, type IconName } from "../../shared/components/icon";
 import { useAssistantParts } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import { useMotionEnabled } from "../../shared/lib/motion";
 import { digits } from "../../shared/lib/numerals";
 import type { AssistantParts } from "../../types/api/AssistantParts";
 import { DOWNLOAD_NOTES } from "./_components/download-progress";
+import { sizeText } from "./_lib/size-text";
 import { useExamples } from "./_lib/use-examples";
 import { isBusy } from "./_lib/use-parts";
 import { useShow } from "./_lib/use-show";
@@ -18,13 +19,18 @@ const PAGE = "/settings/assistant";
 /**
  * Meeting the assistant, on Today: offered once to whoever has Sajilo and not
  * this, then how far the download is, then the first question. Gone for good
- * after that, or once it was hidden; the button in the header stays.
+ * after that, or once it was hidden; the button in the header stays. It only
+ * comes back for a better model that is too large to come by itself.
  */
 export function AskBar() {
   const parts = useAssistantParts();
   if (!parts) return null;
   if (parts.offer) return <Offer />;
-  if (!parts.first) return null;
+  if (!parts.first) {
+    return parts.update?.step === "waits" && parts.updatesItself && !parts.update.hidden ? (
+      <Better mb={parts.update.mb} />
+    ) : null;
+  }
   if (isBusy(parts)) return <OnItsWay parts={parts} />;
   return parts.have.includes("understands") ? <Ready /> : null;
 }
@@ -36,6 +42,7 @@ function Bar({
   children,
   aside,
   off,
+  icon = "mic",
   className = "",
   ref,
 }: {
@@ -43,6 +50,7 @@ function Bar({
   children: React.ReactNode;
   aside?: React.ReactNode;
   off?: boolean;
+  icon?: IconName;
   className?: string;
   ref?: React.Ref<HTMLElement>;
 }) {
@@ -64,7 +72,7 @@ function Bar({
         tabIndex={-1}
         aria-hidden="true"
       >
-        <Icon name="mic" className="size-4" />
+        <Icon name={icon} className="size-4" />
       </button>
     </section>
   );
@@ -155,6 +163,29 @@ function OnItsWay({ parts }: { parts: AssistantParts }) {
             : (DOWNLOAD_NOTES[parts.download] ?? "assistant.getting-ready"),
         )}
       </span>
+    </Bar>
+  );
+}
+
+function Better({ mb }: { mb: number }) {
+  const { t, numerals } = useWords();
+  const navigate = useNavigate();
+  return (
+    <Bar
+      icon="refresh"
+      onPress={() => navigate(PAGE)}
+      aside={
+        <button
+          type="button"
+          className="ask-bar__aside"
+          onClick={() => void api.assistantUpdateHide().catch(() => {})}
+        >
+          {t("assistant.hide")}
+        </button>
+      }
+    >
+      <span className="ask-bar__new">{t("assistant.update-ready")}</span>
+      <span className="text-[11px] text-text-muted">{sizeText(mb, numerals)}</span>
     </Bar>
   );
 }

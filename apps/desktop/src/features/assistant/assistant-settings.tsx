@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Icon } from "../../shared/components/icon";
 import { ShortcutField } from "../../shared/components/shortcut-field";
+import { Toggle } from "../../shared/components/toggle";
 import { useSettings } from "../../shared/context/settings-context";
 import { useAssistant } from "../../shared/lib/assistant";
+import { api } from "../../shared/lib/ipc";
 import type { AssistantPart } from "../../types/api/AssistantPart";
 import { SettingsSection } from "../settings/_components/settings-section";
 import { PartList } from "./_components/part-list";
 import { RemoveSheet, type Removing } from "./_components/remove-sheet";
+import { UpdateCard } from "./_components/update-card";
 import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
 import { isBusy, isComing, type PartsControl, useParts } from "./_lib/use-parts";
@@ -40,6 +43,7 @@ export function AssistantSettings() {
           />
         </SettingsSection>
       )}
+      {!coming && <UpdateCard control={control} />}
       {have.length > 0 && <Downloads control={control} onRemove={setRemoving} />}
       {removing && (
         <RemoveSheet parts={control.parts} removing={removing} onClose={() => setRemoving(null)} />
@@ -71,7 +75,14 @@ function Downloads({
         onClick={() => setOpen(!open)}
         className="assistant-row assistant-row--press text-left"
       >
-        <span className="flex-1">{t("assistant.downloads")}</span>
+        <span className="flex-1">
+          {t("assistant.downloads")}
+          {parts.version && (
+            <span className="ml-1.5 text-text-muted">
+              {t("assistant.version").replace("{version}", parts.version)}
+            </span>
+          )}
+        </span>
         <span className="text-text-muted">{sizeText(parts.onDiskMb, numerals)}</span>
         <Icon
           name={open ? "chevronUp" : "chevronDown"}
@@ -81,6 +92,14 @@ function Downloads({
       {open && (
         <>
           <PartList control={control} onRemove={(part: AssistantPart) => onRemove(part)} />
+          <div className="border-t border-divider p-2.5">
+            <Toggle
+              label={t("assistant.updates-itself")}
+              note={t("assistant.updates-itself-hint")}
+              checked={parts.updatesItself}
+              onChange={(itself) => void api.assistantUpdatesItself(itself).catch(() => {})}
+            />
+          </div>
           {!isBusy(parts) && (
             <button
               type="button"

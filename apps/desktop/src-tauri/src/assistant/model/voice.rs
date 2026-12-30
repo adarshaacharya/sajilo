@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use sajilo_core::numerals::to_devanagari_digits;
 
 use super::server::without_a_window;
+use crate::assistant::parts::{self, Files};
 use crate::assistant::{Result, Speaking};
 
 /// An answer is one or two short sentences. One that takes longer than this
@@ -26,16 +27,43 @@ const PATIENCE: Duration = Duration::from_secs(15);
 
 pub struct Voice {
     program: PathBuf,
-    model: PathBuf,
+    /// Asked each time: the user may choose the other voice.
+    files: Box<dyn Fn() -> Option<Files> + Send + Sync>,
 }
 
 impl Voice {
     pub fn from_env() -> Option<Self> {
-        let path = |name| std::env::var_os(name).map(PathBuf::from);
-        Some(Self {
-            program: path("SAJILO_ASSISTANT_VOICE")?,
-            model: path("SAJILO_ASSISTANT_VOICE_MODEL")?,
-        })
+        let model = std::env::var_os("SAJILO_ASSISTANT_VOICE_MODEL")?.into();
+        let files = Files {
+            model,
+            ..Files::default()
+        };
+        Some(Self::with(Self::program()?, move || Some(files.clone())))
+    }
+
+    /// The voice that was downloaded and chosen, whichever that is.
+    pub fn downloaded() -> Option<Self> {
+        Some(Self::with(Self::program()?, || {
+            parts::get().and_then(|parts| parts.voice_files())
+        }))
+    }
+
+    pub fn with(
+        program: PathBuf,
+        files: impl Fn() -> Option<Files> + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            program,
+            files: Box::new(files),
+        }
+    }
+
+    pub fn program() -> Option<PathBuf> {
+        std::env::var_os("SAJILO_ASSISTANT_VOICE").map(PathBuf::from)
+    }
+
+    pub fn is_here(&self) -> bool {
+        (self.files)().is_some()
     }
 }
 
@@ -63,10 +91,14 @@ impl Speaking for Voice {
         if text.is_empty() {
             return Err("There is nothing to say.".to_owned());
         }
+        let files = (self.files)().ok_or("There is no voice on this computer.")?;
         let mut command = Command::new(&self.program);
+        command.arg("--model").arg(&files.model);
+        // Otherwise it looks for one named like the model.
+        if let Some(settings) = &files.settings {
+            command.arg("--config").arg(settings);
+        }
         command
-            .arg("--model")
-            .arg(&self.model)
             .args(["--output-file", "-"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -122,10 +154,11 @@ mod tests {
         let program = folder.join("voice");
         std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-        Voice {
-            program,
+        let files = Files {
             model: "nepali.onnx".into(),
-        }
+            ..Files::default()
+        };
+        Voice::with(program, move || Some(files.clone()))
     }
 
     #[test]
@@ -142,11 +175,10 @@ mod tests {
         for script in ["exit 1", "cat", "printf RIFF; exit 1", "true"] {
             assert!(voice(script).say("नमस्ते").is_err(), "{script}");
         }
-        let nowhere = Voice {
-            program: "/nowhere/voice".into(),
-            model: "nepali.onnx".into(),
-        };
+        let nowhere = Voice::with("/nowhere/voice".into(), || Some(Files::default()));
         assert!(nowhere.say("नमस्ते").is_err());
+        let removed = Voice::with("/nowhere/voice".into(), || None);
+        assert!(!removed.is_here() && removed.say("नमस्ते").is_err());
         assert!(voice("cat").say(" \n").is_err());
     }
 }

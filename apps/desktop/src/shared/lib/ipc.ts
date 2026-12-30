@@ -967,6 +967,13 @@ export const api = {
   assistantPartsResume: () => invoke<void>("assistant_parts_resume"),
   assistantPartsCancel: () => invoke<void>("assistant_parts_cancel"),
   assistantPartsRemove: (part: AssistantPart) => invoke<void>("assistant_parts_remove", { part }),
+  /** Gets the newer release now, however large it is. */
+  assistantUpdate: () => invoke<void>("assistant_update"),
+  assistantUpdateStop: () => invoke<void>("assistant_update_stop"),
+  /** Not told of this one on Today any more. */
+  assistantUpdateHide: () => invoke<void>("assistant_update_hide"),
+  /** Whether small updates come by themselves. */
+  assistantUpdatesItself: (itself: boolean) => invoke<void>("assistant_updates_itself", { itself }),
   assistantVoice: (voice: AssistantPart) => invoke<void>("assistant_voice", { voice }),
   /** The offer to download it was turned down: it isn't made again. */
   assistantDecline: () => invoke<void>("assistant_decline"),

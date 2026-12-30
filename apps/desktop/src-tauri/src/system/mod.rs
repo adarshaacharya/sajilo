@@ -13,6 +13,7 @@ pub mod front;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 pub mod host_env;
 pub mod idle;
+pub mod limited;
 #[cfg(target_os = "macos")]
 pub mod move_to_applications;
 pub mod newer_data;

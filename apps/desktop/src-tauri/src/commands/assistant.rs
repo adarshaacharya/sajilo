@@ -5,7 +5,7 @@
 //! [`crate::assistant`].
 
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use chrono::{Timelike, Utc};
@@ -25,7 +25,8 @@ use crate::assistant::gate::Gate;
 use crate::assistant::meant::{Saved, SavedBill, Understood};
 use crate::assistant::microphone::{self, Access};
 use crate::assistant::own::{Kept, Own};
-use crate::assistant::parts::{self, Parts};
+use crate::assistant::parts::{self, Parts, Tried};
+use crate::assistant::releases;
 use crate::assistant::steps::Steps;
 use crate::assistant::{End, Ends, Engine, Request, engine, meant, numbers};
 use crate::commands::float_window::{self, Floating};
@@ -74,12 +75,10 @@ static ASKED: AtomicU64 = AtomicU64::new(0);
 /// When the shortcut went down.
 static PRESSED_AT: Mutex<Option<Instant>> = Mutex::new(None);
 
-/// What is on this computer. Empty in a build without an engine.
-static PARTS: OnceLock<Arc<Parts>> = OnceLock::new();
-
 /// Looks at what is here, at launch, and goes on with a download that the
 /// last run of the app left unfinished.
 pub fn open_parts(app: &AppHandle<Wry>) {
+    releases::this_is(app.package_info().version.to_string());
     let (Some(source), Some(_)) = (parts::source(), engine()) else {
         return;
     };
@@ -88,22 +87,42 @@ pub fn open_parts(app: &AppHandle<Wry>) {
     let Ok(folder) = app.path().app_local_data_dir() else {
         return;
     };
-    let pages = app.clone();
-    let parts = PARTS.get_or_init(|| {
-        Arc::new(Parts::open(
+    let (pages, window) = (app.clone(), app.clone());
+    let parts = parts::open_once(|| {
+        Parts::open(
             folder.join("assistant"),
             source,
             move |state| {
                 let _ = pages.emit(PARTS_CHANGED, state);
                 crate::commands::shortcuts::follow_assistant(&pages);
             },
-        ))
+            // Not while someone asks, or is about to: the answer would wait
+            // for it, and could come from neither.
+            move |part, files| {
+                let asking = || {
+                    window
+                        .get_webview_window(ASSISTANT)
+                        .is_some_and(|window| window.is_visible().unwrap_or(false))
+                };
+                match engine() {
+                    Some(engine) if !asking() => engine.try_out(part, files, &asking),
+                    _ => Tried::Later,
+                }
+            },
+        )
     });
     parts.go_on();
 }
 
+/// Looks for a newer release of what is here, once the signed list is fresh.
+pub fn look_for_updates() {
+    if let Some(parts) = parts::get() {
+        parts.update();
+    }
+}
+
 fn has(part: AssistantPart) -> bool {
-    PARTS.get().is_some_and(|parts| parts.has(part))
+    parts::get().is_some_and(|parts| parts.has(part))
 }
 
 /// Requests can be understood: the engine needs nothing more, or the part for
@@ -140,12 +159,12 @@ pub fn assistant_info() -> Option<AssistantInfo> {
 /// What of the assistant is on this computer, and what is on its way.
 #[tauri::command]
 pub fn assistant_parts() -> Option<AssistantParts> {
-    PARTS.get().map(|parts| parts.state())
+    parts::get().map(|parts| parts.state())
 }
 
 /// Runs `with` off the main thread: it may wait for a file to be let go of.
 async fn with_parts(with: impl FnOnce(&Arc<Parts>) -> Result<()> + Send + 'static) -> Result<()> {
-    let parts = PARTS.get().ok_or(NO_ENGINE)?;
+    let parts = parts::get().ok_or(NO_ENGINE)?;
     tauri::async_runtime::spawn_blocking(move || with(parts))
         .await
         .map_err(|error| error.to_string())?
@@ -178,6 +197,29 @@ pub async fn assistant_parts_cancel() -> Result<()> {
 #[tauri::command]
 pub async fn assistant_parts_remove(part: AssistantPart) -> Result<()> {
     with_parts(move |parts| parts.remove(part)).await
+}
+
+/// Gets the newer release now, however large it is.
+#[tauri::command]
+pub async fn assistant_update() -> Result<()> {
+    with_parts(Parts::update_now).await
+}
+
+#[tauri::command]
+pub async fn assistant_update_stop() -> Result<()> {
+    with_parts(|parts| parts.stop_update()).await
+}
+
+/// Not told of this one on Today any more; Settings still has it.
+#[tauri::command]
+pub async fn assistant_update_hide() -> Result<()> {
+    with_parts(|parts| parts.hide_update()).await
+}
+
+/// Whether small updates come by themselves.
+#[tauri::command]
+pub async fn assistant_updates_itself(itself: bool) -> Result<()> {
+    with_parts(move |parts| parts.update_itself(itself)).await
 }
 
 /// Answers in this voice from now on.
@@ -766,6 +808,8 @@ fn put_away(app: &AppHandle<Wry>) {
     float_window::hide(app, ASSISTANT);
     let _ = app.emit_to(ASSISTANT, HIDDEN, ());
     ask_place::save(app);
+    // One that is here waits for this moment.
+    look_for_updates();
 }
 
 /// Whether the window stays when the user clicks somewhere else: an answer is

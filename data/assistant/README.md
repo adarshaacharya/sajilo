@@ -10,6 +10,10 @@ reading exactly these words, so a better wording here makes it worse. Change
 them only together with a model that was trained or tested on the new words.
 `assistant::model::asking` has a test that pins what is sent.
 
+A downloaded model can bring its own: a release with a `words` file is asked
+with those instead of these, see `docs/remote-config.md`. An action that only a
+newer Sajilo knows needs a `minApp` in that release.
+
 The last sentence of the instructions is such a change. The training said to
 reply `several` when a message holds two different requests. Now Sajilo does
 them one after the other, and the same model was tested on the new sentence:

@@ -56,8 +56,9 @@ struct Running {
 }
 
 /// llama.cpp's server. Each list of actions has a slot of its own, hence two;
-/// see [`super::asking::Shown`].
-pub fn llama(program: PathBuf, model: PathBuf) -> Start {
+/// see [`super::asking::Shown`]. What our training changed in the model can be
+/// in it already, or a file of its own that is put on top.
+pub fn llama(program: PathBuf, model: PathBuf, trained: Option<PathBuf>) -> Start {
     Box::new(move |port, key| {
         let mut command = Command::new(&program);
         command
@@ -69,6 +70,9 @@ pub fn llama(program: PathBuf, model: PathBuf) -> Start {
             .args(["--cache-ram", "0"])
             // Not an argument: every program can read those.
             .env("LLAMA_API_KEY", key);
+        if let Some(trained) = &trained {
+            command.arg("--lora").arg(trained);
+        }
         command
     })
 }

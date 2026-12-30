@@ -26,10 +26,11 @@ use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
-use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone};
+use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone, AssistantPart};
 use transcribe_cpp::{Model, RunOptions, Session};
 
 use super::spoken::{RATE, Sofar, Spoken, Sure};
+use crate::assistant::parts::{self, Files};
 use crate::assistant::{End, Ends, Hearing, Result};
 
 /// How often it looks whether the request is over.
@@ -54,19 +55,38 @@ enum Said {
 }
 
 pub struct Ears {
-    model: PathBuf,
-    names: Option<PathBuf>,
+    /// Asked each time: an update may have replaced them.
+    files: Box<dyn Fn() -> Option<Files> + Send + Sync>,
     /// Held for as long as a model is loaded, so there is never a second one.
     loaded: Mutex<()>,
 }
 
 impl Ears {
     pub fn from_env() -> Option<Self> {
-        Some(Self {
+        let files = Files {
             model: std::env::var_os("SAJILO_ASSISTANT_SPEECH")?.into(),
             names: std::env::var_os("SAJILO_ASSISTANT_NAMES").map(PathBuf::from),
+            ..Files::default()
+        };
+        Some(Self::with(move || Some(files.clone())))
+    }
+
+    /// With the listening model that was downloaded.
+    pub fn downloaded() -> Self {
+        Self::with(|| parts::get().and_then(|parts| parts.files(AssistantPart::Hears)))
+    }
+
+    fn with(files: impl Fn() -> Option<Files> + Send + Sync + 'static) -> Self {
+        Self {
+            files: Box::new(files),
             loaded: Mutex::new(()),
-        })
+        }
+    }
+
+    /// Whether another listening model can be loaded.
+    pub fn try_out(&self, files: &Files) -> Result<()> {
+        let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
+        Listener::load(&files.model, files.names.as_deref()).map(|mut listener| listener.warm_up())
     }
 
     /// Loads the model once and lets go of it. The first time on a computer,
@@ -76,7 +96,9 @@ impl Ears {
     pub fn prepare(&self) {
         let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
         // If it fails, the first real request says so.
-        if let Ok(mut listener) = Listener::load(&self.model, None) {
+        if let Some(files) = (self.files)()
+            && let Ok(mut listener) = Listener::load(&files.model, None)
+        {
             listener.warm_up();
         }
     }
@@ -105,7 +127,8 @@ impl Ears {
         if ends.wait(Duration::ZERO) == Some(End::Cancel) {
             return Ok(AssistantHeard::Cancelled);
         }
-        let mut listener = Listener::load(&self.model, self.names.as_deref())?;
+        let files = (self.files)().ok_or("Hearing isn't on this computer.")?;
+        let mut listener = Listener::load(&files.model, files.names.as_deref())?;
         listener.warm_up();
         let mut sure = Sure::default();
         loop {

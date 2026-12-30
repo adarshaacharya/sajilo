@@ -4635,6 +4635,7 @@ dependencies = [
  "url",
  "uuid",
  "window-vibrancy 0.6.0",
+ "windows 0.61.3",
  "winreg 0.55.0",
  "x11-dl",
  "zbus",

@@ -13,6 +13,11 @@
 //! SAJILO_ASSISTANT_SERVER=/path/to/llama-server \
 //! SAJILO_ASSISTANT_MODEL=/path/to/model.gguf bun run tauri dev
 //! ```
+//!
+//! With `SAJILO_ASSISTANT_TRAINED` too, that file is put on top of the model,
+//! as in a release that has them apart. With the server alone, the model is the
+//! one that was downloaded, and changes with an update; see
+//! [`super::releases`].
 
 mod asking;
 mod changes;
@@ -29,15 +34,18 @@ mod server;
 mod spoken;
 pub mod voice;
 
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use asking::{Asker, Said, Shown, Trouble};
+use asking::{Asker, Said, Shown, Trouble, Words};
+use sajilo_api::assistant::AssistantPart;
 use server::{Patience, Server, Start};
 
 #[cfg(feature = "speech")]
 use super::Hearing;
+use super::parts::{self, Files, Tried};
 use super::steps::{Reading, Step};
 use super::{Engine, Request, Result, Speaking};
 
@@ -52,42 +60,43 @@ const PATIENCE: Patience = Patience {
 /// by the time the user has typed something.
 const FIRST: &str = "namaste";
 
-pub struct Model {
+/// Asked of a new release before it is used, with the action each one has to
+/// name. Any model worth using gets them right, and one put together wrongly,
+/// or for another Sajilo, does not.
+const TRIAL: [(&str, &str); 3] = [
+    ("आज कति गते हो", "day_info"),
+    ("कतारमा अहिले कति बज्यो", "world_time"),
+    ("भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ", "add_plan"),
+];
+
+/// Says when to give up on a trial.
+type Stop<'a> = &'a (dyn Fn() -> bool + Sync);
+
+/// One release of the model, and the program that runs it.
+struct Brain {
     server: Arc<Server>,
     asker: Arc<Asker>,
-    #[cfg(feature = "speech")]
-    ears: Option<Arc<ears::Ears>>,
-    voice: Option<voice::Voice>,
 }
 
-impl Model {
-    /// The one the environment names, if it names one.
-    pub fn from_env() -> Option<Self> {
-        let path = |name| std::env::var_os(name).map(PathBuf::from);
-        let start = server::llama(
-            path("SAJILO_ASSISTANT_SERVER")?,
-            path("SAJILO_ASSISTANT_MODEL")?,
-        );
-        let model = Self::new(start, PATIENCE, ANSWERING)
-            .inspect_err(|error| eprintln!("The assistant's model can't be used: {error}"))
-            .ok()?;
-        #[cfg(feature = "speech")]
-        if !cfg!(test)
-            && let Some(ears) = model.ears.clone()
-        {
-            std::thread::spawn(move || ears.prepare());
-        }
-        Some(model)
-    }
-
-    fn new(start: Start, patience: Patience, answering: Duration) -> Result<Self> {
+impl Brain {
+    fn new(start: Start, words: Words, patience: Patience, answering: Duration) -> Result<Self> {
         Ok(Self {
             server: Arc::new(Server::new(start, patience)),
-            asker: Arc::new(Asker::new(answering)?),
-            #[cfg(feature = "speech")]
-            ears: ears::Ears::from_env().map(Arc::new),
-            voice: voice::Voice::from_env(),
+            asker: Arc::new(Asker::new(words, answering)?),
         })
+    }
+
+    fn of(program: &Path, files: &Files) -> Result<Self> {
+        let words = files
+            .words
+            .as_deref()
+            .map_or_else(Words::built_in, Words::read)?;
+        let start = server::llama(
+            program.to_owned(),
+            files.model.clone(),
+            files.trained.clone(),
+        );
+        Self::new(start, words, PATIENCE, ANSWERING)
     }
 
     /// Asks, and once more if the server went away: it may have been stopped
@@ -115,6 +124,149 @@ impl Model {
             }
         }
     }
+
+    /// Whether it answers, and rightly. `Later` says that it didn't answer at
+    /// all, which can be the computer's fault. Leaves nothing running.
+    fn try_out(&self, stop: Stop) -> (Tried, String) {
+        let done = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            // Reading the model can take half a minute, and whoever opens the
+            // window needs that memory now. Again and again, since a question
+            // that is cut off starts it once more.
+            scope.spawn(|| {
+                while !done.load(Ordering::SeqCst) {
+                    if stop() {
+                        self.server.stop();
+                    }
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            });
+            let tried = self.answers(stop);
+            done.store(true, Ordering::SeqCst);
+            self.server.stop();
+            tried
+        })
+    }
+
+    fn answers(&self, stop: Stop) -> (Tried, String) {
+        for (request, action) in TRIAL {
+            if stop() {
+                return (Tried::Later, "The window was opened.".to_owned());
+            }
+            match self.ask(request, &[], Shown::All) {
+                Ok(said) if said.calls.first().is_some_and(|call| call.name == action) => {}
+                Ok(_) => {
+                    let why = format!("It doesn't name {action} when it should.");
+                    return (Tried::Fails(why.clone()), why);
+                }
+                Err(why) => return (Tried::Later, why),
+            }
+        }
+        (Tried::Works, String::new())
+    }
+}
+
+/// Tries `new`. When it doesn't answer, `old` tells whose fault that is: if
+/// that one still does, the new one is no good, and otherwise the computer may
+/// just be out of memory.
+fn better(new: &Brain, old: Option<Brain>, stop: Stop) -> Tried {
+    match new.try_out(stop) {
+        (Tried::Later, why) if !stop() => match old.map(|old| old.try_out(stop).0) {
+            Some(Tried::Works) => Tried::Fails(why),
+            _ => Tried::Later,
+        },
+        (tried, _) => tried,
+    }
+}
+
+pub struct Model {
+    /// The program that runs a downloaded model. Without it, the model is the
+    /// one the environment named, and stays that.
+    program: Option<PathBuf>,
+    /// The release in use, once it was asked for, by the files it is made of.
+    brain: Mutex<Option<(Files, Arc<Brain>)>>,
+    #[cfg(feature = "speech")]
+    ears: Option<Arc<ears::Ears>>,
+    voice: Option<voice::Voice>,
+}
+
+impl Model {
+    /// The one the environment names. When it names only the program, the
+    /// model is the one that was downloaded.
+    pub fn from_env() -> Option<Self> {
+        let path = |name| std::env::var_os(name).map(PathBuf::from);
+        let program = path("SAJILO_ASSISTANT_SERVER")?;
+        let Some(model) = path("SAJILO_ASSISTANT_MODEL") else {
+            return Some(Self {
+                program: Some(program),
+                brain: Mutex::default(),
+                #[cfg(feature = "speech")]
+                ears: Some(Arc::new(ears::Ears::downloaded())),
+                voice: voice::Voice::downloaded(),
+            });
+        };
+        let start = server::llama(program, model, path("SAJILO_ASSISTANT_TRAINED"));
+        let model = Self::new(start, PATIENCE, ANSWERING)
+            .inspect_err(|error| eprintln!("The assistant's model can't be used: {error}"))
+            .ok()?;
+        #[cfg(feature = "speech")]
+        if !cfg!(test)
+            && let Some(ears) = model.ears.clone()
+        {
+            std::thread::spawn(move || ears.prepare());
+        }
+        Some(model)
+    }
+
+    fn new(start: Start, patience: Patience, answering: Duration) -> Result<Self> {
+        let brain = Brain::new(start, Words::built_in()?, patience, answering)?;
+        Ok(Self {
+            program: None,
+            brain: Mutex::new(Some((Files::default(), Arc::new(brain)))),
+            #[cfg(feature = "speech")]
+            ears: ears::Ears::from_env().map(Arc::new),
+            voice: voice::Voice::from_env(),
+        })
+    }
+
+    fn held(&self) -> MutexGuard<'_, Option<(Files, Arc<Brain>)>> {
+        self.brain.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The model to ask now. After an update that is another one, and the
+    /// program with the old one ends here.
+    fn brain(&self) -> Result<Arc<Brain>> {
+        let mut held = self.held();
+        let Some(program) = &self.program else {
+            return held
+                .as_ref()
+                .map(|(_, brain)| Arc::clone(brain))
+                .ok_or_else(|| "There is no model.".to_owned());
+        };
+        let files = parts::get()
+            .and_then(|parts| parts.files(AssistantPart::Understands))
+            .ok_or("Understanding isn't on this computer.")?;
+        if let Some((of, brain)) = held.as_ref()
+            && *of == files
+        {
+            return Ok(Arc::clone(brain));
+        }
+        let brain = Arc::new(Brain::of(program, &files)?);
+        *held = Some((files, Arc::clone(&brain)));
+        Ok(brain)
+    }
+
+    fn ask(&self, request: &str, done: &[Step], shown: Shown) -> Result<Said> {
+        self.brain()?.ask(request, done, shown)
+    }
+
+    /// Stops the program, if it runs. The next question starts it again.
+    fn stop(&self) {
+        let brain = self.held().as_ref().map(|(_, brain)| Arc::clone(brain));
+        if let Some(brain) = brain {
+            brain.server.stop();
+        }
+    }
 }
 
 impl Engine for Model {
@@ -127,18 +279,20 @@ impl Engine for Model {
     }
 
     fn wake(&self) {
-        let (server, asker) = (Arc::clone(&self.server), Arc::clone(&self.asker));
+        let Ok(brain) = self.brain() else {
+            return;
+        };
         std::thread::spawn(move || {
             // Nobody is waiting for this. If it fails, the first real
             // question finds out and says so.
-            if let Ok(at) = server.address() {
-                let _ = asker.ask(&at, FIRST, &[], Shown::All);
+            if let Ok(at) = brain.server.address() {
+                let _ = brain.asker.ask(&at, FIRST, &[], Shown::All);
             }
         });
     }
 
     fn rest(&self) {
-        self.server.stop();
+        self.stop();
         #[cfg(feature = "speech")]
         if let Some(ears) = &self.ears {
             ears.rest();
@@ -151,12 +305,59 @@ impl Engine for Model {
     }
 
     fn speaking(&self) -> Option<&dyn Speaking> {
-        self.voice.as_ref().map(|voice| voice as &dyn Speaking)
+        self.voice
+            .as_ref()
+            .filter(|voice| voice.is_here())
+            .map(|voice| voice as &dyn Speaking)
     }
 
     /// The file is on this computer already: the environment names it.
     fn is_complete(&self) -> bool {
-        true
+        self.program.is_none()
+    }
+
+    fn try_out(&self, part: AssistantPart, files: &Files, stop: Stop) -> Tried {
+        match part {
+            AssistantPart::Understands => {
+                let Some(program) = &self.program else {
+                    return Tried::Later;
+                };
+                // The memory for two is more than many computers have.
+                self.stop();
+                match Brain::of(program, files) {
+                    Ok(new) => {
+                        let old = parts::get()
+                            .and_then(|parts| parts.files(part))
+                            .and_then(|files| Brain::of(program, &files).ok());
+                        better(&new, old, stop)
+                    }
+                    Err(why) => Tried::Fails(why),
+                }
+            }
+            #[cfg(feature = "speech")]
+            AssistantPart::Hears => {
+                self.ears
+                    .as_ref()
+                    .map_or(Tried::Later, |ears| match ears.try_out(files) {
+                        Ok(()) => Tried::Works,
+                        Err(why) => Tried::Fails(why),
+                    })
+            }
+            // This build can't, so it has no use for it either.
+            #[cfg(not(feature = "speech"))]
+            AssistantPart::Hears => Tried::Works,
+            AssistantPart::ManVoice | AssistantPart::WomanVoice => {
+                let Some(program) = voice::Voice::program() else {
+                    return Tried::Later;
+                };
+                let files = files.clone();
+                match voice::Voice::with(program, move || Some(files.clone())).say("नमस्ते")
+                {
+                    Ok(_) => Tried::Works,
+                    Err(why) => Tried::Fails(why),
+                }
+            }
+        }
     }
 }
 

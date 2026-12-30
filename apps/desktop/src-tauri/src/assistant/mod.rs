@@ -20,6 +20,7 @@ mod model;
 pub mod numbers;
 pub mod own;
 pub mod parts;
+pub mod releases;
 #[cfg(debug_assertions)]
 mod stand_in;
 pub mod steps;
@@ -29,10 +30,11 @@ use std::sync::OnceLock;
 use std::sync::{Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
-use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone};
+use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone, AssistantPart};
 use sajilo_core::NepaliDate;
 use sajilo_core::planner::{DayPlan, PlanTime};
 
+use parts::{Files, Tried};
 use steps::{Reading, Step};
 
 type Result<T> = std::result::Result<T, String>;
@@ -84,6 +86,18 @@ pub trait Engine: Send + Sync {
     /// How it says an answer aloud, if it can.
     fn speaking(&self) -> Option<&dyn Speaking> {
         None
+    }
+
+    /// Whether a new release of `part` works, before it takes the place of the
+    /// one in use. May take a minute, and gives up soon after `stop` says so.
+    fn try_out(
+        &self,
+        part: AssistantPart,
+        files: &Files,
+        stop: &(dyn Fn() -> bool + Sync),
+    ) -> Tried {
+        let _ = (part, files, stop);
+        Tried::Works
     }
 
     /// Whether it has all it needs to understand, with nothing to download.

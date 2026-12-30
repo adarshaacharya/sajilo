@@ -15,6 +15,7 @@ use sajilo_api::assistant::{
     AssistantBill, AssistantDocument, AssistantHeard, AssistantList, AssistantLook,
     AssistantMicrophone, AssistantPart, AssistantPlan, AssistantSettingName, AssistantValue,
 };
+use sajilo_api::assistant_releases::{FileRole, Release, ReleaseFile};
 use sajilo_api::rashifal::RashiSign;
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
@@ -36,12 +37,27 @@ const MB: u64 = 1024 * 1024;
 /// watch. A file called `offline` or `full` in their folder makes it act as
 /// if the internet were away or the disk full.
 impl Source for StandIn {
-    fn size(&self, part: AssistantPart) -> u64 {
-        match part {
-            AssistantPart::Understands => 5 * MB,
-            AssistantPart::Hears => 4 * MB,
-            AssistantPart::ManVoice | AssistantPart::WomanVoice => MB,
-        }
+    fn release(&self, part: AssistantPart) -> Option<Release> {
+        let (name, size) = match part {
+            AssistantPart::Understands => ("understands", 5 * MB),
+            AssistantPart::Hears => ("hears", 4 * MB),
+            AssistantPart::ManVoice => ("man-voice", MB),
+            AssistantPart::WomanVoice => ("woman-voice", MB),
+        };
+        Some(Release {
+            version: "1.0".to_owned(),
+            min_app: None,
+            files: vec![ReleaseFile {
+                role: FileRole::Model,
+                sha256: name.to_owned(),
+                size,
+                urls: Vec::new(),
+            }],
+        })
+    }
+
+    fn is_limited(&self, folder: &Path) -> bool {
+        folder.join("limited").exists()
     }
 
     fn room(&self, folder: &Path) -> u64 {
@@ -54,20 +70,20 @@ impl Source for StandIn {
 
     fn fetch(
         &self,
-        part: AssistantPart,
+        file: &ReleaseFile,
         to: &Path,
         stop: &AtomicBool,
-        more: &dyn Fn(),
+        more: &(dyn Fn() + Sync),
     ) -> std::result::Result<(), Broke> {
         let other = |error: std::io::Error| Broke::Other(error.to_string());
-        let mut file = OpenOptions::new()
+        let mut here = OpenOptions::new()
             .create(true)
             .append(true)
             .open(to)
             .map_err(other)?;
-        let mut left = self
-            .size(part)
-            .saturating_sub(file.metadata().map_err(other)?.len());
+        let mut left = file
+            .size
+            .saturating_sub(here.metadata().map_err(other)?.len());
         while left > 0 {
             if stop.load(Ordering::SeqCst) {
                 return Err(Broke::Stopped);
@@ -76,7 +92,7 @@ impl Source for StandIn {
                 return Err(Broke::Offline);
             }
             let some = left.min(MB / 10);
-            file.write_all(&vec![0; usize::try_from(some).unwrap_or(0)])
+            here.write_all(&vec![0; usize::try_from(some).unwrap_or(0)])
                 .map_err(other)?;
             left -= some;
             more();

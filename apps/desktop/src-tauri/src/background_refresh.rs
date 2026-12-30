@@ -29,6 +29,7 @@ async fn refresh(app: &AppHandle<Wry>) {
     // cycle should apply to the fetches below. Usually a 304, or skipped
     // until its own schedule comes round.
     crate::remote_config::refresh(app, false).await;
+    commands::assistant::look_for_updates();
 
     let news_enabled = enabled(app, prefs::NEWS_ENABLED);
     let weather_enabled = enabled(app, prefs::WEATHER_ENABLED);

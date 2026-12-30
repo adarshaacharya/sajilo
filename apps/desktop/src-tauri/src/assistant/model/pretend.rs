@@ -233,10 +233,18 @@ fn serve() {
         std::thread::sleep(Duration::from_secs(60));
     }
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).unwrap();
-    run(&listener, |_| match how.as_str() {
+    run(&listener, |asked| match how.as_str() {
         "crashes once" if before == 0 => std::process::exit(9),
         "always crashes" => std::process::exit(9),
         "hangs once" if before == 0 => Answer::Hang,
+        "hangs" => Answer::Hang,
+        "answers rightly" => {
+            let (_, action) = super::TRIAL
+                .into_iter()
+                .find(|(request, _)| asked.body.contains(request))
+                .unwrap();
+            calls(&[(action, json!({}))])
+        }
         _ => word("none"),
     });
 }

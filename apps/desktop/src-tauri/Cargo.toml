@@ -106,6 +106,9 @@ window-vibrancy = "0.6"
 # the build through Tauri.
 [target."cfg(target_os = \"windows\")".dependencies]
 winreg = "0.55"
+# Whether the internet connection is metered; see `system::limited`. The version
+# the notifications already bring.
+windows = { version = "0.61", features = ["Networking_Connectivity"] }
 
 # Focus asks the desktop session how long input has been idle. Already in the
 # Linux build through the notification plugin, so this adds no new crates.
