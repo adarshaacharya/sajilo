@@ -50,6 +50,17 @@
   --font-mono: var(--mono);
   --spacing-gutter: var(--gutter);
   --ease-site: var(--ease);
+  --animate-nudge: nudge 2.2s var(--ease) infinite;
+}
+@keyframes nudge {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 7px;
+  }
 }
 
 :root {
@@ -114,6 +125,10 @@
   --tempo-tyre: #050506;
   --sign: #e8b84f;
   --sign-shade: #a5322a;
+  /* The gold threads on /assistant, and the sun behind them. */
+  --thread: #f2c566;
+  --thread-dim: #5a4826;
+  --thread-sun: #e2552f;
   --mist-haze: #1b1b20;
   --mist-far: #17171b;
   --mist-middle: #121215;
@@ -171,6 +186,9 @@
   --tempo-tyre: #2a2822;
   --sign: #c4392c;
   --sign-shade: #e6b34a;
+  --thread: #8a5a08;
+  --thread-dim: #cdb98e;
+  --thread-sun: #f0653a;
   --mist-haze: #dcd9d2;
   --mist-far: #d6d2c8;
   --mist-middle: #e2ddd3;
@@ -223,6 +241,9 @@
     --tempo-tyre: #2a2822;
     --sign: #c4392c;
     --sign-shade: #e6b34a;
+    --thread: #8a5a08;
+    --thread-dim: #cdb98e;
+    --thread-sun: #f0653a;
     --mist-haze: #dcd9d2;
     --mist-far: #d6d2c8;
     --mist-middle: #e2ddd3;

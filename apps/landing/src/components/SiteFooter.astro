@@ -1,11 +1,17 @@
 ---
 import Mountains from "./Mountains.astro";
 import { BINDU, PAINTED } from "../lib/goodbye";
+
+interface Props {
+  /** Off on a page that ends on mountains of its own. */
+  hills?: boolean;
+}
+const { hills = true } = Astro.props;
 ---
 
-<footer class="footer">
+<footer class:list={["footer", { bare: !hills }]}>
   <!-- The page ends on the hills: the nearest is the footer's own ground. -->
-  <div class="footer-hills"><Mountains id="foot" top={256} bottom={812} mist sun tempo /></div>
+  {hills && <div class="footer-hills"><Mountains id="foot" top={256} bottom={812} mist sun tempo /></div>}
   <div class="footer-ground">
     <div class="wrap footer-grid">
       <div class="footer-brand">
@@ -54,6 +60,9 @@ import { BINDU, PAINTED } from "../lib/goodbye";
     position: relative;
     z-index: 1;
     margin-top: clamp(24px, 3vw, 48px);
+  }
+  .bare {
+    margin-top: 0;
   }
   .footer-hills {
     display: flex;
