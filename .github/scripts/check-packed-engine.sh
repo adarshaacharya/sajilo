@@ -17,7 +17,7 @@ check() { # <installer> <folder it was unpacked into>
     echo "::error::$(basename "$1") has no engine folder"
     exit 1
   fi
-  echo "== $(basename "$1"), $(du -h "$1" | cut -f1) =="
+  echo "== $(basename "$1"), $(du -sh "$1" | cut -f1) =="
   "$root/engine/check.sh" "$engine"
 }
 
@@ -37,7 +37,11 @@ while read -r installer; do
       ;;
     *.exe) 7z x -y -o"$(cygpath -w "$to")" "$(cygpath -w "$installer")" >/dev/null ;;
     *.deb) dpkg-deb -x "$installer" "$to" ;;
-    *.rpm) (cd "$to" && rpm2cpio "$installer" | cpio -idm --quiet) ;;
+    *.rpm)
+      # It calls every package of Tauri's a failure, after unpacking all of it.
+      # What is missing is noticed below.
+      (cd "$to" && { rpm2cpio "$installer" || true; } | cpio -idm --quiet)
+      ;;
     *.AppImage) (cd "$to" && chmod +x "$installer" && "$installer" --appimage-extract >/dev/null) ;;
   esac
   check "$installer" "$to"
