@@ -863,6 +863,20 @@
       "word": ""
     }
   },
+  "police ko number": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "kind": "phone",
+            "name": "Police"
+          },
+          "name": "find_contact"
+        }
+      ],
+      "word": ""
+    }
+  },
   "police lai phone kasari garne": {
     "first": {
       "calls": [
@@ -1160,6 +1174,20 @@
         {
           "args": {},
           "name": "nepse_index"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "प्रहरीको नम्बर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "kind": "phone",
+            "name": "Police"
+          },
+          "name": "find_contact"
         }
       ],
       "word": ""
