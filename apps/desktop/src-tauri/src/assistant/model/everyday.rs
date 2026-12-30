@@ -404,7 +404,7 @@ fn what_the_model_said_comes_to_the_right_thing() {
 #[test]
 #[ignore = "needs the real model; writes down what it said"]
 fn ask_the_real_model() {
-    let model = Model::from_env().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
+    let model = Model::here().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
     let only = std::env::var("SAJILO_ASSISTANT_LIST").unwrap_or_default();
     for (list, file) in LISTS.iter().filter(|(list, _)| list.starts_with(&only)) {
         ask_all(&model, list, file);
@@ -457,7 +457,7 @@ fn ask_the_real_model_what_was_heard() {
     let mut came: BTreeMap<String, String> = read("came.json")
         .map(|came| serde_json::from_str(&came).unwrap())
         .unwrap_or_default();
-    let model = Model::from_env().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
+    let model = Model::here().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
     for text in texts {
         let came_to = outcome(&text, |text, shown| model.ask(text, &[], shown));
         came.insert(text, came_to);

@@ -107,7 +107,7 @@ fn words(reply: &AssistantReply) -> Option<String> {
 #[test]
 #[ignore = "needs the real model"]
 fn go_through_several() {
-    let model = Model::from_env().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
+    let model = Model::here().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
     let list = std::fs::read_to_string(fixture("several.tsv")).unwrap();
     let (mut right, mut all) = (0, 0);
     for line in list.lines().filter(|line| !line.starts_with('#')) {

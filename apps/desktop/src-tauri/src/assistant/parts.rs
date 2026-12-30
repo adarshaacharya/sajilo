@@ -12,7 +12,7 @@
 //! the one thing an update changes, at its very end: until the new release is
 //! whole and has been tried, the old one goes on working.
 //!
-//! Where the parts come from is a [`Source`]. No released build has one yet.
+//! Where the parts come from is a [`Source`].
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -142,6 +142,13 @@ struct Note {
 }
 
 impl Note {
+    fn in_folder(folder: &Path) -> Self {
+        fs::read(folder.join(NOTE))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
     /// Whether a release kept here has a file by this name.
     fn uses(&self, sha256: &str) -> bool {
         self.here
@@ -244,10 +251,7 @@ impl Parts {
         changed: impl Fn(&AssistantParts) + Send + Sync + 'static,
         try_out: impl Fn(AssistantPart, &Files) -> Tried + Send + Sync + 'static,
     ) -> Self {
-        let mut note: Note = fs::read(folder.join(NOTE))
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default();
+        let mut note = Note::in_folder(&folder);
         let whole = |release: &Release| {
             release
                 .files
@@ -323,7 +327,6 @@ impl Parts {
     }
 
     /// The files of the voice answers are spoken in, if it is here.
-    #[cfg_attr(not(debug_assertions), allow(dead_code))] // no released engine speaks yet
     pub fn voice_files(&self) -> Option<Files> {
         let voice = lock(&self.now).voice();
         self.files(voice)
@@ -1140,16 +1143,21 @@ impl Parts {
 }
 
 /// Where this build gets the parts from: the signed list, once there is
-/// something in it, and in a development build otherwise the stand-in.
-pub fn source() -> Option<&'static dyn Source> {
+/// something in it, and in a development build otherwise the stand-in. Whoever
+/// has the assistant in `folder` keeps it, even if the list should be empty.
+pub fn source(folder: &Path) -> Option<&'static dyn Source> {
     use super::releases::Listed;
     if Listed.release(Understands).is_some() {
         return Some(&Listed);
     }
-    #[cfg(debug_assertions)]
-    return Some(&super::stand_in::StandIn);
-    #[cfg(not(debug_assertions))]
-    None
+    if cfg!(debug_assertions) {
+        #[cfg(debug_assertions)]
+        return Some(&super::stand_in::StandIn);
+    }
+    Note::in_folder(folder)
+        .here
+        .contains_key(&Understands)
+        .then_some(&Listed)
 }
 
 // With the stand-in as the source, which a release build doesn't have.

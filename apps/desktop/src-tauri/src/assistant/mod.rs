@@ -6,11 +6,13 @@
 //! which engine is behind them, so one can be swapped for another here, in
 //! [`engine`], and nowhere else.
 //!
-//! No engine ships yet. A released build has none, and then there is no
-//! button, tray item, setting or shortcut either: every one of them asks
-//! [`engine`] first. A development build has the model ([`model`]) when it is
-//! told where one is, and otherwise a stand-in that knows a few fixed
-//! sentences ([`stand_in`]), so the window can be tried and tested.
+//! An installed Sajilo has the model ([`model`]), as soon as there is one to
+//! download or it is here already ([`parts`]). Until then it has no engine,
+//! and no button, tray item, setting or shortcut either: every one of them
+//! asks [`engine`] first. A development build has the model when it is told
+//! where the program for it is ([`programs`]), and otherwise a stand-in that
+//! knows a few fixed sentences ([`stand_in`]), so the window can be tried and
+//! tested.
 
 #[cfg(feature = "speech")]
 pub mod clip;
@@ -18,20 +20,18 @@ pub mod deeds;
 pub mod gate;
 pub mod meant;
 pub mod microphone;
-#[cfg(debug_assertions)]
 mod model;
 pub mod numbers;
 pub mod own;
 pub mod parts;
+pub mod programs;
 pub mod releases;
 pub mod sharing;
 #[cfg(debug_assertions)]
 mod stand_in;
 pub mod steps;
 
-#[cfg(debug_assertions)]
-use std::sync::OnceLock;
-use std::sync::{Condvar, Mutex, PoisonError};
+use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone, AssistantPart};
@@ -151,20 +151,25 @@ pub trait Speaking: Send + Sync {
     fn say(&self, text: &str) -> Result<Vec<u8>>;
 }
 
-/// The engine this build has.
-#[cfg(debug_assertions)]
+/// The engine this Sajilo has for its user: none while there is nothing to
+/// offer, which [`parts`] knows once Sajilo has started.
 pub fn engine() -> Option<&'static dyn Engine> {
-    static MODEL: OnceLock<Option<model::Model>> = OnceLock::new();
-    let model = MODEL.get_or_init(model::Model::from_env).as_ref();
-    model
-        .map(|model| model as &dyn Engine)
-        .or(Some(&stand_in::StandIn))
+    if cfg!(debug_assertions) || parts::get().is_some() {
+        built()
+    } else {
+        None
+    }
 }
 
-/// The engine this build has: none yet.
-#[cfg(not(debug_assertions))]
-pub const fn engine() -> Option<&'static dyn Engine> {
-    None
+/// The engine it could have, offered or not. Before the first call,
+/// [`programs::are_with`] has to say where the programs are.
+pub fn built() -> Option<&'static dyn Engine> {
+    static MODEL: OnceLock<Option<model::Model>> = OnceLock::new();
+    let model = MODEL.get_or_init(model::Model::here).as_ref();
+    let model = model.map(|model| model as &dyn Engine);
+    #[cfg(debug_assertions)]
+    let model = model.or(Some(&stand_in::StandIn));
+    model
 }
 
 /// How the user ended a spoken request before it ended by itself.

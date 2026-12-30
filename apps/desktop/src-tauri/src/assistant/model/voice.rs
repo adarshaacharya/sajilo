@@ -2,11 +2,10 @@
 //!
 //! The voice is Piper, a program of its own that is given the text and gives
 //! back the sound. It has a stricter licence than Sajilo (GPL 3), so it is
-//! never built in, only started. In a development build it is used when these
-//! two name the program and a Nepali voice:
+//! never built in, only started. A development build can be given a voice
+//! that wasn't downloaded, beside the program (see [`programs`]):
 //!
 //! ```sh
-//! SAJILO_ASSISTANT_VOICE=/path/to/piper \
 //! SAJILO_ASSISTANT_VOICE_MODEL=/path/to/voice.onnx
 //! ```
 
@@ -17,8 +16,8 @@ use std::time::{Duration, Instant};
 
 use sajilo_core::numerals::to_devanagari_digits;
 
-use super::server::without_a_window;
 use crate::assistant::parts::{self, Files};
+use crate::assistant::programs::{self, Program};
 use crate::assistant::{Result, Speaking};
 
 /// An answer is one or two short sentences. One that takes longer than this
@@ -32,18 +31,22 @@ pub struct Voice {
 }
 
 impl Voice {
+    /// The one the environment names.
+    #[cfg(debug_assertions)]
     pub fn from_env() -> Option<Self> {
         let model = std::env::var_os("SAJILO_ASSISTANT_VOICE_MODEL")?.into();
         let files = Files {
             model,
             ..Files::default()
         };
-        Some(Self::with(Self::program()?, move || Some(files.clone())))
+        Some(Self::with(Program::Speaks.path()?, move || {
+            Some(files.clone())
+        }))
     }
 
     /// The voice that was downloaded and chosen, whichever that is.
     pub fn downloaded() -> Option<Self> {
-        Some(Self::with(Self::program()?, || {
+        Some(Self::with(Program::Speaks.path()?, || {
             parts::get().and_then(|parts| parts.voice_files())
         }))
     }
@@ -56,10 +59,6 @@ impl Voice {
             program,
             files: Box::new(files),
         }
-    }
-
-    pub fn program() -> Option<PathBuf> {
-        std::env::var_os("SAJILO_ASSISTANT_VOICE").map(PathBuf::from)
     }
 
     pub fn is_here(&self) -> bool {
@@ -103,9 +102,7 @@ impl Speaking for Voice {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        without_a_window(&mut command);
-        let mut running = command
-            .spawn()
+        let mut running = programs::start(&mut command)
             .map_err(|error| format!("The voice couldn't be started: {error}"))?;
         // Dropped at once, which tells it that this was all.
         let given = running

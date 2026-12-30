@@ -17,6 +17,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use crate::assistant::programs;
+
 type Result<T> = std::result::Result<T, String>;
 
 /// Where a running server is, and what it asks to be shown.
@@ -111,11 +113,12 @@ impl Server {
     fn start(&self) -> Result<Running> {
         let port = free_port().map_err(|error| error.to_string())?;
         let key = uuid::Uuid::new_v4().simple().to_string();
-        let program = without_a_window(&mut (self.start)(port, &key))
+        let mut command = (self.start)(port, &key);
+        command
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
+            .stderr(Stdio::null());
+        let program = programs::start(&mut command)
             .map_err(|error| format!("The assistant's model couldn't be started: {error}"))?;
         let mut running = Running {
             watch: outlived(program.id()),
@@ -233,18 +236,6 @@ fn is_ready(port: u16) -> bool {
     ask().unwrap_or(false)
 }
 
-/// Windows opens a black window for a program like these, on top of whatever
-/// the user is doing.
-pub fn without_a_window(command: &mut Command) -> &mut Command {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    command
-}
-
 /// Sajilo can be killed, and then has no chance to stop the program, which
 /// would keep its two gigabytes until the next restart. So a shell that does
 /// nothing holds the other end of a pipe: when Sajilo is gone, however it
@@ -260,8 +251,7 @@ fn outlived(program: u32) -> Option<Child> {
         .ok()
 }
 
-/// Windows ties programs together with a job object, which needs a crate this
-/// doesn't have yet. Settle that before the model reaches a released build.
+/// There, [`programs::start`] sees to it.
 #[cfg(not(unix))]
 const fn outlived(_program: u32) -> Option<Child> {
     None

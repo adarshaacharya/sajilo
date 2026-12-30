@@ -27,10 +27,11 @@ use crate::assistant::meant::{Meant, Saved, SavedBill, Understood};
 use crate::assistant::microphone::{self, Access};
 use crate::assistant::own::{Kept, Own, STOPWATCH};
 use crate::assistant::parts::{self, Parts, Tried};
+use crate::assistant::programs;
 use crate::assistant::releases;
 use crate::assistant::sharing::Ending;
 use crate::assistant::steps::Steps;
-use crate::assistant::{End, Ends, Engine, Heard, Request, engine, meant, numbers};
+use crate::assistant::{End, Ends, Engine, Heard, Request, built, engine, meant, numbers};
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{
     ask_place, ask_sharing, focus, keeper, notes as note_commands, notify, own_settings, plans,
@@ -84,18 +85,22 @@ static PRESSED_AT: Mutex<Option<Instant>> = Mutex::new(None);
 /// last run of the app left unfinished.
 pub fn open_parts(app: &AppHandle<Wry>) {
     releases::this_is(app.package_info().version.to_string());
-    let (Some(source), Some(_)) = (parts::source(), engine()) else {
-        return;
-    };
+    if let Ok(resources) = app.path().resource_dir() {
+        programs::are_with(&resources);
+    }
     // The local folder, not the one that follows a Windows account around:
     // the parts are large, and can be downloaded again.
     let Ok(folder) = app.path().app_local_data_dir() else {
         return;
     };
+    let folder = folder.join("assistant");
+    let (Some(source), Some(_)) = (parts::source(&folder), built()) else {
+        return;
+    };
     let (pages, window) = (app.clone(), app.clone());
     let parts = parts::open_once(|| {
         Parts::open(
-            folder.join("assistant"),
+            folder,
             source,
             move |state| {
                 let _ = pages.emit(PARTS_CHANGED, state);

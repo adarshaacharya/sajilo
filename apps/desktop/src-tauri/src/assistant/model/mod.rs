@@ -6,8 +6,9 @@
 //! and pages, [`super::meant`] checks the result against the user's plans, and
 //! a change waits in [`super::gate`] for a yes.
 //!
-//! For development builds only, until there is a model to download: it is used
-//! when these two name a llama.cpp server and a model file.
+//! The program that runs it comes with Sajilo ([`super::programs`]) and the
+//! model is downloaded ([`super::parts`]). A development build can be given a
+//! model that wasn't:
 //!
 //! ```sh
 //! SAJILO_ASSISTANT_SERVER=/path/to/llama-server \
@@ -15,9 +16,7 @@
 //! ```
 //!
 //! With `SAJILO_ASSISTANT_TRAINED` too, that file is put on top of the model,
-//! as in a release that has them apart. With the server alone, the model is the
-//! one that was downloaded, and changes with an update; see
-//! [`super::releases`].
+//! as in a release that has them apart.
 
 mod asking;
 mod changes;
@@ -29,7 +28,7 @@ mod everyday;
 #[cfg(test)]
 mod pretend;
 mod reading;
-mod server;
+pub mod server;
 #[cfg_attr(not(feature = "speech"), allow(dead_code))] // its tests need no microphone
 #[cfg(any(test, feature = "speech"))]
 mod spoken;
@@ -47,6 +46,7 @@ use server::{Patience, Server, Start};
 #[cfg(feature = "speech")]
 use super::Hearing;
 use super::parts::{self, Files, Tried};
+use super::programs::Program;
 use super::steps::{Reading, Step};
 use super::{Engine, Request, Result, Speaking};
 
@@ -192,33 +192,36 @@ pub struct Model {
 }
 
 impl Model {
-    /// The one the environment names. When it names only the program, the
-    /// model is the one that was downloaded.
-    pub fn from_env() -> Option<Self> {
-        let path = |name| std::env::var_os(name).map(PathBuf::from);
-        let program = path("SAJILO_ASSISTANT_SERVER")?;
-        let Some(model) = path("SAJILO_ASSISTANT_MODEL") else {
-            return Some(Self {
-                program: Some(program),
-                brain: Mutex::default(),
-                #[cfg(feature = "speech")]
-                ears: Some(Arc::new(ears::Ears::downloaded())),
-                voice: voice::Voice::downloaded(),
-            });
-        };
-        let start = server::llama(program, model, path("SAJILO_ASSISTANT_TRAINED"));
+    /// The one this Sajilo can run, with what was downloaded for it. Without
+    /// the program there is none.
+    pub fn here() -> Option<Self> {
+        let program = Program::RunsTheModel.path()?;
+        #[cfg(debug_assertions)]
+        if let Some(model) = std::env::var_os("SAJILO_ASSISTANT_MODEL") {
+            return Self::from_env(program, model.into());
+        }
+        Some(Self {
+            program: Some(program),
+            brain: Mutex::default(),
+            #[cfg(feature = "speech")]
+            ears: ears::Ears::downloaded().map(Arc::new),
+            voice: voice::Voice::downloaded(),
+        })
+    }
+
+    /// With the models the environment names.
+    #[cfg(debug_assertions)]
+    fn from_env(program: PathBuf, model: PathBuf) -> Option<Self> {
+        let trained = std::env::var_os("SAJILO_ASSISTANT_TRAINED").map(PathBuf::from);
+        let start = server::llama(program, model, trained);
         let model = Self::new(start, PATIENCE, ANSWERING)
             .inspect_err(|error| eprintln!("The assistant's model can't be used: {error}"))
             .ok()?;
-        #[cfg(feature = "speech")]
-        if !cfg!(test)
-            && let Some(ears) = model.ears.clone()
-        {
-            std::thread::spawn(move || ears.prepare());
-        }
+        model.prepare_to_listen();
         Some(model)
     }
 
+    #[cfg(debug_assertions)]
     fn new(start: Start, patience: Patience, answering: Duration) -> Result<Self> {
         let brain = Brain::new(start, Words::built_in()?, patience, answering)?;
         Ok(Self {
@@ -228,6 +231,18 @@ impl Model {
             ears: ears::Ears::from_env().map(Arc::new),
             voice: voice::Voice::from_env(),
         })
+    }
+
+    /// Once, so that the first request isn't kept waiting; see
+    /// [`ears::Ears::prepare`].
+    #[allow(clippy::unused_self)] // without `speech`
+    fn prepare_to_listen(&self) {
+        #[cfg(feature = "speech")]
+        if !cfg!(test)
+            && let Some(ears) = self.ears.clone()
+        {
+            std::thread::spawn(move || ears.prepare());
+        }
     }
 
     fn held(&self) -> MutexGuard<'_, Option<(Files, Arc<Brain>)>> {
@@ -302,6 +317,7 @@ impl Engine for Model {
     }
 
     fn wake(&self) {
+        self.prepare_to_listen();
         let Ok(brain) = self.brain() else {
             return;
         };
@@ -316,10 +332,6 @@ impl Engine for Model {
 
     fn rest(&self) {
         self.stop();
-        #[cfg(feature = "speech")]
-        if let Some(ears) = &self.ears {
-            ears.rest();
-        }
     }
 
     #[cfg(feature = "speech")]
@@ -340,10 +352,8 @@ impl Engine for Model {
         let name = if self.program.is_some() {
             parts::get().and_then(|parts| parts.state().version)
         } else {
-            std::env::var_os("SAJILO_ASSISTANT_MODEL").and_then(|file| {
-                let name = PathBuf::from(file).file_stem()?.to_string_lossy().into();
-                Some(name)
-            })
+            std::env::var_os("SAJILO_ASSISTANT_MODEL")
+                .and_then(|file| Some(Path::new(&file).file_stem()?.to_string_lossy().into()))
         };
         plain(&name.unwrap_or_default())
     }
@@ -384,7 +394,7 @@ impl Engine for Model {
             #[cfg(not(feature = "speech"))]
             AssistantPart::Hears => Tried::Works,
             AssistantPart::ManVoice | AssistantPart::WomanVoice => {
-                let Some(program) = voice::Voice::program() else {
+                let Some(program) = Program::Speaks.path() else {
                     return Tried::Later;
                 };
                 let files = files.clone();

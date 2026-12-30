@@ -1,37 +1,41 @@
 //! Takes a request from the microphone and turns it into words, on this
 //! computer.
 //!
-//! Only with the `speech` feature, in a development build that is told where
-//! the listening model is:
+//! The microphone is Sajilo's. The words come from a program of its own that
+//! is given the sound, `engine/listener`, which says how the two talk. It runs
+//! only while the user speaks, so it takes no memory in between.
+//!
+//! A development build can be given a listening model that wasn't downloaded,
+//! beside the program (see [`programs`]):
 //!
 //! ```sh
 //! SAJILO_ASSISTANT_SPEECH=/path/to/speech.gguf \
 //! SAJILO_ASSISTANT_NAMES=/path/to/names.txt   # optional: names it may hear, one a line
 //! ```
 //!
-//! On a Mac the library needs macOS 10.15, and Tauri builds for older ones, so
-//! set `bundle.macOS.minimumSystemVersion` to `11.0` for such a build. The app
-//! also needs `NSMicrophoneUsageDescription`, and when it is signed with the
-//! hardened runtime, the `com.apple.security.device.audio-input` entitlement:
-//! without that one, macOS refuses the microphone and never asks.
+//! On a Mac the app needs `NSMicrophoneUsageDescription` (`Info.plist`) and,
+//! with the hardened runtime, the entitlement in `entitlements.plist`: without
+//! that one, macOS refuses the microphone and never asks.
 //!
 //! What was recorded is handed back with the words, only in memory, and
-//! [`crate::commands::ask_sharing`] lets go of it unless it may be shared. The
-//! model is loaded while the user speaks and let go of afterwards, so it takes
-//! no memory in between.
+//! [`crate::commands::ask_sharing`] lets go of it unless it may be shared.
 
+use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
-use std::sync::{Mutex, PoisonError, TryLockError};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
 use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone, AssistantPart};
-use transcribe_cpp::{Model, RunOptions, Session};
+use serde::Deserialize;
 
-use super::spoken::{RATE, Sofar, Spoken, Sure};
+use super::spoken::{Sofar, Spoken, Sure};
 use crate::assistant::parts::{self, Files};
+use crate::assistant::programs::{self, Program};
 use crate::assistant::{End, Ends, Heard, Hearing, Result};
 
 /// How often it looks whether the request is over.
@@ -44,9 +48,11 @@ const AGAIN: Duration = Duration::from_millis(400);
 /// People press Send on their last word, and the microphone is a moment
 /// behind: how much longer it listens after that.
 const LAST_WORD: Duration = Duration::from_millis(200);
-/// How long Sajilo waits, when it closes, for the model to be let go of. Only
-/// a request being turned into words right then takes any of it.
-const LETTING_GO: Duration = Duration::from_secs(5);
+/// To read the model. The first time on a Mac it builds what the graphics card
+/// runs, which takes about 20 seconds.
+const LOADING: Duration = Duration::from_secs(90);
+/// To turn the longest request into words, on a slow computer.
+const HEARING: Duration = Duration::from_secs(60);
 
 /// What the model is given to turn into words.
 enum Said {
@@ -56,62 +62,63 @@ enum Said {
 }
 
 pub struct Ears {
+    program: PathBuf,
     /// Asked each time: an update may have replaced them.
     files: Box<dyn Fn() -> Option<Files> + Send + Sync>,
     /// Held for as long as a model is loaded, so there is never a second one.
     loaded: Mutex<()>,
+    prepared: AtomicBool,
 }
 
 impl Ears {
+    #[cfg(debug_assertions)]
     pub fn from_env() -> Option<Self> {
         let files = Files {
             model: std::env::var_os("SAJILO_ASSISTANT_SPEECH")?.into(),
             names: std::env::var_os("SAJILO_ASSISTANT_NAMES").map(PathBuf::from),
             ..Files::default()
         };
-        Some(Self::with(move || Some(files.clone())))
+        Some(Self::with(Program::Listens.path()?, move || {
+            Some(files.clone())
+        }))
     }
 
     /// With the listening model that was downloaded.
-    pub fn downloaded() -> Self {
-        Self::with(|| parts::get().and_then(|parts| parts.files(AssistantPart::Hears)))
+    pub fn downloaded() -> Option<Self> {
+        Some(Self::with(Program::Listens.path()?, || {
+            parts::get().and_then(|parts| parts.files(AssistantPart::Hears))
+        }))
     }
 
-    fn with(files: impl Fn() -> Option<Files> + Send + Sync + 'static) -> Self {
+    fn with(program: PathBuf, files: impl Fn() -> Option<Files> + Send + Sync + 'static) -> Self {
         Self {
+            program,
             files: Box::new(files),
             loaded: Mutex::new(()),
+            prepared: AtomicBool::new(false),
         }
     }
 
     /// Whether another listening model can be loaded.
     pub fn try_out(&self, files: &Files) -> Result<()> {
         let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
-        Listener::load(&files.model, files.names.as_deref()).map(|mut listener| listener.warm_up())
+        Listener::load(&self.program, files).map(drop)
     }
 
-    /// Loads the model once and lets go of it. The first time on a computer,
-    /// and after an update of the library, a Mac builds what its graphics card
-    /// runs, which takes about 20 seconds: better now than while someone waits
-    /// for an answer. Any other time it takes a fraction of one.
+    /// Loads the model and lets go of it, once in a run of Sajilo and only when
+    /// it is here. The first time on a computer, and after an update of the
+    /// program, a Mac builds what its graphics card runs, which takes about 20
+    /// seconds: better now than while someone waits for an answer. Any other
+    /// time it takes a fraction of one.
     pub fn prepare(&self) {
         let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
-        // If it fails, the first real request says so.
-        if let Some(files) = (self.files)()
-            && let Ok(mut listener) = Listener::load(&files.model, None)
-        {
-            listener.warm_up();
+        if self.prepared.load(Ordering::Relaxed) {
+            return;
         }
-    }
-
-    /// Waits until no model is loaded, once whoever listens was told to stop.
-    /// On a Mac the library ends the program with a crash when one still is.
-    pub fn rest(&self) {
-        let since = Instant::now();
-        while matches!(self.loaded.try_lock(), Err(TryLockError::WouldBlock))
-            && since.elapsed() < LETTING_GO
-        {
-            std::thread::sleep(Duration::from_millis(10));
+        // If it fails, the first real request says so.
+        if let Some(files) = (self.files)() {
+            self.prepared.store(true, Ordering::Relaxed);
+            let _ = Listener::load(&self.program, &files);
         }
     }
 
@@ -129,8 +136,7 @@ impl Ears {
             return Ok(AssistantHeard::Cancelled.into());
         }
         let files = (self.files)().ok_or("Hearing isn't on this computer.")?;
-        let mut listener = Listener::load(&files.model, files.names.as_deref())?;
-        listener.warm_up();
+        let mut listener = Listener::load(&self.program, &files)?;
         let mut sure = Sure::default();
         loop {
             match said.recv() {
@@ -154,57 +160,101 @@ impl Ears {
     }
 }
 
-/// A model ready to listen, and the names it may hear.
+/// The program, with a model ready to listen. It ends with this.
 struct Listener {
-    session: Session,
-    options: RunOptions,
+    program: Child,
+    to: BufWriter<ChildStdin>,
+    answers: Receiver<String>,
+}
+
+/// A line of what the program says.
+#[derive(Deserialize)]
+struct Answer {
+    #[serde(default)]
+    ready: bool,
+    text: Option<String>,
+    error: Option<String>,
 }
 
 impl Listener {
     /// Reads two files, which can take a while or wait for the user's
     /// permission: never on the main thread.
-    fn load(model: &Path, names: Option<&Path>) -> Result<Self> {
-        transcribe_cpp::disable_logging();
-        let session = Model::load(model)
-            .and_then(|model| model.session())
-            .map_err(|error| error.to_string())?;
-        // It hears without them too, only names less well.
-        let names = names
-            .and_then(|path| std::fs::read_to_string(path).ok())
-            .unwrap_or_default();
-        Ok(Self {
-            session,
-            options: RunOptions {
-                vocabulary: names
-                    .lines()
-                    .map(str::trim)
-                    .filter(|name| !name.is_empty() && !name.starts_with('#'))
-                    .map(str::to_owned)
-                    .collect(),
-                ..RunOptions::default()
-            },
-        })
+    fn load(program: &Path, files: &Files) -> Result<Self> {
+        let mut command = Command::new(program);
+        command
+            .arg(&files.model)
+            .args(&files.names)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let mut program = programs::start(&mut command)
+            .map_err(|error| format!("The listening program couldn't be started: {error}"))?;
+        let (Some(to), Some(from)) = (program.stdin.take(), program.stdout.take()) else {
+            return Err("The listening program can't be talked to.".to_owned());
+        };
+        let (said, answers) = channel();
+        // Ends with the program, whose last word this waits for.
+        std::thread::spawn(move || {
+            for line in BufReader::new(from).lines().map_while(std::io::Result::ok) {
+                if said.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        let listener = Self {
+            program,
+            to: BufWriter::new(to),
+            answers,
+        };
+        if listener.answer(LOADING)?.ready {
+            Ok(listener)
+        } else {
+            Err("The listening program isn't the one it should be.".to_owned())
+        }
     }
 
-    /// Its first time takes most of a second, whatever it hears.
-    fn warm_up(&mut self) {
-        let _ = self.words(&vec![0.0; RATE as usize / 2]);
+    fn answer(&self, wait: Duration) -> Result<Answer> {
+        let line = self.answers.recv_timeout(wait).map_err(|error| {
+            match error {
+                RecvTimeoutError::Timeout => "The listening program took too long.",
+                RecvTimeoutError::Disconnected => "The listening program stopped working.",
+            }
+            .to_owned()
+        })?;
+        let answer: Answer = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        match answer.error {
+            Some(error) => Err(error),
+            None => Ok(answer),
+        }
     }
 
     fn words(&mut self, sound: &[f32]) -> Result<AssistantHeard> {
-        let text = self
-            .session
-            .run(sound, &self.options)
-            .map_err(|error| error.to_string())?
-            .text;
-        let text = text.trim();
+        self.give(sound)
+            .map_err(|_| "The listening program stopped working.")?;
+        let text = self.answer(HEARING)?.text.unwrap_or_default();
         Ok(if text.chars().any(char::is_alphanumeric) {
             AssistantHeard::Words {
-                text: text.to_owned(),
+                text: text.trim().to_owned(),
             }
         } else {
             AssistantHeard::Nothing
         })
+    }
+
+    fn give(&mut self, sound: &[f32]) -> std::io::Result<()> {
+        let many = u32::try_from(sound.len()).unwrap_or(u32::MAX);
+        self.to.write_all(&many.to_le_bytes())?;
+        for sample in sound {
+            self.to.write_all(&sample.to_le_bytes())?;
+        }
+        self.to.flush()
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        let _ = self.program.kill();
+        let _ = self.program.wait();
     }
 }
 
@@ -326,4 +376,61 @@ where
             None,
         )
         .map_err(|error| error.to_string())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::*;
+
+    /// A listening program that is this shell script.
+    fn listener(script: &str) -> Result<Listener> {
+        let folder = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir(&folder).unwrap();
+        let program = folder.join("listener");
+        std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let files = Files {
+            model: "speech.gguf".into(),
+            names: Some("names.txt".into()),
+            ..Files::default()
+        };
+        Listener::load(&program, &files)
+    }
+
+    #[test]
+    fn it_is_given_the_sound_and_gives_back_the_words() {
+        // Says what it was started with, and then how many bytes it was given.
+        let mut listener = listener(
+            r#"echo '{"ready":true}'
+            bytes=$(head -c 12 | wc -c)
+            echo "{\"text\":\" $* $((bytes)) \"}"
+            head -c 4 >/dev/null
+            echo '{"text":" . "}'
+            head -c 4 >/dev/null
+            echo '{"error":"too loud"}'"#,
+        )
+        .unwrap();
+        let words = AssistantHeard::Words {
+            text: "speech.gguf names.txt 12".to_owned(),
+        };
+        assert_eq!(listener.words(&[0.5, -0.5]), Ok(words));
+        assert_eq!(listener.words(&[]), Ok(AssistantHeard::Nothing));
+        assert_eq!(listener.words(&[]), Err("too loud".to_owned()));
+        // It has ended by now, as after a crash.
+        assert!(listener.words(&vec![0.5; 100_000]).is_err());
+    }
+
+    #[test]
+    fn one_that_does_not_start_or_has_no_model_says_so() {
+        assert_eq!(
+            listener(r#"echo '{"error":"no such file"}'"#).err(),
+            Some("no such file".to_owned())
+        );
+        assert!(listener("exit 1").is_err());
+        assert!(listener("echo hello").is_err());
+        assert!(listener(r#"echo '{"text":"hello"}'"#).is_err());
+        assert!(Listener::load(Path::new("/nowhere/listener"), &Files::default()).is_err());
+    }
 }
