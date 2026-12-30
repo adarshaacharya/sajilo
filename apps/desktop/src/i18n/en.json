@@ -2002,7 +2002,7 @@
   "notes.exported-all": "Exported {count} notes",
   "settings.shortcut-in-use": "Sajilo already uses these keys for something else. Record others.",
   "settings.ask-shortcut": "Ask shortcut",
-  "settings.ask-hint": "Opens over any app, ready to type. Press again to speak, or hold the keys while you speak.",
+  "settings.ask-hint": "Opens over any app, ready to type. Press again to speak.",
   "settings.ask-wayland": "On Wayland, add a system shortcut that runs: sajilo-desktop --ask",
   "assistant.ask": "Ask Sajilo",
   "assistant.placeholder": "Ask or tell Sajilo anything",
