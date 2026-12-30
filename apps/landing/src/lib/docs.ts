@@ -1,3 +1,4 @@
+import type { MarkdownHeading } from "astro";
 import { type CollectionEntry, getCollection } from "astro:content";
 
 export type Doc = CollectionEntry<"docs">;
@@ -9,6 +10,13 @@ export const SECTIONS = [
   { id: "help", label: "Help" },
 ] as const;
 
+/** The same guide for each system, in the order the switch shows them. */
+export const INSTALL_GUIDES = [
+  { id: "install-windows", label: "Windows" },
+  { id: "install-macos", label: "macOS" },
+  { id: "install-linux", label: "Linux" },
+] as const;
+
 /** Every page, in reading order: by section, then by `order`. */
 export async function orderedDocs(): Promise<Doc[]> {
   const docs = await getCollection("docs");
@@ -18,4 +26,66 @@ export async function orderedDocs(): Promise<Doc[]> {
 
 export function docHref(doc: Doc): string {
   return `/docs/${doc.id}`;
+}
+
+/** The page as Markdown, at an address of its own. */
+export function docMarkdownHref(doc: Doc): string {
+  return `${docHref(doc)}.md`;
+}
+
+/** Where the page's source is edited. */
+export function docEditUrl(doc: Doc): string {
+  return `https://github.com/adarshaacharya/sajilo/edit/main/apps/landing/src/content/docs/${doc.id}.md`;
+}
+
+/**
+ * The page as Markdown that stands on its own once pasted elsewhere: its title
+ * and summary first, links to this site written out in full, and none of the
+ * HTML that only lays the page out. A fold's label becomes a bold line, and
+ * steps get the numbers the page draws beside them.
+ */
+export function docMarkdown(doc: Doc): string {
+  let fenced = false;
+  let inSteps = false;
+  let step = 0;
+  const lines: string[] = [];
+  for (const line of (doc.body ?? "").split("\n")) {
+    if (line.trimStart().startsWith("```")) fenced = !fenced;
+    if (fenced) {
+      lines.push(line);
+      continue;
+    }
+    if (/^<div class="steps">/.test(line)) inSteps = true;
+    else if (/^<\/div>/.test(line)) inSteps = false;
+    if (/^<\/?(div|section|details)\b[^>]*>$/.test(line)) continue;
+    const label = line.match(/^<summary>(.*)<\/summary>$/)?.[1];
+    if (label) lines.push(`**${label}**`);
+    else if (inSteps && line.startsWith("### ")) lines.push(`### ${++step}. ${line.slice(4)}`);
+    else {
+      lines.push(
+        line
+          .replace(/<span aria-hidden="true"[^>]*><\/span>\s*/g, "")
+          .replaceAll("](/", "](https://sajilo.fyi/"),
+      );
+    }
+  }
+  const body = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return `# ${doc.data.title}\n\n${doc.data.description}\n\n${body}\n`;
+}
+
+export interface TocEntry {
+  slug: string;
+  text: string;
+  children: TocEntry[];
+}
+
+/** The page's sections, each with the subsections under it. */
+export function tocOf(headings: MarkdownHeading[]): TocEntry[] {
+  const toc: TocEntry[] = [];
+  for (const { depth, slug, text } of headings) {
+    const entry: TocEntry = { slug, text, children: [] };
+    if (depth === 2) toc.push(entry);
+    else if (depth === 3) toc.at(-1)?.children.push(entry);
+  }
+  return toc;
 }

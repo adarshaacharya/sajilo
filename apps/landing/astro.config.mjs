@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
+import codeBlocks from "./src/lib/code-blocks.mjs";
 import headingAnchors from "./src/lib/heading-anchors.mjs";
 
 export default defineConfig({
@@ -11,7 +12,16 @@ export default defineConfig({
   // A "#" after each docs heading, to link a section; see the plugin. Astro
   // gives headings their ids after user plugins run, so its own id step goes
   // first here.
-  markdown: { rehypePlugins: [rehypeHeadingIds, headingAnchors] },
+  markdown: {
+    rehypePlugins: [rehypeHeadingIds, headingAnchors],
+    // Both themes' colours go out as CSS variables; `layouts/Docs.astro` picks
+    // one by the page's theme.
+    shikiConfig: {
+      themes: { light: "github-light-default", dark: "github-dark-default" },
+      defaultColor: false,
+      transformers: [codeBlocks()],
+    },
+  },
   // The recording the page reads its numbers from lives in the showcase
   // package; Vite refuses to serve files outside the project root unless told.
   vite: { server: { fs: { allow: ["..", "../../data/config"] } } },

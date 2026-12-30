@@ -2,3 +2,8 @@
 # shows it rather than downloading it.
 /install/linux
   Content-Type: text/plain; charset=utf-8
+
+# The docs as Markdown, for copying and for tools; search engines get the pages.
+/docs/*.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex

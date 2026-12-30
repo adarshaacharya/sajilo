@@ -1,0 +1,52 @@
+---
+/** The page's sections and subsections. The one being read is marked by
+ * `scripts/docs.ts`. */
+import type { TocEntry } from "../../lib/docs";
+
+interface Props {
+  entries: TocEntry[];
+}
+const { entries } = Astro.props;
+---
+
+<ul class="toc">
+  {entries.map((entry) => (
+    <li>
+      <a href={`#${entry.slug}`}>{entry.text}</a>
+      {entry.children.length > 0 && (
+        <ul>
+          {entry.children.map((child) => <li><a href={`#${child.slug}`}>{child.text}</a></li>)}
+        </ul>
+      )}
+    </li>
+  ))}
+</ul>
+
+<style>
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .toc {
+    box-shadow: inset 1px 0 0 var(--line);
+  }
+  a {
+    display: block;
+    padding: 5px 0 5px 16px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--paper-3);
+    transition: color 0.15s;
+  }
+  ul ul a {
+    padding-left: 28px;
+  }
+  a:hover {
+    color: var(--paper);
+  }
+  a[aria-current] {
+    color: var(--paper);
+    box-shadow: inset 1px 0 0 var(--accent);
+  }
+</style>
