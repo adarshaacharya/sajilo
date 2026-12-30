@@ -22,7 +22,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use sajilo_api::assistant::{
-    AssistantDownload, AssistantPart, AssistantParts, AssistantUpdate, AssistantUpdateStep,
+    AssistantDownload, AssistantPart, AssistantParts, AssistantToGet, AssistantUpdate,
+    AssistantUpdateStep,
 };
 use sajilo_api::assistant_releases::{FileRole, Release, ReleaseFile};
 use serde::{Deserialize, Serialize};
@@ -394,6 +395,27 @@ impl Parts {
         rest
     }
 
+    /// What asking for `part` brings, or with `None` whatever is missing.
+    /// Every part but understanding brings understanding along, first.
+    fn brings(now: &Now, part: Option<AssistantPart>) -> Vec<AssistantPart> {
+        let mut parts = match part {
+            Some(Understands) => vec![Understands],
+            Some(part) => vec![Understands, part],
+            None => Self::rest(now),
+        };
+        parts.retain(|part| !now.note.here.contains_key(part));
+        parts
+    }
+
+    /// How much asking for `part` would download, or `None` if it can't be.
+    fn to_get(&self, now: &Now, part: Option<AssistantPart>) -> Option<u32> {
+        Self::brings(now, part)
+            .into_iter()
+            .map(|part| Some(self.missing(&self.source.release(part)?)))
+            .sum::<Option<u64>>()
+            .map(in_mb)
+    }
+
     fn shown(&self, now: &Now) -> AssistantParts {
         let note = &now.note;
         let have: Vec<_> = note.here.keys().copied().collect();
@@ -425,6 +447,11 @@ impl Parts {
             fits_typing: no_space
                 && !have.contains(&Understands)
                 && self.still_needed(note, &[Understands]) <= room,
+            to_get: AssistantToGet {
+                typing: self.to_get(now, Some(Understands)),
+                speaking: self.to_get(now, Some(Hears)),
+                everything: self.to_get(now, None),
+            },
             on_disk_mb: in_mb(note.here.values().map(Release::size).sum()),
             offer: have.is_empty() && note.queue.is_empty() && !note.declined && !note.met,
             first: !note.met,
@@ -519,8 +546,8 @@ impl Parts {
         fs::rename(half, self.folder.join(NOTE)).map_err(|error| error.to_string())
     }
 
-    /// Starts downloading one part, or with `None` whatever is missing. Every
-    /// part but understanding brings understanding along, first.
+    /// Starts downloading one part, or with `None` whatever is missing, and
+    /// what it [`Self::brings`] along.
     ///
     /// Nothing is downloaded before the terms were agreed to, now or earlier.
     pub fn get(self: &Arc<Self>, part: Option<AssistantPart>, agreed: bool) -> Result<()> {
@@ -533,13 +560,8 @@ impl Parts {
             if let Some(voice) = part.filter(|part| is_voice(*part)) {
                 now.note.voice = Some(voice);
             }
-            let mut wanted = match part {
-                Some(Understands) => vec![Understands],
-                Some(part) => vec![Understands, part],
-                None => Self::rest(&now),
-            };
-            wanted
-                .retain(|part| !now.note.here.contains_key(part) && !now.note.queue.contains(part));
+            let mut wanted = Self::brings(&now, part);
+            wanted.retain(|part| !now.note.queue.contains(part));
             if wanted
                 .iter()
                 .any(|part| self.source.release(*part).is_none())
@@ -1209,6 +1231,23 @@ mod tests {
         assert_eq!(state.have, [Understands, Hears, ManVoice]);
         assert!(state.complete);
         assert_eq!(state.on_disk_mb, 10);
+    }
+
+    #[test]
+    fn the_size_is_said_before_the_download() {
+        let folder = Folder::new();
+        let parts = folder.parts();
+        let to_get = |parts: &Parts| {
+            let sizes = parts.state().to_get;
+            (sizes.typing, sizes.speaking, sizes.everything)
+        };
+        assert_eq!(to_get(&parts), (Some(5), Some(9), Some(10)));
+        parts.get(Some(Understands), true).unwrap();
+        until(&parts, AssistantDownload::Idle);
+        assert_eq!(to_get(&parts), (Some(0), Some(4), Some(5)));
+        // What an earlier try left here isn't downloaded again.
+        fs::write(folder.0.join("hears.part"), vec![0; 3 * 1024 * 1024]).unwrap();
+        assert_eq!(to_get(&parts), (Some(0), Some(1), Some(2)));
     }
 
     #[test]

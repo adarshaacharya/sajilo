@@ -6,7 +6,13 @@ import { api } from "../../shared/lib/ipc";
 import { spring, useMotionEnabled } from "../../shared/lib/motion";
 import { digits } from "../../shared/lib/numerals";
 import type { AssistantPart } from "../../types/api/AssistantPart";
-import { type Abilities, AbilityChoice, EVERYTHING, partFor } from "./_components/abilities";
+import {
+  type Abilities,
+  AbilityChoice,
+  EVERYTHING,
+  partFor,
+  sizeFor,
+} from "./_components/abilities";
 import { Agree } from "./_components/agree";
 import { DOWNLOAD_NOTES, ProgressLine } from "./_components/download-progress";
 import { Note, NoteButton, RINGS } from "./_components/note";
@@ -95,15 +101,20 @@ function Get({
   choosing: boolean;
   onChoosing: (choosing: boolean) => void;
 }) {
-  const { t } = useWords();
+  const { t, numerals } = useWords();
   const part = partFor(abilities);
+  const size = sizeFor(abilities, control.parts.toGet);
   if (control.parts.download === "noSpace") return <NoSpace control={control} part={part} />;
   return (
     <div>
       <Agree control={control} />
       <MainButton onClick={() => control.get(part)}>{t("assistant.download")}</MainButton>
       <Note>
-        {part && <span>{t("assistant.rest-later")}</span>}
+        {size !== null && (
+          <span aria-live="polite">
+            {t("assistant.about-size").replace("{size}", sizeText(size, numerals))}
+          </span>
+        )}
         <NoteButton aria-expanded={choosing} onClick={() => onChoosing(!choosing)}>
           {t(choosing ? "assistant.options-done" : "assistant.more-options")}
         </NoteButton>

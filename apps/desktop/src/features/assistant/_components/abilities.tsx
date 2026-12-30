@@ -1,6 +1,7 @@
 import { Icon, type IconName } from "../../../shared/components/icon";
 import { SwitchVisual } from "../../../shared/components/switch";
 import type { AssistantPart } from "../../../types/api/AssistantPart";
+import type { AssistantToGet } from "../../../types/api/AssistantToGet";
 import { useWords } from "../_lib/use-words";
 
 /** What the first download is for. Typing comes with every one. */
@@ -16,6 +17,12 @@ export const EVERYTHING: Abilities = { speaking: true, answers: true };
 export function partFor({ speaking, answers }: Abilities): AssistantPart | null {
   if (!speaking) return "understands";
   return answers ? null : "hears";
+}
+
+/** How much that downloads, in megabytes. */
+export function sizeFor({ speaking, answers }: Abilities, toGet: AssistantToGet): number | null {
+  if (!speaking) return toGet.typing;
+  return answers ? toGet.everything : toGet.speaking;
 }
 
 /** What it can do, each to be left out, in the words of whoever will use it

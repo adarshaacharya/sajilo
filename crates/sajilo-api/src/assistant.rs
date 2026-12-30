@@ -189,6 +189,8 @@ dto! {
         pub short_mb: Option<u32>,
         /// With `NoSpace`, whether understanding alone would still fit.
         pub fits_typing: bool,
+        /// What a download would bring, to be said before it is asked for.
+        pub to_get: AssistantToGet,
         /// What the parts here take up, in megabytes.
         pub on_disk_mb: u32,
         /// Nothing of it is here, and nobody said no to it yet: Today may
@@ -202,6 +204,17 @@ dto! {
         pub update: Option<AssistantUpdate>,
         /// Small updates come by themselves.
         pub updates_itself: bool,
+    }
+
+    /// What is still to be downloaded for each thing to ask for, in megabytes.
+    /// None where there is nothing to download it from.
+    pub struct AssistantToGet {
+        /// Understanding alone: typed questions.
+        pub typing: Option<u32>,
+        /// With hearing, for questions asked aloud.
+        pub speaking: Option<u32>,
+        /// Whatever is missing, with a voice for the answers.
+        pub everything: Option<u32>,
     }
 
     pub struct AssistantUpdate {

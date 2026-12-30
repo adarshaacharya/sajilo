@@ -2259,7 +2259,7 @@
   "assistant.download-rest": "Download the rest",
   "assistant.more-options": "More options",
   "assistant.options-done": "Done",
-  "assistant.rest-later": "You can add the rest later.",
+  "assistant.about-size": "About {size}",
   "assistant.skill-type": "Type your questions",
   "assistant.skill-type-note": "Always included",
   "assistant.skill-speak": "Speak instead of typing",
