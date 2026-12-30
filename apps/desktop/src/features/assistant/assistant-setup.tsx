@@ -103,7 +103,7 @@ function Get({
       <Agree control={control} />
       <MainButton onClick={() => control.get(part)}>{t("assistant.download")}</MainButton>
       <Note>
-        <span>{t(part ? "assistant.rest-later" : "assistant.needed-once")}</span>
+        {part && <span>{t("assistant.rest-later")}</span>}
         <NoteButton aria-expanded={choosing} onClick={() => onChoosing(!choosing)}>
           {t(choosing ? "assistant.options-done" : "assistant.more-options")}
         </NoteButton>
