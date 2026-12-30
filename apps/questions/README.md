@@ -1,9 +1,9 @@
 # Questions to the assistant
 
 A Cloudflare Worker that is to receive, once a day, the questions people asked
-the assistant, and the voice they asked with, to teach its models. **It isn't deployed, it has no database, and
-Sajilo doesn't send anything to it.** That waits for a privacy page and a terms
-page that say so.
+the assistant, and the voice they asked with, to teach its models. **It isn't
+deployed, it has no database, and no released Sajilo sends anything.** That
+waits for a privacy page and a terms page that say so.
 
 It is apart from `apps/telemetry/` on purpose: another database, and a random
 id of its own, so questions can't be joined to the usage counts.
@@ -43,7 +43,8 @@ batch came from.
 |---|---|
 | 204 | Forget the batch. Also when it was stored before, so a lost answer is no harm |
 | 404, for a clip | Throw it away; its question was not kept |
-| 429, 5xx | Keep it and try the next day with the same `batch` id |
+| 429 | Keep it and try the next day with the same `batch` id |
+| 5xx, or none | Keep it and try the next hour, the same |
 | 400, 413, 422 | Throw it away; it will never be accepted |
 
 After `forget` the app has to take a new id and drop what waits, or a batch on
@@ -71,8 +72,23 @@ bun test        # rules, limits and deleting, on a database on this computer
 bun run dev     # the whole Worker on this computer
 ```
 
+With that last one running, from the root of the repo:
+
+```bash
+export SAJILO_QUESTIONS_SERVER=http://localhost:8787
+# keeps, sends and deletes two made-up questions with a clip each
+cargo test -p sajilo-desktop --features speech --lib -- --ignored a_day_with_a_real_server
+# or by hand: ask, close the window, start the app again
+cd apps/desktop && bun run tauri dev
+```
+
+Only a development build reads that variable.
+
 ## Turning it on
 
 Not before the privacy and terms pages are live. Then once: `bunx wrangler d1
 create sajilo-questions`, its `database_id` into `wrangler.jsonc`, `bunx wrangler
 d1 migrations apply sajilo-questions --remote`, and `bunx wrangler deploy`.
+Its address goes into `server()` in the app's `commands/ask_sharing.rs`. The
+Mac's microphone text (`NSMicrophoneUsageDescription`) has to say that clips are
+used to teach the assistant.

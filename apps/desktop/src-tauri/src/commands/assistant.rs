@@ -27,11 +27,13 @@ use crate::assistant::microphone::{self, Access};
 use crate::assistant::own::{Kept, Own};
 use crate::assistant::parts::{self, Parts, Tried};
 use crate::assistant::releases;
+use crate::assistant::sharing::Ending;
 use crate::assistant::steps::Steps;
-use crate::assistant::{End, Ends, Engine, Request, engine, meant, numbers};
+use crate::assistant::{End, Ends, Engine, Heard, Request, engine, meant, numbers};
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{
-    ask_place, focus, keeper, notes as note_commands, notify, own_settings, plans, reminder_card,
+    ask_place, ask_sharing, focus, keeper, notes as note_commands, notify, own_settings, plans,
+    reminder_card,
 };
 use crate::notes;
 
@@ -131,6 +133,11 @@ pub fn understands() -> bool {
     has(AssistantPart::Understands) || engine().is_some_and(Engine::is_complete)
 }
 
+/// Whether the terms and privacy page was agreed to.
+pub fn agreed() -> bool {
+    parts::get().is_some_and(|parts| parts.state().agreed)
+}
+
 /// Whether it can say an answer aloud.
 fn speaks() -> bool {
     engine().is_some_and(|engine| engine.speaking().is_some())
@@ -146,12 +153,13 @@ fn hears() -> bool {
 /// Whether this build has an assistant, and what it can do. The button, the
 /// setting and the window's microphone show only by this.
 #[tauri::command]
-pub fn assistant_info() -> Option<AssistantInfo> {
+pub fn assistant_info(app: AppHandle<Wry>) -> Option<AssistantInfo> {
     engine().map(|engine| AssistantInfo {
         ready: understands(),
         hears: hears(),
         speaks: speaks(),
         stand_in: engine.is_stand_in(),
+        shared: ask_sharing::has_shared(&app),
         build: option_env!("SAJILO_TRY_BUILD").map(str::to_owned),
     })
 }
@@ -195,8 +203,12 @@ pub async fn assistant_parts_cancel() -> Result<()> {
 
 /// Removes a part from this computer; understanding takes the others along.
 #[tauri::command]
-pub async fn assistant_parts_remove(part: AssistantPart) -> Result<()> {
-    with_parts(move |parts| parts.remove(part)).await
+pub async fn assistant_parts_remove(app: AppHandle<Wry>, part: AssistantPart) -> Result<()> {
+    with_parts(move |parts| parts.remove(part)).await?;
+    if part == AssistantPart::Understands {
+        ask_sharing::stopped(&app);
+    }
+    Ok(())
 }
 
 /// Gets the newer release now, however large it is.
@@ -344,7 +356,10 @@ fn end_listening(end: End) -> bool {
 /// again cancels the one before. Says on `microphone` what it
 /// does meanwhile.
 #[tauri::command]
-pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Result<AssistantHeard> {
+pub async fn assistant_listen(
+    app: AppHandle<Wry>,
+    microphone: Channel<AssistantMicrophone>,
+) -> Result<AssistantHeard> {
     if !hears() {
         return Err("Hearing isn't on this computer.".to_owned());
     }
@@ -361,8 +376,8 @@ pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Resul
                 let _ = microphone.send(AssistantMicrophone::Asks);
             }) {
                 Access::Allowed => {}
-                Access::Refused => return Ok(AssistantHeard::Refused),
-                Access::Cancelled => return Ok(AssistantHeard::Cancelled),
+                Access::Refused => return Ok(AssistantHeard::Refused.into()),
+                Access::Cancelled => return Ok(AssistantHeard::Cancelled.into()),
             }
             ALLOWED.store(true, Ordering::Relaxed);
             hearing.hear(&ends, &|now| {
@@ -380,7 +395,11 @@ pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Resul
         *listening = None;
     }
     drop(listening);
-    heard
+    let heard: Heard = heard?;
+    if let AssistantHeard::Words { text } = &heard.came_to {
+        ask_sharing::heard(&app, text, heard.sound);
+    }
+    Ok(heard.came_to)
 }
 
 /// A WAV file of a voice saying `text`, for an answer to a spoken request. A
@@ -417,14 +436,16 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
     }
     withdraw();
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
+    let window = app.clone();
     let reply = off_main(move || {
         let (engine, saved) = (engine().ok_or(NO_ENGINE)?, Now::look(&app)?);
+        ask_sharing::asked(&app, &request, || saved.names());
         let mut steps = Steps::new(engine.understand(&saved.request(&request))?);
         let first = steps.next_part().ok_or("There was nothing in the reply.")?;
         Ok((saved.checked(first), steps))
     });
     let (reply, steps) = reply.await?;
-    offer(turn, &reply, steps);
+    offer(&window, turn, &reply, steps);
     Ok(reply)
 }
 
@@ -444,6 +465,7 @@ pub async fn assistant_next(
     else {
         return Ok(None);
     };
+    let window = app.clone();
     let next = off_main(move || {
         steps.came_to(results);
         // Read again each time: the last step may have saved something.
@@ -458,7 +480,7 @@ pub async fn assistant_next(
     let Some((reply, steps)) = next.await? else {
         return Ok(None);
     };
-    offer(turn, &reply, steps);
+    offer(&window, turn, &reply, steps);
     Ok(Some(reply))
 }
 
@@ -472,10 +494,11 @@ async fn off_main<T: Send + 'static>(
 
 /// Holds what `reply` would change, and the steps after it. An answer that
 /// took so long that something else was asked is never shown.
-fn offer(turn: u64, reply: &AssistantReply, steps: Steps) {
+fn offer(app: &AppHandle<Wry>, turn: u64, reply: &AssistantReply, steps: Steps) {
     let mut gate = GATE.lock().unwrap_or_else(PoisonError::into_inner);
     if ASKED.load(Ordering::SeqCst) == turn {
         gate.offer(reply);
+        ask_sharing::came_to(app, steps.named(), reply);
         *STEPS.lock().unwrap_or_else(PoisonError::into_inner) = Some((turn, steps));
     }
 }
@@ -510,6 +533,13 @@ impl Now {
             people,
             own: own_settings::look(app).ok(),
         })
+    }
+
+    /// What the user calls their people and their documents.
+    fn names(&self) -> Vec<String> {
+        let people = self.people.iter().map(|person| person.name.clone());
+        let labels = self.numbers.iter().map(|number| number.label.clone());
+        people.chain(labels).collect()
     }
 
     fn request<'a>(&'a self, text: &'a str) -> Request<'a> {
@@ -664,6 +694,7 @@ pub fn assistant_confirm(app: AppHandle<Wry>, yes: AssistantYes) -> Result<u32> 
             UNDO.lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .push((id, undo));
+            ask_sharing::ended(Ending::Saved);
             notify::reschedule();
             Ok(id)
         }
@@ -784,6 +815,7 @@ pub fn assistant_undo(app: AppHandle<Wry>, id: u32) -> Result<()> {
         }
         Undo::Set(before) => own_settings::write(&app, before)?,
     }
+    ask_sharing::ended(Ending::Cancelled);
     notify::reschedule();
     Ok(())
 }
@@ -806,6 +838,7 @@ pub fn assistant_hide(app: AppHandle<Wry>) {
 fn put_away(app: &AppHandle<Wry>) {
     KEPT.store(false, Ordering::Relaxed);
     float_window::hide(app, ASSISTANT);
+    ask_sharing::closed(app);
     let _ = app.emit_to(ASSISTANT, HIDDEN, ());
     ask_place::save(app);
     // One that is here waits for this moment.

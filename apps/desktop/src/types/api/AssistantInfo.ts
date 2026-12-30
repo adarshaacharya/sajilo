@@ -24,6 +24,10 @@ speaks: boolean,
  */
 standIn: boolean, 
 /**
+ * Something asked here was shared, or waits to be, and can be deleted.
+ */
+shared: boolean, 
+/**
  * Which build this is, where one made for trying out says so.
  */
 build: string | null, };

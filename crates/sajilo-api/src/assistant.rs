@@ -214,6 +214,8 @@ dto! {
         /// A stand-in that knows a few fixed sentences, for trying the window
         /// without a model. Never in a released build.
         pub stand_in: bool,
+        /// Something asked here was shared, or waits to be, and can be deleted.
+        pub shared: bool,
         /// Which build this is, where one made for trying out says so.
         pub build: Option<String>,
     }

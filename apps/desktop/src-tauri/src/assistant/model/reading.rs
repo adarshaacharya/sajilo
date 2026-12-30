@@ -180,7 +180,10 @@ pub fn what_is_left(
                 }
                 let made_up = !matches!(&part.understood, Understood::Act(meant) if meant.only_shows())
                     && part.calls.iter().any(|call| makes_up(call, &known));
-                if made_up { unclear() } else { part }
+                if made_up {
+                    part.understood = Understood::Unclear;
+                }
+                part
             })
             .collect()
     } else if [NONE, UNCLEAR, SEVERAL].contains(&said.word.as_str()) {

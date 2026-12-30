@@ -42,7 +42,12 @@ export function OpenPage({ look }: { look: AssistantLook }) {
       label={label}
       shortcut={second ? undefined : "enter"}
       tone={second ? "quiet" : "main"}
-      onPress={() => openPage(route)}
+      onPress={() => {
+        void api
+          .assistantUsed()
+          .catch(() => {})
+          .then(() => openPage(route));
+      }}
     />
   );
 }

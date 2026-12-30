@@ -17,7 +17,7 @@ tauri-build = { version = "2", features = [] }
 
 [features]
 # Lets a development build listen; see `src/assistant/model/ears.rs`.
-speech = ["dep:cpal", "dep:transcribe-cpp"]
+speech = ["dep:cpal", "dep:transcribe-cpp", "dep:opus", "dep:ogg"]
 
 [dependencies]
 sajilo-api.workspace = true
@@ -47,6 +47,9 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # library from source, and nothing that is released can listen yet.
 cpal = { version = "0.16", optional = true }
 transcribe-cpp = { version = "=0.5.2", optional = true }
+# Makes the voice behind a question small enough to send; see `assistant::clip`.
+opus = { version = "0.4", optional = true }
+ogg = { version = "0.9", optional = true }
 rusqlite.workspace = true
 # 2.12 at least: it brings tray-icon 0.25.1, without which a left click on the
 # macOS 27 tray opens the menu instead of the popover.

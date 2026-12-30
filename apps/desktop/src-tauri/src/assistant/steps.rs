@@ -83,6 +83,8 @@ impl Reading {
 pub struct Steps {
     text: String,
     done: Vec<Step>,
+    /// Every action the engine named, also one that came to nothing.
+    named: Vec<String>,
     /// Named, and waiting for the one on screen.
     left: VecDeque<Part>,
     /// How many of the last reply's actions the user is looking at.
@@ -96,6 +98,7 @@ impl Steps {
         let mut steps = Self {
             text: String::new(),
             done: Vec::new(),
+            named: Vec::new(),
             left: VecDeque::new(),
             on_screen: 0,
             replies: 0,
@@ -109,6 +112,12 @@ impl Steps {
         &self.text
     }
 
+    /// Every kind of thing the request was taken for, once each. A plan that
+    /// isn't there counts too: the request named it.
+    pub fn named(&self) -> &[String] {
+        &self.named
+    }
+
     pub fn done(&self) -> &[Step] {
         &self.done
     }
@@ -118,6 +127,15 @@ impl Steps {
     pub fn add(&mut self, reading: Reading) {
         self.replies += 1;
         self.text = reading.text;
+        for part in &reading.parts {
+            let missing = matches!(part.understood, Understood::Instead { .. });
+            let names = part.calls.iter().map(|call| call.name.as_str());
+            for name in names.chain(missing.then_some("change_plan")) {
+                if !self.named.iter().any(|known| known == name) {
+                    self.named.push(name.to_owned());
+                }
+            }
+        }
         let known = |call: &Call| self.done.iter().any(|step| step.calls.contains(call));
         let new = reading
             .parts

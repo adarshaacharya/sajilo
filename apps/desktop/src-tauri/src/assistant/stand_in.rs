@@ -27,7 +27,7 @@ use super::model::voice::Voice;
 use super::own::Wanted;
 use super::parts::{Broke, Source};
 use super::steps::{Call, Part, Reading, Step};
-use super::{End, Ends, Engine, Hearing, Request, Result, Speaking};
+use super::{End, Ends, Engine, Heard, Hearing, Request, Result, Speaking};
 
 pub struct StandIn;
 
@@ -395,7 +395,7 @@ fn a_setting(request: &str) -> Option<Meant> {
 }
 
 impl Hearing for StandIn {
-    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<AssistantHeard> {
+    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<Heard> {
         // Moves like a voice, and then like someone who has finished, for a
         // look at the window.
         const LOOK: Duration = Duration::from_millis(80);
@@ -429,15 +429,14 @@ impl Hearing for StandIn {
             }
         }
         if end == Some(End::Cancel) {
-            return Ok(AssistantHeard::Cancelled);
+            return Ok(AssistantHeard::Cancelled.into());
         }
         now(AssistantMicrophone::Closed);
         let turn = NEXT.fetch_add(1, Ordering::Relaxed) % SPOKEN.len();
-        Ok(
-            SPOKEN[turn].map_or(AssistantHeard::Nothing, |text| AssistantHeard::Words {
-                text: text.to_owned(),
-            }),
-        )
+        let words = SPOKEN[turn].map(|text| AssistantHeard::Words {
+            text: text.to_owned(),
+        });
+        Ok(words.unwrap_or(AssistantHeard::Nothing).into())
     }
 }
 
@@ -545,6 +544,7 @@ mod tests {
     fn a_cancelled_request_is_not_heard() {
         let ends = Ends::default();
         ends.end(End::Cancel);
-        assert_eq!(StandIn.hear(&ends, &|_| {}), Ok(AssistantHeard::Cancelled));
+        let heard = StandIn.hear(&ends, &|_| {}).unwrap();
+        assert_eq!(heard.came_to, AssistantHeard::Cancelled);
     }
 }

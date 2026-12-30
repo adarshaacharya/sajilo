@@ -1002,6 +1002,11 @@ export const api = {
   /** Makes a change that was offered, once; refused when none was. Answers
    * with what takes that one back. */
   assistantConfirm: (yes: AssistantYes) => invoke<number>("assistant_confirm", { yes }),
+  /** An answer was of use: it was copied, or its page opened. */
+  assistantUsed: () => invoke<void>("assistant_used"),
+  /** Deletes the questions that were shared. False while the server is still to
+   * do its part, because it couldn't be reached. */
+  assistantForget: () => invoke<boolean>("assistant_forget"),
   assistantUndo: (id: number) => invoke<void>("assistant_undo", { id }),
   assistantHide: () => invoke<void>("assistant_hide"),
   /** `true` when the window opens upwards, with its bar at the bottom. */

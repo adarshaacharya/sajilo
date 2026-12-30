@@ -269,6 +269,28 @@ impl Model {
     }
 }
 
+/// As the server for shared questions takes a name; see
+/// `apps/questions/src/batch.ts`.
+fn plain(name: &str) -> String {
+    let plain: String = name
+        .to_lowercase()
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .take(40)
+        .collect();
+    if plain.starts_with(|c: char| c.is_ascii_alphanumeric()) {
+        plain
+    } else {
+        "unnamed".to_owned()
+    }
+}
+
 impl Engine for Model {
     fn understand(&self, request: &Request) -> Result<Reading> {
         reading::understood(request, |text, shown| self.ask(text, &[], shown))
@@ -309,6 +331,20 @@ impl Engine for Model {
             .as_ref()
             .filter(|voice| voice.is_here())
             .map(|voice| voice as &dyn Speaking)
+    }
+
+    /// The version that was downloaded, or the name of the file the
+    /// environment names.
+    fn name(&self) -> String {
+        let name = if self.program.is_some() {
+            parts::get().and_then(|parts| parts.state().version)
+        } else {
+            std::env::var_os("SAJILO_ASSISTANT_MODEL").and_then(|file| {
+                let name = PathBuf::from(file).file_stem()?.to_string_lossy().into();
+                Some(name)
+            })
+        };
+        plain(&name.unwrap_or_default())
     }
 
     /// The file is on this computer already: the environment names it.

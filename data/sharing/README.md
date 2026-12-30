@@ -1,8 +1,8 @@
 # What keeps a question private
 
 What `crates/sajilo-core/src/sharing.rs` reads to decide whether a question to
-the assistant may be sent, to teach its model. Nothing is sent by this yet: it
-only says yes or no. All of it is built into the binary, and into
+the assistant may be sent, to teach its model. Sending is switched off in every
+release; see `commands/ask_sharing.rs`. All of it is built into the binary, and into
 `apps/questions/`, which checks again what arrives.
 
 | File | What | Source and licence |

@@ -12,6 +12,8 @@
 //! told where one is, and otherwise a stand-in that knows a few fixed
 //! sentences ([`stand_in`]), so the window can be tried and tested.
 
+#[cfg(feature = "speech")]
+pub mod clip;
 pub mod gate;
 pub mod meant;
 pub mod microphone;
@@ -21,6 +23,7 @@ pub mod numbers;
 pub mod own;
 pub mod parts;
 pub mod releases;
+pub mod sharing;
 #[cfg(debug_assertions)]
 mod stand_in;
 pub mod steps;
@@ -105,6 +108,11 @@ pub trait Engine: Send + Sync {
         false
     }
 
+    /// Which model it is, in small letters, figures, `-` and `.`.
+    fn name(&self) -> String {
+        "none".to_owned()
+    }
+
     /// Whether it only pretends to understand.
     fn is_stand_in(&self) -> bool {
         false
@@ -114,9 +122,26 @@ pub trait Engine: Send + Sync {
 /// Turns speech into the words that were said.
 pub trait Hearing: Send + Sync {
     /// Listens until the speaker stops, or `ends` says to, and tells `now`
-    /// what the microphone does. Called off the main thread. What was recorded
-    /// doesn't outlive the call.
-    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<AssistantHeard>;
+    /// what the microphone does. Called off the main thread.
+    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<Heard>;
+}
+
+/// What a [`Hearing`] heard.
+#[derive(Debug)]
+pub struct Heard {
+    pub came_to: AssistantHeard,
+    /// The voice, 16,000 samples a second. Only ever in memory, and let go of
+    /// at once unless the question may be shared; see [`sharing`].
+    pub sound: Option<Vec<f32>>,
+}
+
+impl From<AssistantHeard> for Heard {
+    fn from(came_to: AssistantHeard) -> Self {
+        Self {
+            came_to,
+            sound: None,
+        }
+    }
 }
 
 /// Turns an answer, in Nepali, into a voice saying it.

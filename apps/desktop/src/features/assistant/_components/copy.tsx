@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
+import { api } from "../../../shared/lib/ipc";
 import { KEY_LABELS, useKey } from "../_lib/keys";
 
 /** Whether there is one answer on the screen. The key copies that one; among
@@ -22,7 +23,10 @@ export function Copy({ text, alone = true }: { text: string; alone?: boolean }) 
   const copy = () => {
     navigator.clipboard
       .writeText(text)
-      .then(() => setCopied(performance.now()))
+      .then(() => {
+        setCopied(performance.now());
+        void api.assistantUsed().catch(() => {});
+      })
       .catch(() => setCopied(0));
   };
   useKey("copy", copy, only);

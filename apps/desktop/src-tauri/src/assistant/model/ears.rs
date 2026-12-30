@@ -15,9 +15,10 @@
 //! hardened runtime, the `com.apple.security.device.audio-input` entitlement:
 //! without that one, macOS refuses the microphone and never asks.
 //!
-//! What was recorded is only ever in memory, and is gone when the words are
-//! there. The model is loaded while the user speaks and let go of afterwards,
-//! so it takes no memory in between.
+//! What was recorded is handed back with the words, only in memory, and
+//! [`crate::commands::ask_sharing`] lets go of it unless it may be shared. The
+//! model is loaded while the user speaks and let go of afterwards, so it takes
+//! no memory in between.
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
@@ -31,7 +32,7 @@ use transcribe_cpp::{Model, RunOptions, Session};
 
 use super::spoken::{RATE, Sofar, Spoken, Sure};
 use crate::assistant::parts::{self, Files};
-use crate::assistant::{End, Ends, Hearing, Result};
+use crate::assistant::{End, Ends, Heard, Hearing, Result};
 
 /// How often it looks whether the request is over.
 const LOOK: Duration = Duration::from_millis(40);
@@ -122,10 +123,10 @@ impl Ears {
         ends: &Ends,
         said: &Receiver<Said>,
         words: &Sender<String>,
-    ) -> Result<AssistantHeard> {
+    ) -> Result<Heard> {
         let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
         if ends.wait(Duration::ZERO) == Some(End::Cancel) {
-            return Ok(AssistantHeard::Cancelled);
+            return Ok(AssistantHeard::Cancelled.into());
         }
         let files = (self.files)().ok_or("Hearing isn't on this computer.")?;
         let mut listener = Listener::load(&files.model, files.names.as_deref())?;
@@ -141,8 +142,13 @@ impl Ears {
                         let _ = words.send(text.to_owned());
                     }
                 }
-                Ok(Said::All(sound)) => return listener.words(&sound),
-                Err(_) => return Ok(AssistantHeard::Nothing),
+                Ok(Said::All(sound)) => {
+                    return Ok(Heard {
+                        came_to: listener.words(&sound)?,
+                        sound: Some(sound),
+                    });
+                }
+                Err(_) => return Ok(AssistantHeard::Nothing.into()),
             }
         }
     }
@@ -203,7 +209,7 @@ impl Listener {
 }
 
 impl Hearing for Ears {
-    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<AssistantHeard> {
+    fn hear(&self, ends: &Ends, now: &dyn Fn(AssistantMicrophone)) -> Result<Heard> {
         let device = cpal::default_host()
             .default_input_device()
             .ok_or("There is no microphone.")?;
@@ -269,16 +275,16 @@ impl Hearing for Ears {
                     heard = Instant::now();
                 }
                 match (end, spoken.so_far()) {
-                    (Some(End::Cancel), _) => return Ok(AssistantHeard::Cancelled),
+                    (Some(End::Cancel), _) => return Ok(AssistantHeard::Cancelled.into()),
                     (Some(End::Finish), _) | (None, Sofar::Finished) => break,
-                    (None, Sofar::Nobody) => return Ok(AssistantHeard::Nothing),
+                    (None, Sofar::Nobody) => return Ok(AssistantHeard::Nothing.into()),
                     (None, Sofar::Listening) => {}
                 }
             }
             drop(stream);
             now(AssistantMicrophone::Closed);
             let Some((say, thread)) = understanding.filter(|_| spoken.has_words()) else {
-                return Ok(AssistantHeard::Nothing);
+                return Ok(AssistantHeard::Nothing.into());
             };
             // Only fails when the model couldn't be loaded, which it says.
             let _ = say.send(Said::All(spoken.into_sound()));

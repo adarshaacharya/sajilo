@@ -7,6 +7,7 @@ import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import type { AssistantPart } from "../../types/api/AssistantPart";
 import { SettingsSection } from "../settings/_components/settings-section";
+import { Forget } from "./_components/forget";
 import { PartList } from "./_components/part-list";
 import { RemoveSheet, type Removing } from "./_components/remove-sheet";
 import { UpdateCard } from "./_components/update-card";
@@ -21,7 +22,8 @@ import { AssistantSetup, OnItsWay, TheRest } from "./assistant-setup";
 export function AssistantSettings() {
   const { t } = useSettings();
   const control = useParts();
-  const build = useAssistant()?.build;
+  const info = useAssistant();
+  const build = info?.build;
   const [removing, setRemoving] = useState<Removing | null>(null);
   if (!control) return null;
   const { have, first } = control.parts;
@@ -45,6 +47,7 @@ export function AssistantSettings() {
       )}
       {!coming && <UpdateCard control={control} />}
       {have.length > 0 && <Downloads control={control} onRemove={setRemoving} />}
+      {info?.shared && <Forget />}
       {removing && (
         <RemoveSheet parts={control.parts} removing={removing} onClose={() => setRemoving(null)} />
       )}
