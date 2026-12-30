@@ -187,7 +187,7 @@ if (rail && headings.length > 0) {
 }
 
 // The sidebar opens with this page's link in view, however far down it is.
-const side = document.querySelector<HTMLElement>(".docs-side");
+const side = document.querySelector<HTMLElement>(".docs-side-nav");
 const here = side?.querySelector<HTMLElement>('[aria-current="page"]');
 if (side && here && here.offsetTop + here.offsetHeight > side.clientHeight) {
   side.scrollTop = here.offsetTop - side.clientHeight / 2;

@@ -29,6 +29,8 @@ const docs = defineCollection({
      * each one is now, so links people already shared still arrive.
      */
     moved: z.record(z.string(), z.string()).optional(),
+    /** Words people search for that the page answers but doesn't use. */
+    also: z.array(z.string()).optional(),
   }),
 });
 

@@ -5,6 +5,7 @@ description: Where Sajilo lives on your computer, how to open and close it, and 
 section: start
 order: 4
 screen: /
+also: [autostart]
 ---
 
 Sajilo is a small window that opens from your **menu bar** (Mac), **system tray** (Windows) or **top bar** (Linux). It doesn't sit on your taskbar or in the Dock; it waits in the tray and opens when you want it.

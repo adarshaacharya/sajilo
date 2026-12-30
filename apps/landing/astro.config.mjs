@@ -1,6 +1,7 @@
 import { defineConfig } from "astro/config";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import codeBlocks from "./src/lib/code-blocks.mjs";
+import foldIds from "./src/lib/fold-ids.mjs";
 import headingAnchors from "./src/lib/heading-anchors.mjs";
 
 export default defineConfig({
@@ -11,9 +12,9 @@ export default defineConfig({
   build: { format: "file" },
   // A "#" after each docs heading, to link a section; see the plugin. Astro
   // gives headings their ids after user plugins run, so its own id step goes
-  // first here.
+  // first here. Folds get ids too, to be linked and searched.
   markdown: {
-    rehypePlugins: [rehypeHeadingIds, headingAnchors],
+    rehypePlugins: [rehypeHeadingIds, headingAnchors, foldIds],
     // Both themes' colours go out as CSS variables; `layouts/Docs.astro` picks
     // one by the page's theme.
     shikiConfig: {

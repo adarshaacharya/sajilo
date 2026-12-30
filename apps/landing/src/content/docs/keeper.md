@@ -5,6 +5,7 @@ description: Keep your household's important documents and due dates in one plac
 section: features
 order: 15
 screen: /keeper
+also: [license]
 ---
 
 **Keeper** remembers the dates you can't afford to miss: a passport or licence expiring, the bluebook tax, an insurance premium, the rent. **Everything stays on your computer.**

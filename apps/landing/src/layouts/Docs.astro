@@ -3,6 +3,8 @@ import type { MarkdownHeading } from "astro";
 import AppFrame from "../components/AppFrame.astro";
 import CopyPage from "../components/docs/CopyPage.astro";
 import DocsNav from "../components/docs/DocsNav.astro";
+import DocsSearch from "../components/docs/DocsSearch.astro";
+import SearchButton from "../components/docs/SearchButton.astro";
 import Toc from "../components/docs/Toc.astro";
 import { type Doc, docEditUrl, docHref, docMarkdownHref, INSTALL_GUIDES, orderedDocs, SECTIONS, tocOf } from "../lib/docs";
 import Base from "./Base.astro";
@@ -29,15 +31,20 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
   description={doc.data.description}
   path={docHref(doc)}
 >
+  <DocsSearch />
   <div class="docs wrap" id="main" data-moved={doc.data.moved && JSON.stringify(doc.data.moved)}>
     <!-- Two copies of one list: a disclosure on narrow screens, a column on
          wide ones. Rendering both keeps it working without JavaScript. -->
-    <details class="docs-menu">
-      <summary>Docs menu</summary>
-      <DocsNav current={doc} />
-    </details>
+    <div class="docs-top">
+      <SearchButton />
+      <details class="docs-menu">
+        <summary>Docs menu</summary>
+        <DocsNav current={doc} />
+      </details>
+    </div>
     <aside class="docs-side">
-      <DocsNav current={doc} />
+      <div class="docs-side-search"><SearchButton /></div>
+      <div class="docs-side-nav"><DocsNav current={doc} /></div>
     </aside>
 
     <main class="docs-main">
@@ -134,7 +141,16 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
     top: 84px;
     max-height: calc(100dvh - 108px);
   }
+  /* Search stays put above the list, which scrolls under it. */
   .docs-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .docs-side-search {
+    flex: none;
+  }
+  .docs-side-nav {
     /* The links' text, not their hover boxes, lines up with the page. */
     margin-left: -10px;
     overflow-y: auto;
@@ -142,7 +158,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
     scrollbar-width: thin;
     scrollbar-color: var(--line-2) transparent;
   }
-  .docs-menu {
+  .docs-top {
     display: none;
   }
 
@@ -440,8 +456,11 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
     .docs-side {
       display: none;
     }
+    .docs-top {
+      display: grid;
+      gap: 10px;
+    }
     .docs-menu {
-      display: block;
       border-radius: 12px;
       background: var(--ink-2);
       box-shadow: inset 0 0 0 1px var(--line);
@@ -749,6 +768,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
      recognise it by. */
   .prose :global(details) {
     margin-top: 16px;
+    scroll-margin-top: 24px;
     border-radius: 12px;
     box-shadow: inset 0 0 0 1px var(--line-2);
   }
@@ -790,8 +810,8 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
   .prose :global(details > summary + *) {
     margin-top: 0;
   }
-  .prose :global(details > :last-child:not(summary)) {
-    margin-bottom: 16px;
+  .prose :global(details[open]) {
+    padding-bottom: 16px;
   }
 
   /* One of several: `<div class="pick">` holding a `<section>` for each

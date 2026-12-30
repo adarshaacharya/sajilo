@@ -3,6 +3,7 @@ title: Troubleshooting
 description: Fixes for the most common problems, from Sajilo seeming not to open to reminders that never arrive.
 section: help
 order: 2
+also: [crash]
 ---
 
 ## I opened Sajilo and nothing happened

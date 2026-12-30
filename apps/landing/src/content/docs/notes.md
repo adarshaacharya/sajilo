@@ -4,6 +4,7 @@ description: Quick notes kept on your computer, with a note for every day, stick
 section: features
 order: 14.5
 screen: /notes?open=welcome
+also: [hotkey]
 ---
 
 **Notes** is a place to write things down without opening another app. Find it on the tab bar or under **More**. Notes are kept on your computer as plain Markdown files.

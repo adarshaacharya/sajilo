@@ -5,6 +5,7 @@ description: "Light or dark, nine accent colours, text size, and the mini view t
 section: features
 order: 17
 screen: /settings
+also: [theme, font, widget]
 ---
 
 Sajilo starts dark and gold, but most of how it looks is yours to change, in **Settings › Display** (the **gear** at the top right).

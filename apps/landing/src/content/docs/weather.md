@@ -5,6 +5,7 @@ description: The forecast and air quality for any district headquarters or town 
 section: features
 order: 7
 screen: /weather
+also: [location]
 ---
 
 Click the **weather card** on the **Today** tab to open the full weather screen.
