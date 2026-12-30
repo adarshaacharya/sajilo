@@ -52,6 +52,9 @@ const FAILED: usize = 8;
 /// Which releases are here, which parts are wanted, which voice, and what was
 /// said to the offer.
 const NOTE: &str = "parts.json";
+/// A folder beside them, for what the model makes of its lists of actions. It
+/// can always be made again.
+pub const LISTS: &str = "lists";
 
 /// Where the parts are downloaded from.
 pub trait Source: Send + Sync {
@@ -755,6 +758,9 @@ impl Parts {
             gone
         };
         let removed = self.discard(&gone);
+        if part == Understands {
+            let _ = fs::remove_dir_all(self.folder.join(LISTS));
+        }
         self.tell();
         removed
     }

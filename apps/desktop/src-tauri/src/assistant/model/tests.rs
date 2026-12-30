@@ -93,7 +93,12 @@ fn one_that_does_not_start_says_so() {
     let refused = ask(&model("won't start", &folder)).unwrap_err();
     assert!(refused.contains("didn't start"), "{refused}");
 
-    let nowhere = server::llama("/no/such/program".into(), "/no/such/model".into(), None);
+    let nowhere = server::llama(
+        "/no/such/program".into(),
+        "/no/such/model".into(),
+        None,
+        None,
+    );
     let model = Model::new(nowhere, PATIENCE, ANSWERING).unwrap();
     assert!(ask(&model).unwrap_err().contains("couldn't be started"));
 }

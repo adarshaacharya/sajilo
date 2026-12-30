@@ -53,6 +53,34 @@ pub enum Shown {
     AllAndHowSure,
 }
 
+impl Shown {
+    /// How many lists there are, each with a slot of its own.
+    pub const LISTS: usize = 2;
+
+    /// Which of them it is.
+    pub const fn list(self) -> u8 {
+        match self {
+            Self::All | Self::AllAndOneIsRight | Self::AllAndHowSure => 0,
+            Self::NothingSaved => 1,
+        }
+    }
+
+    /// The same list, with nothing else wanted.
+    pub const fn list_alone(self) -> Self {
+        match self {
+            Self::All | Self::AllAndOneIsRight | Self::AllAndHowSure => Self::All,
+            Self::NothingSaved => Self::NothingSaved,
+        }
+    }
+
+    const fn hidden(self) -> &'static [&'static str] {
+        match self {
+            Self::All | Self::AllAndOneIsRight | Self::AllAndHowSure => &[],
+            Self::NothingSaved => &ON_SAVED,
+        }
+    }
+}
+
 /// The model's whole reply.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Said {
@@ -123,11 +151,21 @@ impl Words {
         let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
         serde_json::from_slice(&bytes).map_err(|error| error.to_string())
     }
+
+    /// All of them, to tell one release's from another's.
+    pub fn text(&self) -> String {
+        let tools: Vec<_> = self
+            .tools
+            .iter()
+            .map(|tool| json!([tool.name, tool.description, tool.parameters]))
+            .collect();
+        json!([self.instructions, tools]).to_string()
+    }
 }
 
 pub struct Asker {
     runtime: Runtime,
-    http: ReqwestClient,
+    http: reqwest::Client,
     instructions: String,
     tools: Vec<ToolDefinition>,
     patience: Duration,
@@ -153,8 +191,7 @@ impl Asker {
                 .pool_max_idle_per_host(0)
                 .redirect(reqwest::redirect::Policy::none())
                 .build()
-                .map_err(|error| error.to_string())?
-                .into(),
+                .map_err(|error| error.to_string())?,
             instructions: words.instructions,
             tools: words
                 .tools
@@ -177,13 +214,23 @@ impl Asker {
         done: &[Step],
         shown: Shown,
     ) -> Result<Said, Trouble> {
+        self.ask_within(self.patience, at, request, done, shown)
+    }
+
+    /// The same, for as long as `patience`.
+    pub fn ask_within(
+        &self,
+        patience: Duration,
+        at: &Address,
+        request: &str,
+        done: &[Step],
+        shown: Shown,
+    ) -> Result<Said, Trouble> {
         let mut config = OpenAIConfig::with_key(&PLAIN_TEXT, at.key.clone());
         config.base_url = format!("{}/v1", at.url);
-        let model: Model<Chat> = config.connect(self.http.clone()).chat(llamacpp::LLAMA_CPP);
-        let (slot, hidden): (_, &[&str]) = match shown {
-            Shown::All | Shown::AllAndOneIsRight | Shown::AllAndHowSure => (0, &[]),
-            Shown::NothingSaved => (1, &ON_SAVED),
-        };
+        let model: Model<Chat> = config
+            .connect(ReqwestClient::from(self.http.clone()))
+            .chat(llamacpp::LLAMA_CPP);
         let mut told = told(request, done).map_err(Trouble::Refused)?;
         // Rig takes the last message apart from the ones before it.
         let last = told.pop().unwrap_or_else(|| Message::user(request));
@@ -193,12 +240,12 @@ impl Asker {
             .tools(
                 self.tools
                     .iter()
-                    .filter(|tool| !hidden.contains(&tool.name.as_str()))
+                    .filter(|tool| !shown.hidden().contains(&tool.name.as_str()))
                     .cloned(),
             )
             .temperature(0.0)
             .max_tokens(MOST_WORD_PIECES)
-            .provider_option(LlamaCppOptions::new().id_slot(slot));
+            .provider_option(LlamaCppOptions::new().id_slot(i32::from(shown.list())));
         let question = match shown {
             Shown::AllAndOneIsRight => question.tool_choice(ToolChoice::Required),
             Shown::AllAndHowSure => {
@@ -208,7 +255,7 @@ impl Asker {
         };
         let reply = self
             .runtime
-            .block_on(async { tokio::time::timeout(self.patience, model.call(question)).await })
+            .block_on(async { tokio::time::timeout(patience, model.call(question)).await })
             .map_err(|_| Trouble::TooLong)?
             .map_err(|error| match error {
                 ProviderError::Http(error) => Trouble::Gone(error.to_string()),
@@ -235,6 +282,51 @@ impl Asker {
                 .collect(),
             word: reply.text().trim().to_owned(),
         })
+    }
+}
+
+/// What llama.cpp's server can do besides answering.
+impl Asker {
+    /// Has it "save" what it made of a list to `file`, or "restore" that. The
+    /// file is in the folder it was started in.
+    pub fn list(
+        &self,
+        at: &Address,
+        shown: Shown,
+        action: &str,
+        file: &str,
+    ) -> Result<(), Trouble> {
+        self.tell(
+            at,
+            &format!("/slots/{}?action={action}", shown.list()),
+            &json!({ "filename": file }),
+        )
+    }
+
+    /// The shortest request there is.
+    pub fn touch(&self, at: &Address, shown: Shown) -> Result<(), Trouble> {
+        let shortest = json!({ "prompt": "a", "n_predict": 1, "id_slot": shown.list() });
+        self.tell(at, "/completion", &shortest)
+    }
+
+    fn tell(&self, at: &Address, path: &str, what: &Value) -> Result<(), Trouble> {
+        let sent = self
+            .http
+            .post(format!("{}{path}", at.url))
+            .bearer_auth(&at.key)
+            .header("content-type", "application/json")
+            .body(what.to_string())
+            .send();
+        let reply = self
+            .runtime
+            .block_on(async { tokio::time::timeout(self.patience, sent).await })
+            .map_err(|_| Trouble::TooLong)?
+            .map_err(|error| Trouble::Gone(error.to_string()))?;
+        if reply.status().is_success() {
+            Ok(())
+        } else {
+            Err(Trouble::Refused(reply.status().to_string()))
+        }
     }
 }
 

@@ -25,6 +25,7 @@ mod deeds;
 mod ears;
 #[cfg(test)]
 mod everyday;
+mod lists;
 #[cfg(test)]
 mod pretend;
 mod reading;
@@ -40,6 +41,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use asking::{Asker, Said, Shown, Trouble, Words};
+use lists::Lists;
 use sajilo_api::assistant::AssistantPart;
 use server::{Patience, Server, Start};
 
@@ -77,6 +79,7 @@ type Stop<'a> = &'a (dyn Fn() -> bool + Sync);
 struct Brain {
     server: Arc<Server>,
     asker: Arc<Asker>,
+    lists: Lists,
 }
 
 impl Brain {
@@ -84,6 +87,27 @@ impl Brain {
         Ok(Self {
             server: Arc::new(Server::new(start, patience)),
             asker: Arc::new(Asker::new(words, answering)?),
+            lists: Lists::not_kept(),
+        })
+    }
+
+    /// llama.cpp's server with this model, which keeps what it made of the
+    /// lists of actions in `folder`.
+    fn llama(program: &Path, files: &Files, words: Words, folder: PathBuf) -> Result<Self> {
+        let start = |lists| {
+            let (program, model) = (program.to_owned(), files.model.clone());
+            server::llama(program, model, files.trained.clone(), lists)
+        };
+        let lists = Lists::kept_in(
+            folder,
+            &start(None)(0, ""),
+            &words.text(),
+            files.trained.is_some(),
+        );
+        let start = start(lists.folder().map(Path::to_owned));
+        Ok(Self {
+            lists,
+            ..Self::new(start, words, PATIENCE, ANSWERING)?
         })
     }
 
@@ -92,12 +116,8 @@ impl Brain {
             .words
             .as_deref()
             .map_or_else(Words::built_in, Words::read)?;
-        let start = server::llama(
-            program.to_owned(),
-            files.model.clone(),
-            files.trained.clone(),
-        );
-        Self::new(start, words, PATIENCE, ANSWERING)
+        let folder = files.model.with_file_name(parts::LISTS);
+        Self::llama(program, files, words, folder)
     }
 
     /// Asks, and once more if the server went away: it may have been stopped
@@ -108,7 +128,11 @@ impl Brain {
         let mut again = true;
         loop {
             let at = self.server.address()?;
-            match self.asker.ask(&at, request, done, shown) {
+            let said = self
+                .lists
+                .ready(&self.asker, &at, shown)
+                .and_then(|()| self.asker.ask(&at, request, done, shown));
+            match said {
                 Ok(said) => return Ok(said),
                 Err(trouble @ Trouble::Gone(_)) if again => {
                     // Never what was asked, only what went wrong.
@@ -212,25 +236,36 @@ impl Model {
     /// With the models the environment names.
     #[cfg(debug_assertions)]
     fn from_env(program: PathBuf, model: PathBuf) -> Option<Self> {
-        let trained = std::env::var_os("SAJILO_ASSISTANT_TRAINED").map(PathBuf::from);
-        let start = server::llama(program, model, trained);
-        let model = Self::new(start, PATIENCE, ANSWERING)
+        let full = |path: PathBuf| std::path::absolute(&path).unwrap_or(path);
+        let files = Files {
+            model: full(model),
+            trained: std::env::var_os("SAJILO_ASSISTANT_TRAINED").map(|file| full(file.into())),
+            ..Files::default()
+        };
+        let folder = std::env::temp_dir().join("sajilo-assistant-lists");
+        let model = Words::built_in()
+            .and_then(|words| Brain::llama(&full(program), &files, words, folder))
+            .map(Self::with)
             .inspect_err(|error| eprintln!("The assistant's model can't be used: {error}"))
             .ok()?;
         model.prepare_to_listen();
         Some(model)
     }
 
-    #[cfg(debug_assertions)]
+    #[cfg(test)]
     fn new(start: Start, patience: Patience, answering: Duration) -> Result<Self> {
-        let brain = Brain::new(start, Words::built_in()?, patience, answering)?;
-        Ok(Self {
+        Brain::new(start, Words::built_in()?, patience, answering).map(Self::with)
+    }
+
+    #[cfg(debug_assertions)]
+    fn with(brain: Brain) -> Self {
+        Self {
             program: None,
             brain: Mutex::new(Some((Files::default(), Arc::new(brain)))),
             #[cfg(feature = "speech")]
             ears: ears::Ears::from_env().map(Arc::new),
             voice: voice::Voice::from_env(),
-        })
+        }
     }
 
     /// Once, so that the first request isn't kept waiting; see
@@ -324,8 +359,12 @@ impl Engine for Model {
         std::thread::spawn(move || {
             // Nobody is waiting for this. If it fails, the first real
             // question finds out and says so.
-            if let Ok(at) = brain.server.address() {
-                let _ = brain.asker.ask(&at, FIRST, &[], Shown::All);
+            // It asks even with the list in mind: most of the model is only
+            // read from the disk once it is used.
+            let woken = brain.ask(FIRST, &[], Shown::All);
+            // The other list, once and for all.
+            if woken.is_ok() && brain.lists.is_missing(Shown::NothingSaved) {
+                let _ = brain.ask(FIRST, &[], Shown::NothingSaved);
             }
         });
     }

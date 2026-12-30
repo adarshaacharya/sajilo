@@ -4,7 +4,7 @@
 //! Everything here is a no-op in a build without an engine; see
 //! [`crate::assistant`].
 
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -99,6 +99,9 @@ pub fn open_parts(app: &AppHandle<Wry>) {
         return;
     };
     let (pages, window) = (app.clone(), app.clone());
+    // How many parts are here.
+    let had = Arc::new(AtomicUsize::new(usize::MAX));
+    let here = Arc::clone(&had);
     let parts = parts::open_once(|| {
         Parts::open(
             folder,
@@ -106,6 +109,11 @@ pub fn open_parts(app: &AppHandle<Wry>) {
             move |state| {
                 let _ = pages.emit(PARTS_CHANGED, state);
                 crate::commands::shortcuts::follow_assistant(&pages);
+                // The first start on this computer is the slow one. Better now
+                // than when the user first asks.
+                if state.have.len() > here.swap(state.have.len(), Ordering::SeqCst) {
+                    std::thread::spawn(|| engine().map(Engine::wake));
+                }
             },
             // Not while someone asks, or is about to: the answer would wait
             // for it, and could come from neither.
@@ -122,6 +130,7 @@ pub fn open_parts(app: &AppHandle<Wry>) {
             },
         )
     });
+    had.store(parts.state().have.len(), Ordering::SeqCst);
     parts.go_on();
 }
 
@@ -212,7 +221,16 @@ pub async fn assistant_parts_cancel() -> Result<()> {
 /// Removes a part from this computer; understanding takes the others along.
 #[tauri::command]
 pub async fn assistant_parts_remove(app: AppHandle<Wry>, part: AssistantPart) -> Result<()> {
-    with_parts(move |parts| parts.remove(part)).await?;
+    with_parts(move |parts| {
+        // Windows doesn't remove a file that a program still reads.
+        if part == AssistantPart::Understands
+            && let Some(engine) = engine()
+        {
+            engine.rest();
+        }
+        parts.remove(part)
+    })
+    .await?;
     if part == AssistantPart::Understands {
         ask_sharing::stopped(&app);
     }
