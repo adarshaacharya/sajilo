@@ -51,11 +51,14 @@ struct Question {
 
 /// The questions, and what the model said to them. The second list was
 /// written to measure a change that was made without looking at it, the third
-/// to see that nothing is made of nothing.
-const LISTS: [(&str, &str); 3] = [
+/// to see that nothing is made of nothing, the last two for the one action
+/// this model wasn't trained on.
+const LISTS: [(&str, &str); 5] = [
     ("everyday.tsv", "everyday-said.json"),
     ("everyday-new.tsv", "everyday-new-said.json"),
     ("everyday-bare.tsv", "everyday-bare-said.json"),
+    ("numbers.tsv", "numbers-said.json"),
+    ("numbers-new.tsv", "numbers-new-said.json"),
 ];
 
 fn questions(list: &str) -> Vec<Question> {
@@ -101,8 +104,7 @@ fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> Stri
         Ok(made) => {
             let saved = meant::Saved {
                 plans: &plans,
-                notes: &[],
-                bills: &[],
+                ..meant::Saved::default()
             };
             let all: Vec<String> = made
                 .parts
@@ -131,6 +133,11 @@ pub(super) fn in_short(reply: &AssistantReply) -> String {
                 AssistantChange::RemovePlan { plan } => format!("remove {}", plan.title),
                 AssistantChange::TickPlan { plan } => format!("tick {}", plan.title),
                 AssistantChange::AddNote { .. } => "note".into(),
+                AssistantChange::SaveNumber { number, .. } => {
+                    let bare = number.number.to_lowercase();
+                    let bare = bare.replace(|c: char| !c.is_alphanumeric(), "");
+                    format!("keep {:?} {bare}", number.document)
+                }
                 AssistantChange::PayBill { bill } => format!("paid {}", bill.title),
                 AssistantChange::LogWater { glasses, .. } => format!("drank {glasses}"),
             },
@@ -205,6 +212,7 @@ fn look_in_short(look: &AssistantLook) -> String {
             (None, Some(about)) => format!("news about {about}"),
             (None, None) => "news".into(),
         },
+        AssistantLook::Numbers { found } => format!("numbers {}", found.len()),
         AssistantLook::Water => "water today".into(),
         AssistantLook::Land { worth, to, .. } => format!("{worth} {to:?}"),
         AssistantLook::Weight { worth, to, .. } => format!("{worth} {to:?}"),

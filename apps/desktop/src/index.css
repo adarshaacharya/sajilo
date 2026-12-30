@@ -7709,6 +7709,9 @@ input[type="search"]::-webkit-search-decoration {
   letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
+.assistant__answer.is-covered {
+  color: var(--color-text-muted);
+}
 /* Several sentences to read, not one thing to see. */
 .assistant__reading {
   margin-top: 4px;
@@ -7798,6 +7801,17 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 17px;
   font-weight: 500;
   line-height: 26px;
+}
+/* Read figure by figure, so as large as an answer. */
+.assistant__figures {
+  width: calc(100% + 16px);
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  font-size: 28px;
+  line-height: 38px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .assistant__what:hover {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);

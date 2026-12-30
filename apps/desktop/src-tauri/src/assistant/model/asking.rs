@@ -368,7 +368,7 @@ mod tests {
             .iter()
             .map(|tool| tool["function"]["name"].as_str().unwrap())
             .collect();
-        assert_eq!(names.len(), 44);
+        assert_eq!(names.len(), 45);
         assert!(!names.iter().any(|name| ON_SAVED.contains(name)));
     }
 
@@ -424,7 +424,7 @@ mod tests {
             })
         };
         assert_eq!(mark(INSTRUCTIONS), 0xc49d_e1b7_8c19_621a);
-        assert_eq!(mark(TOOLS), 0xf847_48ef_7983_f752);
+        assert_eq!(mark(TOOLS), 0x15a3_3085_27fe_6332);
     }
 
     #[test]

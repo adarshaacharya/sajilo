@@ -12,7 +12,8 @@ use std::time::Duration;
 
 use chrono::Days;
 use sajilo_api::assistant::{
-    AssistantBill, AssistantHeard, AssistantLook, AssistantMicrophone, AssistantPart, AssistantPlan,
+    AssistantBill, AssistantDocument, AssistantHeard, AssistantLook, AssistantMicrophone,
+    AssistantPart, AssistantPlan,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
@@ -265,9 +266,39 @@ fn understood(request: &str, today: NepaliDate) -> Result<Understood> {
         "नबिल" | "nabil" => {
             return Ok(Understood::Unsure(vec![open("/bazar"), open("/news")]));
         }
-        _ => return Ok(Understood::Unclear),
+        _ => {
+            return Ok(a_number(&request).map_or(Understood::Unclear, Understood::Act));
+        }
     };
     Ok(Understood::Act(meant))
+}
+
+fn a_number(request: &str) -> Option<Meant> {
+    Some(match request {
+        "मेरो नागरिकता नम्बर दुई सय दुई हो" | "mero nagarikta number dui saya dui ho" => {
+            Meant::SaveNumber {
+                label: "नागरिकता नम्बर".to_owned(),
+                number: "202".to_owned(),
+                check: true,
+            }
+        }
+        "ghar ko wifi password himal@2083 ho rakha" => Meant::SaveNumber {
+            label: "ghar ko wifi password".to_owned(),
+            number: "himal@2083".to_owned(),
+            check: false,
+        },
+        "mero nagarikta number kati ho" => Meant::SeeNumber {
+            document: AssistantDocument::Citizenship,
+            person: None,
+            said: String::new(),
+        },
+        "wifi password k ho" => Meant::SeeNumber {
+            document: AssistantDocument::Custom,
+            person: None,
+            said: "wifi password k ho".to_owned(),
+        },
+        _ => return None,
+    })
 }
 
 impl Hearing for StandIn {

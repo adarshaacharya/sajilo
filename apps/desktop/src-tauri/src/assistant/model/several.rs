@@ -62,8 +62,7 @@ fn went_through(model: &Model, text: &str) -> Result<(Vec<AssistantReply>, Vec<S
     let plans = plans();
     let saved = meant::Saved {
         plans: &plans,
-        notes: &[],
-        bills: &[],
+        ..meant::Saved::default()
     };
     let mut steps = Steps::new(model.understand(&request(text, &plans))?);
     let mut shown = Vec::new();

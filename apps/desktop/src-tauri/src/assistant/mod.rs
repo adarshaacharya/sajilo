@@ -17,6 +17,7 @@ pub mod meant;
 pub mod microphone;
 #[cfg(debug_assertions)]
 mod model;
+pub mod numbers;
 pub mod parts;
 #[cfg(debug_assertions)]
 mod stand_in;

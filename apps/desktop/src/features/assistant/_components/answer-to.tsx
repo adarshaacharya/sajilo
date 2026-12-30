@@ -3,6 +3,7 @@ import { DayAnswer, ElectricityAnswer, FestivalAnswer, InternetAnswer } from "./
 import { ContactAnswer } from "./contact-answer";
 import { NepseAnswer } from "./market-answer";
 import { NewsAnswer } from "./news-answer";
+import { NumbersAnswer } from "./number-card";
 import { HolidayAnswer, PlansAnswer } from "./plans-answer";
 import { ForexAnswer, FuelAnswer, MetalAnswer, ShareAnswer } from "./price-answer";
 import { RashifalAnswer } from "./rashifal-answer";
@@ -40,6 +41,8 @@ export function AnswerTo({ look }: { look: AssistantLook }) {
       return <PlansAnswer date={look.date} />;
     case "contact":
       return <ContactAnswer look={look} />;
+    case "numbers":
+      return <NumbersAnswer found={look.found} />;
     case "news":
       return <NewsAnswer look={look} />;
     case "water":

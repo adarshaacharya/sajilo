@@ -10,8 +10,9 @@ use std::time::{Duration, Instant};
 
 use chrono::{Timelike, Utc};
 use sajilo_api::assistant::{
-    AssistantDue, AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantNote, AssistantPart,
-    AssistantParts, AssistantReply, AssistantYes,
+    AssistantDocument, AssistantDue, AssistantHeard, AssistantInfo, AssistantMicrophone,
+    AssistantNote, AssistantNumber, AssistantPart, AssistantParts, AssistantPerson, AssistantReply,
+    AssistantYes,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::nepali_date_from;
@@ -25,7 +26,7 @@ use crate::assistant::meant::{Saved, SavedBill, Understood};
 use crate::assistant::microphone::{self, Access};
 use crate::assistant::parts::{self, Parts};
 use crate::assistant::steps::Steps;
-use crate::assistant::{End, Ends, Engine, Request, engine, meant};
+use crate::assistant::{End, Ends, Engine, Request, engine, meant, numbers};
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{
     ask_place, focus, keeper, notes as note_commands, notify, plans, reminder_card,
@@ -438,11 +439,14 @@ struct Now {
     plans: Vec<DayPlan>,
     notes: Vec<AssistantNote>,
     bills: Vec<SavedBill>,
+    numbers: Vec<AssistantNumber>,
+    people: Vec<AssistantPerson>,
 }
 
 impl Now {
     fn look(app: &AppHandle<Wry>) -> Result<Self> {
         let now = sajilo_core::nepal_time::now();
+        let people = people(app).unwrap_or_default();
         Ok(Self {
             today: nepali_date_from(now.date_naive()).map_err(|error| error.to_string())?,
             time: PlanTime {
@@ -453,6 +457,8 @@ impl Now {
             // Without them only a note's name is missed.
             notes: note_names(app).unwrap_or_default(),
             bills: open_bills(app).unwrap_or_default(),
+            numbers: saved_numbers(app, &people).unwrap_or_default(),
+            people,
         })
     }
 
@@ -470,6 +476,8 @@ impl Now {
             plans: &self.plans,
             notes: &self.notes,
             bills: &self.bills,
+            numbers: &self.numbers,
+            people: &self.people,
         };
         meant::checked(understood, saved, self.today)
     }
@@ -502,6 +510,83 @@ fn open_bills(app: &AppHandle<Wry>) -> Result<Vec<SavedBill>> {
         .collect()
 }
 
+fn people(app: &AppHandle<Wry>) -> Result<Vec<AssistantPerson>> {
+    Ok(keeper::people(app)?
+        .into_iter()
+        .map(|person| AssistantPerson {
+            id: person.id,
+            name: person.name,
+        })
+        .collect())
+}
+
+fn saved_numbers(app: &AppHandle<Wry>, people: &[AssistantPerson]) -> Result<Vec<AssistantNumber>> {
+    Ok(keeper::records(app)?
+        .into_iter()
+        .filter(|record| !record.number.is_empty())
+        .filter_map(|mut record| {
+            let document = serde_json::from_value(record.document_type.into()).ok()?;
+            let name = match document {
+                AssistantDocument::Custom => "name",
+                AssistantDocument::Warranty => "product",
+                _ => "",
+            };
+            Some(AssistantNumber {
+                document,
+                label: record.details.remove(name).unwrap_or_default(),
+                number: record.number,
+                person: people
+                    .iter()
+                    .find(|person| Some(&person.id) == record.person_id.as_ref())
+                    .cloned(),
+            })
+        })
+        .collect())
+}
+
+/// Puts a number among the user's documents, as a new one: another of its
+/// kind that is there already stays as it is.
+fn keep_number(
+    app: &AppHandle<Wry>,
+    number: AssistantNumber,
+    remind_days: Vec<u32>,
+) -> Result<String> {
+    let number = numbers::sound(number).ok_or("There is no number to save.")?;
+    let detail = |name: &str, value: &str| (name.to_owned(), value.to_owned());
+    let details = match number.document {
+        AssistantDocument::Custom => {
+            vec![
+                detail("name", &number.label),
+                detail("customKind", "record"),
+            ]
+        }
+        AssistantDocument::Insurance => vec![detail("insuranceType", "other")],
+        _ => Vec::new(),
+    };
+    let document = serde_json::to_value(number.document).map_err(|error| error.to_string())?;
+    let id = uuid::Uuid::new_v4().to_string();
+    keeper::save_keeper_record(
+        app.clone(),
+        keeper::KeeperRecordInput {
+            id: id.clone(),
+            document_type: document.as_str().unwrap_or_default().to_owned(),
+            person_id: number.person.map(|person| person.id),
+            number: number.number,
+            issued_date: None,
+            expiry_date: None,
+            recurrence: keeper::no_recurrence(),
+            remind_days,
+            office: String::new(),
+            note: String::new(),
+            details: details.into_iter().collect(),
+            links: Vec::new(),
+            custom_fields: Vec::new(),
+            created_at: String::new(),
+        },
+    )?;
+    Ok(id)
+}
+
 /// How to take a change back.
 enum Undo {
     Remove(String),
@@ -509,6 +594,7 @@ enum Undo {
     TakeOut(notes::Added),
     Owe(Box<keeper::KeeperItem>),
     Drink(i32),
+    Forget(String),
 }
 
 /// Carries out a change the user was shown and said yes to: the only way the
@@ -605,6 +691,10 @@ fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
             focus::log_glasses(app, glasses)?;
             Ok(Undo::Drink(-glasses))
         }
+        AssistantYes::SaveNumber {
+            number,
+            remind_days,
+        } => keep_number(app, number, remind_days).map(Undo::Forget),
     }
 }
 
@@ -633,6 +723,9 @@ pub fn assistant_undo(app: AppHandle<Wry>, id: u32) -> Result<()> {
         Undo::Owe(bill) => keeper::unsettle(&app, &bill)?,
         Undo::Drink(glasses) => {
             focus::log_glasses(&app, glasses)?;
+        }
+        Undo::Forget(id) => {
+            keeper::delete_keeper_record(app.clone(), id)?;
         }
     }
     notify::reschedule();

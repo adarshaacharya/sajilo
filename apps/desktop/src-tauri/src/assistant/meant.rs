@@ -5,8 +5,9 @@
 //! data, and what doesn't hold is dropped, never guessed at.
 
 use sajilo_api::assistant::{
-    AssistantAction, AssistantBill, AssistantChange, AssistantDue, AssistantLook, AssistantMove,
-    AssistantNote, AssistantPlan, AssistantPlanPart, AssistantReply, AssistantSaved,
+    AssistantAction, AssistantBill, AssistantChange, AssistantDocument, AssistantDue,
+    AssistantLook, AssistantMove, AssistantNote, AssistantNumber, AssistantPerson, AssistantPlan,
+    AssistantPlanPart, AssistantReply, AssistantSaved,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
@@ -16,6 +17,8 @@ use sajilo_core::limits::{NOTE, TITLE, clip};
 use sajilo_core::plan_move::{Length, any_called, moved_by, moved_to, plans_called};
 use sajilo_core::planner::{DayPlan, Recurrence, Reminder, upcoming_plans};
 use sajilo_core::world_places::places_called;
+
+use super::numbers;
 
 /// More than this to pick from is asked again rather than listed.
 const MOST_CHOICES: usize = 4;
@@ -52,13 +55,17 @@ const SCREENS: [&str; 22] = [
 ];
 
 /// What the user has saved that a request can be about.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub struct Saved<'a> {
     pub plans: &'a [DayPlan],
     /// The notes with a name of their own, newest first.
     pub notes: &'a [AssistantNote],
     /// The bills that are still to be paid, the first due first.
     pub bills: &'a [SavedBill],
+    /// The numbers kept with the user's documents.
+    pub numbers: &'a [AssistantNumber],
+    /// Whose documents are kept beside the user's own.
+    pub people: &'a [AssistantPerson],
 }
 
 /// A bill the user has a reminder for.
@@ -161,6 +168,20 @@ pub enum Meant {
     LogWater {
         glasses: i32,
     },
+    SaveNumber {
+        /// What it is the number of, in the user's words.
+        label: String,
+        number: String,
+        /// See [`AssistantChange::SaveNumber`].
+        check: bool,
+    },
+    /// The number of a document that was saved, or its page.
+    SeeNumber {
+        document: AssistantDocument,
+        person: Option<String>,
+        /// The request, which holds the name of one the user named.
+        said: String,
+    },
 }
 
 impl Meant {
@@ -174,14 +195,16 @@ impl Meant {
             | Self::Bill { .. }
             | Self::Shows(_)
             | Self::OpenScreen { .. }
-            | Self::SeePlan { .. } => true,
+            | Self::SeePlan { .. }
+            | Self::SeeNumber { .. } => true,
             Self::SavePlan { .. }
             | Self::MovePlan { .. }
             | Self::RemovePlan { .. }
             | Self::TickPlan { .. }
             | Self::AddNote { .. }
             | Self::PayBill { .. }
-            | Self::LogWater { .. } => false,
+            | Self::LogWater { .. }
+            | Self::SaveNumber { .. } => false,
         }
     }
 }
@@ -219,6 +242,15 @@ pub fn checked(understood: Understood, saved: Saved, today: NepaliDate) -> Assis
         Understood::Help => AssistantReply::Help,
         Understood::Unclear => AssistantReply::Unclear,
         Understood::Beyond => AssistantReply::Beyond,
+    }
+}
+
+/// The page a look opens, if that is what it is.
+#[cfg(test)]
+pub fn route(look: &AssistantLook) -> Option<&str> {
+    match look {
+        AssistantLook::OpenScreen { route, .. } => Some(route),
+        _ => None,
     }
 }
 
@@ -282,6 +314,8 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
         plans,
         notes,
         bills,
+        numbers: kept,
+        people,
     } = saved;
     let look = |look| Ok(vec![AssistantAction::Look { look }]);
     match meant {
@@ -357,6 +391,22 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
                 },
             }])
         }
+        Meant::SaveNumber {
+            label,
+            number,
+            check,
+        } => {
+            let number =
+                numbers::sound(numbers::named(&label, number, people)).ok_or(Refused::Senseless)?;
+            Ok(vec![AssistantAction::Change {
+                change: AssistantChange::SaveNumber { number, check },
+            }])
+        }
+        Meant::SeeNumber {
+            document,
+            person,
+            said,
+        } => look(numbers::saved(document, person.as_deref(), &said, kept)),
     }
 }
 
@@ -617,6 +667,8 @@ mod tests {
             plans,
             notes: &[],
             bills: &[],
+            numbers: &[],
+            people: &[],
         }
     }
 
@@ -737,9 +789,8 @@ mod tests {
                 title: title.map(str::to_owned),
             };
             let saved = Saved {
-                plans: &[],
-                notes: &[],
                 bills: &bills,
+                ..Saved::default()
             };
             match checked(Understood::Act(meant), saved, TODAY) {
                 AssistantReply::Act { action, .. } => vec![action],
@@ -798,9 +849,8 @@ mod tests {
                 to: to.map(str::to_owned),
             };
             let saved = Saved {
-                plans: &[],
                 notes: &notes,
-                bills: &[],
+                ..Saved::default()
             };
             match checked(Understood::Act(meant), saved, TODAY) {
                 AssistantReply::Act {
@@ -846,6 +896,16 @@ mod tests {
             Meant::AddNote {
                 text: "Milk".into(),
                 to: None,
+            },
+            Meant::SaveNumber {
+                label: "PAN".into(),
+                number: "301".into(),
+                check: false,
+            },
+            Meant::SeeNumber {
+                document: AssistantDocument::Pan,
+                person: None,
+                said: "pan".into(),
             },
         ];
         for meant in every {

@@ -179,7 +179,7 @@ pub struct KeeperField {
     pub value: String,
 }
 
-fn no_recurrence() -> String {
+pub fn no_recurrence() -> String {
     "none".to_owned()
 }
 
@@ -380,7 +380,7 @@ fn advance_date(
     Ok((next, next_bs))
 }
 
-fn people(app: &AppHandle<Wry>) -> Result<Vec<KeeperPerson>> {
+pub fn people(app: &AppHandle<Wry>) -> Result<Vec<KeeperPerson>> {
     let connection = db::open(app)?;
     let mut statement = connection
         .prepare("SELECT id, name, relationship, created_at FROM keeper_people ORDER BY created_at")
@@ -476,7 +476,7 @@ fn record_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<(KeeperRecord, R
     Ok((record, issued_err.and(expiry_err)))
 }
 
-fn records(app: &AppHandle<Wry>) -> Result<Vec<KeeperRecord>> {
+pub fn records(app: &AppHandle<Wry>) -> Result<Vec<KeeperRecord>> {
     let connection = db::open(app)?;
     let mut statement = connection
         .prepare(

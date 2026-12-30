@@ -7,6 +7,7 @@ import type { AssistantYes } from "../../../types/api/AssistantYes";
 import { BillCard } from "./bill-card";
 import { MoveCard } from "./move-card";
 import { NoteCard } from "./note-card";
+import { NumberCard } from "./number-card";
 import { PlanCard } from "./plan-card";
 import { SavedCard } from "./saved-card";
 import { WaterCard } from "./water";
@@ -90,6 +91,8 @@ export function ChangeCard({
         return <BillCard bill={change.bill} {...answers} />;
       case "logWater":
         return <WaterCard glasses={change.glasses} ml={change.ml} {...answers} />;
+      case "saveNumber":
+        return <NumberCard change={change} {...answers} />;
     }
   }
 }

@@ -9,7 +9,8 @@
 use std::time::{Duration, Instant};
 
 use sajilo_api::assistant::{
-    AssistantBill, AssistantLook, AssistantPlan, AssistantPlanPart, AssistantWeight,
+    AssistantBill, AssistantDocument, AssistantLook, AssistantPlan, AssistantPlanPart,
+    AssistantWeight,
 };
 use sajilo_api::bazar::{Fuel, Metal};
 use sajilo_api::news::NewsSource;
@@ -33,6 +34,7 @@ use serde_json::Value;
 
 use super::asking::{ON_SAVED, Said, Shown};
 use crate::assistant::meant::{Meant, MoveTo, Understood};
+use crate::assistant::numbers;
 use crate::assistant::steps::{Call, Part, Reading as Made, Step};
 use crate::assistant::{Request, Result};
 
@@ -460,6 +462,7 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
                 to: call.text("to"),
             });
         }
+        "save_number" => return save_number(call, request),
         "my_plans" if call.text("date").is_some() => return day_page(call, request),
         "my_plans" | "next_holiday" => "/events",
         "get_bill" => match call.text("service")?.as_str() {
@@ -502,6 +505,7 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "play_radio" | "stop_radio" | "radio_volume" => "/radio",
         "latest_news" | "search_news" => "/news",
         "list_jobs" => "/jobs",
+        "find_document" if is_to_see(call) => return Some(see_number(call, request)),
         "find_document" => "/keeper",
         "find_contact" => "/directory",
         "find_note" => "/notes",
@@ -537,6 +541,44 @@ const IPOS: &str = "/bazar?tab=stocks&ipos=1";
 const IPO_RESULTS: &str = "/bazar?tab=stocks&view=nepse&boid=1";
 
 /// The page something is on. That it is there is said; it isn't opened.
+/// The kind of document by the word the model has for it.
+fn document(named: Option<String>) -> AssistantDocument {
+    match named.unwrap_or_default().to_lowercase().as_str() {
+        "citizenship" => AssistantDocument::Citizenship,
+        "nid" => AssistantDocument::Nid,
+        "passport" => AssistantDocument::Passport,
+        "licence" => AssistantDocument::DrivingLicence,
+        "bluebook" => AssistantDocument::Bluebook,
+        "pan" => AssistantDocument::Pan,
+        "insurance" => AssistantDocument::Insurance,
+        "warranty" => AssistantDocument::Warranty,
+        _ => AssistantDocument::Custom,
+    }
+}
+
+/// A document itself, not how to renew one or the form for another.
+fn is_to_see(call: &Call) -> bool {
+    call.text("show").is_none_or(|show| show == "document")
+}
+
+fn see_number(call: &Call, request: &Request) -> Meant {
+    Meant::SeeNumber {
+        document: document(call.text("document")),
+        person: call.text("person"),
+        said: request.text.to_owned(),
+    }
+}
+
+/// The number itself is taken from the request, not from the model.
+fn save_number(call: &Call, request: &Request) -> Option<Meant> {
+    let (number, found) = numbers::as_said(request.text, &call.text("number")?);
+    Some(Meant::SaveNumber {
+        label: call.text("label").unwrap_or_default(),
+        number,
+        check: !found,
+    })
+}
+
 fn open(route: &str) -> Meant {
     Meant::OpenScreen {
         route: route.to_owned(),
@@ -1232,7 +1274,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(tools.len(), 46);
+        assert_eq!(tools.len(), 47);
     }
 
     /// Whatever type a detail comes in, or none at all.

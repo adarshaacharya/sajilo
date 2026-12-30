@@ -1108,6 +1108,8 @@ function nameOf(
         };
       case "logWater":
         return { icon: "notes", label: t("assistant.log-water") };
+      case "saveNumber":
+        return { icon: "notes", label: t("assistant.save-number"), note: change.number.label };
     }
   }
   const { look } = action;
@@ -1160,6 +1162,8 @@ function nameOf(
       return { icon: "calendar", label: t("assistant.your-plans") };
     case "contact":
       return { icon: "openExternal", label: look.name };
+    case "numbers":
+      return { icon: "openExternal", label: t("assistant.your-numbers") };
     case "news":
       return { icon: "openExternal", label: t("screen.news") };
     case "water":

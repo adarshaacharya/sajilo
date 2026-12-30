@@ -61,8 +61,8 @@ impl Gate {
     }
 }
 
-/// A plan can be put right on its card, and so can a note's words; which
-/// plan, day or note it is about can't.
+/// A plan can be put right on its card, and so can a note's words and
+/// a number; which plan, day, note or document it is about can't.
 fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
     match (yes, change) {
         (AssistantYes::SavePlan { .. }, AssistantChange::SavePlan { .. }) => true,
@@ -80,6 +80,11 @@ fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
         (AssistantYes::LogWater { glasses }, AssistantChange::LogWater { glasses: shown, .. }) => {
             glasses == shown
         }
+        // The number and its name can be put right; whose it is can't.
+        (
+            AssistantYes::SaveNumber { number, .. },
+            AssistantChange::SaveNumber { number: shown, .. },
+        ) => number.document == shown.document && number.person == shown.person,
         _ => false,
     }
 }

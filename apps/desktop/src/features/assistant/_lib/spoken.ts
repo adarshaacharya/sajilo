@@ -389,6 +389,10 @@ export const spoken = {
     `${withoutNumbers(title)}, ${dayWords(day)}। यो काम सकियो?`,
   /** Not the words themselves: they can be a password. */
   addNote: "यो नोटमा लेखूँ?",
+  /** Nor this, ever. */
+  saveNumber: "यो नम्बर ठीक छ? सेभ गरूँ?",
+  numbers: (count: number) =>
+    count > 1 ? "नम्बरहरू यहाँ छन्। हेर्न थिच्नुहोस्।" : "नम्बर यहाँ छ। हेर्न थिच्नुहोस्।",
   payBill: (title: string, due: SaidDay | null) =>
     `${withoutNumbers(title)}${due ? `, ${dayWords(due)}को` : ""}। यो तिरिसक्नुभयो?`,
   logWater: (glasses: number, back: boolean) =>

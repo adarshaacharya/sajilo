@@ -34,6 +34,22 @@ dto_enum! {
 }
 
 dto_enum! {
+    /// The kinds of document the user can keep, by the names their page has
+    /// for them. `Custom` is any other, called what the user calls it.
+    pub enum AssistantDocument {
+        Citizenship,
+        Nid,
+        Passport,
+        DrivingLicence,
+        Bluebook,
+        Pan,
+        Insurance,
+        Warranty,
+        Custom,
+    }
+}
+
+dto_enum! {
     /// Something the assistant needs on this computer, downloaded once.
     pub enum AssistantPart {
         /// Works out what was asked. The others are no use without it.
@@ -162,6 +178,23 @@ dto! {
         pub next: Option<NepaliDate>,
     }
 
+    /// Someone whose documents the user keeps beside their own.
+    pub struct AssistantPerson {
+        pub id: String,
+        pub name: String,
+    }
+
+    /// A number, code or password: one to be saved, or one that is.
+    pub struct AssistantNumber {
+        pub document: AssistantDocument,
+        /// What it is the number of, in the user's words. Empty for a kind
+        /// that has a name of its own.
+        pub label: String,
+        pub number: String,
+        /// `None` for the user's own.
+        pub person: Option<AssistantPerson>,
+    }
+
     /// Something to show. Never touches what the user has saved.
     #[serde(tag = "kind")]
     pub enum AssistantLook {
@@ -208,6 +241,8 @@ dto! {
         Contact { name: String, said: Option<String>, website: bool },
         /// The newest stories: of one newsroom, or about one thing.
         News { source: Option<NewsSource>, about: Option<String> },
+        /// Numbers the user saved, covered until they press one.
+        Numbers { found: Vec<AssistantNumber> },
         /// How much water was drunk today.
         Water,
         /// An area in another unit.
@@ -252,6 +287,12 @@ dto! {
         PayBill { bill: AssistantDue },
         /// Glasses of water drunk just now; below nothing, taken back.
         LogWater { glasses: i32, ml: u32 },
+        SaveNumber {
+            number: AssistantNumber,
+            /// Its figures aren't in the request as they stand here: they were
+            /// said in words, so the card asks for a look at them.
+            check: bool,
+        },
     }
 
     /// One thing the assistant can do with a request.
@@ -301,6 +342,12 @@ dto! {
         AddNote { text: String, to: Option<String> },
         PayBill { id: String },
         LogWater { glasses: i32 },
+        SaveNumber {
+            number: AssistantNumber,
+            /// How long before it runs out to remind the user, once they add
+            /// the day: what the page of documents begins with.
+            remind_days: Vec<u32>,
+        },
     }
 
     /// What the microphone does while a request is spoken.

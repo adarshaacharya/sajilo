@@ -2,6 +2,7 @@
 import type { AssistantDue } from "./AssistantDue";
 import type { AssistantMove } from "./AssistantMove";
 import type { AssistantNote } from "./AssistantNote";
+import type { AssistantNumber } from "./AssistantNumber";
 import type { AssistantPlan } from "./AssistantPlan";
 import type { AssistantPlanPart } from "./AssistantPlanPart";
 import type { AssistantSaved } from "./AssistantSaved";
@@ -23,4 +24,9 @@ to: AssistantNote | null,
 /**
  * The note that was named and isn't there.
  */
-missing: string | null, } | { "kind": "payBill", bill: AssistantDue, } | { "kind": "logWater", glasses: number, ml: number, };
+missing: string | null, } | { "kind": "payBill", bill: AssistantDue, } | { "kind": "logWater", glasses: number, ml: number, } | { "kind": "saveNumber", number: AssistantNumber, 
+/**
+ * Its figures aren't in the request as they stand here: they were
+ * said in words, so the card asks for a look at them.
+ */
+check: boolean, };
