@@ -4,9 +4,10 @@ import AppFrame from "../components/AppFrame.astro";
 import CopyPage from "../components/docs/CopyPage.astro";
 import DocsNav from "../components/docs/DocsNav.astro";
 import DocsSearch from "../components/docs/DocsSearch.astro";
+import PageLinks from "../components/docs/PageLinks.astro";
 import SearchButton from "../components/docs/SearchButton.astro";
 import Toc from "../components/docs/Toc.astro";
-import { type Doc, docEditUrl, docHref, docMarkdownHref, INSTALL_GUIDES, orderedDocs, SECTIONS, tocOf } from "../lib/docs";
+import { type Doc, docHref, docMarkdownHref, INSTALL_GUIDES, orderedDocs, SECTIONS, tocOf } from "../lib/docs";
 import Base from "./Base.astro";
 
 interface Props {
@@ -102,7 +103,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
         Still stuck? <a href="/report">Tell us</a>, or write to
         <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>.
       </p>
-      <a class="docs-edit docs-edit--foot" href={docEditUrl(doc)} target="_blank" rel="noopener">Edit this page on GitHub</a>
+      <div class="docs-links-foot"><PageLinks doc={doc} /></div>
     </main>
 
     <aside class="docs-rail" aria-label="This page">
@@ -112,7 +113,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
           <Toc entries={toc} />
         </nav>
       )}
-      <a class="docs-edit" href={docEditUrl(doc)} target="_blank" rel="noopener">Edit this page on GitHub</a>
+      <div class="docs-links"><PageLinks doc={doc} /></div>
       {screen && (
         <div class="docs-rail-app">
           <AppFrame route={screen} title={frameTitle} />
@@ -179,27 +180,10 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
     font-weight: 500;
     color: var(--paper);
   }
-  .docs-edit {
-    display: flex;
+  .docs-links {
     flex: none;
-    align-items: center;
-    gap: 8px;
-    font-size: 13.5px;
-    color: var(--paper-3);
-    transition: color 0.15s;
   }
-  .docs-edit::before {
-    content: "";
-    width: 15px;
-    height: 15px;
-    background: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 2.5h4v4M13.2 2.8 7.5 8.5M12.5 9v3a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12V5A1.5 1.5 0 0 1 4 3.5h3'/%3E%3C/svg%3E")
-      center / contain no-repeat;
-  }
-  .docs-edit:hover {
-    color: var(--paper);
-  }
-  .docs-rail-toc + .docs-edit {
+  .docs-rail-toc + .docs-links {
     padding-top: 18px;
     border-top: 1px solid var(--line);
   }
@@ -265,7 +249,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
   }
   .docs-frame-inline,
   .docs-toc-inline,
-  .docs-edit--foot {
+  .docs-links-foot {
     display: none;
   }
 
@@ -426,7 +410,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
       width: min(100%, 300px);
       margin-top: 24px;
     }
-    .docs-edit--foot {
+    .docs-links-foot {
       display: flex;
       width: fit-content;
       margin-top: 14px;

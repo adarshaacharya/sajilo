@@ -38,6 +38,16 @@ export function docEditUrl(doc: Doc): string {
   return `https://github.com/adarshaacharya/sajilo/edit/main/apps/landing/src/content/docs/${doc.id}.md`;
 }
 
+/** A new GitHub issue that already says which page it is about. */
+export function docIssueUrl(doc: Doc): string {
+  const query = new URLSearchParams({
+    title: `Docs: ${doc.data.title}`,
+    body: `Page: https://sajilo.fyi${docHref(doc)}\n\n`,
+    labels: "documentation",
+  });
+  return `https://github.com/adarshaacharya/sajilo/issues/new?${query}`;
+}
+
 /**
  * The page as Markdown that stands on its own once pasted elsewhere: its title
  * and summary first, links to this site written out in full, and none of the
