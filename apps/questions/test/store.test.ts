@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { getPlatformProxy } from "wrangler";
-import { answer, type Environment, KEEP_DAYS, MAX_SENDER_WEEK, MAX_WEEK, tidy, weekOf } from "../src/store";
+import { clipSeconds } from "../src/clip";
+import { answer, type Environment, KEEP_CLIP_DAYS, KEEP_DAYS, MAX_CLIP_BYTES_WEEK, MAX_SENDER_WEEK, MAX_WEEK, tidy, weekOf } from "../src/store";
 
 // A real D1 on this computer, in memory: nothing here reaches Cloudflare.
 let platform: Awaited<ReturnType<typeof getPlatformProxy<Environment>>>;
@@ -18,9 +19,12 @@ beforeAll(async () => {
     if (statement.trim() !== "") await env.DB.prepare(statement).run();
   }
 });
-beforeEach(() => env.DB.batch([env.DB.prepare("DELETE FROM questions"), env.DB.prepare("DELETE FROM weeks")]));
+beforeEach(() => env.DB.batch(["questions", "clips", "weeks"].map((table) => env.DB.prepare(`DELETE FROM ${table}`))));
 afterAll(() => platform.dispose());
 
+// Two and sixteen seconds of a hum, not a voice.
+const CLIP = new Uint8Array(readFileSync(new URL("hum.ogg", import.meta.url)));
+const LONG_CLIP = new Uint8Array(readFileSync(new URL("long-hum.ogg", import.meta.url)));
 const weather = { question: "aaja ko mausam", actions: ["get_weather"], ending: "used", spoken: false };
 
 function batch(changes: Record<string, unknown> = {}) {
@@ -83,7 +87,7 @@ describe("a batch", () => {
     ];
     expect(await post("/v1/questions", batch({ questions }))).toBe(204);
     expect((await stored()).map((row) => row.question)).toEqual(["aaja ko mausam"]);
-    expect(await env.DB.prepare("SELECT * FROM weeks").first<unknown>()).toEqual({ week: "2026-12-28", stored: 1, held: 2 });
+    expect(await env.DB.prepare("SELECT * FROM weeks").first<unknown>()).toEqual({ week: "2026-12-28", stored: 1, held: 2, clip_bytes: 0 });
   });
 
   test("is refused whole when it isn't what the app sends", async () => {
@@ -137,9 +141,90 @@ describe("a batch", () => {
   });
 
   test("waits when everyone together sent enough this week", async () => {
-    await env.DB.prepare("INSERT INTO weeks VALUES (?, ?, 0)").bind(weekOf(NOW), MAX_WEEK).run();
+    await env.DB.prepare("INSERT INTO weeks VALUES (?, ?, 0, 0)").bind(weekOf(NOW), MAX_WEEK).run();
     expect(await post("/v1/questions", batch())).toBe(429);
     expect(await stored()).toEqual([]);
+  });
+});
+
+describe("a clip", () => {
+  const heard = { ...weather, spoken: true };
+
+  async function sendClip(name: string, sound: Uint8Array<ArrayBuffer> = CLIP, now = NOW): Promise<number> {
+    const request = new Request("https://example.com/v1/clip", { method: "POST", headers: { "x-clip": name }, body: sound });
+    return (await answer(request, env, now)).status;
+  }
+
+  async function sent(questions: unknown[]): Promise<string> {
+    const day = batch({ questions });
+    expect(await post("/v1/questions", day)).toBe(204);
+    return `${day.sender}/${day.batch}`;
+  }
+
+  test("is stored beside its question, once", async () => {
+    // The first is private and thrown away, and the second keeps its place.
+    const day = await sent([{ ...heard, question: "sita ko rashifal" }, heard]);
+    expect(await sendClip(`${day}/1`)).toBe(204);
+    expect(await sendClip(`${day}/1`)).toBe(204);
+    expect(await sendClip(`${day}/0`)).toBe(404);
+    const row = await env.DB.prepare(
+      "SELECT question, sound FROM clips JOIN questions USING (sender, batch, position)",
+    ).all<{ question: string; sound: number[] }>();
+    expect(row.results.length).toBe(1);
+    expect(row.results[0]?.question).toBe("aaja ko mausam");
+    expect(new Uint8Array(row.results[0]?.sound ?? [])).toEqual(CLIP);
+    expect(await env.DB.prepare("SELECT clip_bytes FROM weeks").first<number>("clip_bytes")).toBe(CLIP.length);
+  });
+
+  test("is refused without a question it may belong to", async () => {
+    const day = await sent([
+      weather,
+      { ...heard, question: "[?] ko mausam" },
+      { ...heard, question: "aaja k khane", actions: [] },
+    ]);
+    for (const position of [0, 1, 2, 3]) expect(await sendClip(`${day}/${position}`)).toBe(404);
+    expect(await sendClip(`${crypto.randomUUID()}/${crypto.randomUUID()}/0`)).toBe(404);
+    for (const name of ["", day, `${day}/x`, `${day}/0/0`, "a/b/0"]) expect(await sendClip(name)).toBe(422);
+  });
+
+  test("is refused when it is anything but a short Opus clip", async () => {
+    const day = await sent([heard]);
+    expect(clipSeconds(CLIP)).toBeCloseTo(2, 1);
+    expect(clipSeconds(LONG_CLIP)).toBeCloseTo(16, 1);
+    for (const sound of [
+      new Uint8Array(),
+      new Uint8Array(1_000),
+      CLIP.slice(0, -1),
+      new Uint8Array([...CLIP, 1]),
+      CLIP.slice(100),
+      LONG_CLIP,
+    ]) {
+      expect(await sendClip(`${day}/0`, sound)).toBe(422);
+    }
+    expect(await sendClip(`${day}/0`, new Uint8Array(70_000))).toBe(413);
+  });
+
+  test("waits when everyone together sent enough this week", async () => {
+    const day = await sent([heard]);
+    await env.DB.prepare("UPDATE weeks SET clip_bytes = ?").bind(MAX_CLIP_BYTES_WEEK).run();
+    expect(await sendClip(`${day}/0`)).toBe(429);
+    expect(await sendClip(`${day}/0`, CLIP, NOW + 7 * DAY)).toBe(204);
+  });
+
+  test("goes with its sender, and by itself after a year", async () => {
+    const count = () => env.DB.prepare("SELECT COUNT(*) AS n FROM clips").first<number>("n");
+    const mine = await sent([heard]);
+    const theirs = await sent([heard]);
+    await sendClip(`${mine}/0`);
+    await sendClip(`${theirs}/0`);
+    await post("/v1/forget", { sender: mine.split("/")[0] });
+    expect(await count()).toBe(1);
+    const monday = Date.parse(weekOf(NOW));
+    await tidy(env, monday + KEEP_CLIP_DAYS * DAY - 1);
+    expect(await count()).toBe(1);
+    await tidy(env, monday + KEEP_CLIP_DAYS * DAY);
+    expect(await count()).toBe(0);
+    expect((await stored()).length).toBe(1);
   });
 });
 
@@ -167,7 +252,7 @@ describe("deleting", () => {
 });
 
 test("nothing can be read", async () => {
-  for (const path of ["/v1/questions", "/v1/forget"]) {
+  for (const path of ["/v1/questions", "/v1/clip", "/v1/forget"]) {
     expect((await answer(new Request(`https://example.com${path}`), env)).status).toBe(405);
   }
   expect((await answer(new Request("https://example.com/"), env)).status).toBe(404);

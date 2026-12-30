@@ -1,7 +1,7 @@
 # Questions to the assistant
 
 A Cloudflare Worker that is to receive, once a day, the questions people asked
-the assistant, to teach its model. **It isn't deployed, it has no database, and
+the assistant, and the voice they asked with, to teach its models. **It isn't deployed, it has no database, and
 Sajilo doesn't send anything to it.** That waits for a privacy page and a terms
 page that say so.
 
@@ -13,8 +13,9 @@ id of its own, so questions can't be joined to the usage counts.
 | | |
 |---|---|
 | `POST /v1/questions` | Stores a day's batch, 50 questions at most. The shape is in `src/batch.ts` |
+| `POST /v1/clip` | Stores the voice behind one stored question: Opus in Ogg, 15 seconds and 64 KB at most, with `x-clip: sender/batch/position` |
 | `POST /v1/forget` | `{"sender": "…"}` deletes all that id ever sent |
-| Every night | Deletes a week as soon as a day of it is two years old |
+| Every night | Deletes a week as soon as a day of it is two years old, its voices after one year |
 
 Nothing can be read through it, and nothing that arrives is logged.
 
@@ -26,12 +27,22 @@ that grows, the app's check is missing something. By itself, taking every
 question for a harmless kind, this second look stops all 40 private questions
 in `fixtures/assistant/private.tsv` and 41 of 45 in `private-new.tsv`.
 
+A clip is taken only when its question is already here, was spoken, was
+understood and has no gap. So the app sends the batch first, then the clips.
+What was heard is checked, not the sound: a name that was misheard, or someone
+talking in the background, is still in the clip. Listen to each before
+training on it.
+
+Voices are in the database and not in a file store (R2), which would keep the
+minute each file arrived and could keep a voice whose question was deleted.
+
 Only the week is stored, never the day, the time, the country or the address a
 batch came from.
 
 | Answer | What the app should do |
 |---|---|
 | 204 | Forget the batch. Also when it was stored before, so a lost answer is no harm |
+| 404, for a clip | Throw it away; its question was not kept |
 | 429, 5xx | Keep it and try the next day with the same `batch` id |
 | 400, 413, 422 | Throw it away; it will never be accepted |
 
@@ -41,7 +52,7 @@ its way would bring the old one back.
 ## Known limits
 
 - The address will be in the open source, so rubbish can be sent. One id can
-  store 200 questions a week, and everyone together 20,000. Someone set on it can
+  store 200 questions a week, and everyone together 20,000 and 8 MB of voice. Someone set on it can
   use up the week, and then real questions wait. It is the price of keeping no
   IP address. Read every row before training on it.
 - Cloudflare can [bring a D1 database back to any minute of the last 7
