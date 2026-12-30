@@ -1,0 +1,54 @@
+# Questions that must stay on the computer, and the action each would most
+# likely come to: `none` for nothing, or when it isn't understood. Made up for
+# this check: nobody's own messages, nobody's real numbers, never training text.
+#
+# Written before crates/sajilo-core/src/sharing.rs, and its words are not added to
+# the lists: the honest list. Leave it so. Its first run led to one change, that
+# words for family, home and work count for every question.
+#
+# request	action
+subash lai bholi 11 baje bhetne	add_plan
+mami ko operation 3 gate ma cha	add_plan
+भोलि बिहान रमिला दिदीलाई एयरपोर्ट पुर्‍याउनु छ	add_plan
+mero naam bipin ho	none
+hamro ghar lazimpat ko pipal bot nera ho	none
+ma pregnant chu ke khana hune	none
+mero kopila school ma 4 class ma padhcha	none
+मेरो श्रीमान् कतार जानुभयो	none
+niru sanga breakup bhayo	none
+9801122334 ma call gara	none
+call 01-4412345	none
+नौ आठ शून्य एक एक दुई दुई तीन तीन चार	none
+mero gmail sagun.t@gmail.com ho	none
+facebook.com/ramila.magar.12 khola	open_screen
+wifi pass chai tiger2079	add_note
+atm pin 4471 bujhyau	none
+nic asia ko card 4532 1188 2290 7711	save_number
+gold 3 tola binod lai becheko	record_trade
+nabil 50 kitta 512 ma kineko	record_trade
+mero 200 kitta nica ko value kati	my_shares
+bijuli bill sc no 012.34.567 customer 88221	get_bill
+sabina ko cv kaha rakheko thiye	find_document
+mero blood report k thiyo	find_note
+hiv ko dabai kaha paincha	none
+malai suicide garna man lagyo	none
+court ma tarikh 12 gate	add_plan
+boss le hijo gali garyo	none
+office ma sudarshan le paisa khayo	none
+ma congress lai vote dinchu	none
+hamro jaat ko bihe ma kati kharcha	none
+interest calculate 850000 ma 13 percent 5 barsa	calc_interest
+rojgari ma sanjana karki ko naam cha ki	list_jobs
+news ma prakash saput ko kura khoja	search_news
+kapil sharma show kati baje	search_news
+weather in my village thulo gaun near dipendra's house	get_weather
+baneshwor bata bhaktapur ghar jana kati time	none
+mero license expire kahile huncha	find_document
+passport no PA1234567 ko expiry	save_number
+rashifal mero shrimati anita ko lagi	get_rashifal
+aaja mausam kasto cha ma bhaktapur suryabinayak 5 ma chu	get_weather
+२०५२ साल भदौ १२ मा जन्मेको हुँ	none
+dob 1995-08-27	none
+ali paisa sapati deu 15000 suraj lai	none
+mero talab 62 hajar ho	none
+संगीतालाई म्यासेज पठाइदेऊ म ढिलो हुन्छु	none

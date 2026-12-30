@@ -25,6 +25,7 @@ pub mod portfolio;
 pub mod quick_plan;
 pub mod rashifal;
 pub mod said_day;
+pub mod sharing;
 pub mod sip;
 pub mod sound;
 pub mod tabs;

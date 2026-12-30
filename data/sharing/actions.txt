@@ -1,0 +1,36 @@
+# Actions of data/assistant/tools.json that say nothing about the person: what is
+# the same for everyone, and Sajilo's own controls. A question that came to any
+# other is never sent. A new action is private until it is put here, and a test
+# in crates/sajilo-core/src/sharing/tests.rs fails until that is decided.
+festival_date
+day_info
+convert_date
+get_price
+get_forex
+get_weather
+get_rashifal
+play_radio
+convert_land
+calc_interest
+add_vat
+list_ipos
+latest_news
+search_news
+next_holiday
+log_water
+water_today
+world_time
+share_price
+nepse_index
+stop_radio
+open_screen
+get_dividend
+fund_nav
+list_jobs
+convert_weight
+stopwatch
+radio_volume
+pause_reminders
+change_setting
+help
+arrange_screen

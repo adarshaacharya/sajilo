@@ -1,0 +1,174 @@
+# People's names, in English and in Nepali letters: a question to the assistant
+# with one of these in it is never sent anywhere. See README.md.
+# Only single names, in no way tied to each other or to a person.
+aajad aakash aakriti aalam aananda aang aangdawa aangtawa aarav aarush aasha aashish aayush
+abasthi abdul abhiram abhishek acharya achutam adhakari adhikari aditya aeindra aftab agrahari
+agrawal ahir ahmad ajay ajaya akash alina alisha alka amar amatya amod amrit amrita anajana
+anajni anand ananda anandi ananta ang angtawa anil anita anjali anjana anju ansari anup aparna
+arati archana arjun aryal arzo arzu asha ashish ashok asim asiya asmita astha atahar avatrar
+avinash ayodhya ayush baban babina babita babu baburam bachha bachhan badhur badri baduwal
+bagale bahadur baitha bajagain bajgain bajiyam bajracharya balaram balayar balbir baldev
+balendra balram bandana baniya bansidhar bantawa barai barakoti baral baran barsaman barsha
+basnet basnyat bastakoti basudev basumaya basundhara basyal bechi bedanand beduram begam bhadhur
+bhadra bhagat bhagwan bhagwati bhairab bhakta bhandari bhanu bhar bharat bhaskar bhatt bhatta
+bhattarai bhawana bhawani bhim bhima bhimsen bhism bhndari bhola bhotani bhujel bhumihar
+bhumiharani bhumika bhupal bhupendra bhusal bhuwan bibash bibek bichari bidheshwor bidhyanath
+bidur bidya bijay bijaya bijukche bijukchhe bikash bikram bimal bimala bimalendra bimali bina
+binda binita binod bipana bipin biraj birbhadra birendra bishal bishnu bishokarma bishowkarma
+bishram bishwa bishwakarma bishwodip bishwokarma bista bjimya bk bodhmaya bogati bohara boudel
+brijesh buda buddha buddhi buddhiram budha budhathoki burlakoti byathit chalise chameli chamling
+chand chanda chandan chandeshwor chandra chandradevi chandreshwor chandtara chantyal
+chapagain chataut chatubedi chaturbedi chaudhari chaudhary chaurasiya chautariya chhantel
+chhantyal chhetri chinak chinkaji chitra chokhyal chopang chowdhury chulagai chunamani dahal
+dahit dama daman damber damodar dangi dangol darai darshana das datt dawa dayal debi deepak
+deuba devi devkaran devkota devraj dhakal dhami dhan dhana dhaniram dhano dhanraj dharma
+dharmanath dharmendra dhimal dhiraj dhital dhobi dhoj dhungana dhungel dhurba dhyan dibya dilip
+dilli dilman dina dinesh dipak dipendra dipesh dixit dong dorje dulal dulari duman dumre durga
+dutta dwarika eknath elina eliza farmud farmulha farmulla farmullha fuliya gachchhadar gachhdar
+gagan gaire gajendra gajraj gajurel ganesh ganga gangadevi gauchan gaura gaurav gauri gautam
+gehendra ghale ghan ghanashyam gharti ghimire ghising giri girija giriraj gita gobinda gokarna
+gokul goma gopal gopalman goshami goswami gotame govinda grishma gulzari gunakhar gupta gurung
+gyan gyanendra gyanu gyawali gywali halwini hamal haresh hari haribol harijan harilal harka
+hasima hasina hemanta hikmat hira hisila hitraj hridaya hridayesh humagain husaian hussein
+iehchha inderjit indra indraa indrajit indu isha ishtiyaq ishwar ishwor ishwori istiyak
+jagadhiswor jagadish jagadiswor jagat jagataren jagdish jagya jaiswal jakir jalesa janak janaki
+janam janardan janardhan janat jang jangali jarchan javara jaya jayanti jayanul jaypuri jeet
+jeevan jenisha jha jhabilal jhakku jhakri jhala jhangad jiban jigme jirel jitendra jiwan joshi
+juddha julum jung jwala jyoti kabita kadariya kafle kailash kaji kalam kalasa kalawar kali
+kalila kalpana kalwar kamal kamala kamaleshwor kambang kami kamini kanchan kandel kant kantika
+kanu karima karishma karki karmacharya karn karna karuna kasaudhan kashi kasudhan kathariya
+kattel katwal kaushal kaushar kayastha kc kebat kedar kedarman kedia keshab keshar keshari
+keshav khaapunga khadga khadka khagaraj khagendra khan khanal khanam khand khapangi khapung
+kharel khatiwada khatoon khatri khatun khawas khem khil khima khum khusbu kiran kirati kirti
+kishor kishore kishori koirala komal kopila kripa kripasur krishna kritika kuluju kumal kumar
+kumari kundan kunti kunwar kunwor kurmi kushal kushum kushwaha kusum lagan laharkyal lakshmi
+lalbabu lalendra lalit lalita lama lamichhane lamsal lawati laxman laxmi laxmilal lekh lekha
+lhakpa lila limbu lingden lohani lokendra lokman lokmani luitel luna lungeli maan madan madhav
+madhu magar mahadev mahara maharjan mahat mahata mahato mahendra mahesh mainali majhi malabar
+malla mamata manandhar manavi mandal mangal mangala mani manish manisha manju manoj manpur
+mansur marasini marich marshall mathabar mathema matrika maya meche meena mehta menyangbo mia
+mijar mikrani milan mina minakshi minendra mingma mishra mithila mithu miya mochi mohamaad
+mohammad mohammed mohan moktan monika muga muhammad mukesh mukhiya mukta mukunda muna musalman
+nabin nabina nabindra nadaf nagarkoti nagendra nagina nakarmi namrata nanda nandan nara
+naradmuni narahari naran narasingha narayan narbhan nardevi narendra naresh narsignh narsingh
+nath nawal nawaraj nayak nejma nemang nembang nemwang netra neupane newar nezma nidhi nikesh
+nikita nilam nima nimsari nira niraj nirdeshsilwal nirjala nirmal nirmala niru nisha nita nitesh
+nitima nitu ojha okil oli omprakash onsari paasmaan pabitra paddha padma pahadi pahari pakhrin
+palbar palden palten pampha panchkarna pande pandey pandit pangani pant panta panthi parajuli
+paras parashuram parbart parbata parbati parbhu pari pariyar parmanand parmeshwar parmila
+parvati pasang pashupati pashwan pasi pasman paswan pathak paudel pawan pemba phuljhari phulmati
+phurba phuyal pokharel pokhrel pooja poonam poudel poudyal prabesh prabha prabin pradeep pradhan
+pradip pragya prajapati prajwal prakash pralad pramesh pramila pramod prasad prasai prasaila
+prataman pratap pratik pratiksha pratikshya pratima prativa pravin prem prithvi priya priyanka
+prof prushotam pudasaini puja pukar punaram puran puri purna purusottam pushpa puskar puskarnath
+puskhar puspalata pyakurel pyare rabin rabindra rachana radha radhadevi radhakrishna radhe
+radheshyam radhika raghuji rahim rai rajan rajani rajbanshi rajbansi rajbhandari rajeev rajendra
+rajesh rajeshowori rajeshwor rajini rajkumar raju rajya rajyalamxi ram rama ramakant raman
+ramani ramchandra ramcharan ramesh rameshwar rameshwor ramhari ramila ramjee ramkrishna ramkumar
+rammaya ramnath rana ranabhat ranajana rani ranjan ranjana ranjeet ranjeeta ranjit ranju ranodip
+rashmi rasid ratna ratneshwar raut rawal rawat rayamajhi rayi reena regmi rekha renu resham
+reshambahadur revati richa rijal rimal risal rishi rishikesh rita ritesh ritu rizal rohan rohini
+rohit rojin rojina roka rokaya rokka romi romy roshan roshani rubi rubina rukmini rupa rupesh
+sabin sabina sabita sabitra sabitri sabiya sachin saday sadrul safal sagar sagun sah saha sahana
+sahaya sakal sakya salma sambahamphe samikshya samim samina samir samjhana sanchamaya sandesh
+sandhya sandip sangita sangraula sanjana sanjay sanjel sanju sankhar sant santa santosh sanu
+sapana sapkota sarad sarada saradaa sarala saran saraswati saraswoti sarbadev sarbendra
+sarbottam sardar sarita sarkar sarki saroj saru sarwot sathyanarayan satrudhan satya saud saugat
+sayami sebaki sedhai sejuwal sekhar senchuri sesh shah shaha shahi shail shailaja shailendra
+shailesh shakti shakuntala shakya shambhu shamsher shankar shanker shanta shanti sharad sharada
+sharan sharma sharmila shashank shashanka shatrudhan shayendra sheikh sheila shekha shekhar sher
+sherchan sherdhan sherpa shesh shila shinghasan shiv shiva shiwakoti shobha shova shraddha
+shreedhar shreekanti shreemaya shreevastav shrestha shrijana shris shristi shrivastav shruti
+shuk shumsher shumshere shurya shyam shyamkumar siddhi sigdel sila silwal simran sindu singh
+sinha sirjana sita sital sitaram sitaula siva sivaji siwakoti smriti sneha sobha sobita somai
+sonal soniya sovag srijana subarna subas subash subba subedi subhas subodh sudan sudarshan sudha
+sudhir sudi sudin sudip sujan sujata sujit sukla suman sumana sumit sumitra sunaina sunar sundar
+sunil sunita sunuwar suraj suraksha surendra suresh surita surya susan sushhil sushil sushila
+sushma susmita sutihar suwal swarnakar swarnim swastika swechchha tamang tamli tandukar tanka
+tapeshwar tara taramu taranath tarinee tatma taufique teju tekendra teku teli tenzing thagunna
+thakali thakur thakurani thakuri thani thapa thapaliya tharu tharuni thulung tika tilak
+timalsina timilsina tirtha tiwadewal tiwari toshima tribhuvan triloki tripathi tripurasundari
+tsering tuladhar tularaj tulasa tulasi tulsi tuluram tumbahamphe tumbahangphe uday uddhav
+uddhodana ujjawal ujjwal ujwal umakant umesh unisha upadhaya upadhyay upadhyaya upama upendra
+upreti urmila usha uttam vaidya vaijnath veda vidari vijay vikram vishwendra vishwendraman wagle
+wala waranwal wongdi yadab yadav yadhav yadunath yagya yami yamuna yogendra yogesh yonjan yuba
+yubaraj yuvaraj yuvraj
+अंसारी अइन्द्र अग्नी अग्रवाल अग्रहरी अजय अञ्जना अञ्जनी अतहर अधिकारी अधिराजकुमारी अनन्त अनिता
+अनिल अन्जना अन्सारी अफताब अब्दुल अभिराम अभिषेक अमर अमरसिंह अमात्य अमृत अमृता अयोध्या अर्जुन
+अर्जुननरसिंह अर्याल अल्का अवतार अवस्थी अशोक अष्ट अष्टलक्ष्मी असिया अहमद अहिर आङटावा आङ्तावा
+आचार्य आदित्य आनन्द आनन्ददेव आनन्दी आमोद आरजु आरजू आरा आलम आले आलेमगर आशा इच्छा इन्द्र इन्द्रजित
+इन्द्रजीत इन्द्रबहादुर इन्द्रा इश्तियाक इश्वरदयाल इस्तियाक ईश्वर ईश्वरी उज्ज्वल उज्वल उदय उद्धव
+उपमा उपाध्याय उपेन्द्र उमा उमाकान्त उमादेवी उमेश उर्मिला उषा ऋषि ऋषिकेश एकनाथ ओकिल ओङदी ओझा
+ओनसरी ओमदेवी ओमप्रकाश ओली कँडेल कंडेल कञ्चन कट्टेल कमल कमला कमलेश्वर कमाल करणजीत करिमा कर्ण
+कलवार कलसा कलिला कल्पना कविता कसौधन कान्त कान्तिका कामिनी कामी काम्बाङ्ग कायस्थ कार्की
+कालीबहादुर काशी कासुधन किरण किराँती किसोर कीर्तीनिधि कुँवर कुन्ती कुन्दन कुमार कुमारी कुमाल
+कुर्मी कुवर कुशवाहा कुशुम कूल कृपा कृपासुर कृष्ण कृष्णकिशोर कृष्णचन्द्र कृष्णदास कृष्णप्रसाद
+कृष्णबहादुर कृष्णभक्त केडिया केदार केदारमान केवट केशब केशरमान केशरी केशव केसव केसी कैलाश कोइराला
+कोईराला कोमल कौशर कौशल क्षेत्री खँड्का खगराज खगेन्द्र खड्का खड्ग खड्गजीत खतिवडा खत्री खनाल
+खपांगी खपाङ्गी खरेल खवास खाण खातुन खान खानम खापुङ खापुङ्ग खिमा खिलराज खुतान खुम खुस्बु खेम गंगा
+गंगादेवी गगन गच्छदार गजराज गजुरेल गजेन्द्रनारायण गणेश गणेशप्रसाद गणेशमान गरिमा गिरि गिरिजा गिरी
+गिरीराज गीता गुणकेशर गुप्ता गुरुङ गुरुङ्ग गुरुप्रसाद गेहेन्द्र गैरे गोकर्ण गोकुल गोतामे गोपाल
+गोपालमान गोमा गोरेबहादुर गोविन्द गोविन्दराज गोस्वामी गौचन गौतम गौरा गौरी गौरीशंकर घनश्याम घर्ति
+घर्तिमगर घर्ती घले घिमिर घिमिरे चटौत चण्डि चण्डेश्वर चतुर्वेदी चतुवेदी चन्द चन्दन चन्द्र
+चन्द्रकान्त चन्द्रप्रकाश चन्द्रबहादुर चन्द्रलाल चन्द्रादेवी चन्द्रेश्वर चमेली चाँदतारा चापागाईं
+चालिसे चित्रबहादुर चित्रलेखा चिनक चिनकाजी चुडामणी चोख्याल चोपाङ चौधर चौधरी चौरासिया चौलागाई
+छन्तेल छन्त्याल जंग जंगबहादुर जंगली जगत जगतारेण जगदिश्वर जगदिश्वरनरसिंह जगदीश जङ्गबहादुर
+जज्ञबहादुर जनक जनत जनतान्त्रिक जनम जनार्दन जयन्ती जयपुरी जयसवाल जलेसा जवरा जाकिर जिग्मे
+जितेन्द्र जिसी जुद्ध जुलुम जोखबहादुर जोशी ज्ञवाली ज्ञानकुमारी ज्ञानबहादुर ज्ञानु ज्ञानुदेवी
+ज्ञानेन्द्र ज्वारचन ज्वाला ज्वालाकुमारी झक्कु झलनाथ झाँक्री झाँगड टङ्कप्रसाद टिवडेवाल टुलुराम
+टेक टेकबहादुर टेकु टेकेन्द्र टोप ठकुरानी ठकुरी ठगुन्ना ठाकुर डंगोल डम्बरध्वज डम्बरसिंह डाँगी
+डायमनसम्शेर डिम्पल डिल्ली डिल्लीरमण डोर ढकाल ढुँगाना ढुंगाना ढुंगेल ढुङ्गेल तपेश्वर तराई तरामु
+तात्मा तामाङ तामाङ्ग ताम्ली तारा तारानाथ तारिणी तिमिल्सिना तिर्थ तिलक तिलकुमार तिवारी तीर्थराम
+तुम्बाहाङ्फे तुम्बाहाम्फे तुलसा तुलाधर तुलाराज तुल्सी तेजु तेली तोसिमा त्रिपाठी त्रिपुरवरसिंह
+त्रिभूवन त्रिवेणीप्रसाद थकाली थरुनी थानी थापा थापामगर थारु थारू थुलुङ दत्त दमननाथ दयाल दरै
+दर्शना दलबहादुर दलसिंह दहित दान दामा दामोदर दावा दास दाहाल दिनेश दिनेशचन्द्र दिपक दिल दिलबहादुर
+दिलमान दीनानाथ दीप दीपक दुमन दुर्गा दुलारी देउवा देबी देव देवकरण देवकोटा देवराज देवी देवीलाल दोङ
+दोर्जे द्वारिकादेवी धनबहादुर धनराज धना धनिराम धर्मनाथ धर्मभक्त धर्मरत्न धर्मशिला धर्मेन्द्र धानो
+धामी धिताल धिमाल धु्रब ध्यान नगरकोटी नगिना नगेन्द्र नगेन्द्रप्रसाद नदाफ नन्दकिशोर नन्दन नबराज
+नरदेवी नरबहादुर नरभान नरसिंह नरहरि नरेन्द्र नरेश नवराज नवल नविन्द्र नविन्द्रराज नागेन्द्र नाथ
+नायक नारदमुनि नारायण नारायणकाजी नारायणमान नारायणसिंह निज्मा निधि निरा निर्जला निर्देश निर्मल
+निलम निशा नीतिमा नेजमा नेत्र नेत्रलाल नेम्बाङ नेम्वाङ्ग न्यौपाने पंगेनी पण्डित पद्म पद्मरत्न
+पन्त पम्फा परमानन्द परशुराम पराजुली परियार पर्तमान पलवर पवन पशुपति पहरी पहाडी पाँचकर्ण पाँडे
+पाख्रिन पाठक पाण्डे पाण्डेय पारस पार्वत पार्वता पार्वती पाल्टेन पाल्देन पासमान पासवान पासी पुन
+पुनम पुनाराम पुरण पुरुषोत्तम पुष्कर पुष्करनाथ पुष्पकमल पुष्पलता पुष्पलाल पुष्पा पूरी पूर्णकुमार
+पूर्णप्रसाद पूर्णाकुमारी पृथ्वीराज पेम्बा पोखरेल पोख्रेल पोष्टबहादुर पौडेल प्यारे प्रकाश
+प्रकाशचन्द्र प्रकाशमान प्रजापति प्रताप प्रतिक्षा प्रतिभा प्रदिप प्रधान प्रभा प्रभु प्रमिला
+प्रमेश प्रमोद प्रलाद प्रवीन प्रशान्त प्रसाई प्रसाद प्रसैला प्रा प्रेम प्रेमलाल फरमुद फरमुल्ला
+फरमुल्लाह फुयाल फुलझरी फूलमती बंशिधर बगाले बच्चा बजियम बज्राचार्य बडाल बद्री बन्दना बबन बबिता
+बराल बर्षमान बलबहादुर बलबीर बलराम बलवीर बसुन्धरा बस्ताकोटी बस्नेत बस्न्यात बस्याल बहादुर बाद
+बानिया बानियाँ बान्तवा बाबु बाबुराम बामदेव बालकृष्ण बालेन बासुदेव बिक्रम बिजय बिजयकुमार बिजुक्छे
+बिजुक्छेँ बिन्दा बिमल बिरेन्द्र बिश्वकर्मा बिश्वेन्द्र बिष्ट बिष्णु बिष्णुप्रसाद बीरमान बुडाथोकी
+बुढा बुढाथोकी बुद्ध बुद्धिराम बुद्धी बुर्लाकोटी बृजेश बेगम बेदुराम बोगटी बोहरा बोहोरा बौडेल भक्त
+भक्तबहादुर भगत भगवती भगवान भट्ट भट्टराई भण्डारी भद्रा भरतमोहन भवानी भवानीप्रसाद भानु भानुभक्त
+भास्कर भिम भिमसेन भीम भीमबहादुर भीमसेन भीमसेनदास भीमा भीष्म भुजेल भुमिहारनी भुवन भुषाल भुसाल
+भूपेन्द्रबहादुर भूमिहार भूसाल भोटनी भोटे मंगल मंगलादेवी मंसुर मगर मणि मणी मण्डल मदन मधु मनमोहन
+मनिष मनोज मन्जु मन्सुर ममता मरिचमान मलाबर मल्ल महत महता महतो महरा महर्जन महादेव महेन्द्र
+महेन्द्रकुमार महेन्द्रध्वज महेन्द्रबहादुर महेश मातृकाप्रसाद माथवरसिंह माथेमा माधवकुमार माधवी
+मानन्धर मानपुर मानवी माया मार्शल मिकरानी मिठु मिथिला मिना मिनाक्षी मिनेन्द्र मिया मियाँ मिश्र
+मुकुन्द मुक्ता मुक्ति मुखिया मुगालाल मुसलमान मेचे मेयाङबो मेहता मैनाली मोक्तान मोर्चा मोहन
+मोहम्मद यज्ञबहादुर यदुनाथ यमी यादव यामलाल युवराज योगेन्द्र रंजित रघुजी रञ्जित रञ्जिता रञ्जु
+रणजंग रणबहादुर रणोद्दिप रत्ना रत्नेश्वर रन्जना रन्जु रमण रमणी रमेश रविन्द्र रविन्द्रनाथ रश्मी
+रहिम राइ राई राउत राज राजकिशोर राजन राजबंशी राजबहादुर राजभण्डारी राजवंशी राजीव राजु राजेन्द्र
+राजेश राजेश्वर राजेश्वरी राज्यलक्ष्मी राणा राधा राधाकृष्ण राधादेवी राधिका राधे राधेचन्द्र
+राधेश्याम राना रानाभाट रानी राम रामअयोध्या रामकुमार रामकुमारी रामकृष्ण रामचन्द्र रामचरण रामजी
+रामनाथ रामबहादुर राममाया रामराजाप्रसाद रामवरण रामशरण रामहरि रामहरी रामेश्वर रायमाझी रावल रिजाल
+रिता रिसाल रीता रुकमिणी रुपा रुबी रेखा रेग्मी रेणु रेनु रेवती रेशम रेशमबहादुर रोका रोकाया रोमी
+रोय रोहित लक्ष्मण लक्ष्मी लगन लम्साल ललित ललितत्रिपुरसुन्दरी ललिता लामा लाल लालबाबु लालवावु
+लालेन्द्र लावती लिङदेन लिम्बु लिम्बू लिला लीला लुइटेल लेखनाथ लेखराज लोकमणी लोकमान लोकेन्द्र
+लोहनी ल्हारक्याल वजिमय वलायर वली वविना वस्नेत वहादुर वाग्ले वादी वाला वावु विकाश विक्रम विचारी
+विजय विडारी विणा विदुर विद्यादेवी विद्यानाथ विन विनोद विन्दा विमल विमली विमलेन्द्र विर विराज
+विशाल विश्राम विश्वकर्मा विश्वदीप विश्वप्रकाश विश्वेन्द्र विश्वेश्वरप्रसाद विष्ट विष्णु वीर
+वीरभद्र वुद्धिराम वेद वेदानन्द वैजनाथ वैद्य वोगटी व्यथित शंकर शकुन्तला शत्रुधन शमशेर शम्भु
+शम्शेर शयन्द्र शरण शरतसिंह शर्मा शशांक शाक्य शान्ता शान्ती शारडा शारदा शाह शाही शिव शिवकुमार
+शिवजी शिवप्रसाद शिवमाया शिवराज शिवाकोटी शीतल शीला शुक शुक्ल शुसिला शेख शेखनाथ शेखर शेर शेरचन
+शेरधन शेरबहादुर शेर्पा शेर्मा शेष शैल शैलजा शैलेन्द्र शैलेन्द्रकुमार श्याम श्यामकुमार
+श्यामप्रसाद श्रीकान्ती श्रीमाया श्रीवास्तव श्रुति श्रेष्ठ संजेल सकल सञ्जय सत्गौवा सत्य
+सत्यनारायण सदरुल सनत सन्त सन्तकुमार सपना सबकी सबिया समिम समीर सम्शेर सरदार सरला सरवत सरस्वती
+सरिता सरोज सर्वदेव सर्वेन्द्र सर्वोत्तम सलमा सहाना सहाय साउद सागर सापकोटा साबित्री साम्बाहाम्फे
+सायमी सारदा सार्की सावित्री साह सिंह सिटौला सिता सिद्धी सिन्धु सिमा सिर्जना सिलवाल सिवाकोटी सीता
+सीतादेबी सीताराम सुजाता सुडिन सुडी सुतिहार सुदन सुदर्शन सुद्धोदन सुधिर सुनार सुनिता सुनिल
+सुनिलबहादुर सुनिलबाबु सुनील सुन्दर सुब्बा सुभास सुमन सुमना सुमित्रा सुरेन्द्र सुरेश सुर्य सुर्वण
+सुवर्ण सुवाल सुवासचन्द्र सुवेदी सुशिला सुशील सुशीला सुष्मा सूर्य सूर्यप्रसाद सूर्यबहादुर
+सूर्यमान सेजुवाल सेन सोनल सोनिया सोब सोबिता सोम सोमई सोसी स्मृति स्वर्णिम हमाल हरि हरिजन
+हरिप्रिया हरिलाल हरिवोल हरी हरीलाल हरेश हर्क हल्वाईनी हसिना हसिमा हिक्मतकुमार हितकाजी हितराज
+हिरा हिसिला हुमागाईं हुसैन हृदयराम हृदयेश हृषिकेश

@@ -71,6 +71,8 @@ pub struct Words {
     entries: Vec<Entry>,
     /// Skeleton → the entries that may be typed that way.
     by_skeleton: HashMap<String, Vec<u32>>,
+    /// The listed words as written, without joiners.
+    written: HashSet<String>,
     chat: HashMap<&'static str, Vec<&'static str>>,
     english: HashSet<&'static str>,
 }
@@ -125,6 +127,7 @@ impl Words {
             }
         }
 
+        let written = counts.keys().cloned().collect();
         let mut entries = Vec::with_capacity(counts.len());
         let mut by_skeleton: HashMap<String, Vec<u32>> = HashMap::new();
         for (word, count) in counts.into_values() {
@@ -154,6 +157,7 @@ impl Words {
         Self {
             entries,
             by_skeleton,
+            written,
             chat,
             english,
         }
@@ -161,6 +165,11 @@ impl Words {
 
     pub fn is_english(&self, typed: &str) -> bool {
         self.english.contains(typed)
+    }
+
+    /// Whether a word in Nepali letters is listed, with or without joiners.
+    pub fn is_written(&self, word: &str) -> bool {
+        self.written.contains(&word.replace('\u{200d}', ""))
     }
 
     /// The listed words `typed` may mean, likeliest first.
