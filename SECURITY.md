@@ -28,7 +28,7 @@ where in the code it happened, the app version and the system version, without
 the random id. Addresses, paths, quoted text and long numbers are taken out
 first. Deleted after 90 days.
 
-**Sajilo AI, not released yet.** An optional download. Whoever gets it agrees
+**Sajilo Assistant, not released yet.** An optional download. Whoever gets it agrees
 that their questions, and the recording of their voice when they speak them, are
 sent once a day to train its models. Questions that look private are left out on
 the computer first, and no name, IP address, country or time is stored. See the
