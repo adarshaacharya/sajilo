@@ -176,7 +176,7 @@ export function SystemTab() {
       </SettingsSection>
 
       {assistant && (
-        <SettingsSection title={t("assistant.ask")}>
+        <SettingsSection title={t("assistant.name")}>
           <button
             type="button"
             onClick={() => navigate("/settings/assistant")}

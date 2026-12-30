@@ -12,8 +12,8 @@ export function AskButton({ iconClassName }: { iconClassName?: string }) {
     <button
       type="button"
       onClick={() => api.assistantOpen().catch(() => {})}
-      aria-label={t("assistant.ask")}
-      title={t("assistant.ask")}
+      aria-label={t("assistant.name")}
+      title={t("assistant.name")}
       className="icon-btn ask-btn shrink-0"
     >
       <Icon name="ask" className={iconClassName} />

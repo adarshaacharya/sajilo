@@ -103,7 +103,7 @@ export function OnItsWay({ control }: { control: PartsControl }) {
       <Voices control={control} />
       <div className="get__wait">
         <span className="min-w-0 flex-1" aria-live="polite">
-          {t(DOWNLOAD_NOTES[parts.download] ?? "assistant.getting-model")}
+          {t(DOWNLOAD_NOTES[parts.download] ?? "assistant.getting-it")}
         </span>
         {stopped && (
           <button

@@ -59,7 +59,7 @@ function Bar({
     <section
       ref={ref}
       className={`surface-card ask-bar ${className}`}
-      aria-label={t("assistant.ask")}
+      aria-label={t("assistant.name")}
     >
       <button type="button" className="ask-bar__ask" onClick={onPress}>
         {children}

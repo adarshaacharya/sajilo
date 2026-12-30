@@ -312,7 +312,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     app.manage(StickiesItem(stickies));
     // Above the stickies, in a build that has an assistant.
     if crate::assistant::engine().is_some() {
-        let ask = MenuItem::with_id(app, "ask", "Ask Sajilo", true, None::<&str>)?;
+        let ask = MenuItem::with_id(app, "ask", "Sajilo AI", true, None::<&str>)?;
         menu.insert(&ask, if cfg!(target_os = "linux") { 1 } else { 2 })?;
     }
     Ok(menu)

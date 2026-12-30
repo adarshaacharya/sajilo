@@ -13,7 +13,7 @@ const OTHERS: Record<string, Parameters<TFn>[0]> = {
   "/weather": "screen.weather",
   "/more": "screen.more",
   "/settings": "screen.settings",
-  "/settings/assistant": "assistant.ask",
+  "/settings/assistant": "assistant.name",
   "/settings/notifications": "screen.notifications",
 };
 

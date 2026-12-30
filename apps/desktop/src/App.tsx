@@ -81,7 +81,7 @@ const ROUTES = [
   { path: "/settings", titleKey: "screen.settings", element: <Settings /> },
   {
     path: "/settings/assistant",
-    titleKey: "assistant.ask",
+    titleKey: "assistant.name",
     element: <AssistantSettings />,
   },
   {
