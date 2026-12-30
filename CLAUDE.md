@@ -39,7 +39,7 @@ Linux.
 | `apps/server/` | Background service: fetches and caches every source on a schedule, serves `/v1/*`. |
 | `apps/desktop/src-tauri/` | The tray shell: window, tray icon/title, notifications, backup, autostart, updater, commands. |
 | `apps/desktop/src/` | The web UI — React 19 + TypeScript + Tailwind, feature-based (`features/<name>/`, `shared/` for cross-cutting). |
-| `apps/landing/` | The marketing site: an Astro project (`src/`) plus a Cloudflare Worker (`worker/`) that counts download clicks. Every number on the page is imported from the showcase recording at build time. |
+| `apps/landing/` | The marketing site: an Astro project (`src/`) plus a Cloudflare Worker (`worker/`) that counts download clicks. New pages use Tailwind on the tokens in `src/styles/global.css`; older ones keep their scoped styles. Every number on the page is imported from the showcase recording at build time. |
 | `apps/showcase/` | The landing page's carousel. Mounts `apps/desktop/src` in a browser with the Tauri IPC layer stubbed, so the site embeds the real app rather than screenshots of it. |
 | `apps/showcase-data/` | Records what that stub answers, by running the real engine and parsers over `fixtures/`, plus `calendar.json`, every BS month the landing site's `/calendar` pages show. Regenerate with `cargo run -p sajilo-showcase-data`. |
 | `data/calendar-events/` | Bundled BS calendar events (2066–2083), embedded into `sajilo-core` at build time. |

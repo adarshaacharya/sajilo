@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
+import tailwindcss from "@tailwindcss/vite";
 import codeBlocks from "./src/lib/code-blocks.mjs";
 import foldIds from "./src/lib/fold-ids.mjs";
 import headingAnchors from "./src/lib/heading-anchors.mjs";
@@ -25,5 +26,8 @@ export default defineConfig({
   },
   // The recording the page reads its numbers from lives in the showcase
   // package; Vite refuses to serve files outside the project root unless told.
-  vite: { server: { fs: { allow: ["..", "../../data/config"] } } },
+  vite: {
+    plugins: [tailwindcss()],
+    server: { fs: { allow: ["..", "../../data/config"] } },
+  },
 });
