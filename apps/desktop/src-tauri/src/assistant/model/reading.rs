@@ -168,7 +168,13 @@ pub fn what_is_left(
         let known = known(request, done);
         read(&said, request)
             .into_iter()
-            .map(|part| {
+            .map(|mut part| {
+                if counts_past_what_was_found(&part, done, request.today)
+                    && let Understood::Act(Meant::SavePlan { check, .. }) = &mut part.understood
+                    && !check.contains(&AssistantPlanPart::Day)
+                {
+                    check.insert(0, AssistantPlanPart::Day);
+                }
                 let made_up = !matches!(&part.understood, Understood::Act(meant) if meant.only_shows())
                     && part.calls.iter().any(|call| makes_up(call, &known));
                 if made_up { unclear() } else { part }
@@ -183,6 +189,30 @@ pub fn what_is_left(
         text: request.text.to_owned(),
         parts,
     })
+}
+
+/// Whether a plan falls on a day the model counted out, though nobody said a
+/// number and a day was found just now: "tirne din", the day to pay, read as
+/// "tin din", three days.
+fn counts_past_what_was_found(part: &Part, done: &[Step], today: NepaliDate) -> bool {
+    let (Understood::Act(Meant::SavePlan { plan, .. }), [call]) =
+        (&part.understood, part.calls.as_slice())
+    else {
+        return false;
+    };
+    let counted = call.text("date").is_some_and(|day| {
+        let has_digits = |text: &str| to_ascii_digits(text).contains(|c: char| c.is_ascii_digit());
+        day.split_once('=')
+            .is_some_and(|(said, meaning)| !has_digits(said) && has_digits(meaning))
+    });
+    let written = |day: NepaliDate| format!("{}-{:02}-{:02}", day.year, day.month, day.day);
+    let mut found = done
+        .iter()
+        .flat_map(|step| &step.results)
+        .flat_map(|result| result.split(|c: char| !c.is_ascii_digit() && c != '-'))
+        .filter(|word| is_full_date(word) && *word != written(today))
+        .peekable();
+    counted && found.peek().is_some() && !found.any(|day| day == written(plan.date))
 }
 
 /// Everything said and found so far, with its numbers written in one way.
@@ -1478,7 +1508,7 @@ mod tests {
             results: vec![r#"{"amount": "Rs 1,840", "due": "BS 2083-09-20"}"#.into()],
         }];
         let left = |said: Said| {
-            let text = "bijuli ko bill herera tyo din tirna samjhau, 500 ta tireko chu";
+            let text = "bijuli ko bill herera tyo din tirna samjhau bholi, 500 ta tireko chu";
             what_is_left(&request(text, &[]), &done, || Ok(said))
                 .unwrap()
                 .parts
@@ -1497,6 +1527,16 @@ mod tests {
         assert!(is_shown(plan("tyo din = BS 2083-09-20")));
         assert!(!is_shown(plan("tyo din = BS 2083-09-25")));
         assert!(is_shown(plan("bholi = tomorrow")));
+        let is_checked = |date: &str| match only(plan(date)) {
+            Some(Understood::Act(Meant::SavePlan { check, .. })) => {
+                check.contains(&AssistantPlanPart::Day)
+            }
+            other => panic!("{other:?}"),
+        };
+        // "The day to pay", misread as three days.
+        assert!(is_checked("tirna = +3d"));
+        assert!(!is_checked("tyo din = BS 2083-09-20"));
+        assert!(!is_checked("bholi = tomorrow"));
         for right in ["Rs 1840", "रु १,८४०", "500", "2 bills", "pay"] {
             assert!(is_shown(note(right)), "{right}");
         }
