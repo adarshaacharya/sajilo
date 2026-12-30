@@ -6,14 +6,24 @@ import type { AssistantLook } from "../../../types/api/AssistantLook";
 const CHANGES_MS = 3400;
 
 /** What it is for, then real requests one after the other, where the user's
- * own will be. Each is one of those checked in
- * `fixtures/assistant/everyday.tsv`. */
+ * own will be. From the start again each time the window is opened. The requests
+ * are among those checked in `fixtures/assistant/everyday.tsv`. */
 export function ExampleRequest() {
   const { t } = useSettings();
   const [at, setAt] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setAt((now) => now + 1), CHANGES_MS);
-    return () => window.clearInterval(timer);
+    let timer = 0;
+    const start = () => {
+      window.clearInterval(timer);
+      setAt(0);
+      timer = window.setInterval(() => setAt((now) => now + 1), CHANGES_MS);
+    };
+    start();
+    window.addEventListener("focus", start);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", start);
+    };
   }, []);
   const examples = [
     t("assistant.example-time"),
