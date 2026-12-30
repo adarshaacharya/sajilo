@@ -1009,6 +1009,9 @@ export const api = {
   /** `true` when the window opens upwards, with its bar at the bottom. */
   assistantFit: (height: number, bar: number, smoothly: boolean) =>
     invoke<boolean>("assistant_fit", { height, bar, smoothly }),
+  /** Puts frosted glass behind the window, dark or light, or null for what the
+   * system has. Whether there is any: without it the page has to be solid. */
+  assistantGlass: (dark: boolean | null) => invoke<boolean>("assistant_glass", { dark }),
   /** Whether a click somewhere else leaves the window where it is. */
   assistantKeep: (keep: boolean) => invoke<void>("assistant_keep", { keep }),
   /** Moves the window with the pointer, until the button is let go. */

@@ -10,6 +10,7 @@ pub mod display;
 pub mod dock;
 pub mod freeze;
 pub mod front;
+pub mod glass;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 pub mod host_env;
 pub mod idle;

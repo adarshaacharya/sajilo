@@ -20,7 +20,7 @@ use sajilo_core::calendar::bikram_sambat::nepali_date_from;
 use sajilo_core::numerals::to_devanagari_digits;
 use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
 use tauri::ipc::{Channel, Response};
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
+use tauri::{AppHandle, Emitter, Manager, Theme, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
 use crate::assistant::meant::{Meant, Saved, SavedBill, Understood};
@@ -38,6 +38,7 @@ use crate::commands::{
     price_alerts, radio, reminder_card,
 };
 use crate::notes;
+use crate::system::glass;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -951,6 +952,14 @@ pub fn focus_changed(window: &tauri::Window<Wry>, focused: bool) {
         end_listening(End::Cancel);
         put_away(app);
     });
+}
+
+/// Puts frosted glass behind the window, `dark` or light, or like the system.
+/// Whether there is any: without it the page has to be solid.
+#[tauri::command]
+pub async fn assistant_glass(window: WebviewWindow<Wry>, dark: Option<bool>) -> bool {
+    let theme = dark.map(|dark| if dark { Theme::Dark } else { Theme::Light });
+    window.label() == ASSISTANT && glass::put(&window, theme)
 }
 
 /// Fits the window to what it shows now, `smoothly` or at once. `true` when it

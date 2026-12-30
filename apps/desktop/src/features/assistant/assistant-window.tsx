@@ -30,7 +30,18 @@ import { PlanWhen } from "./_components/move-card";
 import { OpenPage, openPage } from "./_components/page-button";
 import { Part } from "./_components/part";
 import { RequestBox } from "./_components/request-box";
-import { ACT, CHOICE, GOLD, QUIET, ROUND, TITLE, TONES, WINDOW, WORDS } from "./_components/styles";
+import {
+  ACT,
+  CHOICE,
+  GLASS,
+  GOLD,
+  QUIET,
+  ROUND,
+  TITLE,
+  TONES,
+  WINDOW,
+  WORDS,
+} from "./_components/styles";
 import { Talking } from "./_components/talking";
 import { Together } from "./_components/together";
 import { WasDone } from "./_components/was-done";
@@ -44,6 +55,7 @@ import { settingText } from "./_lib/setting-text";
 import { spoken } from "./_lib/spoken";
 import { useDrag } from "./_lib/use-drag";
 import { useFitHeight } from "./_lib/use-fit-height";
+import { useGlass } from "./_lib/use-glass";
 import { type Tells, useVoice } from "./_lib/use-voice";
 import { useWords, type Words } from "./_lib/use-words";
 
@@ -550,6 +562,7 @@ export function AssistantWindow() {
   };
 
   const words = working ? (request?.text ?? hearing.words) : null;
+  const glass = useGlass();
 
   const notes = (
     <>
@@ -568,7 +581,7 @@ export function AssistantWindow() {
         {/* biome-ignore lint/a11y/noStaticElementInteractions: keys for the whole window, and moving it */}
         <div
           data-up={up || undefined}
-          className={`voice-glow h-screen rounded-2xl bg-surface/94 ${WINDOW}`}
+          className={`voice-glow h-screen ${glass ? GLASS : "bg-surface"} ${glass && isWindows ? "rounded-[8px]" : "rounded-2xl"} ${WINDOW}`}
           style={
             { "--voice": listening ? (hearing.loudness.at(-1) ?? 0) : 0 } as React.CSSProperties
           }

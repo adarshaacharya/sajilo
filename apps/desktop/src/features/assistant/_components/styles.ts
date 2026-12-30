@@ -5,6 +5,12 @@
 export const WINDOW =
   "assistant flex cursor-default flex-col overflow-hidden border border-[color-mix(in_srgb,var(--color-text)_17%,var(--color-surface))] font-(family-name:--font-ui) text-[13px] leading-5 text-text antialiased select-none";
 
+/** Its colour where the system blurs what is behind it. As thin as it can be
+ * while plain text still reads at 4.5:1 with pure white or black behind it,
+ * before the system's own tint, which only helps. The quietest text takes one
+ * step up for that. */
+export const GLASS = "bg-surface/83 [--color-text-muted:var(--color-text-secondary)]";
+
 /** What is said, while it is. Laid out from its end, so that the last lines
  * show of a very long request. */
 export const WORDS =

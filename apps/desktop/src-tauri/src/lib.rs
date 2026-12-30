@@ -501,6 +501,7 @@ pub fn run() {
             commands::ask_sharing::assistant_used,
             commands::assistant::assistant_hide,
             commands::assistant::assistant_fit,
+            commands::assistant::assistant_glass,
             commands::assistant::assistant_drag,
             commands::assistant::assistant_keep,
             commands::news::news_sources,
