@@ -22,10 +22,11 @@ const FIVE = { hour: 17, minute: 0 };
 /**
  * The assistant at work, before anybody has it: a request comes as it is
  * said, then its answer, as the window itself would give it, with what is
- * true right now. One slides away for the next. The dots play one again; they
- * have no names, since a row of names reads as all there is to ask.
+ * true right now. One slides away for the next, and a press brings the next
+ * one sooner. Nothing counts or names them, since that reads as all there is
+ * to ask.
  */
-export function Stage({ low }: { low?: boolean }) {
+export function Stage() {
   const { t } = useWords();
   const moves = useMotionEnabled();
   const day = useNepalDay();
@@ -56,7 +57,7 @@ export function Stage({ low }: { low?: boolean }) {
       ),
     },
   ].flatMap(({ asks, ...scene }) => (asks ? [{ ...scene, asks }] : []));
-  const { at, said, step, pressed, saved, loudness, show } = useStage(
+  const { at, said, step, pressed, saved, loudness, next } = useStage(
     scenes.map(({ asks }) => asks),
   );
   const scene = scenes[at];
@@ -65,8 +66,8 @@ export function Stage({ low }: { low?: boolean }) {
   const listens = step === "listening";
   const card = scene.id === "plan" && step === "answered" && !saved;
   return (
-    <div>
-      <div className={`flex flex-col justify-center ${low ? "h-40" : "h-44"}`}>
+    <div className="relative">
+      <div className="flex h-44 flex-col justify-center">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={scene.id}
@@ -121,19 +122,12 @@ export function Stage({ low }: { low?: boolean }) {
           </motion.div>
         </AnimatePresence>
       </div>
-      <div className="mt-2 flex justify-center">
-        {scenes.map(({ id, asks }, index) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={index === at}
-            aria-label={asks}
-            onClick={() => show(index)}
-            // Small to look at, larger to press.
-            className="grid h-6 min-w-5 place-items-center before:h-1.5 before:w-1.5 before:rounded-[3px] before:bg-text before:opacity-22 before:transition-[width,opacity] before:duration-220 hover:before:opacity-45 aria-pressed:before:w-4 aria-pressed:before:opacity-75"
-          />
-        ))}
-      </div>
+      <button
+        type="button"
+        aria-label={t("assistant.next-example")}
+        onClick={next}
+        className="absolute inset-0 rounded-3xl"
+      />
     </div>
   );
 }

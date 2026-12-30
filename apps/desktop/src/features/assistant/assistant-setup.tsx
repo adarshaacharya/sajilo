@@ -60,12 +60,12 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
             initial={moves ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={spring.gentle}
-            className={`flex flex-col justify-center ${named ? "min-h-48" : "min-h-52"}`}
+            className="flex min-h-44 flex-col justify-center"
           >
             <AbilityChoice abilities={abilities} onChange={setAbilities} />
           </motion.div>
         ) : (
-          <Stage low={named} />
+          <Stage />
         )}
       </div>
       {coming ? (

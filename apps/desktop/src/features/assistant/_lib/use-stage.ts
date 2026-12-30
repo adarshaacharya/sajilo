@@ -25,8 +25,8 @@ export interface Scene {
   pressed: boolean;
   saved: boolean;
   loudness: readonly number[];
-  /** Shows that request now, and stays with it. */
-  show: (at: number) => void;
+  /** Goes to the next request now, also with motion turned off. */
+  next: () => void;
 }
 
 /** The window somebody looks at: nothing plays in one that is hidden or
@@ -51,7 +51,7 @@ function useLookedAt(): boolean {
 export function useStage(requests: readonly string[]): Scene {
   const moves = useMotionEnabled();
   const looked = useLookedAt();
-  const [now, setNow] = useState({ turn: 0, tick: 0, chosen: false });
+  const [now, setNow] = useState({ turn: 0, tick: 0 });
   const [loudness, setLoudness] = useState<readonly number[]>(() => Array(MOMENTS).fill(0));
 
   const count = Math.max(1, requests.length);
@@ -60,16 +60,14 @@ export function useStage(requests: readonly string[]): Scene {
   const spoken = WAIT + words * WORD;
   const answer = spoken + THINK;
   const over = answer + READ;
-  const rests = now.tick >= over && (now.chosen || now.turn + 1 >= ROUNDS * count);
+  const rests = now.tick >= over && now.turn + 1 >= ROUNDS * count;
   const plays = moves && looked && !rests && words > 0;
 
   useEffect(() => {
     if (!plays) return;
     const timer = window.setInterval(() => {
       setNow((last) =>
-        last.tick < over || last.chosen
-          ? { ...last, tick: last.tick + 1 }
-          : { ...last, turn: last.turn + 1, tick: 0 },
+        last.tick < over ? { ...last, tick: last.tick + 1 } : { turn: last.turn + 1, tick: 0 },
       );
       setLoudness((last) => [...last.slice(1), 0.25 + Math.random() * 0.7]);
     }, TICK_MS);
@@ -85,6 +83,6 @@ export function useStage(requests: readonly string[]): Scene {
     pressed: tick >= answer + PRESS,
     saved: tick >= answer + SAVED,
     loudness: said > 0 ? loudness : [],
-    show: (turn) => setNow({ turn, tick: 0, chosen: true }),
+    next: () => setNow((last) => ({ turn: last.turn + 1, tick: 0 })),
   };
 }

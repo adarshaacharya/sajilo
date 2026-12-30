@@ -2259,6 +2259,7 @@
   "assistant.download-rest": "Download the rest",
   "assistant.more-options": "More options",
   "assistant.options-done": "Done",
+  "assistant.next-example": "Next example",
   "assistant.about-size": "About {size}",
   "assistant.skill-type": "Type your questions",
   "assistant.skill-type-note": "Always included",
