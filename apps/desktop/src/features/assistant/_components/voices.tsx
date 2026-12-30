@@ -5,6 +5,7 @@ import type { AssistantPart } from "../../../types/api/AssistantPart";
 import { isBusy, type PartsControl } from "../_lib/use-parts";
 import { HAS_SAMPLES, type Speaker, useSample } from "../_lib/use-sample";
 import { Face } from "./face";
+import { RINGS } from "./note";
 import { PartProgress } from "./part-list";
 
 const VOICES = [
@@ -30,9 +31,15 @@ export function Voices({ control }: { control: PartsControl }) {
   // While the other voice is on its way, the one that is here still speaks.
   const speaking = here.length === 0 || have.includes(voice) ? voice : here[0]?.part;
   return (
-    <section className="voices">
-      <h2>{t(HAS_SAMPLES ? "assistant.who-answers-hear" : "assistant.who-answers")}</h2>
-      <div role="radiogroup" aria-label={t("assistant.who-answers")}>
+    <section className={`mb-3.5 ${RINGS}`}>
+      <h2 className="mb-2 text-center text-[12px] text-text-secondary">
+        {t(HAS_SAMPLES ? "assistant.who-answers-hear" : "assistant.who-answers")}
+      </h2>
+      <div
+        role="radiogroup"
+        aria-label={t("assistant.who-answers")}
+        className="grid grid-cols-2 gap-2"
+      >
         {VOICES.map(({ part, label, speaker }) => {
           const chosen = speaking === part;
           const downloads = here.length > 0 && !have.includes(part) && !queue.includes(part);
@@ -41,7 +48,10 @@ export function Voices({ control }: { control: PartsControl }) {
             if (!chosen && !downloads) void api.assistantVoice(part).catch(() => {});
           };
           return (
-            <div key={part} className={`voices__one${chosen ? " is-chosen" : ""}`}>
+            <div
+              key={part}
+              className={`flex h-12 min-w-0 items-center overflow-hidden rounded-[11px] border hover:border-control-border ${chosen ? "border-control-border bg-surface-hover text-text" : "border-border text-text-secondary"}`}
+            >
               {/* biome-ignore lint/a11y/useSemanticElements: all of it is pressed, not a small circle */}
               <button
                 type="button"
@@ -49,6 +59,7 @@ export function Voices({ control }: { control: PartsControl }) {
                 aria-checked={chosen}
                 disabled={downloads && !HAS_SAMPLES}
                 onClick={press}
+                className="flex h-full min-w-0 flex-1 items-center gap-[9px] rounded-[inherit] pr-3 pl-2 text-[13px] font-medium focus-visible:-outline-offset-2!"
               >
                 <Face speaker={speaker} />
                 <span className="min-w-0 flex-1 truncate text-left">{t(label)}</span>
@@ -66,7 +77,7 @@ export function Voices({ control }: { control: PartsControl }) {
               {downloads && (
                 <button
                   type="button"
-                  className="settings-btn"
+                  className="settings-btn mr-2 shrink-0"
                   aria-label={`${t("assistant.voice-download")}: ${t(label)}`}
                   disabled={isBusy(control.parts)}
                   onClick={() => control.get(part)}

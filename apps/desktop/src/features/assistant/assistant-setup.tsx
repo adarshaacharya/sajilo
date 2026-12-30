@@ -4,9 +4,11 @@ import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import { digits } from "../../shared/lib/numerals";
 import { Agree } from "./_components/agree";
-import { DOWNLOAD_NOTES, DownloadBar } from "./_components/download-progress";
+import { DOWNLOAD_NOTES, ProgressLine } from "./_components/download-progress";
+import { Note, NoteButton, RINGS } from "./_components/note";
 import { OwnKeys } from "./_components/own-keys";
 import { PartList } from "./_components/part-list";
+import { QuietButton } from "./_components/quiet-button";
 import { Stage } from "./_components/stage";
 import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
@@ -32,13 +34,14 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
       ? (["assistant.name", "assistant.tagline"] as const)
       : (["assistant.tagline", "assistant.languages"] as const);
   return (
-    <div className="get">
-      <div className="get__show">
-        <div className="get__say">
-          <h2>{t(says)}</h2>
-          <p>{t(more)}</p>
+    <div className={`flex min-h-full flex-col ${RINGS}`}>
+      {/* The welcome has less room, with its own dots above and buttons below. */}
+      <div className={`my-auto ${named ? "pb-2" : "pt-2 pb-[18px]"}`}>
+        <div className="mb-4 text-center">
+          <h2 className="text-[19px] leading-7 font-semibold tracking-[-0.01em]">{t(says)}</h2>
+          <p className="mt-0.5 text-[13px] leading-5 text-text-secondary">{t(more)}</p>
         </div>
-        <Stage />
+        <Stage low={named} />
       </div>
       {coming ? (
         <OnItsWay control={control} />
@@ -48,6 +51,17 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
         <Get control={control} />
       )}
     </div>
+  );
+}
+
+/** The one thing to press. */
+function MainButton(props: React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[11px] bg-text text-[14px] font-semibold text-canvas transition-opacity duration-120 hover:opacity-88"
+    />
   );
 }
 
@@ -63,15 +77,13 @@ function Get({ control }: { control: PartsControl }) {
         </div>
       )}
       <Agree control={control} />
-      <button type="button" className="get__main" onClick={() => control.get(null)}>
-        {t("assistant.download")}
-      </button>
-      <p className="get__note">
+      <MainButton onClick={() => control.get(null)}>{t("assistant.download")}</MainButton>
+      <Note>
         <span>{t("assistant.needed-once")}</span>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <NoteButton aria-expanded={open} onClick={() => setOpen(!open)}>
           {t(open ? "assistant.fewer-options" : "assistant.more-options")}
-        </button>
-      </p>
+        </NoteButton>
+      </Note>
     </div>
   );
 }
@@ -81,19 +93,17 @@ function NoSpace({ control }: { control: PartsControl }) {
   const { parts } = control;
   return (
     <div>
-      <p className="get__alert" role="alert">
+      <p className="mb-2.5 text-center text-[12px] leading-[19px]" role="alert">
         {t("assistant.no-space")}.{" "}
         {t("assistant.no-space-body").replace("{size}", sizeText(parts.shortMb ?? 0, numerals))}
       </p>
-      <button type="button" className="get__main" onClick={() => control.get(null)}>
-        {t("assistant.try-again")}
-      </button>
+      <MainButton onClick={() => control.get(null)}>{t("assistant.try-again")}</MainButton>
       {parts.fitsTyping && !parts.have.includes("understands") && (
-        <p className="get__note">
-          <button type="button" onClick={() => control.get("understands")}>
+        <Note>
+          <NoteButton onClick={() => control.get("understands")}>
             {t("assistant.only-typing")}
-          </button>
-        </p>
+          </NoteButton>
+        </Note>
       )}
     </div>
   );
@@ -107,22 +117,16 @@ export function OnItsWay({ control }: { control: PartsControl }) {
   return (
     <div>
       <Voices control={control} />
-      <div className="get__wait">
+      <div className="flex min-h-[30px] items-center gap-1.5 text-[13px]">
         <span className="min-w-0 flex-1" aria-live="polite">
           {t(DOWNLOAD_NOTES[parts.download] ?? "assistant.getting-it")}
         </span>
         {stopped && (
-          <button
-            type="button"
-            className="assistant-quiet"
-            onClick={() => void api.assistantPartsCancel().catch(() => {})}
-          >
+          <QuietButton onClick={() => void api.assistantPartsCancel().catch(() => {})}>
             {t("assistant.cancel")}
-          </button>
+          </QuietButton>
         )}
-        <button
-          type="button"
-          className="assistant-quiet"
+        <QuietButton
           onClick={() =>
             void (stopped ? api.assistantPartsResume() : api.assistantPartsPause()).catch(() => {})
           }
@@ -134,17 +138,24 @@ export function OnItsWay({ control }: { control: PartsControl }) {
                 ? "assistant.resume"
                 : "assistant.pause",
           )}
-        </button>
-        <b>{digits(parts.percent, numerals)}%</b>
+        </QuietButton>
+        <b className="min-w-[34px] text-right font-semibold tabular-nums">
+          {digits(parts.percent, numerals)}%
+        </b>
       </div>
-      <DownloadBar parts={parts} />
-      <p className="get__note">
+      <ProgressLine
+        label={t("assistant.downloads")}
+        percent={parts.percent}
+        moves={parts.download === "running"}
+        thick
+      />
+      <Note>
         {t(
           parts.have.includes("understands") && !parts.complete
             ? "assistant.typing-ready"
             : "assistant.goes-on",
         )}
-      </p>
+      </Note>
     </div>
   );
 }
@@ -156,14 +167,10 @@ function Start({ control }: { control: PartsControl }) {
   return (
     <div>
       <OwnKeys />
-      <button
-        type="button"
-        className="get__main"
-        onClick={() => void api.assistantOpen(hears).catch(() => {})}
-      >
+      <MainButton onClick={() => void api.assistantOpen(hears).catch(() => {})}>
         {hears && <Icon name="mic" className="size-4" />}
         {t("assistant.start-asking")}
-      </button>
+      </MainButton>
       <TheRest control={control} />
     </div>
   );
@@ -176,10 +183,8 @@ export function TheRest({ control }: { control: PartsControl }) {
   if (parts.complete || isComing(parts)) return null;
   if (parts.download === "noSpace") return <NoSpace control={control} />;
   return (
-    <p className="get__note">
-      <button type="button" onClick={() => control.get(null)}>
-        {t("assistant.download-rest")}
-      </button>
-    </p>
+    <Note>
+      <NoteButton onClick={() => control.get(null)}>{t("assistant.download-rest")}</NoteButton>
+    </Note>
   );
 }

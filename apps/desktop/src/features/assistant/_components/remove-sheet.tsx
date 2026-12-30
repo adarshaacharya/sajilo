@@ -27,6 +27,9 @@ function words(removing: Removing, parts: AssistantParts) {
   }
 }
 
+const CHOICE =
+  "min-h-9 w-full rounded-lg border border-control-border bg-surface-hover px-3.5 text-[13px] font-medium hover:border-text-muted";
+
 /** Asks before anything is removed, and says what stops working. */
 export function RemoveSheet({
   parts,
@@ -62,17 +65,22 @@ export function RemoveSheet({
   };
 
   return createPortal(
-    <div className="assistant-sheet">
-      <div role="alertdialog" aria-modal="true" aria-label={t(title)}>
+    <div className="fixed inset-0 z-80 flex items-end bg-black/55">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={t(title)}
+        className="flex w-full flex-col gap-3 rounded-t-[18px] border-t border-control-border bg-surface px-5 pt-6 pb-5"
+      >
         <h2 className="text-[15px] font-semibold">{t(title)}</h2>
         <p className="text-[12px] leading-[18px] text-text-secondary">
           {t(failed ? "assistant.failed" : body)}
         </p>
         <div className="mt-1 flex gap-2.5">
-          <button ref={keep} type="button" className="assistant-wide is-on" onClick={onClose}>
+          <button ref={keep} type="button" className={`text-text ${CHOICE}`} onClick={onClose}>
             {t("assistant.keep")}
           </button>
-          <button type="button" className="assistant-wide is-on text-negative" onClick={remove}>
+          <button type="button" className={`text-negative ${CHOICE}`} onClick={remove}>
             {t("assistant.remove")}
           </button>
         </div>

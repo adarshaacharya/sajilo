@@ -20,14 +20,20 @@ export function Agree({ control }: { control: PartsControl }) {
   if (control.parts.agreed) return null;
   const [before, after] = t("assistant.agree").split("{terms}");
   return (
-    <label ref={label} className={`assistant-agree${nudge > 0 ? " is-nudged" : ""}`}>
+    <label
+      ref={label}
+      className={`mx-auto mb-1.5 flex min-h-8 w-fit cursor-pointer items-center gap-[9px] text-[12px] ${nudge > 0 ? "text-text" : "text-text-secondary"}`}
+    >
       <input
         type="checkbox"
-        className="sr-only"
+        className="peer sr-only"
         checked={control.agreed}
         onChange={(event) => control.setAgreed(event.target.checked)}
       />
-      <span className="assistant-agree__box" aria-hidden="true">
+      <span
+        className={`grid size-[15px] shrink-0 place-items-center rounded-xs border-[1.5px] peer-checked:border-text peer-checked:bg-text peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-mark ${nudge > 0 ? "border-accent-mark" : "border-text-muted"}`}
+        aria-hidden="true"
+      >
         {control.agreed && <Icon name="checkmark" className="size-2.5" />}
       </span>
       <span>

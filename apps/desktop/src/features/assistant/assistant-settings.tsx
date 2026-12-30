@@ -7,7 +7,8 @@ import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import type { AssistantPart } from "../../types/api/AssistantPart";
 import { SettingsSection } from "../settings/_components/settings-section";
-import { PartList } from "./_components/part-list";
+import { PartList, ROW } from "./_components/part-list";
+import { QuietButton } from "./_components/quiet-button";
 import { RemoveSheet, type Removing } from "./_components/remove-sheet";
 import { UpdateCard } from "./_components/update-card";
 import { Voices } from "./_components/voices";
@@ -73,7 +74,7 @@ function Downloads({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="assistant-row assistant-row--press text-left"
+        className={`text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-mark ${ROW}`}
       >
         <span className="flex-1">
           {t("assistant.downloads")}
@@ -101,13 +102,12 @@ function Downloads({
             />
           </div>
           {!isBusy(parts) && (
-            <button
-              type="button"
-              className="assistant-quiet mx-auto mb-1 block text-negative"
+            <QuietButton
+              className="mx-auto mb-1 block text-negative"
               onClick={() => onRemove("everything")}
             >
               {t("assistant.remove-all")}
-            </button>
+            </QuietButton>
           )}
         </>
       )}

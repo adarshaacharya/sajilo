@@ -21,7 +21,7 @@ const FIVE = { hour: 17, minute: 0 };
  * true right now. One slides away for the next. The dots play one again; they
  * have no names, since a row of names reads as all there is to ask.
  */
-export function Stage() {
+export function Stage({ low }: { low?: boolean }) {
   const { t } = useWords();
   const moves = useMotionEnabled();
   const day = useNepalDay();
@@ -62,7 +62,7 @@ export function Stage() {
   const card = scene.id === "plan" && step === "answered" && !saved;
   return (
     <div>
-      <div className="stage">
+      <div className={`flex flex-col justify-center ${low ? "h-40" : "h-44"}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={scene.id}
@@ -95,8 +95,10 @@ export function Stage() {
                 <Icon name={listens ? "send" : "mic"} className="size-4" />
               </span>
             </div>
-            <div className={`stage__more${step === "answered" ? " is-open" : ""}`}>
-              <div>
+            <div
+              className={`grid ${step === "answered" ? "grid-rows-[1fr] transition-[grid-template-rows] duration-320 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none" : "grid-rows-[0fr]"}`}
+            >
+              <div className="min-h-0 overflow-hidden">
                 {step === "answered" && (
                   <div key={scene.id} className="assistant__body">
                     {scene.id === "plan" ? <Plan pressed={pressed} saved={saved} /> : scene.shows}
@@ -107,7 +109,7 @@ export function Stage() {
           </motion.div>
         </AnimatePresence>
       </div>
-      <div className="stage__dots">
+      <div className="mt-2 flex justify-center">
         {scenes.map(({ id, asks }, index) => (
           <button
             key={id}
@@ -115,6 +117,8 @@ export function Stage() {
             aria-pressed={index === at}
             aria-label={asks}
             onClick={() => show(index)}
+            // Small to look at, larger to press.
+            className="grid h-6 min-w-5 place-items-center before:h-1.5 before:w-1.5 before:rounded-[3px] before:bg-text before:opacity-22 before:transition-[width,opacity] before:duration-220 hover:before:opacity-45 aria-pressed:before:w-4 aria-pressed:before:opacity-75"
           />
         ))}
       </div>
@@ -153,7 +157,7 @@ function Plan({ pressed, saved }: { pressed: boolean; saved: boolean }) {
           {timeTitle(FIVE, words)}
         </span>
         <span
-          className={`assistant__act assistant__act--gold stage__save${pressed ? " is-pressed" : ""}`}
+          className={`assistant__act assistant__act--gold ml-auto transition duration-120 ${pressed ? "scale-92 brightness-85" : ""}`}
         >
           {t("assistant.save")}
         </span>

@@ -4,6 +4,9 @@ import type { AssistantUpdateStep } from "../../../types/api/AssistantUpdateStep
 import { sizeText } from "../_lib/size-text";
 import type { PartsControl } from "../_lib/use-parts";
 import { useWords } from "../_lib/use-words";
+import { ProgressLine } from "./download-progress";
+import { ROW } from "./part-list";
+import { QuietButton } from "./quiet-button";
 
 const SAYS = {
   waits: "assistant.update-ready",
@@ -25,7 +28,7 @@ export function UpdateCard({ control }: { control: PartsControl }) {
   const goes = step === "running" || percent > 0;
   return (
     <div className="surface-card overflow-hidden">
-      <div className="assistant-row py-1.5">
+      <div className={ROW}>
         <span className="min-w-0 flex-1" aria-live="polite">
           {t(goes && step === "waitsForInternet" ? "assistant.offline" : SAYS[step]).replace(
             "{size}",
@@ -38,13 +41,9 @@ export function UpdateCard({ control }: { control: PartsControl }) {
         {goes && step !== "trying" && (
           <>
             <span className="tabular-nums text-text-secondary">{digits(percent, numerals)}%</span>
-            <button
-              type="button"
-              className="assistant-quiet"
-              onClick={() => void api.assistantUpdateStop().catch(() => {})}
-            >
+            <QuietButton onClick={() => void api.assistantUpdateStop().catch(() => {})}>
               {t("assistant.update-stop")}
-            </button>
+            </QuietButton>
           </>
         )}
         {!goes && (step === "waits" || step === "waitsForInternet") && (
@@ -57,14 +56,7 @@ export function UpdateCard({ control }: { control: PartsControl }) {
           </button>
         )}
       </div>
-      {goes && step !== "trying" && (
-        <div className="assistant-bar" aria-hidden="true">
-          <div
-            className={step === "running" ? "" : "assistant-bar--still"}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-      )}
+      {goes && step !== "trying" && <ProgressLine percent={percent} moves={step === "running"} />}
     </div>
   );
 }

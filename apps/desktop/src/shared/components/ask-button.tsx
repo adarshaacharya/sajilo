@@ -14,7 +14,8 @@ export function AskButton({ iconClassName }: { iconClassName?: string }) {
       onClick={() => api.assistantOpen().catch(() => {})}
       aria-label={t("assistant.name")}
       title={t("assistant.name")}
-      className="icon-btn ask-btn shrink-0"
+      data-opens-assistant
+      className="icon-btn shrink-0 text-accent-mark!"
     >
       <Icon name="ask" className={iconClassName} />
     </button>

@@ -1,6 +1,7 @@
 import { useSettings } from "../../../shared/context/settings-context";
 import { keyLabel, useHeldKeys, useShortcutRecorder } from "../../../shared/lib/shortcut";
 import { whyNot, works } from "./ask-keys";
+import { Note, NoteButton } from "./note";
 
 /**
  * The keys that open the assistant from any app, where it has just arrived:
@@ -13,28 +14,34 @@ export function OwnKeys() {
   const { shortcut, recording, held, problem, start, stop } = recorder;
   const down = useHeldKeys();
   if (!shortcut) return null;
-  if (shortcut.wayland) return <p className="get__note">{t("settings.ask-wayland")}</p>;
+  if (shortcut.wayland) return <Note>{t("settings.ask-wayland")}</Note>;
   const working = works(recorder);
   const keys = recording ? held : working ? shortcut.current.split("+") : [];
   return (
-    <section className="keys" aria-label={t("assistant.open-anywhere")}>
-      <p>{t(recording ? "assistant.hold-keys" : "assistant.open-anywhere")}</p>
+    <section className="mb-3.5 text-center" aria-label={t("assistant.open-anywhere")}>
+      <p className="text-[13px] font-medium">
+        {t(recording ? "assistant.hold-keys" : "assistant.open-anywhere")}
+      </p>
       {(recording || working) && (
-        <div className={`keys__row${recording ? " is-recording" : ""}`}>
+        <div
+          className={`mt-2 flex min-h-10 items-center justify-center gap-1.5 text-[13px] text-text-secondary ${recording ? "rounded-lg border border-dashed border-control-border" : ""}`}
+        >
           {keys.length === 0 && t("assistant.press-keys")}
           {keys.map((key) => (
-            <kbd key={key} className={recording || down.includes(key) ? "is-down" : ""}>
+            <kbd
+              key={key}
+              className={`min-w-[38px] rounded-md border bg-surface px-[11px] font-(family-name:--font-ui) text-[13px] leading-[30px] font-medium transition-transform duration-80 ${recording || down.includes(key) ? "translate-y-0.5 border-accent-mark text-accent-mark" : "border-b-3 border-control-border text-text"}`}
+            >
               {keyLabel(key)}
             </kbd>
           ))}
         </div>
       )}
-      <p className="get__note" role="status">
+      <Note className="mt-[5px]" role="status">
         {problem
           ? whyNot(problem, t)
           : !recording && working && <span>{t("assistant.try-keys")}</span>}
-        <button
-          type="button"
+        <NoteButton
           onClick={(event) => {
             // Or a space among the new keys would press it again.
             event.currentTarget.blur();
@@ -49,8 +56,8 @@ export function OwnKeys() {
                 ? "assistant.change-keys"
                 : "assistant.set-shortcut",
           )}
-        </button>
-      </p>
+        </NoteButton>
+      </Note>
     </section>
   );
 }
