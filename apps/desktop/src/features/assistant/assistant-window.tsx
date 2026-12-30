@@ -43,6 +43,8 @@ import { type Tells, useVoice } from "./_lib/use-voice";
  * shortcut is pressed in it; see `commands::assistant::shortcut_pressed`. */
 const SHOWN = "sajilo://assistant-shown";
 const HIDDEN = "sajilo://assistant-hidden";
+/** Opened for the first time by a button with a microphone on it. */
+let listensAtOnce = new URLSearchParams(window.location.search).has("listen");
 /** Long enough to read what was done and reach Undo. */
 const DONE_MS = 8000;
 /** An open microphone and nobody speaking, for this long: it says so. */
@@ -394,7 +396,8 @@ export function AssistantWindow() {
       else if (!pressed && latest.current.kind === "listening") type();
       window.setTimeout(() => box.current?.focus(), 0);
     };
-    open(false);
+    open(listensAtOnce);
+    listensAtOnce = false;
     let stop: (() => void) | undefined;
     let live = true;
     import("@tauri-apps/api/event")
@@ -566,7 +569,13 @@ export function AssistantWindow() {
                 <span className="assistant__thinking">{words || t("assistant.working")}</span>
               </p>
             )}
-            <div className={listening || working ? "sr-only" : "assistant__box"}>
+            <div
+              className={
+                listening || working
+                  ? "sr-only"
+                  : `assistant__box${keep && !begun ? " is-asked" : ""}`
+              }
+            >
               <RequestBox
                 box={box}
                 text={text}
@@ -608,7 +617,8 @@ export function AssistantWindow() {
                 info?.hears && (
                   <button
                     type="button"
-                    className="assistant__round"
+                    // Save is the gold thing to press while it waits.
+                    className={`assistant__round${step.kind === "change" ? " is-quiet" : ""}`}
                     disabled={working}
                     onClick={() => void listen()}
                     aria-label={t("assistant.speak")}

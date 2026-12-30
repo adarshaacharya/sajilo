@@ -4,6 +4,7 @@ import { api } from "../../../shared/lib/ipc";
 import type { AssistantPart } from "../../../types/api/AssistantPart";
 import { isBusy, type PartsControl } from "../_lib/use-parts";
 import { HAS_SAMPLES, type Speaker, useSample } from "../_lib/use-sample";
+import { Face } from "./face";
 import { PartProgress } from "./part-list";
 
 const VOICES = [
@@ -21,7 +22,7 @@ const VOICES = [
  * it. */
 export function Voices({ control }: { control: PartsControl }) {
   const { t } = useSettings();
-  const play = useSample();
+  const { heard, play } = useSample();
   const { have, queue, voice } = control.parts;
   const here = VOICES.filter(({ part }) => have.includes(part));
   const coming = VOICES.some(({ part }) => queue.includes(part));
@@ -29,10 +30,8 @@ export function Voices({ control }: { control: PartsControl }) {
   // While the other voice is on its way, the one that is here still speaks.
   const speaking = here.length === 0 || have.includes(voice) ? voice : here[0]?.part;
   return (
-    <section className="surface-card overflow-hidden">
-      <h2 className="assistant-head">
-        {t(HAS_SAMPLES ? "assistant.who-answers-hear" : "assistant.who-answers")}
-      </h2>
+    <section className="voices">
+      <h2>{t(HAS_SAMPLES ? "assistant.who-answers-hear" : "assistant.who-answers")}</h2>
       <div role="radiogroup" aria-label={t("assistant.who-answers")}>
         {VOICES.map(({ part, label, speaker }) => {
           const chosen = speaking === part;
@@ -42,21 +41,27 @@ export function Voices({ control }: { control: PartsControl }) {
             if (!chosen && !downloads) void api.assistantVoice(part).catch(() => {});
           };
           return (
-            <div key={part} className="assistant-row assistant-row--voice">
-              {/* biome-ignore lint/a11y/useSemanticElements: a whole row is pressed, not a small circle */}
+            <div key={part} className={`voices__one${chosen ? " is-chosen" : ""}`}>
+              {/* biome-ignore lint/a11y/useSemanticElements: all of it is pressed, not a small circle */}
               <button
                 type="button"
                 role="radio"
                 aria-checked={chosen}
-                className="assistant-row--press"
                 disabled={downloads && !HAS_SAMPLES}
                 onClick={press}
               >
-                <span className="grid w-3.5 place-items-center">
-                  {chosen && <Icon name="checkmark" className="size-3" />}
-                </span>
-                <span className="min-w-0 flex-1 text-left">{t(label)}</span>
+                <Face speaker={speaker} />
+                <span className="min-w-0 flex-1 truncate text-left">{t(label)}</span>
                 {here.length > 0 && <PartProgress control={control} part={part} />}
+                {heard === speaker ? (
+                  <span className="assistant__talk" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  HAS_SAMPLES && !downloads && <Icon name="play" className="size-2.5 shrink-0" />
+                )}
               </button>
               {downloads && (
                 <button
@@ -66,7 +71,7 @@ export function Voices({ control }: { control: PartsControl }) {
                   disabled={isBusy(control.parts)}
                   onClick={() => control.get(part)}
                 >
-                  {t("assistant.voice-download")}
+                  {t("assistant.get")}
                 </button>
               )}
             </div>

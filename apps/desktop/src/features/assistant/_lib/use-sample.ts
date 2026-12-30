@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** One sentence by each voice, to be heard before either is downloaded. */
 const SAMPLES = import.meta.glob<string>("../sounds/*.wav", {
@@ -13,17 +13,20 @@ const addressOf = (speaker: Speaker) => SAMPLES[`../sounds/${speaker}.wav`];
 
 export const HAS_SAMPLES = Boolean(addressOf("man") && addressOf("woman"));
 
-/** Plays a voice's sentence, in place of one still being said. */
-export function useSample(): (speaker: Speaker) => void {
+/** Plays a voice's sentence, in place of one still being said, and tells whose
+ * is heard. */
+export function useSample(): { heard: Speaker | null; play: (speaker: Speaker) => void } {
+  const [heard, setHeard] = useState<Speaker | null>(null);
   const playing = useRef<HTMLAudioElement | null>(null);
   const turn = useRef(0);
   const stop = useCallback(() => {
     turn.current += 1;
     playing.current?.pause();
     playing.current = null;
+    setHeard(null);
   }, []);
   useEffect(() => stop, [stop]);
-  return useCallback(
+  const play = useCallback(
     async (speaker: Speaker) => {
       stop();
       const mine = turn.current;
@@ -33,7 +36,10 @@ export function useSample(): (speaker: Speaker) => void {
         // As the answers are played: the app's own files may not be, only
         // what it holds itself.
         const sound = URL.createObjectURL(await (await fetch(address)).blob());
-        const done = () => URL.revokeObjectURL(sound);
+        const done = () => {
+          URL.revokeObjectURL(sound);
+          if (mine === turn.current) setHeard(null);
+        };
         if (mine !== turn.current) return done();
         const audio = new Audio(sound);
         audio.onended = done;
@@ -41,10 +47,12 @@ export function useSample(): (speaker: Speaker) => void {
         audio.onerror = done;
         playing.current = audio;
         await audio.play();
+        if (mine === turn.current) setHeard(speaker);
       } catch {
         // Silent: the choice is made either way.
       }
     },
     [stop],
   );
+  return { heard, play };
 }

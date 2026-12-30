@@ -813,6 +813,8 @@ export const api = {
   upcomingEvents: (limit?: number, horizonDays?: number) =>
     invoke<UpcomingEvent[]>("upcoming_events", { limit, horizonDays }),
   /** By name in either script: "Dashain", "दशैं". */
+  /** The English name of the festival an almanac entry is of. */
+  festivalOf: (name: string) => invoke<string | null>("festival_of", { name }),
   findFestival: (name: string) => invoke<FestivalAnswer>("find_festival", { name }),
   /** The places in the world with that English name: "Doha", "Japan". */
   worldPlaces: (name: string) => invoke<WorldPlace[]>("world_places", { name }),
@@ -953,7 +955,8 @@ export const api = {
   assistantInfo: () => invoke<AssistantInfo | null>("assistant_info"),
   /** Its window, ready to type; where nothing is downloaded yet, the page that
    * offers it. */
-  assistantOpen: () => invoke<void>("assistant_open"),
+  /** With `listen` it starts listening at once, where it can. */
+  assistantOpen: (listen = false) => invoke<void>("assistant_open", { listen }),
   /** What of the assistant is on this computer, and what is on its way. */
   assistantParts: () => invoke<AssistantParts | null>("assistant_parts"),
   /** Downloads one part, or null for whatever is missing. Refused unless the

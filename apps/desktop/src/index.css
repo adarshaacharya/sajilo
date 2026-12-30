@@ -7323,7 +7323,10 @@ input[type="search"]::-webkit-search-decoration {
 /* What was asked waits to be written over, without shouting about it. */
 .assistant__input::selection {
   background: color-mix(in srgb, var(--color-text) 14%, transparent);
-  color: var(--color-text);
+}
+/* Once it is answered, the answer leads. */
+.assistant__box.is-asked .assistant__input {
+  color: var(--color-text-secondary);
 }
 .assistant__example,
 .assistant__words {
@@ -7446,6 +7449,13 @@ input[type="search"]::-webkit-search-decoration {
 }
 .assistant__round:disabled {
   opacity: 0.45;
+}
+.assistant__round.is-quiet {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  color: var(--color-text-secondary);
+}
+.assistant__round.is-quiet:hover {
+  color: var(--color-text);
 }
 .assistant__ring {
   position: absolute;
@@ -8536,13 +8546,322 @@ input[type="search"]::-webkit-search-decoration {
   outline-offset: -3px;
 }
 
-/* Getting the assistant: the welcome's step and its page in Settings. */
-.assistant-head {
-  padding: 8px 10px 6px;
-  font-size: 10px;
-  font-weight: 400;
+/* Meeting the assistant, in the welcome and in Settings: it at work, and under
+   that the one step there is now. */
+.get {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+.get__show {
+  margin: auto 0;
+  padding: 8px 0 18px;
+}
+/* Less room between the dots and the Back button. */
+.welcome .get__show {
+  padding: 0 0 8px;
+}
+.welcome .stage {
+  height: 160px;
+}
+.get__say {
+  margin-bottom: 16px;
+  text-align: center;
+}
+.get__say h2 {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+.get__say p {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+.get__main {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  background: var(--color-text);
+  color: var(--color-canvas);
+  font-size: 14px;
+  font-weight: 600;
+  transition: opacity 120ms;
+}
+.get__main:hover {
+  opacity: 0.88;
+}
+.get__alert {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 19px;
+  text-align: center;
+}
+.get__note {
+  display: flex;
+  min-height: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  line-height: 20px;
+  text-align: center;
   color: var(--color-text-muted);
 }
+.get__note button {
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-underline-offset: 2px;
+}
+.get__note button:hover {
+  color: var(--color-text);
+}
+.get__wait {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.get__wait + .assistant-bar,
+.get__wait + .assistant-bar > div {
+  height: 4px;
+  border-radius: 2px;
+}
+.get__wait b {
+  min-width: 34px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+:is(.get, .voices, .get__note) button:focus-visible {
+  outline: 2px solid var(--color-accent-mark);
+  outline-offset: 2px;
+}
+
+/* The window itself, smaller, playing. It keeps the room of its tallest
+   answer, so nothing under it moves. */
+.stage {
+  display: flex;
+  height: 176px;
+  flex-direction: column;
+  justify-content: center;
+}
+.assistant.stage__window {
+  position: relative;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
+  --assistant-glass: var(--color-surface);
+}
+.stage__window::after {
+  content: none;
+}
+.stage__window .assistant__bar {
+  padding: 11px 10px 11px 15px;
+}
+.stage__window .assistant__words {
+  font-size: 15px;
+  transition: color 250ms;
+}
+.stage__window.is-answered .assistant__words {
+  color: var(--color-text-secondary);
+}
+.stage__window .assistant__wave {
+  gap: 2px;
+}
+.stage__window .assistant__body {
+  padding: 0 15px 13px;
+}
+.stage__window .assistant__answer {
+  font-size: 27px;
+}
+.stage__window .assistant__change {
+  margin-left: 8px;
+  font-size: 12px;
+}
+.stage__window .assistant__spark {
+  width: 72px;
+}
+.stage__window .assistant__copy {
+  display: none;
+}
+.stage__window .assistant__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage__window .assistant__pills {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+.stage__window .assistant__pill {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.stage__save {
+  margin-left: auto;
+  transition:
+    transform 120ms,
+    filter 120ms;
+}
+.stage__save.is-pressed {
+  filter: brightness(0.85);
+  transform: scale(0.92);
+}
+.stage__more {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.stage__more.is-open {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage__more > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.stage__names {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 10px;
+}
+.stage__names button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.stage__names button:hover {
+  color: var(--color-text);
+}
+.stage__names button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-text);
+}
+
+/* Who answers. */
+.voices {
+  margin-bottom: 14px;
+}
+.voices h2 {
+  margin-bottom: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+.voices > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.voices__one {
+  display: flex;
+  min-width: 0;
+  height: 48px;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  color: var(--color-text-secondary);
+}
+.voices__one:hover {
+  border-color: var(--color-control-border);
+}
+.voices__one.is-chosen {
+  border-color: var(--color-control-border);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.voices__one > [role="radio"] {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px 0 8px;
+  border-radius: inherit;
+  font-size: 13px;
+  font-weight: 500;
+}
+.voices__one > [role="radio"]:focus-visible {
+  outline-offset: -2px;
+}
+.voices__one > .settings-btn {
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+.assistant-face {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+/* The keys, as they are on the keyboard. */
+.keys {
+  margin-bottom: 14px;
+  text-align: center;
+}
+.keys > p:first-child {
+  font-size: 13px;
+  font-weight: 500;
+}
+.keys__row {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.keys__row.is-recording {
+  border: 1px dashed var(--color-control-border);
+  border-radius: 10px;
+}
+.keys kbd {
+  min-width: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--color-control-border);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 500 13px / 30px var(--font-ui);
+  transition: transform 80ms;
+}
+.keys kbd.is-down {
+  border-color: var(--color-accent-mark);
+  border-bottom-width: 1px;
+  color: var(--color-accent-mark);
+  transform: translateY(2px);
+}
+.keys .get__note {
+  margin-top: 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage__more.is-open {
+    transition: none;
+  }
+}
+
+/* Its rows in Settings. */
 .assistant-row {
   display: flex;
   width: 100%;
@@ -8552,26 +8871,9 @@ input[type="search"]::-webkit-search-decoration {
   padding: 0 10px;
   font-size: 12px;
 }
-.assistant-head + * > .assistant-row,
 .assistant-row + .assistant-row,
 .assistant-row--press + ul > .assistant-row:first-child {
   border-top: 1px solid var(--color-divider);
-}
-/* Pressed from edge to edge, beside a button of its own. */
-.assistant-row--voice {
-  padding: 0;
-}
-.assistant-row--voice > .settings-btn {
-  margin-right: 10px;
-}
-.assistant-row--voice > .assistant-row--press {
-  display: flex;
-  flex: 1;
-  align-self: stretch;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 0 10px;
 }
 .assistant-row--press:not(:disabled):hover {
   background: var(--color-surface-hover);
@@ -8582,12 +8884,6 @@ input[type="search"]::-webkit-search-decoration {
 .assistant-row--press:focus-visible {
   outline: 2px solid var(--color-accent-mark);
   outline-offset: -2px;
-}
-.assistant-say {
-  padding: 0 2px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--color-text-secondary);
 }
 .assistant-wide {
   width: 100%;
@@ -8622,10 +8918,18 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--color-text);
 }
 .assistant-agree {
+  display: flex;
+  width: fit-content;
+  min-height: 32px;
+  align-items: center;
+  gap: 9px;
+  margin: 0 auto 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
   cursor: pointer;
 }
 .assistant-agree.is-nudged {
-  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 .assistant-agree__box {
   display: grid;
@@ -8637,7 +8941,7 @@ input[type="search"]::-webkit-search-decoration {
   border-radius: 4px;
 }
 .assistant-agree.is-nudged .assistant-agree__box {
-  border-color: var(--color-text);
+  border-color: var(--color-accent-mark);
 }
 .assistant-agree input:checked + .assistant-agree__box {
   border-color: var(--color-text);

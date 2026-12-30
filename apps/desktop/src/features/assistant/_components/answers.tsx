@@ -28,6 +28,7 @@ import {
 import { foundDay, foundTime, nothing } from "../_lib/found";
 import { spoken } from "../_lib/spoken";
 import { useNepaliDay } from "../_lib/use-days";
+import { useHolidayName } from "../_lib/use-holiday-name";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { Checking } from "./checking";
@@ -139,8 +140,11 @@ export function DayAnswer({ date }: { date: NepaliDate }) {
   // A day off is what many ask about, so the answer says either way.
   const holiday = event ? event.is_public_holiday : null;
   const off = Boolean(holiday || day?.weeklyHoliday);
+  const called = useHolidayName(holiday ? event?.name : null);
   const offText = off
-    ? (holiday && event?.name) || t("assistant.day-off")
+    ? called
+      ? t("assistant.a-holiday").replace("{name}", called)
+      : t("assistant.day-off")
     : holiday === null
       ? null
       : t("assistant.no-day-off");
@@ -178,7 +182,11 @@ export function DayAnswer({ date }: { date: NepaliDate }) {
     <AnswerCard
       about={weekdayText(day, settings)}
       answer={bsText(day, settings)}
-      note={[adText(day), tithiText, offText].filter(Boolean).join(" · ")}
+      // On a festival its name matters more than the tithi, and in English
+      // both wouldn't fit on a line.
+      note={[adText(day), language === "ne" || !called ? tithiText : null, offText]
+        .filter(Boolean)
+        .join(" · ")}
     />
   );
 }

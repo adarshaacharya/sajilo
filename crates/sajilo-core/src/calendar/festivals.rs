@@ -102,6 +102,19 @@ fn is_named(entry: &str, starts: &[String]) -> bool {
     parts(entry).any(|part| starts.iter().any(|start| part.starts_with(start.as_str())))
 }
 
+/// The festival a day's almanac entry is of, for a screen in English: the
+/// almanac's own names are only in Nepali. One of the Lhosars is a Lhosar as
+/// well, so the festival with the fewest main days is the one meant.
+pub fn festival_of(entry: &str) -> Option<&'static Festival> {
+    let of = |starts: fn(&Festival) -> &[String]| {
+        all()
+            .iter()
+            .filter(|festival| is_named(entry, starts(festival)))
+            .min_by_key(|festival| festival.main.len())
+    };
+    of(|festival| &festival.main).or_else(|| of(|festival| &festival.days))
+}
+
 /// Named days from the start of the year `from` to the end of the festival data.
 fn named_days(from: i32, today: NepaliDate) -> Vec<UpcomingEvent> {
     let mut named = Vec::new();

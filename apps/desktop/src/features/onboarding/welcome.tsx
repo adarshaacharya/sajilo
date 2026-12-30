@@ -115,12 +115,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {step === "rashi" && <Rashi t={t} />}
             {step === "day" && <Day t={t} />}
             {step === "tour" && <Tour t={t} />}
-            {step === "assistant" && assistant && (
-              <div className="space-y-3">
-                <h2 className="welcome__title text-center">{t("assistant.ask")}</h2>
-                <AssistantSetup control={assistant} />
-              </div>
-            )}
+            {step === "assistant" && assistant && <AssistantSetup control={assistant} />}
             {step === "done" && <Done t={t} />}
           </motion.div>
         </AnimatePresence>

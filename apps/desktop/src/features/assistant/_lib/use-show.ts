@@ -30,7 +30,7 @@ function useLookedAt(): boolean {
 
 /** Types the examples one after the other, each with its answer, and then
  * rests: null. One whose answer isn't known is left out. */
-export function useShow(examples: Example[]): Example | null {
+export function useShow(examples: Example[]): Pick<Example, "asks" | "gets"> | null {
   const moves = useMotionEnabled();
   const seen = useLookedAt();
   const [now, setNow] = useState({ at: over ? examples.length : 0, typed: 0, answered: false });

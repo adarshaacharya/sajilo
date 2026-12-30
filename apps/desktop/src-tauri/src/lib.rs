@@ -118,7 +118,7 @@ pub fn run() {
             } else if has(system::autostart::ASK_FLAG) && assistant::engine().is_some() {
                 commands::assistant::shortcut_pressed(app);
             } else if has(system::autostart::ASK_TYPING_FLAG) && assistant::engine().is_some() {
-                commands::assistant::assistant_open(app.clone());
+                commands::assistant::assistant_open(app.clone(), None);
             } else if has(system::autostart::TOGGLE_FLAG) {
                 window::toggle(app);
             } else if let Some(main) = window::main_window(app) {
@@ -521,6 +521,7 @@ pub fn run() {
             commands::calendar::events_for,
             commands::calendar::upcoming_events,
             commands::calendar::find_festival,
+            commands::calendar::festival_of,
             commands::calendar::world_places,
             commands::calendar::next_holiday,
             commands::calendar::supported_range,

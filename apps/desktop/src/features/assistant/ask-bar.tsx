@@ -159,10 +159,12 @@ function OnItsWay({ parts }: { parts: AssistantParts }) {
   );
 }
 
+/** Leads to the page, not straight to Ask: that is where the keys are shown. */
 function Ready() {
   const { t } = useWords();
+  const navigate = useNavigate();
   return (
-    <Bar onPress={() => void api.assistantOpen().catch(() => {})}>
+    <Bar onPress={() => navigate(PAGE)}>
       <span className="ask-bar__new">{t("assistant.ask-first")}</span>
     </Bar>
   );

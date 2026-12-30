@@ -9,8 +9,9 @@ export interface PartsControl {
   /** The tick, until it was agreed to once. */
   agreed: boolean;
   setAgreed: (agreed: boolean) => void;
-  /** A download was pressed without the tick, so the tick asks for attention. */
-  nudge: boolean;
+  /** How often a download was pressed without the tick, which then asks for
+   * attention. */
+  nudge: number;
   /** Downloads a part, or null for whatever is missing. */
   get: (part: AssistantPart | null) => void;
 }
@@ -19,7 +20,7 @@ export interface PartsControl {
 export function useParts(): PartsControl | null {
   const parts = useAssistantParts();
   const [ticked, setTicked] = useState(false);
-  const [nudge, setNudge] = useState(false);
+  const [nudge, setNudge] = useState(0);
   if (!parts) return null;
   const agreed = parts.agreed || ticked;
   return {
@@ -27,15 +28,20 @@ export function useParts(): PartsControl | null {
     agreed,
     setAgreed: (next) => {
       setTicked(next);
-      setNudge(false);
+      setNudge(0);
     },
     nudge,
     get: (part) => {
       if (agreed) void api.assistantPartsGet(part, true).catch(() => {});
-      else setNudge(true);
+      else setNudge((times) => times + 1);
     },
   };
 }
 
 /** Something is on its way, whether it moves or not. */
 export const isBusy = (parts: AssistantParts) => parts.queue.length > 0;
+
+/** What was asked for first is still on its way. A second voice, later on,
+ * shows how far it is on its own row instead. */
+export const isComing = (parts: AssistantParts) =>
+  isBusy(parts) && !(parts.complete && parts.download === "running");

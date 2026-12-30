@@ -206,13 +206,14 @@ pub fn assistant_sound_settings(refused: bool) -> Result<()> {
 }
 
 /// Opens the window ready to type: the button in the header, and the tray.
-/// The microphone stays off until it is asked for there.
+/// The microphone stays off until it is asked for there, or with `listen`:
+/// a button with a microphone on it was pressed.
 #[tauri::command]
-pub fn assistant_open(app: AppHandle<Wry>) {
-    show(&app);
+pub fn assistant_open(app: AppHandle<Wry>, listen: Option<bool>) {
+    show(&app, listen.unwrap_or(false) && hears());
 }
 
-fn show(app: &AppHandle<Wry>) {
+fn show(app: &AppHandle<Wry>, listen: bool) {
     let Some(engine) = engine() else {
         return;
     };
@@ -236,14 +237,18 @@ fn show(app: &AppHandle<Wry>) {
         &Floating {
             label: ASSISTANT,
             title: "Sajilo — Ask",
-            query: "surface=assistant",
+            query: if listen {
+                "surface=assistant&listen"
+            } else {
+                "surface=assistant"
+            },
             width: ask_place::WIDTH,
             height: ask_place::BAR,
             at: ask_place::open_at(app),
         },
     );
     if again {
-        let _ = app.emit_to(ASSISTANT, SHOWN, false);
+        let _ = app.emit_to(ASSISTANT, SHOWN, listen);
     }
 }
 
@@ -259,7 +264,7 @@ pub fn shortcut_pressed(app: &AppHandle<Wry>) -> bool {
         return false;
     }
     if !float_window::is_up(app, ASSISTANT) {
-        show(app);
+        show(app, false);
         return true;
     }
     if hears() {

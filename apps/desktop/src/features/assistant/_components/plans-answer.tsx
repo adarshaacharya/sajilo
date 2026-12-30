@@ -7,6 +7,7 @@ import { dayNote, dayTitle, saidDay, timeTitle } from "../_lib/day-text";
 import { foundDay, foundTime, nothing } from "../_lib/found";
 import { spoken } from "../_lib/spoken";
 import { useDays } from "../_lib/use-days";
+import { useHolidayName } from "../_lib/use-holiday-name";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { AnswerCard, Nothing } from "./answers";
@@ -39,13 +40,14 @@ export function HolidayAnswer() {
       ? { title: next.name, date: foundDay(next.date) }
       : nothing("the calendar has no date for it"),
   );
+  const called = useHolidayName(next?.name);
   const about = t("assistant.next-holiday");
   if (next === null) return <Nothing about={about} text={t("assistant.festival-unknown")} />;
   if (!next || !found || !day)
     return <Checking about={about} doing={t("assistant.doing-calendar")} />;
   return (
     <AnswerCard
-      about={`${about} · ${next.name}`}
+      about={`${about} · ${called}`}
       answer={dayTitle(day, found.todayIso, words)}
       note={[
         next.days_away > 1 && relativeText(next.days_away, t, numerals),

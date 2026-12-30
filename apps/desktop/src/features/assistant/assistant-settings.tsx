@@ -7,23 +7,30 @@ import type { AssistantPart } from "../../types/api/AssistantPart";
 import { SettingsSection } from "../settings/_components/settings-section";
 import { PartList } from "./_components/part-list";
 import { RemoveSheet, type Removing } from "./_components/remove-sheet";
+import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
-import { isBusy, type PartsControl, useParts } from "./_lib/use-parts";
-import { AssistantSetup } from "./assistant-setup";
+import { isBusy, isComing, type PartsControl, useParts } from "./_lib/use-parts";
+import { AssistantSetup, OnItsWay, TheRest } from "./assistant-setup";
 
-/** Settings › Ask Sajilo: the download, the voice, the shortcut, and what is
- * on this computer. */
+/** Settings › Ask Sajilo: meeting it, until something was asked, and after
+ * that the voice, the shortcut, and what is on this computer. */
 export function AssistantSettings() {
   const { t } = useSettings();
   const control = useParts();
   const build = useAssistant()?.build;
   const [removing, setRemoving] = useState<Removing | null>(null);
   if (!control) return null;
-  const { have } = control.parts;
+  const { have, first } = control.parts;
+  const types = have.includes("understands");
+  const meets = first || !types;
+  const coming = isComing(control.parts);
   return (
-    <div className="space-y-2.5">
-      <AssistantSetup control={control} />
-      {have.includes("understands") && (
+    <div className={meets ? "h-full space-y-2.5" : "space-y-2.5"}>
+      {meets && <AssistantSetup control={control} />}
+      {!meets && coming && <OnItsWay control={control} />}
+      {!coming && <Voices control={control} />}
+      {!meets && <TheRest control={control} />}
+      {!meets && (
         <SettingsSection title={t("settings.ask-shortcut")}>
           <ShortcutField
             target="assistant"

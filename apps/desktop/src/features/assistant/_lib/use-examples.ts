@@ -10,6 +10,7 @@ import { useWords } from "./use-words";
 
 /** A request, and what comes of it right now; null when that isn't known. */
 export interface Example {
+  id: "day" | "nepse" | "police";
   asks: string;
   gets: string | null;
 }
@@ -28,15 +29,21 @@ export function useExamples(): Example[] {
   const number = police.closest ? undefined : police.contacts[0]?.number;
   return [
     {
+      id: "day",
       asks: t("assistant.example-spoken"),
       gets: today
         ? `${digits(today.nepali.day, dates)} ${nepali ? today.nepaliMonthName : today.englishMonthName}`
         : null,
     },
     {
+      id: "nepse",
       asks: t("assistant.ask-nepse"),
       gets: nepse ? inDigits(money2.format(nepse.value), numerals) : null,
     },
-    { asks: t("assistant.example-police"), gets: number ? inDigits(number, numerals) : null },
+    {
+      id: "police",
+      asks: t("assistant.example-police"),
+      gets: number ? inDigits(number, numerals) : null,
+    },
   ];
 }

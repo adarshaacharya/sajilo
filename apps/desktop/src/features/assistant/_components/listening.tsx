@@ -45,7 +45,6 @@ export function Listening({
   const { t } = useSettings();
   const { asks, loudness, words, pause, deaf } = hearing;
   const opened = loudness.length > 0;
-  const moments = [...Array<number>(MOMENTS).fill(0), ...loudness].slice(-MOMENTS);
   return (
     <>
       {/* All of it, on more lines as it gets longer; past those the end shows,
@@ -72,15 +71,7 @@ export function Listening({
           )}
         </span>
       </p>
-      <div className={`assistant__wave${deaf ? " is-deaf" : ""}`} aria-hidden="true">
-        {moments.map((level, index) => (
-          <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
-            key={index}
-            style={{ transform: `scaleY(${Math.max(0.1, level)})` }}
-          />
-        ))}
-      </div>
+      <Wave loudness={loudness} deaf={deaf} />
       <button
         type="button"
         disabled={!opened}
@@ -101,5 +92,21 @@ export function Listening({
         </svg>
       </button>
     </>
+  );
+}
+
+/** A line that moves with the voice, from its latest moments. */
+export function Wave({ loudness, deaf = false }: { loudness: readonly number[]; deaf?: boolean }) {
+  const moments = [...Array<number>(MOMENTS).fill(0), ...loudness].slice(-MOMENTS);
+  return (
+    <div className={`assistant__wave${deaf ? " is-deaf" : ""}`} aria-hidden="true">
+      {moments.map((level, index) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: a place on the line, not a thing
+          key={index}
+          style={{ transform: `scaleY(${Math.max(0.1, level)})` }}
+        />
+      ))}
+    </div>
   );
 }

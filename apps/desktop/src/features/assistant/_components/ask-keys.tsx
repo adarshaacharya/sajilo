@@ -6,9 +6,17 @@ import { Action, Foot } from "./foot";
  * rest come down to pressing two more keys with it. */
 const TAKEN = ["taken", "in-use"];
 
-function works({ shortcut }: ShortcutRecorder): boolean {
+export function works({ shortcut }: ShortcutRecorder): boolean {
   return Boolean(
     shortcut && !shortcut.wayland && shortcut.working && shortcut.current !== SHORTCUT_OFF,
+  );
+}
+
+/** Why the keys that were pressed can't be used. */
+export function whyNot(problem: string, t: ReturnType<typeof useSettings>["t"]): string {
+  return t(TAKEN.includes(problem) ? "assistant.keys-taken" : "assistant.keys-two").replace(
+    "{alt}",
+    shortKeyLabel("Alt"),
   );
 }
 
@@ -59,12 +67,11 @@ function Pressed({ keys }: { keys: string[] }) {
 export function NewKeys({ recorder }: { recorder: ShortcutRecorder }) {
   const { t } = useSettings();
   const { recording, held, problem, start, stop } = recorder;
-  const wrong = TAKEN.includes(problem ?? "") ? "assistant.keys-taken" : "assistant.keys-two";
   return (
     <>
       <p className="assistant__hint" role="status">
         {!recording ? (
-          t(wrong).replace("{alt}", shortKeyLabel("Alt"))
+          whyNot(problem ?? "", t)
         ) : held.length > 0 ? (
           <Pressed keys={held} />
         ) : (

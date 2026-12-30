@@ -134,6 +134,13 @@ pub fn find_festival(name: String) -> Result<FestivalAnswer> {
     Ok(festivals::find_festival(&name, today))
 }
 
+/// The English name of the festival a day is called after in the almanac,
+/// which has only Nepali ones; `None` for a day that isn't one we know.
+#[tauri::command]
+pub fn festival_of(name: String) -> Option<&'static str> {
+    festivals::festival_of(&name).map(|festival| festival.name.as_str())
+}
+
 /// The places in the world with that English name, larger ones first.
 #[tauri::command]
 pub fn world_places(name: String) -> Vec<WorldPlace> {

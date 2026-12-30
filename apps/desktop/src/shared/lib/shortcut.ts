@@ -91,6 +91,28 @@ export function shortKeyLabel(key: string): string {
   return isMac ? label.replace(/^([⌘⌃⌥⇧]) .*/, "$1") : label;
 }
 
+/** The keys held down right now, named as in a stored shortcut. */
+export function useHeldKeys(): string[] {
+  const [held, setHeld] = useState<string[]>([]);
+  useEffect(() => {
+    const look = (event: KeyboardEvent) => {
+      const mods = MODIFIERS.filter(([, on]) => on(event)).map(([name]) => name);
+      const other = event.type === "keydown" && !MODIFIER_CODE.test(event.code);
+      setHeld(other ? [...mods, pressedKey(event)] : mods);
+    };
+    const none = () => setHeld([]);
+    window.addEventListener("keydown", look);
+    window.addEventListener("keyup", look);
+    window.addEventListener("blur", none);
+    return () => {
+      window.removeEventListener("keydown", look);
+      window.removeEventListener("keyup", look);
+      window.removeEventListener("blur", none);
+    };
+  }, []);
+  return held;
+}
+
 /** One shortcut as it stands, shared by everything that shows it. */
 export const useShortcut = (target: ShortcutTarget) =>
   useSWR(["shortcut", target], () => api.globalShortcut(target));
