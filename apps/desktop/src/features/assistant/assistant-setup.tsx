@@ -17,20 +17,26 @@ import { useWords } from "./_lib/use-words";
  * Meeting the assistant, on its page in Settings and as a step of the
  * welcome: the thing itself at work, and under it the one step there is right
  * now, which is to download it, to wait for it, or to ask. The download goes
- * on whatever is on screen.
+ * on whatever is on screen. `named` is for the welcome: in Settings the name
+ * stands above the page already.
  */
-export function AssistantSetup({ control }: { control: PartsControl }) {
+export function AssistantSetup({ control, named }: { control: PartsControl; named?: boolean }) {
   const { t } = useWords();
   const { parts } = control;
   const types = parts.have.includes("understands");
   const coming = isComing(parts);
   const ready = types && !coming;
+  const [says, more] = ready
+    ? (["assistant.ask-first", "assistant.like-these"] as const)
+    : named
+      ? (["assistant.name", "assistant.tagline"] as const)
+      : (["assistant.tagline", "assistant.languages"] as const);
   return (
     <div className="get">
       <div className="get__show">
         <div className="get__say">
-          <h2>{t(ready ? "assistant.ask-first" : "assistant.way-you-talk")}</h2>
-          <p>{t(ready ? "assistant.like-these" : "assistant.way-you-talk-body")}</p>
+          <h2>{t(says)}</h2>
+          <p>{t(more)}</p>
         </div>
         <Stage />
       </div>

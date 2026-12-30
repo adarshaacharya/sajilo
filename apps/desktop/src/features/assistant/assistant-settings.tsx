@@ -16,7 +16,7 @@ import { isBusy, isComing, type PartsControl, useParts } from "./_lib/use-parts"
 import { useWords } from "./_lib/use-words";
 import { AssistantSetup, OnItsWay, TheRest } from "./assistant-setup";
 
-/** Settings › Sajilo AI: meeting it, until something was asked, and after
+/** Settings › Sajilo Assistant: meeting it, until something was asked, and after
  * that the voice, the shortcut, and what is on this computer. */
 export function AssistantSettings() {
   const { t } = useSettings();
