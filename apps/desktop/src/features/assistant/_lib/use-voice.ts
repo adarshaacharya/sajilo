@@ -1,14 +1,38 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../../../shared/lib/ipc";
+import { type Found, written } from "./found";
 
 /** Says a sentence, or null where nothing is said aloud. */
 export const Say = createContext<((sentence: string) => void) | null>(null);
 
+/** Hears what an answer found, written down, or null where nobody waits for
+ * it. */
+export const Tell = createContext<((found: string) => void) | null>(null);
+
+/** Where the answers of one step leave what they found, by their place in it. */
+export interface Tells {
+  found: (at: number, result: string) => void;
+  /** Goes on without the ones still missing. */
+  enough: () => void;
+}
+
+export const TellEach = createContext<Tells | null>(null);
+
 /** Says `sentence` once, as soon as there is one: an answer often shows a
- * moment before all of it is known. */
-export function useSaid(sentence: string | null) {
+ * moment before all of it is known. By then it also knows what it `found`,
+ * for whatever was to be done with that; a card has nothing to tell until the
+ * user has answered it. */
+export function useSaid(sentence: string | null, found?: Found) {
   const say = useContext(Say);
   const said = useRef(false);
+  const tell = useContext(Tell);
+  const told = useRef(false);
+  const result = sentence && found ? written(found) : null;
+  useEffect(() => {
+    if (!tell || !result || told.current) return;
+    told.current = true;
+    tell(result);
+  }, [tell, result]);
   useEffect(() => {
     if (!say || !sentence || said.current) return;
     said.current = true;

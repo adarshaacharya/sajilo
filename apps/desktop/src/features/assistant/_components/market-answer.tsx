@@ -6,6 +6,7 @@ import { useMotionEnabled } from "../../../shared/lib/motion";
 import { inDigits } from "../../../shared/lib/numerals";
 import type { IndexPoint } from "../../../types/api/IndexPoint";
 import { money2 } from "../../bazar/_lib/format";
+import { NOT_REACHED } from "../_lib/found";
 import { momentText, saidOn } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
@@ -49,6 +50,13 @@ export function NepseAnswer() {
                 : { is: "seen", at: momentText(at, words).said },
           )
         : spoken.notReached,
+    index
+      ? {
+          index: money2.format(index.value),
+          change: `${index.change < 0 ? "-" : "+"}${money2.format(Math.abs(index.change))}`,
+          market: open ? "open" : "closed",
+        }
+      : NOT_REACHED,
   );
 
   if (!data) return <Checking about="NEPSE" doing={t("assistant.doing-nepse")} />;

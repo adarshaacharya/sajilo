@@ -31,18 +31,24 @@ use sajilo_core::tools::{interest, vat};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::asking::{Call, ON_SAVED, Said, Shown};
+use super::asking::{ON_SAVED, Said, Shown};
 use crate::assistant::meant::{Meant, MoveTo, Understood};
+use crate::assistant::steps::{Call, Part, Reading as Made, Step};
 use crate::assistant::{Request, Result};
 
 /// More answers than this at once is a model going round in circles.
 const MOST_AT_ONCE: usize = 4;
 /// How the model says a detail is the user's own list, not a name.
 const MINE: &str = "mine";
-/// Its word for two requests in one.
-const SEVERAL: &str = "several";
-/// And for one that no action fits.
+/// Its word for a request that no action fits.
 const NONE: &str = "none";
+/// For one that fits two.
+const UNCLEAR: &str = "unclear";
+/// And for two in one, which it was once taught not to take on.
+const SEVERAL: &str = "several";
+/// A number with this many digits is a price or a phone number, and those are
+/// looked up. Shorter ones are often said in words.
+const LOOKED_UP: usize = 3;
 
 /// So many sentences that sound like the request are tried.
 const MOST_ALIKE: usize = 6;
@@ -76,7 +82,11 @@ const LOOKING_FOR: Duration = Duration::from_secs(2);
 pub fn understood(
     request: &Request,
     mut ask: impl FnMut(&str, Shown) -> Result<Said>,
-) -> Result<Understood> {
+) -> Result<Made> {
+    let made = |request: &Request, parts| Made {
+        text: request.text.to_owned(),
+        parts,
+    };
     let first = ask(request.text, Shown::All)?;
     if first.calls.is_empty() && first.word != SEVERAL {
         let turned = in_devanagari(request.text);
@@ -90,23 +100,28 @@ pub fn understood(
                 .calls
                 .iter()
                 .any(|call| missing_plan(call, &request).is_some());
-            match read(&second, &request) {
-                found @ (Understood::Act(_) | Understood::Together(_)) if !missing => {
-                    return Ok(found);
-                }
-                _ => {}
+            let parts = read(&second, &request);
+            let makes_sense = |part: &Part| {
+                matches!(
+                    part.understood,
+                    Understood::Act(_) | Understood::Together(_)
+                )
+            };
+            if !missing && parts.iter().all(makes_sense) {
+                return Ok(made(&request, parts));
             }
         } else if let Some(meant) = misheard(&request, &mut ask)? {
-            return Ok(meant);
+            // Nobody said those words, so nothing more is made of them.
+            return Ok(Made::alone(request.text, meant));
         }
         // Not where it said that nothing here does that.
         if first.word != NONE {
             let closest = ask(request.text, Shown::AllAndOneIsRight)?;
-            if let Understood::Act(meant) = read(&closest, &request)
+            if let Some(Understood::Act(meant)) = only(read(&closest, &request))
                 && meant.only_shows()
                 && !matches!(meant, Meant::OpenScreen { .. })
             {
-                return Ok(Understood::Perhaps(meant));
+                return Ok(Made::alone(request.text, Understood::Perhaps(meant)));
             }
         }
     }
@@ -119,10 +134,99 @@ pub fn understood(
             && !ON_SAVED.contains(&call.name.as_str())
             && let Some(meant) = meant(call, request)
         {
-            return Ok(Understood::Instead { missing, meant });
+            let part = Part {
+                calls: second.calls.clone(),
+                understood: Understood::Instead { missing, meant },
+            };
+            return Ok(made(request, vec![part]));
         }
     }
-    Ok(read(&first, request))
+    Ok(made(request, read(&first, request)))
+}
+
+/// What is left of `request` after `done`, asking with `ask`.
+///
+/// A change may only bring along what was said or found. The model fills in a
+/// price it was never told rather than none, and next to an answer that
+/// looks like a fact.
+pub fn what_is_left(
+    request: &Request,
+    done: &[Step],
+    ask: impl FnOnce() -> Result<Said>,
+) -> Result<Made> {
+    let said = ask()?;
+    let unclear = || Part::alone(Understood::Unclear);
+    let parts = if !said.calls.is_empty() {
+        let known = known(request, done);
+        read(&said, request)
+            .into_iter()
+            .map(|part| {
+                let made_up = !matches!(&part.understood, Understood::Act(meant) if meant.only_shows())
+                    && part.calls.iter().any(|call| makes_up(call, &known));
+                if made_up { unclear() } else { part }
+            })
+            .collect()
+    } else if [NONE, UNCLEAR, SEVERAL].contains(&said.word.as_str()) {
+        vec![unclear()]
+    } else {
+        Vec::new()
+    };
+    Ok(Made {
+        text: request.text.to_owned(),
+        parts,
+    })
+}
+
+/// Everything said and found so far, with its numbers written in one way.
+fn known(request: &Request, done: &[Step]) -> String {
+    let results = done.iter().flat_map(|step| &step.results);
+    let all: Vec<&str> = std::iter::once(request.text)
+        .chain(results.map(String::as_str))
+        .collect();
+    plain_numbers(&all.join("\n"))
+}
+
+fn plain_numbers(text: &str) -> String {
+    to_ascii_digits(text).replace(',', "")
+}
+
+/// Whether `call` holds a number or a full date that isn't in `known`.
+fn makes_up(call: &Call, known: &str) -> bool {
+    let has = |number: &str| {
+        known
+            .split(|c: char| !c.is_ascii_digit())
+            .any(|other| other == number)
+    };
+    call.args
+        .iter()
+        .filter_map(|(name, _)| Some((name, plain_numbers(&call.text(name)?))))
+        .any(|(name, value)| {
+            if name == "time" {
+                return false;
+            }
+            if name.ends_with("date") {
+                return value
+                    .split_whitespace()
+                    .any(|word| is_full_date(word) && !known.contains(word));
+            }
+            value
+                .split(|c: char| !c.is_ascii_digit())
+                .any(|number| number.len() >= LOOKED_UP && !has(number))
+        })
+}
+
+/// `2083-09-20`
+fn is_full_date(word: &str) -> bool {
+    let parts: Vec<&str> = word.split('-').collect();
+    matches!(parts.as_slice(), [year, _, _] if year.len() == 4)
+        && parts
+            .iter()
+            .all(|part| part.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// The one thing `parts` come to, if it is one.
+fn only(mut parts: Vec<Part>) -> Option<Understood> {
+    (parts.len() == 1).then(|| parts.remove(0).understood)
 }
 
 /// What the request would be with one of its words heard a little differently.
@@ -143,12 +247,12 @@ fn misheard(
             text: &text,
             ..*request
         };
-        match read(&said, &request) {
+        match only(read(&said, &request)) {
             // Another page in place of the window is too much for a guess.
-            Understood::Act(meant @ Meant::OpenScreen { .. }) => {
+            Some(Understood::Act(meant @ Meant::OpenScreen { .. })) => {
                 return Ok(Some(Understood::Perhaps(meant)));
             }
-            Understood::Act(meant) if meant.only_shows() => {
+            Some(Understood::Act(meant)) if meant.only_shows() => {
                 return Ok(Some(Understood::Act(meant)));
             }
             _ => {}
@@ -198,37 +302,50 @@ fn missing_plan(call: &Call, request: &Request) -> Option<String> {
         .then_some(title)
 }
 
-fn read(said: &Said, request: &Request) -> Understood {
+/// What the reply comes to, one thing after the other in the order named.
+fn read(said: &Said, request: &Request) -> Vec<Part> {
     let mut calls: Vec<&Call> = Vec::new();
     for call in &said.calls {
         if !calls.contains(&call) {
             calls.push(call);
         }
     }
-    match calls.as_slice() {
-        [] if said.word == SEVERAL => Understood::Several,
-        [] if said.word == NONE => Understood::Beyond,
-        [] => Understood::Unclear,
-        [call] if call.name == "help" => Understood::Help,
-        [call] => meant(call, request).map_or(Understood::Beyond, Understood::Act),
-        // Several of one kind, "the time in Qatar and Japan", are answered
-        // together. Anything else is asked for one at a time, a change above
-        // all: two are never proposed on one card.
-        [first, rest @ ..] => {
-            let one_kind = rest.iter().all(|call| call.name == first.name);
-            let all: Option<Vec<Meant>> = calls.iter().map(|call| meant(call, request)).collect();
-            match all {
-                Some(all)
-                    if one_kind
-                        && all.len() <= MOST_AT_ONCE
-                        && all.iter().all(Meant::only_shows) =>
-                {
-                    Understood::Together(all)
-                }
-                _ => Understood::Several,
-            }
-        }
+    if calls.is_empty() {
+        return vec![Part::alone(match said.word.as_str() {
+            SEVERAL => Understood::Several,
+            NONE => Understood::Beyond,
+            _ => Understood::Unclear,
+        })];
     }
+    if calls.len() > MOST_AT_ONCE {
+        return vec![Part::alone(Understood::Several)];
+    }
+    // Several of one kind, "the time in Qatar and Japan", are answered
+    // together. Changes never are: each has a card of its own.
+    if let [first, rest @ ..] = calls.as_slice()
+        && !rest.is_empty()
+        && rest.iter().all(|call| call.name == first.name)
+        && let Some(all) = calls
+            .iter()
+            .map(|call| meant(call, request).filter(Meant::only_shows))
+            .collect()
+    {
+        return vec![Part {
+            calls: calls.into_iter().cloned().collect(),
+            understood: Understood::Together(all),
+        }];
+    }
+    calls
+        .into_iter()
+        .map(|call| Part {
+            calls: vec![call.clone()],
+            understood: if call.name == "help" {
+                Understood::Help
+            } else {
+                meant(call, request).map_or(Understood::Beyond, Understood::Act)
+            },
+        })
+        .collect()
 }
 
 impl Call {
@@ -998,6 +1115,11 @@ mod tests {
         }
     }
 
+    /// What the user sees first.
+    fn shown_first(made: Result<Made>) -> Understood {
+        made.unwrap().parts.remove(0).understood
+    }
+
     /// What one action comes to, for a user with nothing saved.
     fn one(text: &str, name: &str, args: Value) -> Option<Meant> {
         meant(&call(name, args), &request(text, &[]))
@@ -1061,7 +1183,7 @@ mod tests {
                 args,
             };
             let got = read(&calls(vec![named]), &request("bholi", &[]));
-            assert_ne!(got, Understood::Beyond, "{name}");
+            assert_ne!(only(got), Some(Understood::Beyond), "{name}");
             // Every page the model can name.
             if let Some(screens) = details.get("screen").and_then(|it| it["enum"].as_array()) {
                 for screen in screens {
@@ -1251,7 +1373,7 @@ mod tests {
                 shown.push(list);
                 Ok(answers[shown.len() - 1].clone())
             });
-            (got.unwrap(), shown)
+            (shown_first(got), shown)
         };
         let change = |title: &str| {
             call(
@@ -1306,26 +1428,82 @@ mod tests {
     fn several_of_one_kind_are_answered_together_and_no_change_ever_is() {
         let time = |city: &str| call("world_time", json!({ "city": city }));
         let add = |title: &str| call("add_plan", json!({ "title": title }));
+        let weather = || call("get_weather", json!({}));
         let read = |all: Vec<Call>| read(&calls(all), &request("x", &[]));
 
         assert!(matches!(
-            read(vec![time("Doha"), time("Tokyo")]),
-            Understood::Together(all) if all.len() == 2
+            only(read(vec![time("Doha"), time("Tokyo")])),
+            Some(Understood::Together(all)) if all.len() == 2
         ));
         // The same twice is once.
         assert!(matches!(
-            read(vec![time("Doha"), time("Doha")]),
-            Understood::Act(Meant::WorldTime { .. })
+            only(read(vec![time("Doha"), time("Doha")])),
+            Some(Understood::Act(Meant::WorldTime { .. }))
         ));
-        for several in [
-            vec![time("Doha"), call("get_weather", json!({}))],
+        for one_by_one in [
+            vec![time("Doha"), weather()],
             vec![add("One"), add("Two")],
-            vec![time("Doha"), add("Two")],
-            vec![time("A"), time("B"), time("C"), time("D"), time("E")],
-            vec![time("A"), call("no_such_action", json!({}))],
+            vec![time("Doha"), add("Two"), weather()],
         ] {
-            assert_eq!(read(several.clone()), Understood::Several, "{several:?}");
+            let parts = read(one_by_one.clone());
+            let named: Vec<Call> = parts.iter().flat_map(|part| part.calls.clone()).collect();
+            assert_eq!(named, one_by_one);
+            assert_eq!(parts.len(), one_by_one.len());
+            assert!(
+                parts
+                    .iter()
+                    .all(|part| matches!(part.understood, Understood::Act(_)))
+            );
         }
+        // One that Sajilo doesn't know doesn't take the other along.
+        let parts = read(vec![time("A"), call("no_such_action", json!({}))]);
+        assert_eq!(parts[1].understood, Understood::Beyond);
+        let many = ["A", "B", "C", "D", "E"].map(time).to_vec();
+        assert_eq!(only(read(many)), Some(Understood::Several));
+    }
+
+    /// The bill, and then a plan for the day it is due.
+    #[test]
+    fn what_was_found_is_used_and_nothing_is_made_up() {
+        let done = [Step {
+            calls: vec![call("get_bill", json!({ "service": "electricity" }))],
+            results: vec![r#"{"amount": "Rs 1,840", "due": "BS 2083-09-20"}"#.into()],
+        }];
+        let left = |said: Said| {
+            let text = "bijuli ko bill herera tyo din tirna samjhau, 500 ta tireko chu";
+            what_is_left(&request(text, &[]), &done, || Ok(said))
+                .unwrap()
+                .parts
+        };
+        let plan = |date: &str| {
+            let args = json!({ "title": "Pay the bill", "date": date });
+            left(calls(vec![call("add_plan", args)]))
+        };
+        let note = |text: &str| left(calls(vec![call("add_note", json!({ "text": text }))]));
+        let is_shown = |parts: Vec<Part>| match only(parts) {
+            Some(Understood::Act(_)) => true,
+            Some(Understood::Unclear) => false,
+            other => panic!("{other:?}"),
+        };
+
+        assert!(is_shown(plan("tyo din = BS 2083-09-20")));
+        assert!(!is_shown(plan("tyo din = BS 2083-09-25")));
+        assert!(is_shown(plan("bholi = tomorrow")));
+        for right in ["Rs 1840", "रु १,८४०", "500", "2 bills", "pay"] {
+            assert!(is_shown(note(right)), "{right}");
+        }
+        for wrong in ["Rs 1,940", "184", "5000"] {
+            assert!(!is_shown(note(wrong)), "{wrong}");
+        }
+
+        let word = |word: &str| {
+            left(Said {
+                word: word.to_owned(),
+                ..Said::default()
+            })
+        };
+        assert_eq!(word("done"), []);
+        assert_eq!(word("none"), [Part::alone(Understood::Unclear)]);
     }
 
     #[test]
@@ -1341,10 +1519,17 @@ mod tests {
                 word: word.to_owned(),
                 sure: None,
             };
-            assert_eq!(read(&said, &request("x", &[])), expected, "{word}");
+            assert_eq!(
+                only(read(&said, &request("x", &[]))),
+                Some(expected),
+                "{word}"
+            );
         }
         let unknown = calls(vec![call("delete_everything", json!({}))]);
-        assert_eq!(read(&unknown, &request("x", &[])), Understood::Beyond);
+        assert_eq!(
+            only(read(&unknown, &request("x", &[]))),
+            Some(Understood::Beyond)
+        );
     }
 
     /// Misheard words come to what they are closest to, as a guess: never to
@@ -1353,7 +1538,7 @@ mod tests {
     fn what_cannot_be_made_out_comes_to_the_closest_thing() {
         let run = |word: &str, closest: Said| {
             let word = word.to_owned();
-            understood(
+            shown_first(understood(
                 &request("आज कति गति हो", &[]),
                 |_, shown| {
                     Ok(if shown == Shown::AllAndOneIsRight {
@@ -1366,8 +1551,7 @@ mod tests {
                         }
                     })
                 },
-            )
-            .unwrap()
+            ))
         };
         let day = calls(vec![call("day_info", json!({ "date": "आज = today" }))]);
         assert!(matches!(
@@ -1459,7 +1643,7 @@ mod tests {
                 sure,
                 ..calls(vec![call(name, args)])
             };
-            understood(
+            shown_first(understood(
                 &request("आज कति गति हो", &[]),
                 |text, shown| {
                     assert_ne!(shown, Shown::AllAndOneIsRight, "“none” isn't guessed at");
@@ -1473,8 +1657,7 @@ mod tests {
                         },
                     })
                 },
-            )
-            .unwrap()
+            ))
         };
         let today = || json!({ "date": "आज = today" });
         assert!(matches!(
@@ -1519,7 +1702,7 @@ mod tests {
                 asked.push(text.to_owned());
                 Ok([&first, &second][asked.len() - 1].clone())
             });
-            (got.unwrap(), asked)
+            (shown_first(got), asked)
         };
         let day = || calls(vec![call("day_info", json!({ "date": "भोलि = tomorrow" }))]);
         for word in ["unclear", "none"] {

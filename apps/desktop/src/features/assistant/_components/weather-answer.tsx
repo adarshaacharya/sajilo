@@ -9,6 +9,7 @@ import type { NepaliDate } from "../../../types/api/NepaliDate";
 import type { WeatherSnapshot } from "../../../types/api/WeatherSnapshot";
 import { conditionTitle, hasPrecipitation } from "../../weather/_lib/format";
 import { dayTitle, saidDay } from "../_lib/day-text";
+import { type Found, NOT_REACHED, nothing } from "../_lib/found";
 import { momentText } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { useDays } from "../_lib/use-days";
@@ -29,6 +30,23 @@ function canStillRise(weather: WeatherSnapshot): boolean {
   return hour < WARMEST_HOUR && weather.highCelsius >= weather.temperatureCelsius + 1;
 }
 
+/** The sky, the warmest and the coldest of a day; and how warm it is, for now. */
+function readingOf(
+  place: string,
+  day: Pick<WeatherSnapshot, "condition" | "highCelsius" | "lowCelsius" | "precipitationChance">,
+  now: WeatherSnapshot | false,
+): Found {
+  const degrees = (value: number) => `${Math.round(value)}°C`;
+  return {
+    place,
+    weather: conditionTitle(day.condition, "en").toLowerCase(),
+    now: now ? degrees(now.temperatureCelsius) : null,
+    high: degrees(day.highCelsius),
+    low: degrees(day.lowCelsius),
+    rain_chance: `${Math.round(day.precipitationChance)}%`,
+  };
+}
+
 /** A chance of rain worth a word when the sky alone doesn't say it. */
 const LIKELY = 30;
 
@@ -44,7 +62,7 @@ export function WeatherAnswer({ look }: { look: Asked }) {
  * another's. */
 function NoPlace({ name }: { name: string }) {
   const { t } = useWords();
-  useSaid(spoken.noWeatherThere);
+  useSaid(spoken.noWeatherThere, nothing("no weather for that place"));
   return (
     <Nothing about={t("screen.weather")} text={t("assistant.no-weather").replace("{name}", name)} />
   );
@@ -93,6 +111,11 @@ function Weather({ at, on }: { at: string; on: NepaliDate | null }) {
                 rain: rain(forecast.precipitationChance, forecast.condition),
               })
             : spoken.beyondForecast,
+    !weather
+      ? NOT_REACHED
+      : known
+        ? readingOf(placeLabel(places, at, "en"), forecast ?? weather, !on && weather)
+        : nothing("the forecast doesn't reach that day"),
   );
 
   if (!data || (on && !found))

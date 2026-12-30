@@ -1,5 +1,5 @@
-//! The assistant: understands a request, typed or spoken, and names the one
-//! thing Sajilo should do about it.
+//! The assistant: understands a request, typed or spoken, and names what
+//! Sajilo should do about it, one thing after the other ([`steps`]).
 //!
 //! What does the understanding is an [`Engine`]. The window, the commands and
 //! every check on what an answer may do sit on this side of it and don't know
@@ -20,6 +20,7 @@ mod model;
 pub mod parts;
 #[cfg(debug_assertions)]
 mod stand_in;
+pub mod steps;
 
 #[cfg(debug_assertions)]
 use std::sync::OnceLock;
@@ -30,7 +31,7 @@ use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone};
 use sajilo_core::NepaliDate;
 use sajilo_core::planner::{DayPlan, PlanTime};
 
-use meant::Understood;
+use steps::{Reading, Step};
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -54,7 +55,18 @@ pub struct Request<'a> {
 /// says is checked in [`meant`], and a change waits in [`gate`] for a yes.
 pub trait Engine: Send + Sync {
     /// Reads one request. May take seconds: called off the main thread.
-    fn understand(&self, request: &Request) -> Result<Understood>;
+    fn understand(&self, request: &Request) -> Result<Reading>;
+
+    /// What is left of the request after `done`: see [`steps`]. The request
+    /// is in the words of the last [`Reading`]. Nothing, for an engine that
+    /// does one thing at a time.
+    fn go_on(&self, request: &Request, done: &[Step]) -> Result<Reading> {
+        let _ = done;
+        Ok(Reading {
+            text: request.text.to_owned(),
+            parts: Vec::new(),
+        })
+    }
 
     /// The window opened, so a request is likely soon. Returns at once.
     fn wake(&self) {}

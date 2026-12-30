@@ -2110,6 +2110,8 @@
   "assistant.several-hint": "Ask for the first one, then the next.",
   "assistant.can-ask": "You can ask things like these",
   "assistant.check": "Is this right?",
+  "assistant.rest": "I didn't get the rest",
+  "assistant.rest-hint": "Ask for that on its own.",
   "assistant.unclear": "I didn't understand that",
   "assistant.unclear-hint": "Change your words above, or say it another way.",
   "assistant.beyond": "I can't do that yet",

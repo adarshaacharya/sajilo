@@ -951,9 +951,9 @@ export const api = {
 
   /** What the assistant can do; null in a build without one. */
   assistantInfo: () => invoke<AssistantInfo | null>("assistant_info"),
-  /** Its window, ready to type, or to `listen`; where nothing is downloaded
-   * yet, the page that offers it. */
-  assistantOpen: (listen = false) => invoke<void>("assistant_open", { listen }),
+  /** Its window, ready to type; where nothing is downloaded yet, the page that
+   * offers it. */
+  assistantOpen: () => invoke<void>("assistant_open"),
   /** What of the assistant is on this computer, and what is on its way. */
   assistantParts: () => invoke<AssistantParts | null>("assistant_parts"),
   /** Downloads one part, or null for whatever is missing. Refused unless the
@@ -985,10 +985,14 @@ export const api = {
   /** Ends it early: keep what was said, or forget it. */
   assistantListenEnd: (keep: boolean) => invoke<void>("assistant_listen_end", { keep }),
   assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),
-  /** Makes a change that was offered, once; refused when none was. */
-  assistantConfirm: (yes: AssistantYes) => invoke<void>("assistant_confirm", { yes }),
-  /** Takes the last change back. */
-  assistantUndo: () => invoke<void>("assistant_undo"),
+  /** What comes after the thing on screen, now that this came of it; null when
+   * that was all. */
+  assistantNext: (results: string[]) =>
+    invoke<AssistantReply | null>("assistant_next", { results }),
+  /** Makes a change that was offered, once; refused when none was. Answers
+   * with what takes that one back. */
+  assistantConfirm: (yes: AssistantYes) => invoke<number>("assistant_confirm", { yes }),
+  assistantUndo: (id: number) => invoke<void>("assistant_undo", { id }),
   assistantHide: () => invoke<void>("assistant_hide"),
   /** `true` when the window opens upwards, with its bar at the bottom. */
   assistantFit: (height: number, bar: number, smoothly: boolean) =>

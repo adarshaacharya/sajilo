@@ -5,6 +5,7 @@ import type { AssistantLook } from "../../../types/api/AssistantLook";
 import type { RashiSign } from "../../../types/api/RashiSign";
 import { isReadingFromToday } from "../../rashifal/_lib/format";
 import { MY_SIGN, SIGNS, validSign } from "../../rashifal/_lib/signs";
+import { NOT_REACHED, nothing } from "../_lib/found";
 import { momentText } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
@@ -29,7 +30,7 @@ export function RashifalAnswer({ look }: { look: Asked }) {
 
 function NoSign() {
   const { t } = useWords();
-  useSaid(spoken.noSign);
+  useSaid(spoken.noSign, nothing("no sign is set"));
   return <Nothing about={t("tab.rashifal")} text={t("assistant.no-sign")} />;
 }
 
@@ -55,6 +56,7 @@ function Reading({ sign, period }: { sign: RashiSign; period: Asked["period"] })
       : reading && named
         ? `${old && from ? `${spoken.lastKnown(from.said)} ` : ""}${spoken.rashifal(named.ne, old ? null : period, reading.prediction)}`
         : spoken.notReached,
+    reading ? { sign, reading: reading.prediction } : NOT_REACHED,
   );
   if (!state) return <Checking about={about} doing={t("assistant.doing-rashifal")} />;
   if (!reading) return <Nothing about={about} text={t("assistant.not-reached")} />;

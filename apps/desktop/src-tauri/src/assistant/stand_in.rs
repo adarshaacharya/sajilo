@@ -22,6 +22,7 @@ use sajilo_core::planner::{PlanTime, Recurrence};
 use super::meant::{Meant, MoveTo, Understood};
 use super::model::voice::Voice;
 use super::parts::{Broke, Source};
+use super::steps::{Call, Part, Reading, Step};
 use super::{End, Ends, Engine, Hearing, Request, Result, Speaking};
 
 pub struct StandIn;
@@ -99,103 +100,50 @@ const SPOKEN: [Option<&str>; 11] = [
     Some("बानेश्वरमा अहिले कति बज्यो"),
     None,
 ];
+/// Two steps, the second with what the first finds.
+const LOOK_AND_NOTE: &str = "nepse herera note ma lekha";
 /// How long it "listens" before stopping by itself.
 const LISTENS: Duration = Duration::from_secs(6);
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 impl Engine for StandIn {
-    fn understand(&self, request: &Request) -> Result<Understood> {
-        let today = request.today;
-        let request = request
-            .text
-            .trim()
-            .trim_end_matches(['?', '।', '.'])
-            .trim_end()
-            .to_lowercase();
-        let meant = match request.as_str() {
-            "कतारमा अहिले कति बज्यो" | "qatar ma ahile kati bajyo" => {
-                Meant::WorldTime {
-                    place: "Qatar".to_owned(),
-                }
-            }
-            // A place no clock is kept for, so the window has to ask.
-            "बानेश्वरमा अहिले कति बज्यो" | "baneshwor ma ahile kati bajyo" => {
-                Meant::WorldTime {
-                    place: "Baneshwor".to_owned(),
-                }
-            }
-            "आज कति गते हो" | "aaja kati gate ho" => Meant::Day { date: today },
-            "माघे संक्रान्ति कहिले हो" | "maghe sankranti kahile ho" => {
-                Meant::Festival {
-                    name: "माघे संक्रान्ति".to_owned(),
-                }
-            }
-            "नेप्से कति छ" | "nepse kati cha" => {
-                Meant::Shows(AssistantLook::Nepse)
-            }
-            "आजको मौसम कस्तो छ" | "aaja mausam kasto cha" => {
-                Meant::Shows(AssistantLook::Weather {
-                    asked: None,
-                    place: None,
-                    on: None,
-                })
-            }
-            // Misheard: only a guess.
-            "आज कति गति हो" => {
-                return Ok(Understood::Perhaps(Meant::Day { date: today }));
-            }
-            "बिजुलीको बिल कति आयो" | "bijuli ko bill kati aayo" => {
-                Meant::Bill {
-                    bill: Some(AssistantBill::Electricity),
-                }
-            }
-            // Two meanings too close to pick between.
-            "बिल खोल" | "bill khola" => {
-                return Ok(Understood::Unsure(vec![
-                    open("/bills"),
-                    Meant::Bill { bill: None },
-                ]));
-            }
-            "भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ" => {
-                call_mother(today, "आमालाई फोन")?
-            }
-            "bholi 5 baje aama lai phone garnu xa" => call_mother(today, "aama lai phone")?,
-            "आमालाई फोन चार दिन पछि सार" => {
-                put_off("आमालाई फोन")
-            }
-            "aama lai phone 4 din pachi sara" => put_off("aama lai phone"),
-            "आमालाई फोन हटाऊ" | "aama lai phone hatau" => {
-                Meant::RemovePlan {
-                    title: "aama lai phone".to_owned(),
-                    on: None,
-                }
-            }
-            "आमालाई फोन गरिसकेँ" | "aama lai phone garisake" => {
-                Meant::TickPlan {
-                    title: "aama lai phone".to_owned(),
-                    on: None,
-                }
-            }
-            "नोटमा लेख दूध किन्ने" | "note ma lekha dudh kinne" => {
-                Meant::AddNote {
-                    text: "दूध किन्ने".to_owned(),
-                    to: None,
-                }
-            }
-            "दुई गिलास पानी पिएँ" | "2 glass pani piye" => {
-                Meant::LogWater { glasses: 2 }
-            }
-            "घरभाडा तिरेँ" | "ghar bhada tire" => Meant::PayBill {
-                service: "rent".to_owned(),
-                title: None,
-            },
-            "नबिल" | "nabil" => {
-                return Ok(Understood::Unsure(vec![open("/bazar"), open("/news")]));
-            }
-            _ => return Ok(Understood::Unclear),
+    fn understand(&self, request: &Request) -> Result<Reading> {
+        let parts = if request.text.trim() == LOOK_AND_NOTE {
+            vec![named("nepse kati cha", request.today)?]
+        } else {
+            request
+                .text
+                .split(" ani ")
+                .flat_map(|text| text.split(" अनि "))
+                .map(|text| named(text, request.today))
+                .collect::<Result<_>>()?
         };
-        Ok(Understood::Act(meant))
+        Ok(Reading {
+            text: request.text.to_owned(),
+            parts,
+        })
+    }
+
+    /// One sentence needs what was found.
+    fn go_on(&self, request: &Request, done: &[Step]) -> Result<Reading> {
+        let mut parts = Vec::new();
+        if request.text.trim() == LOOK_AND_NOTE
+            && let [Step { results, .. }] = done
+            && !results.iter().any(|result| result.contains("error"))
+        {
+            parts.push(Part {
+                calls: vec![call("note")],
+                understood: Understood::Act(Meant::AddNote {
+                    text: format!("NEPSE {}", results.join(" ")),
+                    to: None,
+                }),
+            });
+        }
+        Ok(Reading {
+            text: request.text.to_owned(),
+            parts,
+        })
     }
 
     fn hearing(&self) -> Option<&dyn Hearing> {
@@ -214,6 +162,112 @@ impl Engine for StandIn {
     fn is_stand_in(&self) -> bool {
         true
     }
+}
+
+fn call(name: &str) -> Call {
+    Call {
+        name: name.to_owned(),
+        args: serde_json::Map::new(),
+    }
+}
+
+/// One thing asked for, under its own words.
+fn named(text: &str, today: NepaliDate) -> Result<Part> {
+    let understood = understood(text, today)?;
+    Ok(match understood {
+        Understood::Act(_) | Understood::Unsure(_) => Part {
+            calls: vec![call(text)],
+            understood,
+        },
+        _ => Part::alone(understood),
+    })
+}
+
+fn understood(request: &str, today: NepaliDate) -> Result<Understood> {
+    let request = request
+        .trim()
+        .trim_end_matches(['?', '।', '.'])
+        .trim_end()
+        .to_lowercase();
+    let meant = match request.as_str() {
+        "कतारमा अहिले कति बज्यो" | "qatar ma ahile kati bajyo" => {
+            Meant::WorldTime {
+                place: "Qatar".to_owned(),
+            }
+        }
+        // A place no clock is kept for, so the window has to ask.
+        "बानेश्वरमा अहिले कति बज्यो" | "baneshwor ma ahile kati bajyo" => {
+            Meant::WorldTime {
+                place: "Baneshwor".to_owned(),
+            }
+        }
+        "आज कति गते हो" | "aaja kati gate ho" => Meant::Day { date: today },
+        "माघे संक्रान्ति कहिले हो" | "maghe sankranti kahile ho" => {
+            Meant::Festival {
+                name: "माघे संक्रान्ति".to_owned(),
+            }
+        }
+        "नेप्से कति छ" | "nepse kati cha" => Meant::Shows(AssistantLook::Nepse),
+        "आजको मौसम कस्तो छ" | "aaja mausam kasto cha" => {
+            Meant::Shows(AssistantLook::Weather {
+                asked: None,
+                place: None,
+                on: None,
+            })
+        }
+        // Misheard: only a guess.
+        "आज कति गति हो" => {
+            return Ok(Understood::Perhaps(Meant::Day { date: today }));
+        }
+        "बिजुलीको बिल कति आयो" | "bijuli ko bill kati aayo" => {
+            Meant::Bill {
+                bill: Some(AssistantBill::Electricity),
+            }
+        }
+        // Two meanings too close to pick between.
+        "बिल खोल" | "bill khola" => {
+            return Ok(Understood::Unsure(vec![
+                open("/bills"),
+                Meant::Bill { bill: None },
+            ]));
+        }
+        "भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ" => {
+            call_mother(today, "आमालाई फोन")?
+        }
+        "bholi 5 baje aama lai phone garnu xa" => call_mother(today, "aama lai phone")?,
+        "आमालाई फोन चार दिन पछि सार" => {
+            put_off("आमालाई फोन")
+        }
+        "aama lai phone 4 din pachi sara" => put_off("aama lai phone"),
+        "आमालाई फोन हटाऊ" | "aama lai phone hatau" => Meant::RemovePlan {
+            title: "aama lai phone".to_owned(),
+            on: None,
+        },
+        "आमालाई फोन गरिसकेँ" | "aama lai phone garisake" => {
+            Meant::TickPlan {
+                title: "aama lai phone".to_owned(),
+                on: None,
+            }
+        }
+        "नोटमा लेख दूध किन्ने" | "note ma lekha dudh kinne" => {
+            Meant::AddNote {
+                text: "दूध किन्ने".to_owned(),
+                to: None,
+            }
+        }
+        "दुई गिलास पानी पिएँ" | "2 glass pani piye" => {
+            Meant::LogWater { glasses: 2 }
+        }
+        "घरभाडा तिरेँ" | "ghar bhada tire" => Meant::PayBill {
+            service: "rent".to_owned(),
+            title: None,
+        },
+        "नबिल" | "nabil" => {
+            return Ok(Understood::Unsure(vec![open("/bazar"), open("/news")]));
+        }
+        _ => return Ok(Understood::Unclear),
+    };
+    Ok(Understood::Act(meant))
 }
 
 impl Hearing for StandIn {
@@ -319,6 +373,9 @@ mod tests {
                 plans: &[],
             })
             .unwrap()
+            .parts
+            .remove(0)
+            .understood
     }
 
     #[test]

@@ -37,7 +37,7 @@ use server::{Patience, Server, Start};
 
 #[cfg(feature = "speech")]
 use super::Hearing;
-use super::meant::Understood;
+use super::steps::{Reading, Step};
 use super::{Engine, Request, Result, Speaking};
 
 /// A slow computer reads the list of actions, the first time, in well under
@@ -93,11 +93,11 @@ impl Model {
     /// for being quiet just then, or have crashed. One that hangs is stopped,
     /// so the next question gets a fresh one; it isn't asked again now, since
     /// the user has waited long enough.
-    fn ask(&self, request: &str, shown: Shown) -> Result<Said> {
+    fn ask(&self, request: &str, done: &[Step], shown: Shown) -> Result<Said> {
         let mut again = true;
         loop {
             let at = self.server.address()?;
-            match self.asker.ask(&at, request, shown) {
+            match self.asker.ask(&at, request, done, shown) {
                 Ok(said) => return Ok(said),
                 Err(trouble @ Trouble::Gone(_)) if again => {
                     // Never what was asked, only what went wrong.
@@ -117,8 +117,12 @@ impl Model {
 }
 
 impl Engine for Model {
-    fn understand(&self, request: &Request) -> Result<Understood> {
-        reading::understood(request, |text, shown| self.ask(text, shown))
+    fn understand(&self, request: &Request) -> Result<Reading> {
+        reading::understood(request, |text, shown| self.ask(text, &[], shown))
+    }
+
+    fn go_on(&self, request: &Request, done: &[Step]) -> Result<Reading> {
+        reading::what_is_left(request, done, || self.ask(request.text, done, Shown::All))
     }
 
     fn wake(&self) {
@@ -127,7 +131,7 @@ impl Engine for Model {
             // Nobody is waiting for this. If it fails, the first real
             // question finds out and says so.
             if let Ok(at) = server.address() {
-                let _ = asker.ask(&at, FIRST, Shown::All);
+                let _ = asker.ask(&at, FIRST, &[], Shown::All);
             }
         });
     }

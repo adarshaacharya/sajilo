@@ -191,6 +191,7 @@ pub fn fired(
     state: tauri_plugin_global_shortcut::ShortcutState,
 ) {
     let pressed = state == tauri_plugin_global_shortcut::ShortcutState::Pressed;
+    crate::commands::float_window::shortcut_keys(pressed);
     match listening(|held| held.target_of(shortcut)) {
         Some(ShortcutTarget::QuickNote) if pressed => {
             crate::commands::note_windows::toggle_quick_note(app);

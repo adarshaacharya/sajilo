@@ -1,3 +1,4 @@
+use crate::assistant::meant::Understood;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -22,12 +23,13 @@ fn model(how: &'static str, folder: &std::path::Path) -> Model {
 }
 
 fn ask(model: &Model) -> Result<Understood> {
-    model.understand(&Request {
+    let mut made = model.understand(&Request {
         text: "namaste",
         today: NepaliDate::new(2083, 9, 14),
         time: PlanTime { hour: 9, minute: 0 },
         plans: &[],
-    })
+    })?;
+    Ok(made.parts.remove(0).understood)
 }
 
 #[test]

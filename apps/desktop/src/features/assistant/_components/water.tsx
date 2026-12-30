@@ -1,6 +1,7 @@
 import useSWR from "swr";
 import { api } from "../../../shared/lib/ipc";
 import { inDigits } from "../../../shared/lib/numerals";
+import { nothing } from "../_lib/found";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
@@ -18,7 +19,10 @@ export function WaterAnswer() {
     dedupingInterval: 0,
   });
   const drunk = data?.today.waterMl;
-  useSaid(error ? spoken.failed : drunk === undefined ? null : spoken.waterToday(drunk));
+  useSaid(
+    error ? spoken.failed : drunk === undefined ? null : spoken.waterToday(drunk),
+    drunk === undefined ? nothing("not known") : { water: `${litres(drunk)} litres` },
+  );
   const about = t("assistant.water-today");
   if (error) return <Nothing about={about} text={t("assistant.failed")} />;
   if (!data || drunk === undefined)

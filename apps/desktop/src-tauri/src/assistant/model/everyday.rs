@@ -23,8 +23,9 @@ use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
 use sajilo_core::planner::{DayPlan, PlanTime, Recurrence};
 use serde_json::{Map, Value, json};
 
-use super::asking::{Call, Said, Shown};
+use super::asking::{Said, Shown};
 use super::{Model, reading};
+use crate::assistant::steps::Call;
 use crate::assistant::{Engine, Request, Result, meant};
 
 /// A Tuesday.
@@ -97,13 +98,18 @@ fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> Stri
         plans: &plans,
     };
     match reading::understood(&request, ask) {
-        Ok(understood) => {
+        Ok(made) => {
             let saved = meant::Saved {
                 plans: &plans,
                 notes: &[],
                 bills: &[],
             };
-            in_short(&meant::checked(understood, saved, TODAY))
+            let all: Vec<String> = made
+                .parts
+                .into_iter()
+                .map(|part| in_short(&meant::checked(part.understood, saved, TODAY)))
+                .collect();
+            all.join(", then ")
         }
         Err(error) => format!("failed: {error}"),
     }
@@ -333,7 +339,7 @@ fn ask_all(model: &Model, list: &str, file: &str) {
     for question in &questions {
         let mut said = Map::new();
         let came_to = outcome(&question.text, |text, shown| {
-            let answer = model.ask(text, shown)?;
+            let answer = model.ask(text, &[], shown)?;
             let which = which(&question.text, text, shown);
             said.insert(which, to_json(&answer));
             Ok(answer)
@@ -373,7 +379,7 @@ fn ask_the_real_model_what_was_heard() {
         .unwrap_or_default();
     let model = Model::from_env().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
     for text in texts {
-        let came_to = outcome(&text, |text, shown| model.ask(text, shown));
+        let came_to = outcome(&text, |text, shown| model.ask(text, &[], shown));
         came.insert(text, came_to);
     }
     model.rest();

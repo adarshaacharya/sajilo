@@ -118,7 +118,7 @@ pub fn run() {
             } else if has(system::autostart::ASK_FLAG) && assistant::engine().is_some() {
                 commands::assistant::shortcut_pressed(app);
             } else if has(system::autostart::ASK_TYPING_FLAG) && assistant::engine().is_some() {
-                commands::assistant::assistant_open(app.clone(), None);
+                commands::assistant::assistant_open(app.clone());
             } else if has(system::autostart::TOGGLE_FLAG) {
                 window::toggle(app);
             } else if let Some(main) = window::main_window(app) {
@@ -491,6 +491,7 @@ pub fn run() {
             commands::assistant::assistant_say,
             commands::assistant::assistant_listen_end,
             commands::assistant::assistant_ask,
+            commands::assistant::assistant_next,
             commands::assistant::assistant_confirm,
             commands::assistant::assistant_undo,
             commands::assistant::assistant_hide,

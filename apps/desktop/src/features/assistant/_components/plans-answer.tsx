@@ -4,6 +4,7 @@ import { digits } from "../../../shared/lib/numerals";
 import { relativeText } from "../../../shared/lib/relative-day";
 import type { NepaliDate } from "../../../types/api/NepaliDate";
 import { dayNote, dayTitle, saidDay, timeTitle } from "../_lib/day-text";
+import { foundDay, foundTime, nothing } from "../_lib/found";
 import { spoken } from "../_lib/spoken";
 import { useDays } from "../_lib/use-days";
 import { useSaid } from "../_lib/use-voice";
@@ -34,6 +35,9 @@ export function HolidayAnswer() {
       : next && found && day
         ? spoken.nextHoliday(next.name, saidDay(day, found.todayIso))
         : null,
+    next
+      ? { title: next.name, date: foundDay(next.date) }
+      : nothing("the calendar has no date for it"),
   );
   const about = t("assistant.next-holiday");
   if (next === null) return <Nothing about={about} text={t("assistant.festival-unknown")} />;
@@ -112,6 +116,16 @@ export function PlansAnswer({ date }: { date: NepaliDate | null }) {
             };
           }),
         ),
+    {
+      items: shown.map((row) => {
+        const on = date ?? row.date;
+        return {
+          title: row.plan.title,
+          date: on && foundDay(on),
+          time: row.plan.time && foundTime(row.plan.time),
+        };
+      }),
+    },
   );
 
   const title = t("assistant.your-plans");

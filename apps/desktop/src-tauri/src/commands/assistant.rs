@@ -4,7 +4,7 @@
 //! Everything here is a no-op in a build without an engine; see
 //! [`crate::assistant`].
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -13,15 +13,18 @@ use sajilo_api::assistant::{
     AssistantDue, AssistantHeard, AssistantInfo, AssistantMicrophone, AssistantNote, AssistantPart,
     AssistantParts, AssistantReply, AssistantYes,
 };
+use sajilo_core::NepaliDate;
+use sajilo_core::calendar::bikram_sambat::nepali_date_from;
 use sajilo_core::numerals::to_devanagari_digits;
 use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
-use crate::assistant::meant::{Saved, SavedBill};
+use crate::assistant::meant::{Saved, SavedBill, Understood};
 use crate::assistant::microphone::{self, Access};
 use crate::assistant::parts::{self, Parts};
+use crate::assistant::steps::Steps;
 use crate::assistant::{End, Ends, Engine, Request, engine, meant};
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{
@@ -32,7 +35,8 @@ use crate::notes;
 type Result<T> = std::result::Result<T, String>;
 
 pub const ASSISTANT: &str = "assistant";
-/// Tells a running page it was brought up again, and whether to listen.
+/// Tells a running page it was brought up again, or, with `true`, that the
+/// shortcut was pressed there to speak.
 const SHOWN: &str = "sajilo://assistant-shown";
 /// Sent when it went away, so that it comes back as the bar alone.
 const HIDDEN: &str = "sajilo://assistant-hidden";
@@ -53,8 +57,13 @@ static LISTENING: Mutex<Option<Arc<Ends>>> = Mutex::new(None);
 static ALLOWED: AtomicBool = AtomicBool::new(!cfg!(target_os = "macos"));
 /// The changes on screen, waiting for a yes; see [`crate::assistant::gate`].
 static GATE: Mutex<Gate> = Mutex::new(Gate::new());
-/// How to take back the last change, while it is still offered.
-static UNDO: Mutex<Option<Undo>> = Mutex::new(None);
+/// What is left of the last request, and which request that was.
+static STEPS: Mutex<Option<(u64, Steps)>> = Mutex::new(None);
+/// How to take back the changes one request made, while that is still offered:
+/// each by a number of its own.
+static UNDO: Mutex<Vec<(u32, Undo)>> = Mutex::new(Vec::new());
+/// Counts the changes.
+static CHANGED: AtomicU32 = AtomicU32::new(0);
 /// Whether the window holds something that a click elsewhere mustn't lose; see
 /// [`assistant_keep`].
 static KEPT: AtomicBool = AtomicBool::new(false);
@@ -196,13 +205,13 @@ pub fn assistant_sound_settings(refused: bool) -> Result<()> {
 }
 
 /// Opens the window ready to type: the button in the header, and the tray.
-/// With `listen`, ready to be spoken to.
+/// The microphone stays off until it is asked for there.
 #[tauri::command]
-pub fn assistant_open(app: AppHandle<Wry>, listen: Option<bool>) {
-    show(&app, listen.unwrap_or(false));
+pub fn assistant_open(app: AppHandle<Wry>) {
+    show(&app);
 }
 
-fn show(app: &AppHandle<Wry>, listen: bool) {
+fn show(app: &AppHandle<Wry>) {
     let Some(engine) = engine() else {
         return;
     };
@@ -211,7 +220,6 @@ fn show(app: &AppHandle<Wry>, listen: bool) {
         reminder_card::open_screen(app.clone(), SETTINGS.to_owned());
         return;
     }
-    let listen = listen && hears();
     engine.wake();
     end_listening(End::Cancel);
     // The popover would lie over it, and has been left for this. Pinned, it
@@ -227,24 +235,21 @@ fn show(app: &AppHandle<Wry>, listen: bool) {
         &Floating {
             label: ASSISTANT,
             title: "Sajilo — Ask",
-            query: if listen {
-                "surface=assistant&listen"
-            } else {
-                "surface=assistant"
-            },
+            query: "surface=assistant",
             width: ask_place::WIDTH,
             height: ask_place::BAR,
             at: ask_place::open_at(app),
         },
     );
     if again {
-        let _ = app.emit_to(ASSISTANT, SHOWN, listen);
+        let _ = app.emit_to(ASSISTANT, SHOWN, false);
     }
 }
 
-/// The shortcut went down, or the desktop ran `--ask` for its own: starts
-/// listening, or ends what is being said. Where the engine can't hear, it
-/// opens and closes the window, like the quick note's. Whether it opened it.
+/// The shortcut went down, or the desktop ran `--ask` for its own. It opens
+/// the window ready to type. Pressed again there, it starts listening, and
+/// then ends what is being said; where the engine can't hear, it closes the
+/// window, like the quick note's. Whether it opened it.
 pub fn shortcut_pressed(app: &AppHandle<Wry>) -> bool {
     if let Ok(mut pressed) = PRESSED_AT.lock() {
         *pressed = Some(Instant::now());
@@ -252,13 +257,16 @@ pub fn shortcut_pressed(app: &AppHandle<Wry>) -> bool {
     if end_listening(End::Finish) {
         return false;
     }
-    if !hears() && float_window::is_up(app, ASSISTANT) {
-        put_away(app);
-        false
-    } else {
-        show(app, true);
-        true
+    if !float_window::is_up(app, ASSISTANT) {
+        show(app);
+        return true;
     }
+    if hears() {
+        let _ = app.emit_to(ASSISTANT, SHOWN, true);
+    } else {
+        put_away(app);
+    }
+    false
 }
 
 /// The shortcut was let go: after a hold, that ends the request.
@@ -349,8 +357,9 @@ pub fn assistant_listen_end(keep: bool) {
     end_listening(if keep { End::Finish } else { End::Cancel });
 }
 
-/// Works out what a request asks for. Reads only: whatever would change
-/// something comes back as a card, and waits at the gate for a yes.
+/// Works out what a request asks for, and answers with the first thing of it;
+/// [`assistant_next`] has the rest. Reads only: whatever would change something
+/// comes back as a card, and waits at the gate for a yes.
 #[tauri::command]
 pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<AssistantReply> {
     let request = sajilo_core::limits::clip(&request, sajilo_core::limits::ASK);
@@ -359,38 +368,111 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
     }
     withdraw();
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
-    let now = sajilo_core::nepal_time::now();
-    let today = sajilo_core::calendar::bikram_sambat::nepali_date_from(now.date_naive())
-        .map_err(|error| error.to_string())?;
-    let reply = tauri::async_runtime::spawn_blocking(move || {
-        let plans = plans::load(&app)?;
-        // Without them only a note's name is missed.
-        let notes = note_names(&app).unwrap_or_default();
-        let bills = open_bills(&app).unwrap_or_default();
-        let understood = engine().ok_or(NO_ENGINE)?.understand(&Request {
-            text: &request,
-            today,
+    let reply = off_main(move || {
+        let (engine, saved) = (engine().ok_or(NO_ENGINE)?, Now::look(&app)?);
+        let mut steps = Steps::new(engine.understand(&saved.request(&request))?);
+        let first = steps.next_part().ok_or("There was nothing in the reply.")?;
+        Ok((saved.checked(first), steps))
+    });
+    let (reply, steps) = reply.await?;
+    offer(turn, &reply, steps);
+    Ok(reply)
+}
+
+/// What comes after the thing on screen, now that `results` came of it: one
+/// for each action behind it, as JSON. `None` when that was all.
+#[tauri::command]
+pub async fn assistant_next(
+    app: AppHandle<Wry>,
+    results: Vec<String>,
+) -> Result<Option<AssistantReply>> {
+    let turn = ASKED.load(Ordering::SeqCst);
+    // Taken, so that the same step can't be answered for twice.
+    let Some((_, mut steps)) = STEPS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take_if(|(of, _)| *of == turn)
+    else {
+        return Ok(None);
+    };
+    let next = off_main(move || {
+        steps.came_to(results);
+        // Read again each time: the last step may have saved something.
+        let saved = Now::look(&app)?;
+        if steps.goes_on() {
+            let request = saved.request(steps.text());
+            let more = engine().ok_or(NO_ENGINE)?.go_on(&request, steps.done())?;
+            steps.add(more);
+        }
+        Ok(steps.next_part().map(|next| (saved.checked(next), steps)))
+    });
+    let Some((reply, steps)) = next.await? else {
+        return Ok(None);
+    };
+    offer(turn, &reply, steps);
+    Ok(Some(reply))
+}
+
+async fn off_main<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// Holds what `reply` would change, and the steps after it. An answer that
+/// took so long that something else was asked is never shown.
+fn offer(turn: u64, reply: &AssistantReply, steps: Steps) {
+    let mut gate = GATE.lock().unwrap_or_else(PoisonError::into_inner);
+    if ASKED.load(Ordering::SeqCst) == turn {
+        gate.offer(reply);
+        *STEPS.lock().unwrap_or_else(PoisonError::into_inner) = Some((turn, steps));
+    }
+}
+
+/// The time, and what the user has saved, as of now.
+struct Now {
+    today: NepaliDate,
+    time: PlanTime,
+    plans: Vec<DayPlan>,
+    notes: Vec<AssistantNote>,
+    bills: Vec<SavedBill>,
+}
+
+impl Now {
+    fn look(app: &AppHandle<Wry>) -> Result<Self> {
+        let now = sajilo_core::nepal_time::now();
+        Ok(Self {
+            today: nepali_date_from(now.date_naive()).map_err(|error| error.to_string())?,
             time: PlanTime {
                 hour: now.hour(),
                 minute: now.minute(),
             },
-            plans: &plans,
-        })?;
-        let saved = Saved {
-            plans: &plans,
-            notes: &notes,
-            bills: &bills,
-        };
-        Ok::<_, String>(meant::checked(understood, saved, today))
-    })
-    .await
-    .map_err(|error| error.to_string())??;
-    // An answer that took so long that something else was asked is never shown.
-    let mut gate = GATE.lock().unwrap_or_else(PoisonError::into_inner);
-    if ASKED.load(Ordering::SeqCst) == turn {
-        gate.offer(&reply);
+            plans: plans::load(app)?,
+            // Without them only a note's name is missed.
+            notes: note_names(app).unwrap_or_default(),
+            bills: open_bills(app).unwrap_or_default(),
+        })
     }
-    Ok(reply)
+
+    fn request<'a>(&'a self, text: &'a str) -> Request<'a> {
+        Request {
+            text,
+            today: self.today,
+            time: self.time,
+            plans: &self.plans,
+        }
+    }
+
+    fn checked(&self, understood: Understood) -> AssistantReply {
+        let saved = Saved {
+            plans: &self.plans,
+            notes: &self.notes,
+            bills: &self.bills,
+        };
+        meant::checked(understood, saved, self.today)
+    }
 }
 
 fn note_names(app: &AppHandle<Wry>) -> Result<Vec<AssistantNote>> {
@@ -430,9 +512,9 @@ enum Undo {
 }
 
 /// Carries out a change the user was shown and said yes to: the only way the
-/// assistant ever saves anything.
+/// assistant ever saves anything. Answers with the number that takes it back.
 #[tauri::command]
-pub fn assistant_confirm(app: AppHandle<Wry>, yes: AssistantYes) -> Result<()> {
+pub fn assistant_confirm(app: AppHandle<Wry>, yes: AssistantYes) -> Result<u32> {
     let offered = GATE
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -440,9 +522,12 @@ pub fn assistant_confirm(app: AppHandle<Wry>, yes: AssistantYes) -> Result<()> {
         .ok_or("Nothing is waiting for a yes.")?;
     match carry_out(&app, yes) {
         Ok(undo) => {
-            *UNDO.lock().unwrap_or_else(PoisonError::into_inner) = Some(undo);
+            let id = CHANGED.fetch_add(1, Ordering::SeqCst);
+            UNDO.lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push((id, undo));
             notify::reschedule();
-            Ok(())
+            Ok(id)
         }
         Err(error) => {
             GATE.lock()
@@ -530,14 +615,14 @@ fn plan_with(app: &AppHandle<Wry>, id: &str) -> Result<DayPlan> {
         .ok_or_else(|| "That plan no longer exists.".to_owned())
 }
 
-/// Takes the last change back, once.
+/// Takes a change back, once.
 #[tauri::command]
-pub fn assistant_undo(app: AppHandle<Wry>) -> Result<()> {
-    let undo = UNDO
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .take()
-        .ok_or("Nothing to take back.")?;
+pub fn assistant_undo(app: AppHandle<Wry>, id: u32) -> Result<()> {
+    let undo = {
+        let mut undos = UNDO.lock().unwrap_or_else(PoisonError::into_inner);
+        let at = undos.iter().position(|(of, _)| *of == id);
+        undos.remove(at.ok_or("Nothing to take back.")?).1
+    };
     match undo {
         Undo::Remove(id) => plans::delete(&app, &id)?,
         Undo::PutBack(plan) => plans::save(&app, &plan)?,
@@ -557,6 +642,8 @@ pub fn assistant_undo(app: AppHandle<Wry>) -> Result<()> {
 /// Nothing on screen is waiting for a yes any more.
 fn withdraw() {
     GATE.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    *STEPS.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    UNDO.lock().unwrap_or_else(PoisonError::into_inner).clear();
 }
 
 #[tauri::command]
@@ -608,7 +695,10 @@ pub fn quitting() {
 
 /// Puts the window away when the user clicks somewhere else.
 pub fn focus_changed(window: &tauri::Window<Wry>, focused: bool) {
-    if float_window::clicked_away(ASSISTANT, focused) && !KEPT.load(Ordering::Relaxed) {
+    float_window::when_clicked_away(window.app_handle(), ASSISTANT, focused, |app| {
+        if KEPT.load(Ordering::Relaxed) {
+            return;
+        }
         let listening = LISTENING
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -617,8 +707,8 @@ pub fn focus_changed(window: &tauri::Window<Wry>, focused: bool) {
             return;
         }
         end_listening(End::Cancel);
-        put_away(window.app_handle());
-    }
+        put_away(app);
+    });
 }
 
 /// Fits the window to what it shows now, `smoothly` or at once. `true` when it

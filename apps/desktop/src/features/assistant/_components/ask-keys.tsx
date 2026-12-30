@@ -12,6 +12,12 @@ function works({ shortcut }: ShortcutRecorder): boolean {
   );
 }
 
+/** The keys as they are printed, where some work. */
+export function keysOf(recorder: ShortcutRecorder): string | null {
+  if (!recorder.shortcut || !works(recorder)) return null;
+  return recorder.shortcut.current.split("+").map(shortKeyLabel).join(" ");
+}
+
 /** The keys open this window, and haven't been used enough to be known. */
 export function areToLearn(recorder: ShortcutRecorder): boolean {
   return works(recorder) && !recorder.shortcut?.known;

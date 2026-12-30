@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../../shared/components/icon";
 import { useSettings } from "../../shared/context/settings-context";
 import { useAssistant, useAssistantParts } from "../../shared/lib/assistant";
@@ -12,11 +12,12 @@ import { useShortcutRecorder } from "../../shared/lib/shortcut";
 import type { AssistantAction } from "../../types/api/AssistantAction";
 import type { AssistantChange } from "../../types/api/AssistantChange";
 import type { AssistantLook } from "../../types/api/AssistantLook";
+import type { AssistantReply } from "../../types/api/AssistantReply";
 import type { WorldPlace } from "../../types/api/WorldPlace";
 import { fuelName, fuelNepaliName, metalName, metalNepaliName } from "../bazar/_lib/format";
 import { AnswerTo } from "./_components/answer-to";
 import { WorldTimeAnswer } from "./_components/answers";
-import { AskKeys, areToLearn, NewKeys } from "./_components/ask-keys";
+import { AskKeys, areToLearn, keysOf, NewKeys } from "./_components/ask-keys";
 import { ChangeCard, type Done } from "./_components/change-card";
 import { type Choice, Choices } from "./_components/choices";
 import { DayName } from "./_components/day-name";
@@ -25,17 +26,20 @@ import { ExampleRequest, READY, type Ready, ReadyRow } from "./_components/idle"
 import { type Hearing, Listening, MOMENTS, NOT_YET } from "./_components/listening";
 import { PlanWhen } from "./_components/move-card";
 import { OpenPage, openPage } from "./_components/page-button";
+import { Part } from "./_components/part";
 import { Together } from "./_components/together";
+import { WasDone } from "./_components/was-done";
 import { clocksOf } from "./_lib/clocks";
+import { DONE, nothing, SHOWN as ON_SCREEN, REFUSED, written } from "./_lib/found";
 import { Begun, KEY_LABELS } from "./_lib/keys";
 import { isAnswered, pageOf, screenName } from "./_lib/screens";
 import { spoken } from "./_lib/spoken";
 import { useDrag } from "./_lib/use-drag";
 import { useFitHeight } from "./_lib/use-fit-height";
-import { Say, useVoice } from "./_lib/use-voice";
+import { type Tells, useVoice } from "./_lib/use-voice";
 
-/** Sent each time the window is brought up again, with whether to listen;
- * see `commands::assistant::show`. */
+/** Sent each time the window is brought up again, or, with true, when its
+ * shortcut is pressed in it; see `commands::assistant::shortcut_pressed`. */
 const SHOWN = "sajilo://assistant-shown";
 const HIDDEN = "sajilo://assistant-hidden";
 /** Long enough to read what was done and reach Undo. */
@@ -55,12 +59,14 @@ type Step =
   | { kind: "change"; change: AssistantChange }
   | { kind: "done"; done: Done }
   | { kind: "undone"; text: string }
+  | { kind: "between" }
   | { kind: "noPlan"; title: string }
   | { kind: "choose"; actions: AssistantAction[] }
   | { kind: "perhaps"; look: AssistantLook }
   | { kind: "choosePlace"; places: WorldPlace[]; look: AssistantLook }
   | { kind: "unknownPlace"; name: string }
   | { kind: "several" }
+  | { kind: "rest" }
   | { kind: "help" }
   | { kind: "unclear" }
   | { kind: "beyond" }
@@ -79,6 +85,7 @@ const LINES: Partial<Record<Step["kind"], string>> = {
   noPlan: spoken.noPlan,
   page: spoken.onPage,
   several: spoken.several,
+  rest: spoken.rest,
   help: spoken.help,
   unclear: spoken.unclear,
   beyond: spoken.beyond,
@@ -87,7 +94,18 @@ const LINES: Partial<Record<Step["kind"], string>> = {
 
 const SLOW_MS = 4000;
 /** Where it is over, and the next thing can be asked. */
-const ASK_NEXT: Step["kind"][] = ["answer", "time", "together", "page", "noPlan", "done", "undone"];
+const ASK_NEXT: Step["kind"][] = [
+  "answer",
+  "time",
+  "together",
+  "page",
+  "noPlan",
+  "done",
+  "undone",
+  "rest",
+];
+/** An answer that hasn't come by now isn't waited for before the next one. */
+const PATIENCE_MS = 10_000;
 /** Where it may have been heard wrong, so saying it again is offered. */
 const AGAIN: readonly Step["kind"][] = ["perhaps", "unknownPlace", "unclear", "beyond", "silent"];
 
@@ -108,13 +126,19 @@ interface Request {
  * What was asked, or heard, stays in the bar and is selected: typing writes
  * the next request over it, and a click puts a wrong word right. Questions
  * are answered at once; anything that would change what is saved waits on a
- * card for a yes. What was asked aloud is also answered aloud; what was typed
+ * card for a yes. A request can hold several things, or one that needs what
+ * another finds: they come one under the other, each when the one before it is
+ * known or decided. What was asked aloud is also answered aloud; what was typed
  * never is.
  */
 export function AssistantWindow() {
   const { t, language } = useSettings();
   const info = useAssistant();
   const [step, setStep] = useState<Step>({ kind: "typing" });
+  /** What the same request came to before this step. */
+  const [past, setPast] = useState<Step[]>([]);
+  /** Whether the next thing in the request is being worked out. */
+  const [more, setMore] = useState(false);
   const [request, setRequest] = useState<Request | null>(null);
   const [text, setText] = useState("");
   /** A plan that was to be changed and isn't there, above what the request
@@ -139,6 +163,12 @@ export function AssistantWindow() {
   const drag = useDrag();
   // Every new request, and closing, makes an answer still on its way stale.
   const turn = useRef(0);
+  // Whether anything may still come after the step on screen.
+  const goes = useRef(false);
+  const latest = useRef(step);
+  latest.current = step;
+  // Whether the shortcut would start listening: not over something half done.
+  const speaks = useRef(true);
   // A double click on Save would land its second click below a window that
   // shrank at once.
   const up = useFitHeight([bar, foot], body, step.kind === "done" || step.kind === "undone");
@@ -157,7 +187,7 @@ export function AssistantWindow() {
 
   /** Shows what was asked for, or the card a change waits on. Nothing here
    * can make the change: that is the card's, after a yes. */
-  const act = useCallback(
+  const show = useCallback(
     (action: AssistantAction) => {
       if (action.kind === "change") setStep({ kind: "change", change: action.change });
       else look(action.look);
@@ -169,6 +199,9 @@ export function AssistantWindow() {
   const begin = useCallback(
     (asked: Request | null) => {
       hush();
+      goes.current = false;
+      setPast([]);
+      setMore(false);
       setPicked(-1);
       setMissing(null);
       setGuess(false);
@@ -180,6 +213,54 @@ export function AssistantWindow() {
     [hush],
   );
 
+  /** What came of the step on screen, and with it the next one, if there is
+   * one. `page` is one that was to be opened instead of shown here. Answers
+   * whether there was a next one. */
+  const goOn = useCallback(
+    async (results: string[], page?: string): Promise<boolean> => {
+      if (!goes.current) return false;
+      const mine = turn.current;
+      setMore(true);
+      let reply: AssistantReply | null = null;
+      try {
+        reply = await api.assistantNext(results);
+      } catch {
+        // What was answered and done so far stands.
+      }
+      if (mine !== turn.current) return false;
+      setMore(false);
+      if (!reply || !goes.current) {
+        goes.current = false;
+        return false;
+      }
+      const before: Step = page ? { kind: "page", route: page } : latest.current;
+      if (STAYS.includes(before.kind)) setPast((all) => [...all, before]);
+      if (reply.kind === "act") {
+        setMissing(reply.missing);
+        // Even one that was asked for: the answers before it are being read.
+        const route = pageFor(reply.action);
+        if (route) setStep({ kind: "page", route });
+        else show(reply.action);
+      } else if (reply.kind === "unsure") setStep({ kind: "choose", actions: reply.choices });
+      else if (reply.kind === "together" || reply.kind === "noPlan") setStep(reply);
+      else setStep({ kind: "rest" });
+      return true;
+    },
+    [show],
+  );
+
+  /** Does what was asked for. A page opens over this window, so only once
+   * nothing else is left to do here. */
+  const act = useCallback(
+    async (action: AssistantAction) => {
+      const route = pageFor(action);
+      if (!route) return show(action);
+      const mine = turn.current;
+      if (!(await goOn([written(ON_SCREEN)], route)) && mine === turn.current) openPage(route);
+    },
+    [show, goOn],
+  );
+
   const ask = useCallback(
     async (asked: Request) => {
       const words = asked.text.trim();
@@ -189,13 +270,14 @@ export function AssistantWindow() {
       try {
         const reply = await api.assistantAsk(words);
         if (mine !== turn.current) return;
+        goes.current = true;
         if (reply.kind === "act") {
           setMissing(reply.missing);
           const page = reply.action.kind === "look" && reply.action.look;
           // Another window in place of an answer, unasked, is a surprise.
           if (page && page.kind === "openScreen" && !page.asked) {
             setStep({ kind: "page", route: page.route });
-          } else act(reply.action);
+          } else void act(reply.action);
         } else if (reply.kind === "perhaps" && isAnswered(reply.look)) {
           setGuess(true);
           look(reply.look);
@@ -207,6 +289,32 @@ export function AssistantWindow() {
     },
     [act, begin, look],
   );
+
+  /** Takes in what each answer of this step finds, then goes on. */
+  const tells = useMemo((): Tells | null => {
+    const results: string[] = Array(waitsFor(step)).fill("");
+    let left = results.length;
+    if (left === 0) return null;
+    return {
+      found: (at, result) => {
+        if (left === 0 || results[at]) return;
+        results[at] = result;
+        left -= 1;
+        if (left === 0) void goOn(results);
+      },
+      enough: () => {
+        if (left === 0) return;
+        left = 0;
+        void goOn(results);
+      },
+    };
+  }, [step, goOn]);
+  useEffect(() => {
+    if (step.kind === "page") tells?.found(0, written(ON_SCREEN));
+    if (step.kind === "noPlan") tells?.found(0, written(nothing("there is no such plan")));
+    const timer = window.setTimeout(() => tells?.enough(), PATIENCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [step, tells]);
 
   /** One of the things most open this for: there is nothing to make out. */
   const askReady = (ready: Ready) => {
@@ -276,14 +384,15 @@ export function AssistantWindow() {
     void api.assistantHide().catch(() => {});
   }, [hush]);
 
-  // Opened, now or again: by the shortcut to listen, by the button to type.
+  // Opened again, it is ready to type, over whatever it still shows. The
+  // shortcut in it is the button beside the bar: it speaks, where that would.
   useEffect(() => {
-    const open = (listening: boolean) => {
-      if (listening) void listen();
-      else type();
+    const open = (pressed: boolean) => {
+      if (pressed && speaks.current) void listen();
+      else if (!pressed && latest.current.kind === "listening") type();
       window.setTimeout(() => box.current?.focus(), 0);
     };
-    open(new URLSearchParams(window.location.search).has("listen"));
+    open(false);
     let stop: (() => void) | undefined;
     let live = true;
     import("@tauri-apps/api/event")
@@ -361,17 +470,20 @@ export function AssistantWindow() {
   // Whoever has begun on the next one isn't done here.
   const begun = !listening && !working && text.trim() !== (request?.text ?? "");
   useEffect(() => {
-    if (begun || setting || (step.kind !== "done" && step.kind !== "undone")) return;
+    if (begun || setting || more || (step.kind !== "done" && step.kind !== "undone")) return;
     const timer = window.setTimeout(close, step.kind === "done" ? DONE_MS : 1500);
     return () => window.clearTimeout(timer);
-  }, [step, begun, setting, close]);
+  }, [step, begun, setting, more, close]);
+
+  speaks.current = !begun && !working && !["change", "between", "unknownPlace"].includes(step.kind);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     // A key that confirms a word in a Nepali input method isn't ours.
     if (event.nativeEvent.isComposing || event.defaultPrevented) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      if (listening || working || step.kind === "change" || (typing && text)) type();
+      if (step.kind === "change") void decline();
+      else if (listening || working || (typing && text)) type();
       else close();
       return;
     }
@@ -393,7 +505,34 @@ export function AssistantWindow() {
     else if (begun || (step.kind === "undone" && text.trim())) void ask({ text, spoken: false });
   };
 
+  /** Not that one; whatever else was asked still stands. */
+  const decline = async () => {
+    if (!goes.current && past.length === 0) return type();
+    hush();
+    setStep({ kind: "between" });
+    const mine = turn.current;
+    if ((await goOn([written(REFUSED)])) || mine !== turn.current) return;
+    // The answers before it are still wanted.
+    const last = past.at(-1);
+    if (!last) return type();
+    setPast(past.slice(0, -1));
+    setStep(last);
+  };
+
   const words = working ? (request?.text ?? hearing.words) : null;
+
+  const notes = (
+    <>
+      {missing && ["answer", "time", "together", "change"].includes(step.kind) && (
+        <p className="assistant__muted mb-2">
+          {t("assistant.no-plan").replace("{title}", missing)}
+        </p>
+      )}
+      {guess && ["answer", "time"].includes(step.kind) && (
+        <p className="assistant__muted mb-2">{t("assistant.guess")}</p>
+      )}
+    </>
+  );
 
   return (
     <Begun value={begun}>
@@ -432,6 +571,7 @@ export function AssistantWindow() {
                   const { value } = event.target;
                   if (listening || working) return type(value);
                   // The answer stays to be read while the next one is typed.
+                  goes.current = false;
                   hush();
                   setPicked(-1);
                   setText(value);
@@ -472,7 +612,7 @@ export function AssistantWindow() {
                     disabled={working}
                     onClick={() => void listen()}
                     aria-label={t("assistant.speak")}
-                    title={t("assistant.speak")}
+                    title={[t("assistant.speak"), keysOf(keys)].filter(Boolean).join(" · ")}
                   >
                     <Icon name="mic" className="size-4" />
                   </button>
@@ -483,18 +623,24 @@ export function AssistantWindow() {
           <div className="assistant__middle">
             <div ref={setBody}>
               {keep && !working && (
-                <div className="assistant__body" key={step.kind}>
-                  {missing && ["answer", "time", "together", "change"].includes(step.kind) && (
-                    <p className="assistant__muted mb-2">
-                      {t("assistant.no-plan").replace("{title}", missing)}
-                    </p>
-                  )}
-                  {guess && ["answer", "time"].includes(step.kind) && (
-                    <p className="assistant__muted mb-2">{t("assistant.guess")}</p>
-                  )}
-                  <Say value={aloud ? say : null}>{result()}</Say>
+                <div className="assistant__several">
+                  {[...past, step].map((each, at) => {
+                    const now = at === past.length;
+                    return (
+                      <Part
+                        // biome-ignore lint/suspicious/noArrayIndexKey: they only ever get more
+                        key={`${at}-${each.kind}`}
+                        alone={past.length === 0}
+                        say={now && aloud ? say : null}
+                        tells={now ? tells : null}
+                      >
+                        {now && notes}
+                        {now ? result(each) : before(each)}
+                      </Part>
+                    );
+                  })}
                   {info?.standIn && (
-                    <p className="assistant__stand-in">{t("assistant.stand-in")}</p>
+                    <p className="assistant__stand-in px-4 pb-3">{t("assistant.stand-in")}</p>
                   )}
                 </div>
               )}
@@ -525,7 +671,7 @@ export function AssistantWindow() {
                 {t("assistant.refused")}
               </p>
             )}
-            {working && (
+            {(working || step.kind === "between") && (
               <p className="assistant__hint" role="status">
                 {t(slow ? "assistant.first-time" : "assistant.working")}
               </p>
@@ -648,8 +794,9 @@ export function AssistantWindow() {
   function undo() {
     if (step.kind !== "done") return;
     const text = step.done.undone;
+    goes.current = false;
     api
-      .assistantUndo()
+      .assistantUndo(step.done.id)
       .then(() => {
         void announcePlansChanged();
         setStep({ kind: "undone", text });
@@ -657,12 +804,37 @@ export function AssistantWindow() {
       .catch(() => setStep({ kind: "failed" }));
   }
 
-  function result(): ReactNode {
+  /** An answer above the one on screen, or what was done, still to be taken
+   * back. */
+  function before(step: Step): ReactNode {
+    if (step.kind === "page") {
+      return (
+        <button type="button" className="assistant__choice" onClick={() => openPage(step.route)}>
+          {t("assistant.open-the-page").replace("{screen}", screenName(step.route, t))}
+        </button>
+      );
+    }
+    // Anything it can't answer here, on a page: the step below isn't its to change.
+    if (step.kind === "together") {
+      return <Together looks={step.looks} onLook={(look) => openPage(pageOf(look))} />;
+    }
+    if (step.kind !== "done") return result(step);
+    const undone: Step = { kind: "undone", text: step.done.undone };
+    return (
+      <WasDone
+        done={step.done}
+        onUndone={() => setPast((all) => all.map((each) => (each === step ? undone : each)))}
+      />
+    );
+  }
+
+  function result(step: Step): ReactNode {
     switch (step.kind) {
       case "typing":
       case "listening":
       case "working":
       case "refused":
+      case "between":
         return null;
       case "time":
         return <WorldTimeAnswer place={step.place} />;
@@ -674,11 +846,14 @@ export function AssistantWindow() {
         return (
           <ChangeCard
             change={step.change}
-            onCancel={() => type()}
+            onCancel={() => void decline()}
             onDone={(done) => {
               hush();
-              setStep({ kind: "done", done });
+              // The next step comes after this one is on the screen.
+              latest.current = { kind: "done", done };
+              setStep(latest.current);
               if (aloud) say(done.said);
+              void goOn([written(DONE)]);
             }}
           />
         );
@@ -716,7 +891,7 @@ export function AssistantWindow() {
         const choices = step.actions.map((action, index) => ({
           id: String(index),
           ...nameOf(action, t, language),
-          pick: () => act(action),
+          pick: () => void act(action),
         }));
         // Two close meanings are the whole question; the words in the bar
         // are the way out. Unrelated ones may all be wrong.
@@ -794,6 +969,8 @@ export function AssistantWindow() {
         );
       case "several":
         return <Told title={t("assistant.several")} hint={t("assistant.several-hint")} />;
+      case "rest":
+        return <Told title={t("assistant.rest")} hint={t("assistant.rest-hint")} />;
       case "help":
         return (
           <Choices
@@ -832,6 +1009,23 @@ export function AssistantWindow() {
       },
     }));
   }
+}
+
+/** The page to open, for what isn't answered in this window. */
+function pageFor(action: AssistantAction): string | null {
+  if (action.kind === "change") return null;
+  const { look } = action;
+  if (look.kind === "worldTime" || look.kind === "bill" || isAnswered(look)) return null;
+  return pageOf(look);
+}
+
+/** What stays on the screen when the next thing comes. */
+const STAYS: readonly Step["kind"][] = ["answer", "time", "together", "page", "noPlan", "done"];
+
+/** How many results a step has to give before the next can come. */
+function waitsFor(step: Step): number {
+  if (step.kind === "together") return step.looks.length;
+  return ["answer", "time", "page", "noPlan"].includes(step.kind) ? 1 : 0;
 }
 
 /** Leads to where the computer itself decides about the microphone. */

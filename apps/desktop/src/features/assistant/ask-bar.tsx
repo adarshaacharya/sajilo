@@ -162,7 +162,7 @@ function OnItsWay({ parts }: { parts: AssistantParts }) {
 function Ready() {
   const { t } = useWords();
   return (
-    <Bar onPress={() => void api.assistantOpen(true).catch(() => {})}>
+    <Bar onPress={() => void api.assistantOpen().catch(() => {})}>
       <span className="ask-bar__new">{t("assistant.ask-first")}</span>
     </Bar>
   );

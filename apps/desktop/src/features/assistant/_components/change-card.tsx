@@ -13,6 +13,8 @@ import { WaterCard } from "./water";
 
 /** What was done, in words, and what taking it back comes to. */
 export interface Done {
+  /** Which change it was, to take back that one. */
+  id: number;
   title: string;
   about: string;
   /** The same, aloud. */
@@ -21,7 +23,7 @@ export interface Done {
 }
 
 /** The user's yes, and how to say what it did. */
-export type SayYes = (yes: AssistantYes, done: Done) => void;
+export type SayYes = (yes: AssistantYes, done: Omit<Done, "id">) => void;
 
 /**
  * The card every change is shown on before it is made. This is the only place
@@ -50,9 +52,9 @@ export function ChangeCard({
       setBusy(true);
       setFailed(false);
       try {
-        await api.assistantConfirm(yes);
+        const id = await api.assistantConfirm(yes);
         void announcePlansChanged();
-        onDone(done);
+        onDone({ ...done, id });
       } catch {
         sent.current = false;
         setBusy(false);

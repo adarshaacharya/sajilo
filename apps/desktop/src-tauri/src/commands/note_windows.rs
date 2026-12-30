@@ -524,9 +524,9 @@ fn show_quick_note(app: &AppHandle<Wry>) {
 
 /// Puts the quick note away when the user clicks somewhere else.
 pub fn quick_note_focus(window: &tauri::Window<Wry>, focused: bool) {
-    if float_window::clicked_away(QUICK_NOTE, focused) {
-        let _ = window.hide();
-    }
+    float_window::when_clicked_away(window.app_handle(), QUICK_NOTE, focused, |app| {
+        float_window::hide(app, QUICK_NOTE);
+    });
 }
 
 /// Puts the quick note away: saved, or Escape.

@@ -7861,6 +7861,13 @@ input[type="search"]::-webkit-search-decoration {
   align-items: center;
   gap: 12px;
 }
+.assistant__was-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
 .assistant__stand-in {
   margin-top: 8px;
   color: var(--color-text-muted);

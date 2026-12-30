@@ -18,7 +18,9 @@ const number = (value: number) => (value < 1 ? small : money).format(value);
 export function ConversionAnswer({ look }: { look: Of<"land"> | Of<"weight"> }) {
   const { language, numerals } = useWords();
   const { value, from, to, worth } = look;
-  useSaid(spoken.conversion(value, UNITS[from].ne, worth, UNITS[to].ne));
+  useSaid(spoken.conversion(value, UNITS[from].ne, worth, UNITS[to].ne), {
+    result: `${number(worth)} ${UNITS[to].en}`,
+  });
   const written = (much: number, unit: typeof from) =>
     inDigits(`${number(much)} ${UNITS[unit][language]}`, numerals);
   return <AnswerCard about={written(value, from)} answer={written(worth, to)} />;
@@ -27,7 +29,11 @@ export function ConversionAnswer({ look }: { look: Of<"land"> | Of<"weight"> }) 
 export function VatAnswer({ look: { added, base, vat, total } }: { look: Of<"vat"> }) {
   const { t, numerals } = useWords();
   const rupees = (much: number) => inDigits(`Rs ${money.format(much)}`, numerals);
-  useSaid(spoken.vat(added, added ? total : base, vat));
+  useSaid(spoken.vat(added, added ? total : base, vat), {
+    before_vat: `Rs ${money.format(base)}`,
+    vat: `Rs ${money.format(vat)}`,
+    total: `Rs ${money.format(total)}`,
+  });
   return (
     <AnswerCard
       about={t(added ? "assistant.vat-added" : "assistant.vat-removed").replace(
@@ -47,7 +53,10 @@ export function InterestAnswer({ look }: { look: Of<"interest"> }) {
   const terms = t(years === 1 ? "assistant.interest-year" : "assistant.interest-years")
     .replace("{rate}", number(rate))
     .replace("{years}", number(years));
-  useSaid(spoken.interest(interest, total));
+  useSaid(spoken.interest(interest, total), {
+    interest: rupees(interest),
+    total: rupees(total),
+  });
   return (
     <AnswerCard
       about={inDigits(`${t("tools.interest-amount")} · ${rupees(principal)} · ${terms}`, numerals)}

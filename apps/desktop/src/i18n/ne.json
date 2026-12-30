@@ -2110,6 +2110,8 @@
   "assistant.several-hint": "पहिले एउटा सोध्नुहोस्, अनि अर्को।",
   "assistant.can-ask": "यस्ता कुरा सोध्न सकिन्छ",
   "assistant.check": "यो ठीक छ?",
+  "assistant.rest": "बाँकी कुरा मैले बुझिनँ",
+  "assistant.rest-hint": "त्यो छुट्टै सोध्नुहोस्।",
   "assistant.unclear": "मैले बुझिनँ",
   "assistant.unclear-hint": "माथिको शब्द सच्याउनुहोस्, वा अर्कै तरिकाले भन्नुहोस्।",
   "assistant.beyond": "यो काम म अझै गर्न सक्दिनँ",

@@ -25,7 +25,9 @@ import {
   timeTitle,
   weekdayText,
 } from "../_lib/day-text";
+import { foundDay, foundTime, nothing } from "../_lib/found";
 import { spoken } from "../_lib/spoken";
+import { useNepaliDay } from "../_lib/use-days";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
 import { Checking } from "./checking";
@@ -72,7 +74,7 @@ export function WorldTimeAnswer({ place, among }: { place: WorldPlace; among?: b
   // to be told from another.
   const where = among ? `${place.name} मा` : apart === 0 ? "" : "त्यहाँ";
   const now = timeIn(place.timeZone);
-  useSaid(spoken.time(now, where));
+  useSaid(spoken.time(now, where), { place: place.name, time: foundTime(now) });
   const hours = Math.floor(Math.abs(apart) / 60);
   const minutes = Math.abs(apart) % 60;
   const amount = [
@@ -149,6 +151,14 @@ export function DayAnswer({ date }: { date: NepaliDate }) {
           holiday && event?.name ? event.name : off || (holiday === null ? null : false),
         )
       : null,
+    day
+      ? {
+          date: foundDay(day.nepali),
+          english_date: day.gregorian,
+          title: event?.name,
+          day_off: off,
+        }
+      : undefined,
   );
 
   // The day's page takes it from the calendar, so this does too: the almanac
@@ -210,6 +220,9 @@ export function FestivalAnswer({ name }: { name: string }) {
         : found.status === "notPublished"
           ? spoken.festivalNotPublished(inNepali)
           : spoken.festivalUnknown,
+    day && found
+      ? { title: found.name, date: foundDay(day.nepali) }
+      : nothing("the calendar has no date for it"),
   );
 
   if (failed) return <p className="assistant__title">{t("assistant.failed")}</p>;
@@ -255,6 +268,7 @@ export function ElectricityAnswer() {
   const { data } = useElectricity();
   const statement = loadedValue(data);
   const due = statement?.due;
+  const lastDay = useNepaliDay(due?.until);
   useSaid(
     data?.status === "unavailable"
       ? spoken.noBill
@@ -263,6 +277,17 @@ export function ElectricityAnswer() {
         : statement
           ? spoken.electricityPaid
           : null,
+    due
+      ? lastDay !== undefined
+        ? {
+            service: "electricity",
+            amount: rupees(due.withRebate ?? due.total),
+            due: lastDay && foundDay(lastDay),
+          }
+        : undefined
+      : statement
+        ? { service: "electricity", amount: "Rs 0", due: "nothing to pay" }
+        : nothing("no account is saved"),
   );
   return (
     <>
@@ -299,7 +324,7 @@ export function ElectricityAnswer() {
 export function InternetAnswer() {
   const { t } = useWords();
   const { data: accounts, error } = useInternet();
-  useSaid(accounts?.length === 0 ? spoken.noBill : null);
+  useSaid(accounts?.length === 0 ? spoken.noBill : null, nothing("no account is saved"));
   return (
     <>
       {error ? (
@@ -328,7 +353,17 @@ export function InternetAnswer() {
 function InternetAccountAnswer({ account, named }: { account: InternetAccount; named: boolean }) {
   const { t } = useWords();
   const status = loadedValue(account.state);
-  useSaid(status ? spoken.internet(status.disabled ? -1 : (status.daysLeft ?? 0)) : null);
+  const lastDay = useNepaliDay(status?.expiresOn);
+  useSaid(
+    status ? spoken.internet(status.disabled ? -1 : (status.daysLeft ?? 0)) : null,
+    status && lastDay !== undefined
+      ? {
+          service: "internet",
+          amount: status.renewalRate === null ? null : rupees(status.renewalRate),
+          due: lastDay && foundDay(lastDay),
+        }
+      : undefined,
+  );
   const about = named
     ? t("internet.title-named").replace("{name}", account.name)
     : t("internet.title");

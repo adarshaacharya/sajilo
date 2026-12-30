@@ -10,17 +10,20 @@ use std::time::Duration;
 use rig::Model;
 use rig::completion::{CompletionRequest, FinishReason, ToolDefinition};
 use rig::error::ProviderError;
-use rig::message::{ToolChoice, ToolName};
+use rig::message::{
+    AssistantContent, AssistantMessage, Message, ToolChoice, ToolName, ToolResultContent,
+};
 use rig::providers::llamacpp;
 use rig::providers::llamacpp::extension::LlamaCppOptions;
 use rig::providers::openai::OpenAIConfig;
 use rig::providers::openai::wire::{BodyRewrite, Chat, Dialect, LLAMACPP};
 use rig::rig_reqwest::{ReqwestClient, reqwest};
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use tokio::runtime::Runtime;
 
 use super::server::Address;
+use crate::assistant::steps::{Call, Step};
 
 /// What the model was trained to be told, word for word; see
 /// `data/assistant/README.md`.
@@ -47,13 +50,6 @@ pub enum Shown {
     AllAndOneIsRight,
     /// All, and how sure it is of its answer is wanted too.
     AllAndHowSure,
-}
-
-/// An action the model named, with whatever it filled in.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Call {
-    pub name: String,
-    pub args: Map<String, Value>,
 }
 
 /// The model's whole reply.
@@ -145,8 +141,15 @@ impl Asker {
         })
     }
 
-    /// Asks about one request. Waits for the answer: not for the main thread.
-    pub fn ask(&self, at: &Address, request: &str, shown: Shown) -> Result<Said, Trouble> {
+    /// Asks about one request, of which `done` is over already. Waits for the
+    /// answer: not for the main thread.
+    pub fn ask(
+        &self,
+        at: &Address,
+        request: &str,
+        done: &[Step],
+        shown: Shown,
+    ) -> Result<Said, Trouble> {
         let mut config = OpenAIConfig::with_key(&PLAIN_TEXT, at.key.clone());
         config.base_url = format!("{}/v1", at.url);
         let model: Model<Chat> = config.connect(self.http.clone()).chat(llamacpp::LLAMA_CPP);
@@ -154,7 +157,11 @@ impl Asker {
             Shown::All | Shown::AllAndOneIsRight | Shown::AllAndHowSure => (0, &[]),
             Shown::NothingSaved => (1, &ON_SAVED),
         };
-        let question = CompletionRequest::new(request)
+        let mut told = told(request, done).map_err(Trouble::Refused)?;
+        // Rig takes the last message apart from the ones before it.
+        let last = told.pop().unwrap_or_else(|| Message::user(request));
+        let question = CompletionRequest::new(last)
+            .messages(told)
             .preamble(INSTRUCTIONS)
             .tools(
                 self.tools
@@ -204,6 +211,28 @@ impl Asker {
     }
 }
 
+/// The request, and after it each reply that named actions with what came of
+/// them, as the model's training showed it.
+fn told(request: &str, done: &[Step]) -> Result<Vec<Message>, String> {
+    let mut told = vec![Message::user(request)];
+    for (turn, step) in done.iter().enumerate() {
+        let mut named = Vec::new();
+        let mut results = Vec::new();
+        for (at, call) in step.calls.iter().enumerate() {
+            let name = ToolName::new(call.name.clone()).map_err(|error| error.to_string())?;
+            let args = Value::Object(call.args.clone());
+            let call = AssistantContent::tool_call(format!("{turn}.{at}"), name, args);
+            if let (Some(call), Some(result)) = (call.as_tool_call(), step.results.get(at)) {
+                results.push(call.result(vec![ToolResultContent::text(result.clone())]));
+            }
+            named.push(call);
+        }
+        told.push(Message::Assistant(AssistantMessage::new(named)));
+        told.push(Message::tool_results(results));
+    }
+    Ok(told)
+}
+
 /// How likely the model found every piece of the reply it gave, together. One
 /// piece it wavered over is one word of the request it wasn't sure of.
 fn how_sure(reply: &Value) -> Option<f64> {
@@ -226,12 +255,14 @@ mod tests {
 
     fn said(answer: impl Fn() -> Answer + Send + 'static) -> Result<Said, Trouble> {
         let (at, _) = on_a_thread(move |_| answer());
-        asker().ask(&at, "namaste", Shown::All)
+        asker().ask(&at, "namaste", &[], Shown::All)
     }
 
     fn sent(shown: Shown) -> (Asked, Value) {
         let (at, asked) = on_a_thread(|_| word("none"));
-        asker().ask(&at, "भोलि \"५ बजे\" \n meeting", shown).unwrap();
+        asker()
+            .ask(&at, "भोलि \"५ बजे\" \n meeting", &[], shown)
+            .unwrap();
         let question = asked.lock().unwrap().remove(0);
         let body = serde_json::from_str(&question.body).unwrap();
         (question, body)
@@ -258,6 +289,58 @@ mod tests {
             .map(|tool| json!({ "type": "function", "function": tool }))
             .collect();
         assert_eq!(body["tools"], Value::Array(trained));
+    }
+
+    /// What was done is told as in the training: each reply that named actions,
+    /// then a result for each of them, as it was written.
+    #[test]
+    fn what_was_done_comes_after_the_request() {
+        let call = |name: &str, args: Value| Call {
+            name: name.to_owned(),
+            args: args.as_object().unwrap().clone(),
+        };
+        let bill = |service: &str| call("get_bill", json!({ "service": service }));
+        let result = r#"{"amount": "Rs 1,840", "due": "BS 2083-09-20"}"#;
+        let done = [
+            Step {
+                calls: vec![bill("electricity"), bill("internet")],
+                results: vec![result.to_owned(), "{}".to_owned()],
+            },
+            Step {
+                calls: vec![call("add_note", json!({ "text": "दूध" }))],
+                results: vec![r#"{"ok": true}"#.to_owned()],
+            },
+        ];
+        let (at, asked) = on_a_thread(|_| word("done"));
+        asker().ask(&at, "bill", &done, Shown::All).unwrap();
+        let body: Value = serde_json::from_str(&asked.lock().unwrap()[0].body).unwrap();
+        let named = |id: &str, name: &str, args: &str| {
+            json!({
+                "id": id,
+                "type": "function",
+                "function": { "name": name, "arguments": args },
+            })
+        };
+        assert_eq!(
+            body["messages"].as_array().unwrap()[1..],
+            [
+                json!({ "role": "user", "content": "bill" }),
+                json!({
+                    "role": "assistant",
+                    "tool_calls": [
+                        named("0.0", "get_bill", r#"{"service":"electricity"}"#),
+                        named("0.1", "get_bill", r#"{"service":"internet"}"#),
+                    ],
+                }),
+                json!({ "role": "tool", "tool_call_id": "0.0", "content": result }),
+                json!({ "role": "tool", "tool_call_id": "0.1", "content": "{}" }),
+                json!({
+                    "role": "assistant",
+                    "tool_calls": [named("1.0", "add_note", r#"{"text":"दूध"}"#)],
+                }),
+                json!({ "role": "tool", "tool_call_id": "1.0", "content": r#"{"ok": true}"# }),
+            ]
+        );
     }
 
     /// Everything sent besides. Anything new here changes how the model
@@ -314,7 +397,7 @@ mod tests {
         let ask = |logprobs: Value| {
             let (at, _) = on_a_thread(move |_| pretend::sure("none", &logprobs));
             asker()
-                .ask(&at, "namaste", Shown::AllAndHowSure)
+                .ask(&at, "namaste", &[], Shown::AllAndHowSure)
                 .unwrap()
                 .sure
         };
@@ -340,7 +423,7 @@ mod tests {
                 (mark ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
             })
         };
-        assert_eq!(mark(INSTRUCTIONS), 0x2152_33ae_5c48_57e9);
+        assert_eq!(mark(INSTRUCTIONS), 0xc49d_e1b7_8c19_621a);
         assert_eq!(mark(TOOLS), 0xf847_48ef_7983_f752);
     }
 
@@ -367,7 +450,7 @@ mod tests {
         let at = pretend::that_hangs_up_after(idle, || word("none"));
         let asker = asker();
         for turn in 0..5 {
-            let said = asker.ask(&at, "namaste", Shown::All);
+            let said = asker.ask(&at, "namaste", &[], Shown::All);
             assert_eq!(said.map(|said| said.word), Ok("none".into()), "{turn}");
             std::thread::sleep(idle * 3);
         }
@@ -440,13 +523,13 @@ mod tests {
             key: String::new(),
         };
         assert!(matches!(
-            asker().ask(&nobody, "namaste", Shown::All),
+            asker().ask(&nobody, "namaste", &[], Shown::All),
             Err(Trouble::Gone(_))
         ));
         let (at, _) = on_a_thread(|_| Answer::Hang);
         let hurried = Asker::new(Duration::from_millis(200)).unwrap();
         assert_eq!(
-            hurried.ask(&at, "namaste", Shown::All),
+            hurried.ask(&at, "namaste", &[], Shown::All),
             Err(Trouble::TooLong)
         );
     }

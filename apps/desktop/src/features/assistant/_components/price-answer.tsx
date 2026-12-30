@@ -16,6 +16,7 @@ import {
 } from "../../bazar/_lib/format";
 import { amountForNpr, nprForAmount } from "../../forex/_lib/format";
 import { findShare } from "../_lib/find-share";
+import { NOT_REACHED, nothing } from "../_lib/found";
 import { momentText } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
@@ -43,12 +44,15 @@ interface Price {
  */
 function PriceCard({
   about,
+  found,
   state,
   checking,
   price,
   since,
 }: {
   about: string;
+  /** What has the price, for the assistant. */
+  found: string;
   state: LoadState<unknown> | undefined;
   checking: boolean;
   /** Null when its source has no such price. */
@@ -69,6 +73,11 @@ function PriceCard({
         : price && when
           ? `${old ? `${spoken.lastKnown(when.said)} ` : ""}${price.said}`
           : spoken.noPrice,
+    !reached
+      ? NOT_REACHED
+      : price
+        ? { item: found, price: price.answer }
+        : nothing("there is no such price"),
   );
 
   if (!state) return <Checking about={about} doing={t("assistant.doing-price")} />;
@@ -117,6 +126,7 @@ export function MetalAnswer({ look: { metal, amount, unit } }: { look: Of<"metal
   return (
     <PriceCard
       about={`${language === "ne" ? metalNepaliName(metal) : metalName(metal)} · ${much}`}
+      found={`${metalName(metal)}, ${amount} ${unit}`}
       state={state}
       checking={isValidating}
       price={
@@ -144,6 +154,7 @@ export function FuelAnswer({ look: { fuel } }: { look: Of<"fuel"> }) {
   return (
     <PriceCard
       about={`${name} · ${t(each)}`}
+      found={`${fuelName(fuel)}, ${fuel === "lpg" ? "a cylinder" : "a litre"}`}
       state={state}
       checking={isValidating}
       since
@@ -173,6 +184,7 @@ export function ForexAnswer({ look: { currency, amount, from_npr } }: { look: Of
   return (
     <PriceCard
       about={inDigits(asked, numerals)}
+      found={asked}
       state={state}
       checking={isValidating}
       price={
@@ -202,6 +214,7 @@ export function ShareAnswer({ look: { company } }: { look: Of<"share"> }) {
   return (
     <PriceCard
       about={quote ? [quote.symbol, quote.companyName].filter(Boolean).join(" · ") : company}
+      found={quote?.symbol ?? company}
       state={state}
       checking={isValidating}
       price={

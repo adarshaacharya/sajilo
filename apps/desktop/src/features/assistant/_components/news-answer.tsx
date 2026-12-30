@@ -3,6 +3,7 @@ import { api } from "../../../shared/lib/ipc";
 import { catchAsFailed, loadedValue } from "../../../shared/lib/load-state";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
 import type { NewsItem } from "../../../types/api/NewsItem";
+import { NOT_REACHED } from "../_lib/found";
 import { momentText } from "../_lib/moment-text";
 import { spoken } from "../_lib/spoken";
 import { inNepali, topStories } from "../_lib/top-stories";
@@ -41,6 +42,9 @@ export function NewsAnswer({
             stories.filter(inNepali).map((story) => story.title),
             stories.length,
           )}`,
+    stories
+      ? { items: stories.map((story) => ({ title: story.title, from: story.sourceName })) }
+      : NOT_REACHED,
   );
 
   const title = [t("screen.news"), about ?? (source && stories?.[0]?.sourceName)]

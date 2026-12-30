@@ -2,6 +2,7 @@ import { useDirectory } from "../../../shared/lib/directory";
 import { inDigits } from "../../../shared/lib/numerals";
 import type { AssistantLook } from "../../../types/api/AssistantLook";
 import { findContact } from "../_lib/find-contact";
+import { type Found, nothing } from "../_lib/found";
 import { spoken } from "../_lib/spoken";
 import { useSaid } from "../_lib/use-voice";
 import { useWords } from "../_lib/use-words";
@@ -9,6 +10,11 @@ import { AnswerCard, Nothing } from "./answers";
 import { Choices } from "./choices";
 import { Copy } from "./copy";
 import { openSite } from "./page-button";
+
+const phone = (contact: { name: string; number: string }): Found => ({
+  name: contact.name,
+  phone: contact.number,
+});
 
 /** The number of an office or service, or its site to open. */
 export function ContactAnswer({ look }: { look: Extract<AssistantLook, { kind: "contact" }> }) {
@@ -22,6 +28,13 @@ export function ContactAnswer({ look }: { look: Extract<AssistantLook, { kind: "
       : websites.length > 0
         ? spoken.website(websites.length, !look.website)
         : spoken.noContact,
+    contacts.length === 1 && first
+      ? phone(first)
+      : contacts.length > 1
+        ? { items: contacts.map(phone) }
+        : websites.length > 0
+          ? { items: websites.map((site) => ({ name: site.name, website: site.url })) }
+          : nothing("not in the directory"),
   );
   const called = (item: { name: string; nameNe: string }) =>
     language === "ne" ? item.nameNe : item.name;

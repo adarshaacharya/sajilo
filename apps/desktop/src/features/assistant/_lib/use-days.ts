@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import useSWR from "swr";
 import { api, type Conversion } from "../../../shared/lib/ipc";
 import type { NepaliDate } from "../../../types/api/NepaliDate";
 
@@ -30,4 +31,14 @@ export function useDays(dates: readonly NepaliDate[]): Days | null {
   }, [key]);
 
   return found;
+}
+
+/** The Nepali day of an English date; undefined until it is known, and null
+ * where there is none. */
+export function useNepaliDay(iso: string | null | undefined): NepaliDate | null | undefined {
+  const { data, error } = useSWR(iso ? ["nepali-day", iso] : null, () => {
+    const [year = 0, month = 0, day = 0] = (iso ?? "").slice(0, 10).split("-").map(Number);
+    return api.adToBs(year, month, day);
+  });
+  return !iso || error ? null : data?.nepali;
 }
