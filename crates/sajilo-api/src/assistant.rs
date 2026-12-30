@@ -152,6 +152,9 @@ dto_enum! {
         Failed,
         /// Not begun: the disk has no room for what was asked.
         NoSpace,
+        /// Not begun: the programs for it don't start on this computer, which
+        /// is most likely too old for them.
+        CantRun,
     }
 
     /// How a newer release of a part is getting here.

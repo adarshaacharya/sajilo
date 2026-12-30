@@ -62,6 +62,12 @@ impl Source for StandIn {
         folder.join("limited").exists()
     }
 
+    fn runs(&self, part: AssistantPart, folder: &Path) -> bool {
+        let voice = matches!(part, AssistantPart::ManVoice | AssistantPart::WomanVoice);
+        let mark = if voice { "no-voice" } else { "too-old" };
+        !folder.join(mark).exists()
+    }
+
     fn room(&self, folder: &Path) -> u64 {
         if folder.join("full").exists() {
             6 * MB

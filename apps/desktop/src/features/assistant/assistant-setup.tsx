@@ -39,7 +39,8 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
   const [choosing, setChoosing] = useState(false);
   const types = parts.have.includes("understands");
   const coming = isComing(parts);
-  const chooses = choosing && !types && !coming && parts.download !== "noSpace";
+  const refused = parts.download === "noSpace" || parts.download === "cantRun";
+  const chooses = choosing && !types && !coming && !refused;
   const ready = types && !coming;
   const [says, more] = ready
     ? (["assistant.ask-first", "assistant.like-these"] as const)
@@ -105,6 +106,7 @@ function Get({
   const part = partFor(abilities);
   const size = sizeFor(abilities, control.parts.toGet);
   if (control.parts.download === "noSpace") return <NoSpace control={control} part={part} />;
+  if (control.parts.download === "cantRun") return <CantRun control={control} part={part} />;
   return (
     <div>
       <Agree />
@@ -119,6 +121,20 @@ function Get({
           {t(choosing ? "assistant.options-done" : "assistant.more-options")}
         </NoteButton>
       </Note>
+    </div>
+  );
+}
+
+/** Its programs don't start here. */
+function CantRun({ control, part }: { control: PartsControl; part: AssistantPart | null }) {
+  const { t } = useWords();
+  const some = control.parts.have.includes("understands");
+  return (
+    <div>
+      <p className="mb-2.5 text-center text-[12px] leading-[19px]" role="alert">
+        {t(some ? "assistant.cant-run-rest" : "assistant.cant-run")} {t("assistant.cant-run-needs")}
+      </p>
+      <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
     </div>
   );
 }
@@ -220,6 +236,7 @@ export function TheRest({ control }: { control: PartsControl }) {
   const { parts } = control;
   if (parts.complete || isComing(parts)) return null;
   if (parts.download === "noSpace") return <NoSpace control={control} part={null} />;
+  if (parts.download === "cantRun") return <CantRun control={control} part={null} />;
   return (
     <Note>
       <NoteButton onClick={() => control.get(null)}>{t("assistant.download-rest")}</NoteButton>

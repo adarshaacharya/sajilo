@@ -68,6 +68,11 @@ pub trait Source: Send + Sync {
             .unwrap_or(u64::MAX)
     }
 
+    /// Whether this computer could use `part`. Can take a few seconds.
+    fn runs(&self, _part: AssistantPart, _folder: &Path) -> bool {
+        true
+    }
+
     /// Whether the user pays for what is downloaded, or may only have so much
     /// of it, as far as the computer knows.
     fn is_limited(&self, folder: &Path) -> bool;
@@ -555,6 +560,11 @@ impl Parts {
     ///
     /// Nothing is downloaded before the terms were agreed to, now or earlier.
     pub fn get(self: &Arc<Self>, part: Option<AssistantPart>, agreed: bool) -> Result<()> {
+        // Better now than after two gigabytes. A voice that can't run is only
+        // left out.
+        let mut wanted = Self::brings(&lock(&self.now), part);
+        wanted.retain(|part| !self.source.runs(*part, &self.folder));
+        let cant_run = wanted;
         let begin = {
             let mut now = lock(&self.now);
             if !agreed && now.note.agreed_at.is_none() {
@@ -573,8 +583,15 @@ impl Parts {
                 return Err("There is nothing to download for that yet.".to_owned());
             }
             let idle = now.note.queue.is_empty();
+            let asked = wanted.len();
+            wanted.retain(|part| !cant_run.contains(part));
             let all: Vec<_> = now.note.queue.iter().chain(&wanted).copied().collect();
-            if wanted.is_empty() {
+            if cant_run.contains(&Understands) || (wanted.is_empty() && asked > 0) {
+                if idle {
+                    now.download = AssistantDownload::CantRun;
+                }
+                false
+            } else if wanted.is_empty() {
                 false
             } else if self.still_needed(&now.note, &all) > self.source.room(&self.folder) {
                 if idle {
@@ -1313,6 +1330,35 @@ mod tests {
         folder.mark("full", false);
         parts.get(None, true).unwrap();
         assert!(until(&parts, AssistantDownload::Idle).complete);
+    }
+
+    #[test]
+    fn a_computer_that_is_too_old_is_told_before_anything_is_downloaded() {
+        let folder = Folder::new();
+        folder.mark("too-old", true);
+        let parts = folder.parts();
+        parts.get(None, true).unwrap();
+        let state = parts.state();
+        assert_eq!(state.download, AssistantDownload::CantRun);
+        assert!(state.queue.is_empty());
+        assert!(!folder.0.join("understands.part").exists());
+        // After an update of the system.
+        folder.mark("too-old", false);
+        parts.get(None, true).unwrap();
+        assert!(until(&parts, AssistantDownload::Idle).complete);
+    }
+
+    #[test]
+    fn a_voice_that_cannot_run_is_left_out() {
+        let folder = Folder::new();
+        folder.mark("no-voice", true);
+        let parts = folder.parts();
+        parts.get(None, true).unwrap();
+        let state = until(&parts, AssistantDownload::Idle);
+        assert_eq!(state.have, [Understands, Hears]);
+        assert!(!state.complete);
+        parts.get(None, true).unwrap();
+        assert_eq!(parts.state().download, AssistantDownload::CantRun);
     }
 
     #[test]

@@ -16,8 +16,13 @@
 //! ```
 
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
+use std::process::{Child, Command, Stdio};
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
+
+/// For a program to say its version. Mostly for the virus scanner, which reads
+/// a new program before its first start.
+const STARTING: Duration = Duration::from_secs(60);
 
 /// Where an installed Sajilo has them.
 static FOLDER: OnceLock<PathBuf> = OnceLock::new();
@@ -59,11 +64,47 @@ impl Program {
         self.within(FOLDER.get()?)
     }
 
+    /// Whether it is here and starts on this computer: the system can be older
+    /// than what it was built for, or refuse it.
+    pub fn starts(self) -> bool {
+        let Some(path) = self.path() else {
+            return false;
+        };
+        let mut command = Command::new(path);
+        command.arg(match self {
+            Self::RunsTheModel | Self::Speaks => "--version",
+            Self::Listens => "--check",
+        });
+        ends_well(&mut command, STARTING)
+    }
+
     fn within(self, folder: &Path) -> Option<PathBuf> {
         let path = folder
             .join(self.inside())
             .with_extension(std::env::consts::EXE_EXTENSION);
         path.is_file().then_some(path)
+    }
+}
+
+fn ends_well(command: &mut Command, wait: Duration) -> bool {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let Ok(mut child) = start(command) else {
+        return false;
+    };
+    let since = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) if since.elapsed() < wait => std::thread::sleep(Duration::from_millis(20)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
+        }
     }
 }
 
@@ -81,11 +122,21 @@ pub fn start(command: &mut Command) -> std::io::Result<Child> {
         // Otherwise a black window opens on top of whatever the user is doing.
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
+        no_error_windows();
     }
     let child = command.spawn()?;
     #[cfg(windows)]
     ends_with_sajilo(&child);
     Ok(child)
+}
+
+/// A program that lacks something of the system makes Windows open a window
+/// about it, unless whoever starts it says it will deal with that itself.
+#[cfg(windows)]
+fn no_error_windows() {
+    use windows::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SetErrorMode};
+    // SAFETY: only sets a flag of this process, which what it starts inherits.
+    unsafe { SetErrorMode(SEM_FAILCRITICALERRORS) };
 }
 
 /// Sajilo can be killed, and then has no chance to end what it started, which
@@ -147,6 +198,22 @@ mod tests {
         assert_eq!(Program::Speaks.within(&folder), Some(program));
         assert_eq!(Program::RunsTheModel.within(&folder), None);
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn one_that_fails_or_hangs_does_not_start_here() {
+        let does = |script: &str| {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", script]);
+            ends_well(&mut command, Duration::from_millis(500))
+        };
+        assert!(does("echo 1.0"));
+        // How a missing library ends, on Linux and on a Mac.
+        assert!(!does("exit 127"));
+        assert!(!does("kill -ABRT $$"));
+        assert!(!does("sleep 30"));
+        assert!(!ends_well(&mut Command::new("/nowhere/piper"), STARTING));
     }
 
     /// Not a test of anything: the Sajilo that the next test kills. It starts

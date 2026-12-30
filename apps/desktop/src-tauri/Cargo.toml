@@ -115,7 +115,7 @@ winreg = "0.55"
 # Whether the internet connection is metered (`system::limited`), and ending the
 # assistant's programs with Sajilo (`assistant::programs`). The version the
 # notifications already bring.
-windows = { version = "0.61", features = ["Networking_Connectivity", "Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows = { version = "0.61", features = ["Networking_Connectivity", "Win32_Foundation", "Win32_Security", "Win32_System_Diagnostics_Debug", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 # Focus asks the desktop session how long input has been idle. Already in the
 # Linux build through the notification plugin, so this adds no new crates.

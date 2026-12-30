@@ -18,6 +18,7 @@ use sajilo_core::config::Pack;
 use sajilo_providers::download::{DownloadError, Downloader};
 
 use super::parts::{Broke, Source};
+use super::programs::Program;
 use crate::system::limited;
 
 /// How often the pages hear how far it is. A piece is a few kilobytes.
@@ -53,6 +54,15 @@ impl Source for Listed {
             return list.release(part, version).cloned();
         }
         AssistantPack::active().release(part, version).cloned()
+    }
+
+    fn runs(&self, part: AssistantPart, _folder: &Path) -> bool {
+        match part {
+            AssistantPart::Understands => Program::RunsTheModel,
+            AssistantPart::Hears => Program::Listens,
+            AssistantPart::ManVoice | AssistantPart::WomanVoice => Program::Speaks,
+        }
+        .starts()
     }
 
     fn is_limited(&self, _folder: &Path) -> bool {

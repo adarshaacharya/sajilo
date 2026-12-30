@@ -3,4 +3,4 @@
 /**
  * How the download is going.
  */
-export type AssistantDownload = "idle" | "running" | "paused" | "offline" | "failed" | "noSpace";
+export type AssistantDownload = "idle" | "running" | "paused" | "offline" | "failed" | "noSpace" | "cantRun";
