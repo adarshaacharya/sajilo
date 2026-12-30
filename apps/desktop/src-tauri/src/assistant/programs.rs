@@ -227,23 +227,22 @@ mod tests {
         let mut command = Command::new("ping");
         command
             .args(["-n", "60", "127.0.0.1"])
-            .stdout(std::process::Stdio::null());
-        let child = start(&mut command).unwrap();
+            .stdout(Stdio::null());
+        let mut child = start(&mut command).unwrap();
         println!("\nstarted {}", child.id());
-        std::thread::sleep(std::time::Duration::from_secs(60));
+        child.wait().unwrap();
     }
 
     #[cfg(windows)]
     #[test]
     fn what_it_started_ends_when_sajilo_is_killed() {
         use std::io::{BufRead, BufReader};
-        use std::time::{Duration, Instant};
 
         let mut sajilo = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "assistant::programs::tests::a_sajilo_to_kill"])
             .arg("--nocapture")
             .env("SAJILO_TO_KILL", "1")
-            .stdout(std::process::Stdio::piped())
+            .stdout(Stdio::piped())
             .spawn()
             .unwrap();
         let started = BufReader::new(sajilo.stdout.take().unwrap())
