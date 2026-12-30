@@ -56,6 +56,8 @@ for part in model speech voice; do
               bcrypt*.dll | ntdll.dll | shell32.dll | ole32.dll | oleaut32.dll | \
               dbghelp.dll | dxgi.dll | setupapi.dll | crypt32.dll | shlwapi.dll | \
               userenv.dll | ucrtbase.dll | gdi32.dll | d3d12.dll | iphlpapi.dll) continue ;;
+            # Since Windows 10 version 2004. See README.md.
+            dxcore.dll) continue ;;
           esac
           ;;
       esac

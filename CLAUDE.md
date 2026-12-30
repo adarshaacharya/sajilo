@@ -45,6 +45,7 @@ Linux.
 | `data/calendar-events/` | Bundled BS calendar events (2066–2083), embedded into `sajilo-core` at build time. |
 | `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, government offices, announcements, the assistant's releases): bundled defaults and the live override. See its README. |
 | `apps/questions/` | Cloudflare Worker that is to receive questions to the assistant and the voice they were asked with, once a day, to teach its models. Not deployed yet; `commands/ask_sharing.rs` in the app sends to it. See its README. |
+| `engine/` | The three programs the assistant runs (model, listening, speaking), built from fixed sources for every system and carried in the installers. Piper is GPL: always a separate program, never linked. See its README. |
 | `apps/config/` | Static-assets-only Cloudflare Worker serving the signed packs at `config.sajilo.fyi` (free plan, no script). |
 | `apps/config-publish/` | Validates, builds and signs `data/config/` (`check`, `build`, `keygen`). |
 | `data/offices/` | Hand-checked office names (English, Nepali, district) the importer lays over GovTech Nepal's directory to write `data/config/offices.json`. |

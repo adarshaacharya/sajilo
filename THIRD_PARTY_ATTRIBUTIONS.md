@@ -28,6 +28,15 @@ Development Board.
   - The woman's voice is `ne_NP-google-medium`, trained on Google's [multi-speaker Nepali recordings](https://www.openslr.org/43/), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from a base voice trained on NVIDIA's [Hi-Fi TTS](https://www.openslr.org/109/) recordings, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The sample of it in this repository, `woman.wav`, is one sentence said by that voice and is shared under CC BY-SA 4.0.
   - The man's voice is `ne_NP-chitwan-medium`, trained on [recordings](https://github.com/OHF-Voice/voice-datasets) in the public domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
 
+## Programs
+
+Sajilo's installer carries a few programs that its assistant runs, each on its own and with its licence beside it, in `engine/licenses/`:
+
+- **[llama.cpp](https://github.com/ggml-org/llama.cpp)**, by its authors, MIT: runs the model.
+- **[transcribe.cpp](https://crates.io/crates/transcribe-cpp)**, by its authors, MIT: turns speech into words.
+- **[Piper](https://github.com/OHF-Voice/piper1-gpl)**, by the Open Home Foundation, GNU GPL 3 or later: reads answers aloud. It contains [espeak-ng](https://github.com/espeak-ng/espeak-ng), GPL 3 or later, and [Open JTalk](https://open-jtalk.sourceforge.net), BSD. Sajilo starts it as a separate program and holds none of its code. Its source, unchanged, and how it is built: [engine/build.sh](engine/build.sh).
+- **[ONNX Runtime](https://github.com/microsoft/onnxruntime)**, by Microsoft, MIT, which Piper uses.
+
 ## Thank you
 
 Thank you to every publisher, agency, and open-source maintainer named above for making this data public. Sajilo exists because you did.
