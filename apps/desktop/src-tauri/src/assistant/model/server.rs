@@ -202,11 +202,10 @@ impl Server {
         });
     }
 
-    #[cfg(test)]
     pub fn is_running(&self) -> bool {
         self.running
             .lock()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .as_mut()
             .is_some_and(|now| matches!(now.program.try_wait(), Ok(None)))
     }

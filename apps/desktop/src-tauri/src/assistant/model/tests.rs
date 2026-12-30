@@ -58,6 +58,27 @@ fn questions_at_the_same_moment_start_one() {
 }
 
 #[test]
+fn it_is_left_alone_only_once_nobody_asks() {
+    let folder = folder();
+    let model = model("works", &folder);
+    let brain = model.brain().unwrap();
+    let quiet = Duration::from_millis(300);
+    assert!(!brain.left_alone(quiet), "it doesn't run yet");
+    ask(&model).unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            for _ in 0..5 {
+                std::thread::sleep(Duration::from_millis(100));
+                ask(&model).unwrap();
+            }
+        });
+        let since = Instant::now();
+        assert!(brain.left_alone(quiet));
+        assert!(since.elapsed() > Duration::from_millis(500));
+    });
+}
+
+#[test]
 fn a_crash_in_the_middle_of_a_question_is_not_noticed() {
     let folder = folder();
     assert_eq!(ask(&model("crashes once", &folder)), Ok(Understood::Beyond));

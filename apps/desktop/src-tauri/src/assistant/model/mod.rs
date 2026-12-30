@@ -36,7 +36,7 @@ mod spoken;
 pub mod voice;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -62,6 +62,10 @@ const PATIENCE: Patience = Patience {
 /// Asked as soon as the server is up, so that it has read the list of actions
 /// by the time the user has typed something.
 const FIRST: &str = "namaste";
+/// How long nobody has to have asked anything before the list that is seldom
+/// needed is read. Without a graphics card that takes half a minute, in which
+/// an answer would hardly get on.
+const NOBODY_ASKS: Duration = Duration::from_secs(20);
 
 /// Asked of a new release before it is used, with the action each one has to
 /// name. Any model worth using gets them right, and one put together wrongly,
@@ -80,6 +84,9 @@ struct Brain {
     server: Arc<Server>,
     asker: Arc<Asker>,
     lists: Lists,
+    /// How many questions were asked and answered, together: odd while the
+    /// model has one before it.
+    asked: AtomicUsize,
 }
 
 impl Brain {
@@ -88,6 +95,7 @@ impl Brain {
             server: Arc::new(Server::new(start, patience)),
             asker: Arc::new(Asker::new(words, answering)?),
             lists: Lists::not_kept(),
+            asked: AtomicUsize::new(0),
         })
     }
 
@@ -125,6 +133,28 @@ impl Brain {
     /// so the next question gets a fresh one; it isn't asked again now, since
     /// the user has waited long enough.
     fn ask(&self, request: &str, done: &[Step], shown: Shown) -> Result<Said> {
+        self.asked.fetch_add(1, Ordering::SeqCst);
+        let said = self.ask_twice(request, done, shown);
+        self.asked.fetch_add(1, Ordering::SeqCst);
+        said
+    }
+
+    /// Waits until nobody has asked anything for `quiet`. False when the
+    /// program was stopped meanwhile.
+    fn left_alone(&self, quiet: Duration) -> bool {
+        loop {
+            let before = self.asked.load(Ordering::SeqCst);
+            std::thread::sleep(quiet);
+            if !self.server.is_running() {
+                return false;
+            }
+            if before.is_multiple_of(2) && self.asked.load(Ordering::SeqCst) == before {
+                return true;
+            }
+        }
+    }
+
+    fn ask_twice(&self, request: &str, done: &[Step], shown: Shown) -> Result<Said> {
         let mut again = true;
         loop {
             let at = self.server.address()?;
@@ -363,7 +393,10 @@ impl Engine for Model {
             // read from the disk once it is used.
             let woken = brain.ask(FIRST, &[], Shown::All);
             // The other list, once and for all.
-            if woken.is_ok() && brain.lists.is_missing(Shown::NothingSaved) {
+            if woken.is_ok()
+                && brain.lists.is_missing(Shown::NothingSaved)
+                && brain.left_alone(NOBODY_ASKS)
+            {
                 let _ = brain.ask(FIRST, &[], Shown::NothingSaved);
             }
         });
