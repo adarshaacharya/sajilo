@@ -10,6 +10,7 @@ import { RemoveSheet, type Removing } from "./_components/remove-sheet";
 import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
 import { isBusy, isComing, type PartsControl, useParts } from "./_lib/use-parts";
+import { useWords } from "./_lib/use-words";
 import { AssistantSetup, OnItsWay, TheRest } from "./assistant-setup";
 
 /** Settings › Ask Sajilo: meeting it, until something was asked, and after
@@ -59,7 +60,7 @@ function Downloads({
   control: PartsControl;
   onRemove: (removing: Removing) => void;
 }) {
-  const { t, numerals } = useSettings();
+  const { t, numerals } = useWords();
   const [open, setOpen] = useState(false);
   const { parts } = control;
   return (
