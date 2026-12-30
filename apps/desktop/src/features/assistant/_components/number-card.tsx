@@ -94,7 +94,7 @@ export function NumberCard({
         ) : (
           <>
             <span className="assistant__check">{t("assistant.check")}</span>{" "}
-            {t("assistant.heard-number")}
+            {t("assistant.compare-number")}
           </>
         )}
       </p>

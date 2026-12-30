@@ -229,7 +229,7 @@
     },
     "in Devanagari": {
       "calls": [],
-      "word": "none"
+      "word": "unclear"
     }
   },
   "australia sydney ma kati bajyo": {
@@ -298,10 +298,14 @@
   },
   "bholi ko gate kati ho": {
     "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
       "calls": [
         {
           "args": {
-            "date": "bholi = tomorrow"
+            "date": "भोलि = tomorrow"
           },
           "name": "day_info"
         }
@@ -632,11 +636,23 @@
   "mero saathi kaha cha": {
     "first": {
       "calls": [],
-      "word": "none"
+      "word": "unclear"
     },
     "in Devanagari": {
       "calls": [],
       "word": "none"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "kind": "phone",
+            "name": "साथी"
+          },
+          "name": "find_contact"
+        }
+      ],
+      "word": ""
     }
   },
   "mesh rashi ko rashifal": {
@@ -668,8 +684,13 @@
       "word": "none"
     },
     "in Devanagari": {
-      "calls": [],
-      "word": "none"
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
+        }
+      ],
+      "word": ""
     }
   },
   "nepal ko pradhanmantri ko ho": {

@@ -73,10 +73,9 @@
       "calls": [
         {
           "args": {
-            "date": "aaja = today",
-            "to": "AD"
+            "date": "aaja = today"
           },
-          "name": "convert_date"
+          "name": "day_info"
         }
       ],
       "word": ""
@@ -532,6 +531,10 @@
       "word": "unclear"
     },
     "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    },
+    "the closest": {
       "calls": [
         {
           "args": {

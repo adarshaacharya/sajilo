@@ -2189,7 +2189,7 @@
   "assistant.saved-number": "Saved to Documents",
   "assistant.unsaved-number": "Taken back. It isn't in Documents.",
   "assistant.check-number": "Check it before you save. You can change it here.",
-  "assistant.heard-number": "I wrote your words as a number.",
+  "assistant.compare-number": "Compare it with your words above.",
   "assistant.show-number": "Show",
   "assistant.show-number-of": "Show the number: {name}",
   "assistant.your-numbers": "Your saved numbers",

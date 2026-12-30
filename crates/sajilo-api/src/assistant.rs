@@ -289,8 +289,8 @@ dto! {
         LogWater { glasses: i32, ml: u32 },
         SaveNumber {
             number: AssistantNumber,
-            /// Its figures aren't in the request as they stand here: they were
-            /// said in words, so the card asks for a look at them.
+            /// It isn't in the request as it stands here, or something beside
+            /// it there was left out: the card asks for a look at it.
             check: bool,
         },
     }

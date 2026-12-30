@@ -8,9 +8,11 @@
       "calls": [
         {
           "args": {
-            "change": "42"
+            "quantity": "42",
+            "side": "bought",
+            "symbol": "NIMBBL"
           },
-          "name": "radio_volume"
+          "name": "record_trade"
         }
       ],
       "word": ""
@@ -29,8 +31,7 @@
       "calls": [
         {
           "args": {
-            "new_date": "त्यस पछि = after",
-            "title": "plan"
+            "title": "त्यस पछि"
           },
           "name": "change_plan"
         }
@@ -176,10 +177,8 @@
     "the closest": {
       "calls": [
         {
-          "args": {
-            "action": "pause"
-          },
-          "name": "stopwatch"
+          "args": {},
+          "name": "stop_radio"
         }
       ],
       "word": ""
@@ -281,9 +280,10 @@
       "calls": [
         {
           "args": {
-            "item": "corn"
+            "kind": "phone",
+            "name": "को"
           },
-          "name": "get_price"
+          "name": "find_contact"
         }
       ],
       "word": ""
@@ -339,7 +339,7 @@
     "sounding like भनेको के बने": {
       "calls": [],
       "sure": 0.614,
-      "word": "none"
+      "word": "unclear"
     },
     "sounding like भनेको के भनि": {
       "calls": [],

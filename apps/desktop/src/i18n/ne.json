@@ -2189,7 +2189,7 @@
   "assistant.saved-number": "कागजातमा सेभ भयो",
   "assistant.unsaved-number": "फिर्ता लिइयो। यो कागजातमा छैन।",
   "assistant.check-number": "सेभ गर्नुअघि एक पटक हेर्नुहोस्। यहीँ मिलाउन सकिन्छ।",
-  "assistant.heard-number": "तपाईंले भनेको कुरा नम्बरमा लेखेको हो।",
+  "assistant.compare-number": "माथि तपाईंले भनेको कुरासँग दाँज्नुहोस्।",
   "assistant.show-number": "देखाउने",
   "assistant.show-number-of": "नम्बर देखाउने: {name}",
   "assistant.your-numbers": "तपाईंका सेभ गरेका नम्बर",

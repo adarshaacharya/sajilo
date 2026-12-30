@@ -1,0 +1,225 @@
+{
+  "bhai ko citizenship number 55-01-74-02213 save gardeu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "bhai ko citizenship number",
+            "number": "55017402213"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "esewa ko pin 7340 ho yaad garnu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "esewa ko pin",
+            "number": "7340"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "gas cylinder ko customer number NP-20417 ho lekhera rakha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "gas cylinder ko customer number",
+            "number": "NP-20417"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "global ime bank account 0701010009921 yo rakha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "global ime bank account",
+            "number": "0701010009921"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "khanepani office ko number kati ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "kind": "phone",
+            "name": "khanepani office"
+          },
+          "name": "find_contact"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero pan number k thiyo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "document": "pan"
+          },
+          "name": "find_document"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero passport ko number 09847261 ho note garideu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "passport ko number",
+            "number": "09847261"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "my car number plate is bagmati 01 029 cha 4417, keep it": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "car number plate",
+            "number": "4417"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "national id 834-551-207-6 rakhideu hai": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "national id",
+            "number": "8345512076"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ncell ko puk code 48820317 save": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "ncell ko puk code",
+            "number": "48820317"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "save my driving licence number 01-06-00745521": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "driving licence number",
+            "number": "01-06-00745521"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "घरको वाइफाइको पासवर्ड आठ आठ सात सात एक एक दुई दुई": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "घरको वाइफाइको पासवर्ड",
+            "number": "88771122"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "जीमेलको पासवर्ड himalaya@2080 हो सेभ गरिदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "जीमेलको पासवर्ड",
+            "number": "himalaya@2080"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "नागरिकता नम्बर तीन एक शून्य दुई सात पाँच नौ राखिदेऊ न": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "नागरिकता नम्बर",
+            "number": "3102759"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो प्यान नम्बर पाँच शून्य एक आठ आठ दुई तीन शून्य चार हो सेभ गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "प्यान नम्बर",
+            "number": "501882304"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "लाइसेन्स नम्बर ०२-०१-००३३४४५५ सेभ गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "लाइसेन्स नम्बर",
+            "number": "02-01-00334455"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

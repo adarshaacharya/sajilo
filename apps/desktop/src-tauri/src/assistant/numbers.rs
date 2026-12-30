@@ -83,12 +83,13 @@ const SPELLED: [&[&str]; 10] = [
     &["नौ", "nine"],
 ];
 
-/// `number`, which the model copied from `request`, as it stands there, and
-/// whether it was found. One said in words is only compared with them.
-pub fn as_said(request: &str, number: &str) -> (String, bool) {
+/// `number`, which the model copied from `request` under `label`, as it stands
+/// there, and whether that is surely all of it. One said in words is only
+/// compared with them.
+pub fn as_said(request: &str, label: &str, number: &str) -> (String, bool) {
     let number = to_ascii_digits(number.trim());
-    if let Some(written) = written(request, &number) {
-        return (written, true);
+    if let Some((at, written)) = written(request, &number) {
+        return (written, !left_out(&request[..at], label));
     }
     let bare: String = bare(&number).map(|(_, c)| c).collect();
     let mut near: Vec<(usize, String)> = Vec::new();
@@ -127,7 +128,7 @@ fn bare(text: &str) -> impl Iterator<Item = (usize, char)> {
 
 /// The part of `request` that is `number`, to the ends of its words. When the
 /// model left letters out, by the figures alone.
-fn written(request: &str, number: &str) -> Option<String> {
+fn written(request: &str, number: &str) -> Option<(usize, String)> {
     let wanted: Vec<char> = bare(number).map(|(_, c)| c).collect();
     if wanted.is_empty() {
         return None;
@@ -138,7 +139,7 @@ fn written(request: &str, number: &str) -> Option<String> {
         .copied()
         .filter(|(_, c)| c.is_ascii_digit())
         .collect();
-    let found = |among: &[(usize, char)]| -> Vec<String> {
+    let found = |among: &[(usize, char)]| -> Vec<(usize, String)> {
         among
             .windows(wanted.len())
             .filter(|some| some.iter().map(|(_, c)| c).eq(&wanted))
@@ -151,7 +152,7 @@ fn written(request: &str, number: &str) -> Option<String> {
     let mut places = found(&all);
     if places.is_empty() && wanted.iter().all(char::is_ascii_digit) {
         places = found(&figures);
-        places.retain(|place| {
+        places.retain(|(_, place)| {
             place
                 .split(|c: char| !c.is_alphabetic())
                 .all(|letters| letters.chars().count() <= LONGEST_BETWEEN)
@@ -161,13 +162,24 @@ fn written(request: &str, number: &str) -> Option<String> {
     // The shortest: one that is a word of its own before a part of a longer.
     places
         .into_iter()
-        .min_by_key(String::len)
-        .map(|place| to_ascii_digits(&place))
+        .min_by_key(|(_, place)| place.len())
+        .map(|(at, place)| (at, to_ascii_digits(&place)))
 }
 
-/// `text` between two places, with what is written onto it: `sunaulo#4521`,
+/// Whether a word stands between the last one of `label` and the number, which
+/// the model put in neither: the letters a number plate begins with.
+fn left_out(before: &str, label: &str) -> bool {
+    let label = sound_words(label);
+    let before = sound_words(before);
+    before
+        .iter()
+        .rposition(|word| label.contains(word))
+        .is_some_and(|last| last + 1 < before.len())
+}
+
+/// Where the word begins, and `text` between two places, with what is written onto it: `sunaulo#4521`,
 /// but not `no.4521` or the ending in `४५२१को`.
-fn whole_words(text: &str, first: usize, last: usize) -> String {
+fn whole_words(text: &str, first: usize, last: usize) -> (usize, String) {
     let onto = |c: char| c.is_ascii_graphic() && !matches!(c, '.' | ':' | '=' | '(' | '"' | '\'');
     let before: usize = text[..first]
         .chars()
@@ -184,9 +196,8 @@ fn whole_words(text: &str, first: usize, last: usize) -> String {
             || text[last..].chars().next().map_or(0, char::len_utf8),
             |(at, c)| at + c.len_utf8(),
         );
-    text[first - before..last + after]
-        .trim_end_matches([',', ';', '?', '!', ')'])
-        .to_owned()
+    let word = text[first - before..last + after].trim_end_matches([',', ';', '?', '!', ')']);
+    (first - before, word.to_owned())
 }
 
 /// Every row of figures said one by one, in figures. "छ" at the end is a six
@@ -393,22 +404,37 @@ mod tests {
             ("स्कुटर १ प ९०२ हो", "1 Pa 902", "1 Pa 902"),
             ("id 20 ani 203 ho", "203", "203"),
         ] {
-            assert_eq!(as_said(request, copied).0, number, "{request}");
+            assert_eq!(as_said(request, "", copied).0, number, "{request}");
         }
-        assert!(as_said("pan 60231", "60231").1);
-        assert!(!as_said("स्कुटर १ प ९०२ हो", "1 Pa 902").1);
-        assert!(!as_said("pan 60231", "60237").1, "not what was said");
+        assert!(as_said("pan 60231", "pan", "60231").1);
+        assert!(!as_said("स्कुटर १ प ९०२ हो", "स्कुटर", "1 Pa 902").1);
+        assert!(!as_said("pan 60231", "pan", "60237").1, "not what was said");
+    }
+
+    #[test]
+    fn a_word_the_model_left_out_is_looked_at() {
+        let whole = |request, label| as_said(request, label, "1902").1;
+        assert!(whole(
+            "mero scooter ko number 1 pa 902 ho",
+            "scooter ko number"
+        ));
+        assert!(!whole(
+            "mero scooter ko number ga 1 pa 902 ho",
+            "scooter ko number"
+        ));
+        assert!(whole("1902 ho mero locker number", "locker number"));
+        assert!(whole("yo 1902 rakha", "PIN"), "nothing to tell it by");
     }
 
     #[test]
     fn figures_far_apart_are_not_one_number() {
         let request = "5 gate samma 300 tirnu cha";
-        assert_eq!(as_said(request, "5300"), ("5300".to_owned(), false));
+        assert_eq!(as_said(request, "", "5300"), ("5300".to_owned(), false));
     }
 
     #[test]
     fn a_number_said_in_words_is_compared_with_them() {
-        let said = |request, copied| as_said(request, copied);
+        let said = |request, copied| as_said(request, "", copied);
         let request = "मिटर नम्बर नौ सात शून्य पाँच चार हो";
         assert_eq!(said(request, "97054"), ("97054".into(), true));
         assert_eq!(said(request, "970544"), ("97054".into(), false));

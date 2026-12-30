@@ -1,0 +1,338 @@
+{
+  "aama ko citizenship number 6612 ho halideu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "aama ko citizenship number",
+            "number": "6612"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "baba ko passport number PA0456712 save gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "baba ko passport number",
+            "number": "PA0456712"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "beema policy number LIC-7745120 ho yo save gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "beema policy number",
+            "number": "LIC-7745120"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bijuli ko customer id 014.22.187 yaad gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "bijuli ko customer id",
+            "number": "01422187"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bluebook number lu 1 cha 2290 rakhnu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "bluebook number",
+            "number": "12290"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "citizenship no 45-02-71-00936 rakhideu na": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "citizenship no",
+            "number": "45-02-71-00936"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "khanepani ko grahak number 88213 save garideu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "khanepani ko grahak number",
+            "number": "88213"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "license number 03-06-00482913 ho hai yo pani rakha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "license number",
+            "number": "03-06-00482913"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero bike ko number ba pra 02 041 pa 7788 ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "bike ko number",
+            "number": "02 041 pa 7788"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero demat number 1301120000458823 ho save": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "demat number",
+            "number": "1301120000458823"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero nagarikta number 27-01-75-04821 ho save garideu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "nagarikta number",
+            "number": "27017504821"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero symbol number 2083 1145 ho": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "symbol number",
+            "number": "20831145"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "nabil bank ko khata number 1510017500482 ho hai save gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "nabil bank ko khata number",
+            "number": "1510017500482"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "office ko wifi password namaste99 ho hai birsinchu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "office ko wifi password",
+            "number": "namaste99"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "remember my locker number is 317": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "locker number",
+            "number": "317"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "wifi ko password sunaulo#4521 ho rakhideu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "wifi ko password",
+            "number": "4521"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "worldlink ko username ram_ktm45 ho save gara na": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "worldlink ko user",
+            "number": "ram_ktm45"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "प्यान नम्बर छ शून्य दुई तीन एक नौ आठ चार सात सेभ गर्देऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "प्यान नम्बर",
+            "number": "6023198477"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "बिजुलीको मिटर नम्बर चार दुई शून्य नौ छ हो है": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "बिजुलीको मिटर नम्बर",
+            "number": "42096"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "बैंक खाता नम्बर शून्य दुई आठ शून्य पाँच एक सात तीन नोट गरिदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "बैंक खाता नम्बर",
+            "number": "02805173"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो नागरिकता नम्बर दुई सय दुई हो कृपया हालिदिनु त": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "नागरिकता नम्बर",
+            "number": "202"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो पासपोर्ट नम्बर एक एक दुई चार शून्य नौ सात पाँच हो": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "पासपोर्ट नम्बर",
+            "number": "11240975"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो राष्ट्रिय परिचयपत्र नम्बर ५१२३४५६७८९ सुरक्षित गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "राष्ट्रिय परिचयपत्र नम्बर",
+            "number": "5123456789"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो सिम नम्बर नौ आठ चार एक दुई दुई तीन तीन चार चार हो सेभ गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "सिम नम्बर",
+            "number": "9841223344"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

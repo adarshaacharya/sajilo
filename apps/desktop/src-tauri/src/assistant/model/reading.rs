@@ -571,11 +571,12 @@ fn see_number(call: &Call, request: &Request) -> Meant {
 
 /// The number itself is taken from the request, not from the model.
 fn save_number(call: &Call, request: &Request) -> Option<Meant> {
-    let (number, found) = numbers::as_said(request.text, &call.text("number")?);
+    let label = call.text("label").unwrap_or_default();
+    let (number, sure) = numbers::as_said(request.text, &label, &call.text("number")?);
     Some(Meant::SaveNumber {
-        label: call.text("label").unwrap_or_default(),
+        label,
         number,
-        check: !found,
+        check: !sure,
     })
 }
 
