@@ -362,35 +362,7 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
                 change: AssistantChange::SavePlan { plan, check },
             }])
         }
-        Meant::MovePlan { title, to } => {
-            let title = named(&title)?;
-            let moves: Vec<AssistantAction> = plans_called(plans, &title)
-                .into_iter()
-                .filter_map(|plan| {
-                    let days = match to {
-                        MoveTo::By(length) => moved_by(plan.date, today, length),
-                        MoveTo::On(date) => moved_to(plan.date, today, date),
-                    };
-                    (!days.is_empty()).then(|| AssistantAction::Change {
-                        change: AssistantChange::MovePlan {
-                            moving: AssistantMove {
-                                id: plan.id.clone(),
-                                title: plan.title.clone(),
-                                time: plan.time,
-                                date: plan.date,
-                                days,
-                            },
-                        },
-                    })
-                })
-                .collect();
-            if moves.is_empty() {
-                // It repeats, is done, or is on that day already: no card can
-                // move it, and its own page shows why.
-                return look(see_plan(title, plans, today)?);
-            }
-            Ok(moves)
-        }
+        Meant::MovePlan { title, to } => move_plan(named(&title)?, to, plans, today),
         Meant::RemovePlan { title, on } => remove(named(&title)?, on, plans, today),
         Meant::TickPlan { title, on } => tick(named(&title)?, on, plans, today),
         Meant::AddNote { text, to } => add_note(&text, to, notes),
@@ -428,6 +400,42 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
             said,
         } => look(numbers::saved(document, person.as_deref(), &said, kept)),
     }
+}
+
+/// A card for each plan by that name that can go there.
+fn move_plan(
+    title: String,
+    to: MoveTo,
+    plans: &[DayPlan],
+    today: NepaliDate,
+) -> Result<Vec<AssistantAction>, Refused> {
+    let moves: Vec<AssistantAction> = plans_called(plans, &title)
+        .into_iter()
+        .filter_map(|plan| {
+            let days = match to {
+                MoveTo::By(length) => moved_by(plan.date, today, length),
+                MoveTo::On(date) => moved_to(plan.date, today, date),
+            };
+            (!days.is_empty()).then(|| AssistantAction::Change {
+                change: AssistantChange::MovePlan {
+                    moving: AssistantMove {
+                        id: plan.id.clone(),
+                        title: plan.title.clone(),
+                        time: plan.time,
+                        date: plan.date,
+                        days,
+                    },
+                },
+            })
+        })
+        .collect();
+    if moves.is_empty() {
+        // It repeats, is done, or is on that day already: no card can move
+        // it, and its own page shows why.
+        let look = see_plan(title, plans, today)?;
+        return Ok(vec![AssistantAction::Look { look }]);
+    }
+    Ok(moves)
 }
 
 /// A card for each thing it can be; or that it is so already; or, where there

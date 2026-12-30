@@ -489,19 +489,6 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "fund_nav" => FUNDS,
         "list_ipos" => IPOS,
         "ipo_result" => IPO_RESULTS,
-        "follow_item" => match call.text("kind")?.as_str() {
-            "share" => SHARES,
-            "fund" => FUNDS,
-            "coin" => CRYPTO,
-            "currency" => FOREX,
-            "vegetable" => VEGETABLES,
-            "station" => "/radio",
-            "newspaper" => "/news",
-            "place" => "/weather",
-            "clock" => "/tools?tab=clock",
-            "rashi" | "sign" => "/rashifal",
-            _ => return None,
-        },
         "get_weather" => "/weather",
         "get_rashifal" => "/rashifal",
         "play_radio" | "stop_radio" | "radio_volume" => "/radio",
@@ -517,6 +504,38 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "calc_interest" => "/tools?tab=interest",
         "stopwatch" => "/tools?tab=stopwatch",
         "water_today" => return Some(Meant::Shows(AssistantLook::Water)),
+        "follow_item" | "pause_reminders" | "change_setting" | "arrange_screen" => {
+            page_to_change(call)?
+        }
+        _ => return None,
+    };
+    // What Sajilo can change of itself, it offers to; the rest is on the page.
+    Some(match changes::wanted(call, request.text) {
+        Some((wanted, check)) => Meant::ChangeSetting {
+            wanted,
+            check,
+            page: page.to_owned(),
+        },
+        None => open(page),
+    })
+}
+
+/// Where something about Sajilo itself is changed by hand.
+fn page_to_change(call: &Call) -> Option<&'static str> {
+    Some(match call.name.as_str() {
+        "follow_item" => match call.text("kind")?.as_str() {
+            "share" => SHARES,
+            "fund" => FUNDS,
+            "coin" => CRYPTO,
+            "currency" => FOREX,
+            "vegetable" => VEGETABLES,
+            "station" => "/radio",
+            "newspaper" => "/news",
+            "place" => "/weather",
+            "clock" => "/tools?tab=clock",
+            "rashi" | "sign" => "/rashifal",
+            _ => return None,
+        },
         "pause_reminders" if call.is("what", "all") => "/settings/notifications",
         "pause_reminders" => "/focus",
         "change_setting" => match call.text("setting")?.as_str() {
@@ -530,15 +549,6 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         },
         "arrange_screen" => "/settings?tab=modules",
         _ => return None,
-    };
-    // What Sajilo can change of itself, it offers to; the rest is on the page.
-    Some(match changes::wanted(call, request.text) {
-        Some((wanted, check)) => Meant::ChangeSetting {
-            wanted,
-            check,
-            page: page.to_owned(),
-        },
-        None => open(page),
     })
 }
 
