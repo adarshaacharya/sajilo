@@ -107,8 +107,8 @@ function Get({
   if (control.parts.download === "noSpace") return <NoSpace control={control} part={part} />;
   return (
     <div>
-      <Agree control={control} />
-      <MainButton onClick={() => control.get(part)}>{t("assistant.download")}</MainButton>
+      <Agree />
+      <MainButton onClick={() => control.get(part, true)}>{t("assistant.download")}</MainButton>
       <Note>
         {size !== null && (
           <span aria-live="polite">

@@ -2253,7 +2253,7 @@
   "assistant.try-keys": "Try them now.",
   "assistant.change-keys": "Change keys",
   "assistant.a-holiday": "{name}, a holiday",
-  "assistant.agree": "I agree to the {terms}",
+  "assistant.agree": "By downloading, you agree to the {terms}.",
   "assistant.terms": "terms and privacy",
   "assistant.download": "Download Sajilo Assistant",
   "assistant.download-rest": "Download the rest",

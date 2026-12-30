@@ -180,9 +180,9 @@ async fn with_parts(with: impl FnOnce(&Arc<Parts>) -> Result<()> + Send + 'stati
         .map_err(|error| error.to_string())?
 }
 
-/// Downloads one part, or whatever is missing. `agreed` says the terms and
-/// privacy page was ticked just now; without that, or an earlier tick,
-/// nothing is downloaded.
+/// Downloads one part, or whatever is missing. `agreed` says the button
+/// pressed just now says that it agrees to the terms and privacy page; without
+/// that, or an earlier one, nothing is downloaded.
 #[tauri::command]
 pub async fn assistant_parts_get(part: Option<AssistantPart>, agreed: bool) -> Result<()> {
     with_parts(move |parts| parts.get(part, agreed)).await

@@ -2253,7 +2253,7 @@
   "assistant.try-keys": "अहिले थिचेर हेर्नुहोस्।",
   "assistant.change-keys": "किहरू बदल्नुहोस्",
   "assistant.a-holiday": "{name}, सार्वजनिक बिदा",
-  "assistant.agree": "म {terms} मा सहमत छु",
+  "assistant.agree": "डाउनलोड गर्दा तपाईं {terms}मा सहमत हुनुहुन्छ।",
   "assistant.terms": "सर्त र गोपनीयता",
   "assistant.download": "Sajilo Assistant डाउनलोड",
   "assistant.download-rest": "बाँकी डाउनलोड",
