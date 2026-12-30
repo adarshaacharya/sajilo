@@ -19,6 +19,12 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true' && inputs.arch != ''
       shell: bash
       run: rustup target add ${{ inputs.arch == 'arm64' && 'aarch64' || inputs.arch }}-apple-darwin
+    # Visual Studio's headers refuse the older one that is on the runner. The
+    # version llama.cpp builds its own Windows release with.
+    - name: Install Clang
+      if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+      shell: bash
+      run: choco upgrade llvm --version=22.1.8 --allow-downgrade -y --no-progress
     - name: Build them
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
