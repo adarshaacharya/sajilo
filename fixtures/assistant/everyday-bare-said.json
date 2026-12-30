@@ -253,7 +253,7 @@
     },
     "sounding like अ": {
       "calls": [],
-      "sure": 0.924,
+      "sure": 0.925,
       "word": "none"
     }
   },
@@ -269,12 +269,12 @@
     },
     "sounding like को माँ": {
       "calls": [],
-      "sure": 0.841,
+      "sure": 0.834,
       "word": "unclear"
     },
     "sounding like खो मा": {
       "calls": [],
-      "sure": 0.958,
+      "sure": 0.957,
       "word": "unclear"
     },
     "the closest": {
@@ -323,32 +323,32 @@
     },
     "sounding like बनेको के भने": {
       "calls": [],
-      "sure": 0.937,
+      "sure": 0.929,
       "word": "unclear"
     },
     "sounding like भनेको कि भने": {
       "calls": [],
-      "sure": 0.949,
+      "sure": 0.944,
       "word": "unclear"
     },
     "sounding like भनेको की भने": {
       "calls": [],
-      "sure": 0.884,
+      "sure": 0.875,
       "word": "unclear"
     },
     "sounding like भनेको के बने": {
       "calls": [],
-      "sure": 0.611,
+      "sure": 0.614,
       "word": "none"
     },
     "sounding like भनेको के भनि": {
       "calls": [],
-      "sure": 0.888,
+      "sure": 0.879,
       "word": "unclear"
     },
     "sounding like भनेको के भनी": {
       "calls": [],
-      "sure": 0.558,
+      "sure": 0.535,
       "word": "unclear"
     },
     "the closest": {
@@ -386,7 +386,7 @@
     },
     "sounding like ल ठीक च": {
       "calls": [],
-      "sure": 0.859,
+      "sure": 0.851,
       "word": "none"
     }
   },

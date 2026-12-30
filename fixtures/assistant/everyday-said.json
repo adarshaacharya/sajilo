@@ -532,10 +532,6 @@
       "word": "unclear"
     },
     "in Devanagari": {
-      "calls": [],
-      "word": "none"
-    },
-    "the closest": {
       "calls": [
         {
           "args": {
@@ -626,14 +622,6 @@
   },
   "kati baje ho": {
     "first": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "in Devanagari": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "the closest": {
       "calls": [
         {
           "args": {
