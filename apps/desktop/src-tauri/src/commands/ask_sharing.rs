@@ -1,19 +1,19 @@
 //! Sends questions to the assistant that teach its models, once a day.
 //!
-//! **Switched off.** There is no [`server`] in a released build, and without
-//! one nothing is kept, sent or offered to be deleted. It gets an address in
-//! the same release as a privacy page and a terms page that say what is sent.
-//! A development build sends to the one it is told:
+//! Always on for whoever has the assistant, as the terms they agreed to for it
+//! say. The first release with the assistant must not come before the privacy
+//! and terms pages that say so, and `apps/questions/` has to be deployed.
+//!
+//! A development build keeps and sends nothing, unless it is told where to:
 //!
 //! ```sh
 //! cd apps/questions && bun run dev
 //! SAJILO_QUESTIONS_SERVER=http://localhost:8787 bun run tauri dev
 //! ```
 //!
-//! With a server, it is still only for who agreed to the terms, has the
-//! assistant, and didn't switch the daily count off back when that had a
-//! switch. What may go is decided in [`sajilo_core::sharing`], and what waits is
-//! in [`crate::assistant::sharing`].
+//! The switch the daily count once had doesn't matter here: whoever has the
+//! assistant agreed to this for it, and later. What may go is decided in
+//! [`sajilo_core::sharing`], and what waits is in [`crate::assistant::sharing`].
 
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -22,14 +22,11 @@ use sajilo_api::assistant::{AssistantAction, AssistantReply};
 use sajilo_core::focus::Language;
 use sajilo_providers::HttpClient;
 use serde::Serialize;
-use serde_json::json;
 use tauri::{AppHandle, Manager, Wry};
 
-use super::{assistant, telemetry};
+use super::assistant;
 use crate::assistant::engine;
 use crate::assistant::sharing::{Ending, Outbox, Ready, Said, Turn, Turns};
-
-type Result<T> = std::result::Result<T, String>;
 
 const SOURCE_NAME: &str = "Sajilo shared questions";
 /// Outside the folder that follows a Windows account around.
@@ -39,25 +36,25 @@ static TURNS: Mutex<Turns> = Mutex::new(Turns::new());
 /// The last spoken request, until it is asked.
 static HEARD: Mutex<Option<(String, Option<Vec<f32>>)>> = Mutex::new(None);
 static OUTBOX: OnceLock<Mutex<Outbox>> = OnceLock::new();
-/// One at a time, so what is to be deleted can't be overtaken by a batch that
-/// was on its way.
+/// One at a time, so that nothing is sent twice.
 static SENDING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// Where questions go.
+/// Where questions go: nowhere, unless it was told.
 #[cfg(debug_assertions)]
 fn server() -> Option<String> {
     std::env::var("SAJILO_QUESTIONS_SERVER").ok()
 }
 
-/// Where questions go: nowhere yet.
+/// Where questions go.
 #[cfg(not(debug_assertions))]
-const fn server() -> Option<String> {
-    None
+#[allow(clippy::unnecessary_wraps)] // as in a development build
+fn server() -> Option<String> {
+    Some("https://sajilo-questions.adarshx.workers.dev".to_owned())
 }
 
 /// Whether what is asked here is shared.
-fn shares(app: &AppHandle<Wry>) -> bool {
-    server().is_some() && assistant::agreed() && assistant::understands() && telemetry::enabled(app)
+fn shares() -> bool {
+    server().is_some() && assistant::agreed() && assistant::understands()
 }
 
 fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -75,8 +72,8 @@ fn today() -> NaiveDate {
 }
 
 /// A request was spoken, and is likely asked next.
-pub fn heard(app: &AppHandle<Wry>, text: &str, sound: Option<Vec<f32>>) {
-    if shares(app) {
+pub fn heard(text: &str, sound: Option<Vec<f32>>) {
+    if shares() {
         *lock(&HEARD) = Some((text.trim().to_owned(), sound));
     }
 }
@@ -87,7 +84,7 @@ pub fn asked(app: &AppHandle<Wry>, request: &str, names: impl FnOnce() -> Vec<St
     let heard = lock(&HEARD)
         .take()
         .filter(|(text, _)| text == request.trim());
-    if !shares(app) {
+    if !shares() {
         return;
     }
     let model = engine().map(crate::assistant::Engine::name);
@@ -136,7 +133,7 @@ fn keep(app: &AppHandle<Wry>, over: impl IntoIterator<Item = Turn>) {
     }
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        if !shares(&app) {
+        if !shares() {
             return;
         }
         let Some(outbox) = outbox(&app) else {
@@ -167,24 +164,6 @@ pub fn stopped(app: &AppHandle<Wry>) {
     }
 }
 
-/// Whether anything was shared, or waits to be.
-pub fn has_shared(app: &AppHandle<Wry>) -> bool {
-    outbox(app).is_some_and(|outbox| lock(outbox).has_shared())
-}
-
-/// Deletes what was shared: at once here, and on the server too unless it can't
-/// be reached now. Then it is `false`, and tried again every hour.
-#[tauri::command]
-pub async fn assistant_forget(app: AppHandle<Wry>) -> Result<bool> {
-    lock(&TURNS).close();
-    let (Some(server), Some(outbox)) = (server(), outbox(&app)) else {
-        return Err("Nothing is shared.".to_owned());
-    };
-    lock(outbox).forget()?;
-    let _one = SENDING.lock().await;
-    Ok(forget_there(&server, outbox).await)
-}
-
 /// Sends what is due. Called after launch and every hour: what couldn't be sent
 /// is tried again then.
 pub async fn send(app: &AppHandle<Wry>) {
@@ -192,8 +171,7 @@ pub async fn send(app: &AppHandle<Wry>) {
         return;
     };
     let _one = SENDING.lock().await;
-    forget_there(&server, outbox).await;
-    if shares(app) {
+    if shares() {
         let about = About {
             version: app.package_info().version.to_string(),
             language: match crate::prefs::language(app) {
@@ -220,20 +198,6 @@ struct Batch<'a> {
     ready: Ready,
     #[serde(flatten)]
     about: &'a About,
-}
-
-/// Whether the server has nothing left to forget.
-async fn forget_there(server: &str, outbox: &Mutex<Outbox>) -> bool {
-    loop {
-        let Some(sender) = lock(outbox).to_forget() else {
-            return true;
-        };
-        let body = json!({ "sender": sender });
-        if post(server, "forget", None, body.to_string().into()).await != Said::Taken {
-            return false;
-        }
-        lock(outbox).forgotten(&sender);
-    }
 }
 
 /// Hands back what the server said to each part.
@@ -330,13 +294,6 @@ mod tests {
         let said = send_there(&server, &outbox, &about, today()).await;
         assert_eq!(said, [Said::Taken; 3]);
         assert!(holds("arrived") && !holds("batch") && !holds("clips"));
-        assert!(lock(&outbox).has_shared());
-
-        lock(&outbox).forget().unwrap();
-        assert!(!forget_there("http://127.0.0.1:9", &outbox).await);
-        assert!(holds("forget"));
-        assert!(forget_there(&server, &outbox).await);
-        assert!(!lock(&outbox).has_shared());
         std::fs::remove_dir_all(folder).unwrap();
     }
 }

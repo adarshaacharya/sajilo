@@ -68,7 +68,7 @@ fn a_private_question_is_never_written_down() {
         names: vec!["Zorvek".to_owned()],
         ..spoken("zorvek ko mausam", &["get_weather"])
     };
-    let outbox = with(
+    with(
         &folder,
         [
             spoken("bholi 5 baje phone garnu", &["add_plan"]),
@@ -78,7 +78,6 @@ fn a_private_question_is_never_written_down() {
             named,
         ],
     );
-    assert!(!outbox.has_shared());
     assert!(!folder.0.exists());
 }
 
@@ -208,7 +207,7 @@ fn questions_to_two_models_go_apart() {
 }
 
 #[test]
-fn deleting_empties_this_computer_and_is_remembered_until_the_server_has_done_it() {
+fn removing_the_assistant_empties_this_computer() {
     let folder = Folder::new();
     let mut outbox = with(&folder, [spoken(WEATHER, &["get_weather"])]);
     let ready = outbox.batch(day(20)).unwrap();
@@ -217,21 +216,12 @@ fn deleting_empties_this_computer_and_is_remembered_until_the_server_has_done_it
         day(20),
         as_file,
     );
-    outbox.forget().unwrap();
+    outbox.clear().unwrap();
     assert!(!folder.holds("mausam"));
     assert_eq!(folder.clips(), 0);
     // An answer to the batch that was on its way changes nothing.
     outbox.batch_was(&ready.batch, Said::Taken, day(20));
     assert_eq!(outbox.clip(day(20)), None);
-
-    let mut outbox = folder.outbox();
-    assert!(outbox.has_shared());
-    // Under another id, and not joined to the old one.
-    outbox.add(turn(WEATHER, &["get_weather"]), day(21), as_file);
-    assert_ne!(outbox.batch(day(21)).unwrap().sender, ready.sender);
-    assert_eq!(outbox.to_forget(), Some(ready.sender.clone()));
-    outbox.forgotten(&ready.sender);
-    assert_eq!(folder.outbox().to_forget(), None);
 }
 
 #[test]

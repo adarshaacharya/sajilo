@@ -153,13 +153,12 @@ fn hears() -> bool {
 /// Whether this build has an assistant, and what it can do. The button, the
 /// setting and the window's microphone show only by this.
 #[tauri::command]
-pub fn assistant_info(app: AppHandle<Wry>) -> Option<AssistantInfo> {
+pub fn assistant_info() -> Option<AssistantInfo> {
     engine().map(|engine| AssistantInfo {
         ready: understands(),
         hears: hears(),
         speaks: speaks(),
         stand_in: engine.is_stand_in(),
-        shared: ask_sharing::has_shared(&app),
         build: option_env!("SAJILO_TRY_BUILD").map(str::to_owned),
     })
 }
@@ -356,10 +355,7 @@ fn end_listening(end: End) -> bool {
 /// again cancels the one before. Says on `microphone` what it
 /// does meanwhile.
 #[tauri::command]
-pub async fn assistant_listen(
-    app: AppHandle<Wry>,
-    microphone: Channel<AssistantMicrophone>,
-) -> Result<AssistantHeard> {
+pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Result<AssistantHeard> {
     if !hears() {
         return Err("Hearing isn't on this computer.".to_owned());
     }
@@ -397,7 +393,7 @@ pub async fn assistant_listen(
     drop(listening);
     let heard: Heard = heard?;
     if let AssistantHeard::Words { text } = &heard.came_to {
-        ask_sharing::heard(&app, text, heard.sound);
+        ask_sharing::heard(text, heard.sound);
     }
     Ok(heard.came_to)
 }

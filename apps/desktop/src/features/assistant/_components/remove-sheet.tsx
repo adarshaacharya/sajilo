@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSettings } from "../../../shared/context/settings-context";
 import { api } from "../../../shared/lib/ipc";
 import type { AssistantPart } from "../../../types/api/AssistantPart";
 import type { AssistantParts } from "../../../types/api/AssistantParts";
-import { Sheet } from "./sheet";
 
 /** One part, or all of them. */
 export type Removing = AssistantPart | "everything";
@@ -39,7 +39,19 @@ export function RemoveSheet({
 }) {
   const { t } = useSettings();
   const [failed, setFailed] = useState(false);
+  const keep = useRef<HTMLButtonElement>(null);
   const [title, body] = words(removing, parts);
+
+  useEffect(() => {
+    keep.current?.focus();
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [onClose]);
 
   const remove = () => {
     // Nothing works without understanding, so removing it removes all.
@@ -49,13 +61,23 @@ export function RemoveSheet({
       .catch(() => setFailed(true));
   };
 
-  return (
-    <Sheet
-      title={t(title)}
-      onClose={onClose}
-      action={{ label: t("assistant.remove"), onPress: remove }}
-    >
-      {t(failed ? "assistant.failed" : body)}
-    </Sheet>
+  return createPortal(
+    <div className="assistant-sheet">
+      <div role="alertdialog" aria-modal="true" aria-label={t(title)}>
+        <h2 className="text-[15px] font-semibold">{t(title)}</h2>
+        <p className="text-[12px] leading-[18px] text-text-secondary">
+          {t(failed ? "assistant.failed" : body)}
+        </p>
+        <div className="mt-1 flex gap-2.5">
+          <button ref={keep} type="button" className="assistant-wide is-on" onClick={onClose}>
+            {t("assistant.keep")}
+          </button>
+          <button type="button" className="assistant-wide is-on text-negative" onClick={remove}>
+            {t("assistant.remove")}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

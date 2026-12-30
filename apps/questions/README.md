@@ -2,8 +2,8 @@
 
 A Cloudflare Worker that is to receive, once a day, the questions people asked
 the assistant, and the voice they asked with, to teach its models. **It isn't
-deployed, it has no database, and no released Sajilo sends anything.** That
-waits for a privacy page and a terms page that say so.
+deployed and has no database yet.** The app sends to it from the first release
+with the assistant, which waits for a privacy page and a terms page that say so.
 
 It is apart from `apps/telemetry/` on purpose: another database, and a random
 id of its own, so questions can't be joined to the usage counts.
@@ -47,8 +47,10 @@ batch came from.
 | 5xx, or none | Keep it and try the next hour, the same |
 | 400, 413, 422 | Throw it away; it will never be accepted |
 
-After `forget` the app has to take a new id and drop what waits, or a batch on
-its way would bring the old one back.
+Nothing in the app calls `forget`. It is there for someone who writes to ask,
+with the id in `questions/waiting.json` on their computer. If the app ever does
+call it, it has to take a new id and drop what waits, or a batch on its way
+would bring the old one back.
 
 ## Known limits
 
@@ -76,7 +78,7 @@ With that last one running, from the root of the repo:
 
 ```bash
 export SAJILO_QUESTIONS_SERVER=http://localhost:8787
-# keeps, sends and deletes two made-up questions with a clip each
+# keeps and sends two made-up questions with a clip each
 cargo test -p sajilo-desktop --features speech --lib -- --ignored a_day_with_a_real_server
 # or by hand: ask, close the window, start the app again
 cd apps/desktop && bun run tauri dev
@@ -89,6 +91,6 @@ Only a development build reads that variable.
 Not before the privacy and terms pages are live. Then once: `bunx wrangler d1
 create sajilo-questions`, its `database_id` into `wrangler.jsonc`, `bunx wrangler
 d1 migrations apply sajilo-questions --remote`, and `bunx wrangler deploy`.
-Its address goes into `server()` in the app's `commands/ask_sharing.rs`. The
+It has to answer at the address in the app's `commands/ask_sharing.rs`. The
 Mac's microphone text (`NSMicrophoneUsageDescription`) has to say that clips are
 used to teach the assistant.

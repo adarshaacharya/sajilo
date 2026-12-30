@@ -37,3 +37,5 @@ export async function openExternalLink(url: string) {
 }
 
 export const PRIVACY_URL = "https://sajilo.fyi/privacy.html";
+/** What the assistant is downloaded under. Links on to the privacy page. */
+export const TERMS_URL = "https://sajilo.fyi/terms";

@@ -199,8 +199,6 @@ struct Note {
     /// The last day a batch arrived, and the last the server wanted no more.
     arrived: Option<NaiveDate>,
     full: Option<NaiveDate>,
-    /// Senders the server is still to forget. Kept until it has.
-    forget: Vec<String>,
 }
 
 /// What the server said to a batch or a clip.
@@ -363,7 +361,7 @@ impl Outbox {
             .sender
             .get_or_insert_with(|| Uuid::new_v4().to_string())
             .clone();
-        // Not without it being written down: it couldn't be deleted later.
+        // Not without it being written down: trying again would store it twice.
         self.save().ok()?;
         self.note.batch.as_ref().map(|batch| Ready {
             sender,
@@ -434,28 +432,6 @@ impl Outbox {
         let saved = self.save();
         self.sweep();
         saved
-    }
-
-    /// Throws away what waits here, and has the server delete the rest. What is
-    /// asked from now on goes under another id.
-    pub fn forget(&mut self) -> Result<(), String> {
-        self.note.forget.extend(self.note.sender.take());
-        self.clear()
-    }
-
-    /// The first sender the server is still to forget.
-    pub fn to_forget(&self) -> Option<String> {
-        self.note.forget.first().cloned()
-    }
-
-    pub fn forgotten(&mut self, sender: &str) {
-        self.note.forget.retain(|other| other != sender);
-        let _ = self.save();
-    }
-
-    /// Whether there is anything to delete, here or on the server.
-    pub fn has_shared(&self) -> bool {
-        self.note.sender.is_some() || !self.note.waiting.is_empty() || !self.note.forget.is_empty()
     }
 }
 

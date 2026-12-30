@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
-import { openExternalLink, PRIVACY_URL } from "../../../shared/lib/external-link";
+import { openExternalLink, TERMS_URL } from "../../../shared/lib/external-link";
 import { useMotionEnabled } from "../../../shared/lib/motion";
 import type { PartsControl } from "../_lib/use-parts";
 
@@ -37,7 +37,7 @@ export function Agree({ control }: { control: PartsControl }) {
           className="underline underline-offset-2 hover:text-accent"
           onClick={(event) => {
             event.preventDefault();
-            openExternalLink(PRIVACY_URL);
+            openExternalLink(TERMS_URL);
           }}
         >
           {t("assistant.terms")}
