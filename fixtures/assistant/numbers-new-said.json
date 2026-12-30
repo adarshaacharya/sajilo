@@ -46,7 +46,7 @@
       "calls": [
         {
           "args": {
-            "label": "global ime bank account",
+            "label": "ime bank account",
             "number": "0701010009921"
           },
           "name": "save_number"

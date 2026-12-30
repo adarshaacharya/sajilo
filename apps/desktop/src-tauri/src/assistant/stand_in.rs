@@ -12,9 +12,10 @@ use std::time::Duration;
 
 use chrono::Days;
 use sajilo_api::assistant::{
-    AssistantBill, AssistantDocument, AssistantHeard, AssistantLook, AssistantMicrophone,
-    AssistantPart, AssistantPlan,
+    AssistantBill, AssistantDocument, AssistantHeard, AssistantList, AssistantLook,
+    AssistantMicrophone, AssistantPart, AssistantPlan, AssistantSettingName, AssistantValue,
 };
+use sajilo_api::rashifal::RashiSign;
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use sajilo_core::plan_move::Length;
@@ -22,6 +23,7 @@ use sajilo_core::planner::{PlanTime, Recurrence};
 
 use super::meant::{Meant, MoveTo, Understood};
 use super::model::voice::Voice;
+use super::own::Wanted;
 use super::parts::{Broke, Source};
 use super::steps::{Call, Part, Reading, Step};
 use super::{End, Ends, Engine, Hearing, Request, Result, Speaking};
@@ -267,7 +269,9 @@ fn understood(request: &str, today: NepaliDate) -> Result<Understood> {
             return Ok(Understood::Unsure(vec![open("/bazar"), open("/news")]));
         }
         _ => {
-            return Ok(a_number(&request).map_or(Understood::Unclear, Understood::Act));
+            return Ok(a_number(&request)
+                .or_else(|| a_setting(&request))
+                .map_or(Understood::Unclear, Understood::Act));
         }
     };
     Ok(Understood::Act(meant))
@@ -298,6 +302,79 @@ fn a_number(request: &str) -> Option<Meant> {
             said: "wifi password k ho".to_owned(),
         },
         _ => return None,
+    })
+}
+
+fn a_setting(request: &str) -> Option<Meant> {
+    let set = |name, to| vec![Wanted::Set { name, to }];
+    let theme = |choice: &str| {
+        set(
+            AssistantSettingName::Theme,
+            AssistantValue::Choice {
+                choice: choice.to_owned(),
+            },
+        )
+    };
+    let hour = |hour| PlanTime { hour, minute: 0 };
+    let (page, wanted) = match request {
+        "dark theme lai light ma change gara" | "थिम लाइट बनाऊ" => {
+            ("general", theme("light"))
+        }
+        "theme dark banau" | "थिम डार्क बनाऊ" => ("general", theme("dark")),
+        "make my working hours from 9 to 5" | "काम गर्ने समय ९ देखि ५ बनाऊ" => {
+            (
+                "focus",
+                set(
+                    AssistantSettingName::WorkHours,
+                    AssistantValue::Hours {
+                        from: hour(9),
+                        to: hour(17),
+                    },
+                ),
+            )
+        }
+        "radio lai tala ko tab ma rakha" | "रेडियो तलको ट्याबमा राख" => {
+            (
+                "modules",
+                vec![Wanted::Tab {
+                    route: "/radio".to_owned(),
+                    on_bar: true,
+                }],
+            )
+        }
+        "star mesh rashi" | "मेरो राशि मेष राख" => (
+            "general",
+            set(
+                AssistantSettingName::Rashi,
+                AssistantValue::Sign {
+                    sign: RashiSign::Mesh,
+                },
+            ),
+        ),
+        "remove nabil from my watchlist" => (
+            "general",
+            vec![Wanted::Pin {
+                list: AssistantList::Shares,
+                item: "NABIL".to_owned(),
+                pin: false,
+            }],
+        ),
+        "aaja ko page bata sun chandi hatau" => (
+            "modules",
+            [
+                AssistantSettingName::GoldCard,
+                AssistantSettingName::SilverCard,
+            ]
+            .into_iter()
+            .flat_map(|name| set(name, AssistantValue::Switch { on: false }))
+            .collect(),
+        ),
+        _ => return None,
+    };
+    Some(Meant::ChangeSetting {
+        wanted,
+        check: false,
+        page: format!("/settings?tab={page}"),
     })
 }
 

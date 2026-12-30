@@ -1,4 +1,5 @@
 import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
+import type { AssistantSetting } from "../../../types/api/AssistantSetting";
 import type { PlanTime } from "../../../types/api/PlanTime";
 import type { RashifalPeriod } from "../../../types/api/RashifalPeriod";
 import type { WeatherCondition } from "../../../types/api/WeatherCondition";
@@ -406,6 +407,14 @@ export const spoken = {
         ]
           .filter(Boolean)
           .join(" ")} पानी पिउनुभयो।`,
+  changeSetting: (setting: AssistantSetting) => {
+    if (setting.kind !== "set") return "यसो गरूँ?";
+    const { to } = setting;
+    if (to.kind !== "hours") return "यो सेटिङ बदलूँ?";
+    return `${clockWords(to.from)}देखि ${clockWords(to.to)}सम्म राखूँ?`;
+  },
+  changed: "हुन्छ, बदलेँ।",
+  already: "यो पहिल्यै यस्तै छ।",
   saved: "हुन्छ, सेभ गरेँ।",
   removed: "हुन्छ, हटाएँ।",
   ticked: "ठीक छ, यो काम सकियो।",

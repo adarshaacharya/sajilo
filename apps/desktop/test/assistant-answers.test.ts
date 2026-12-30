@@ -49,7 +49,7 @@ describe("a number or a site from the directory", () => {
 
   test("a name is the same said in English or in Nepali, in either script", () => {
     for (const [number, ...names] of [
-      ["100", "नेपाल पुलिस", "पुलिस", "nepal prahari", "prahari", "नेपाल प्रहरी"],
+      ["100", "नेपाल पुलिस", "पुलिस", "nepal prahari", "prahari", "प्रहरी", "नेपाल प्रहरी"],
       ["101", "फायर ब्रिगेड", "damkal", "दमकल"],
       ["102", "एम्बुलेन्स", "ambulance"],
       ["103", "ट्राफिक पुलिस", "traffic prahari", "ट्राफिक प्रहरी"],

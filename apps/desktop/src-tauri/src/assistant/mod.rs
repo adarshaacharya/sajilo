@@ -18,6 +18,7 @@ pub mod microphone;
 #[cfg(debug_assertions)]
 mod model;
 pub mod numbers;
+pub mod own;
 pub mod parts;
 #[cfg(debug_assertions)]
 mod stand_in;

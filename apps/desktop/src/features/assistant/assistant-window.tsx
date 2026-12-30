@@ -2,7 +2,6 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Icon, type IconName } from "../../shared/components/icon";
 import { useSettings } from "../../shared/context/settings-context";
 import { useAssistant, useAssistantParts } from "../../shared/lib/assistant";
-import type { Language } from "../../shared/lib/i18n";
 import { api } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
 import { placeName } from "../../shared/lib/places";
@@ -34,10 +33,12 @@ import { clocksOf } from "./_lib/clocks";
 import { DONE, nothing, SHOWN as ON_SCREEN, REFUSED, written } from "./_lib/found";
 import { Begun, KEY_LABELS } from "./_lib/keys";
 import { isAnswered, pageOf, screenName } from "./_lib/screens";
+import { settingText } from "./_lib/setting-text";
 import { spoken } from "./_lib/spoken";
 import { useDrag } from "./_lib/use-drag";
 import { useFitHeight } from "./_lib/use-fit-height";
 import { type Tells, useVoice } from "./_lib/use-voice";
+import { useWords, type Words } from "./_lib/use-words";
 
 /** Sent each time the window is brought up again, or, with true, when its
  * shortcut is pressed in it; see `commands::assistant::shortcut_pressed`. */
@@ -136,7 +137,8 @@ interface Request {
  * never is.
  */
 export function AssistantWindow() {
-  const { t, language } = useSettings();
+  const settings = useWords();
+  const { t } = settings;
   const info = useAssistant();
   const [step, setStep] = useState<Step>({ kind: "typing" });
   /** What the same request came to before this step. */
@@ -900,7 +902,7 @@ export function AssistantWindow() {
       case "choose": {
         const choices = step.actions.map((action, index) => ({
           id: String(index),
-          ...nameOf(action, t, language),
+          ...nameOf(action, settings),
           pick: () => void act(action),
         }));
         // Two close meanings are the whole question; the words in the bar
@@ -918,7 +920,7 @@ export function AssistantWindow() {
       case "perhaps": {
         const guess: Choice = {
           id: "guess",
-          ...nameOf({ kind: "look", look: step.look }, t, language),
+          ...nameOf({ kind: "look", look: step.look }, settings),
           pick: () => look(step.look),
         };
         return <Choices title={t("assistant.perhaps")} choices={quietly([guess])} />;
@@ -1070,14 +1072,9 @@ function isPageOrBill(actions: readonly AssistantAction[]): boolean {
   );
 }
 
-type TFn = ReturnType<typeof useSettings>["t"];
-
 /** What an action is, on a button that does it. */
-function nameOf(
-  action: AssistantAction,
-  t: TFn,
-  language: Language,
-): Pick<Choice, "label" | "note" | "icon"> {
+function nameOf(action: AssistantAction, words: Words): Pick<Choice, "label" | "note" | "icon"> {
+  const { t, language } = words;
   if (action.kind === "change") {
     const { change } = action;
     switch (change.kind) {
@@ -1120,6 +1117,8 @@ function nameOf(
         return { icon: "notes", label: t("assistant.log-water") };
       case "saveNumber":
         return { icon: "notes", label: t("assistant.save-number"), note: change.number.label };
+      case "changeSetting":
+        return { icon: "settings", label: settingText(change.setting, words).done };
     }
   }
   const { look } = action;

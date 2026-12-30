@@ -1,0 +1,397 @@
+{
+  "24 hour clock use gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "clock_format",
+            "value": "24h"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "Sajilo lai kalo banau": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {
+            "setting": "theme",
+            "value": "dark"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "Today bata silver ko card hatau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "silver"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "aankha ko break on gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "eye_break",
+            "value": "on"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "add bills to the tab bar": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "add",
+            "item": "bills"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "app nepali ma dekhau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "language",
+            "value": "nepali"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bholi chutti ho bhanne reminder off gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "holiday_reminder",
+            "value": "off"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "change the app to english": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "language",
+            "value": "english"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dark mode on gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "theme",
+            "value": "dark"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero kaam ko samaya 10 dekhi 6 baje samma": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "work_hours",
+            "value": "10:00-18:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero rashi simha ho, set gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "rashi",
+            "value": "simha"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "my office hours are 8 to 4, update it": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "work_hours",
+            "value": "8:00-16:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "notes lai tala bar ma rakha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "add",
+            "item": "notes"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "paani khane reminder banda gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "for": "until_resumed",
+            "what": "breaks"
+          },
+          "name": "pause_reminders"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "quiet hours 10 pm to 6 am gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "quiet_hours",
+            "value": "22:00-06:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "rang nilo gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "accent",
+            "value": "blue"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "set my zodiac sign to tula": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "rashi",
+            "value": "tula"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "show the NEPSE card on the today page": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "add",
+            "item": "nepse"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "take rashifal off the bottom bar": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "rashifal"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "text sano gardeu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "text_size",
+            "value": "small"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "turn off all notifications": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "for": "until_resumed",
+            "what": "all"
+          },
+          "name": "pause_reminders"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "अक्षर ठूलो बनाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "text_size",
+            "value": "large"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "अफिस समय बिहान १० देखि साँझ ५ बजे सम्म राख": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "work_hours",
+            "value": "10:00-17:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "आजको पेजमा विनिमय दर देखाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "screen": "forex"
+          },
+          "name": "open_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "खेल तलको बारबाट हटाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "games"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "घडी १२ घण्टामा देखाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "clock_format",
+            "value": "12h"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "थिम सिस्टम अनुसार राख": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "theme",
+            "value": "system"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "राति १० देखि बिहान ७ सम्म चुप बस": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "quiet_hours",
+            "value": "22:00-07:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

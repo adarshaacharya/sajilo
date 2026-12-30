@@ -85,6 +85,10 @@ fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
             AssistantYes::SaveNumber { number, .. },
             AssistantChange::SaveNumber { number: shown, .. },
         ) => number.document == shown.document && number.person == shown.person,
+        (
+            AssistantYes::ChangeSetting { setting },
+            AssistantChange::ChangeSetting { setting: shown, .. },
+        ) => setting == shown,
         _ => false,
     }
 }
@@ -93,6 +97,7 @@ fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
 mod tests {
     use sajilo_api::assistant::{
         AssistantLook, AssistantMove, AssistantNote, AssistantPlan, AssistantSaved,
+        AssistantSetting, AssistantSettingName, AssistantValue,
     };
     use sajilo_core::NepaliDate;
     use sajilo_core::plan_move::{CountedFrom, MovedDay};
@@ -232,6 +237,28 @@ mod tests {
         }));
         assert!(gate.take(&add(None)).is_none(), "today's, not that one");
         assert!(gate.take(&add(Some("n"))).is_some(), "its words put right");
+    }
+
+    #[test]
+    fn a_yes_to_one_setting_is_none_to_another() {
+        let theme = |choice: &str| AssistantSetting::Set {
+            name: AssistantSettingName::Theme,
+            from: None,
+            to: AssistantValue::Choice {
+                choice: choice.to_owned(),
+            },
+        };
+        let yes = |choice| AssistantYes::ChangeSetting {
+            setting: theme(choice),
+        };
+        let mut gate = Gate::new();
+        gate.offer(&act(AssistantChange::ChangeSetting {
+            setting: theme("light"),
+            check: false,
+        }));
+        assert!(gate.take(&yes("dark")).is_none());
+        assert!(gate.take(&yes("light")).is_some());
+        assert!(gate.take(&yes("light")).is_none(), "once");
     }
 
     #[test]

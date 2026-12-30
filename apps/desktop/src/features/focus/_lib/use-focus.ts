@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type FocusSnapshot } from "../../../shared/lib/ipc";
+import { useSettingsChanged } from "../../../shared/lib/settings-changed";
 
 /** Matches the tracker's own tick, so a countdown never looks stuck. */
 const REFRESH_MS = 15_000;
@@ -38,6 +39,7 @@ export function useFocus() {
     const timer = window.setInterval(refresh, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [refresh]);
+  useSettingsChanged(refresh);
 
   /** Runs an action and shows the snapshot it returns. Anything else — a
    * failure, or the landing page dropping the write — re-reads instead. */

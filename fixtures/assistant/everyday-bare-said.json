@@ -177,8 +177,10 @@
     "the closest": {
       "calls": [
         {
-          "args": {},
-          "name": "stop_radio"
+          "args": {
+            "action": "pause"
+          },
+          "name": "stopwatch"
         }
       ],
       "word": ""
@@ -237,9 +239,9 @@
       "calls": [
         {
           "args": {
-            "query": "त्यो"
+            "screen": "calendar"
           },
-          "name": "find_note"
+          "name": "open_screen"
         }
       ],
       "word": ""
@@ -252,7 +254,7 @@
     },
     "sounding like अ": {
       "calls": [],
-      "sure": 0.925,
+      "sure": 0.9,
       "word": "none"
     }
   },
@@ -263,17 +265,17 @@
     },
     "sounding like कु मा": {
       "calls": [],
-      "sure": 0.973,
+      "sure": 0.975,
       "word": "unclear"
     },
     "sounding like को माँ": {
       "calls": [],
-      "sure": 0.834,
+      "sure": 0.899,
       "word": "unclear"
     },
     "sounding like खो मा": {
       "calls": [],
-      "sure": 0.957,
+      "sure": 0.928,
       "word": "unclear"
     },
     "the closest": {
@@ -301,7 +303,7 @@
     },
     "sounding like त्यो चाहिं कति": {
       "calls": [],
-      "sure": 0.998,
+      "sure": 0.999,
       "word": "unclear"
     },
     "the closest": {
@@ -323,41 +325,34 @@
     },
     "sounding like बनेको के भने": {
       "calls": [],
-      "sure": 0.929,
+      "sure": 0.94,
       "word": "unclear"
     },
     "sounding like भनेको कि भने": {
       "calls": [],
-      "sure": 0.944,
+      "sure": 0.912,
       "word": "unclear"
     },
     "sounding like भनेको की भने": {
       "calls": [],
-      "sure": 0.875,
-      "word": "unclear"
+      "sure": 0.498,
+      "word": "none"
     },
     "sounding like भनेको के बने": {
       "calls": [],
-      "sure": 0.614,
-      "word": "unclear"
-    },
-    "sounding like भनेको के भनि": {
-      "calls": [],
-      "sure": 0.879,
-      "word": "unclear"
+      "sure": 0.788,
+      "word": "none"
     },
     "sounding like भनेको के भनी": {
       "calls": [],
-      "sure": 0.535,
-      "word": "unclear"
+      "sure": 0.766,
+      "word": "none"
     },
     "the closest": {
       "calls": [
         {
-          "args": {
-            "currency": "INR"
-          },
-          "name": "get_forex"
+          "args": {},
+          "name": "help"
         }
       ],
       "word": ""
@@ -386,7 +381,7 @@
     },
     "sounding like ल ठीक च": {
       "calls": [],
-      "sure": 0.851,
+      "sure": 0.796,
       "word": "none"
     }
   },
@@ -397,7 +392,7 @@
     },
     "sounding like हुन्छ": {
       "calls": [],
-      "sure": 0.875,
+      "sure": 0.506,
       "word": "unclear"
     }
   }

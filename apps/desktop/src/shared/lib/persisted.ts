@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "./ipc";
+import { useSettingsChanged } from "./settings-changed";
 
 /** Lists saved by `savePersistedList`, each under its key. */
 const saved = new EventTarget();
@@ -44,6 +45,17 @@ export function usePersistedList(
     return () => saved.removeEventListener(key, accept);
   }, [key]);
 
+  useSettingsChanged(
+    useCallback(
+      (changed) => {
+        if (!(key in changed)) return;
+        const next = changed[key];
+        setItems(Array.isArray(next) ? next : []);
+      },
+      [key],
+    ),
+  );
+
   const update = (next: string[] | ((current: string[]) => string[])) => {
     setItems((current) => {
       const resolved =
@@ -71,6 +83,17 @@ export function usePersistedString(key: string): [string | null, (next: string |
       cancelled = true;
     };
   }, [key]);
+
+  useSettingsChanged(
+    useCallback(
+      (changed) => {
+        if (!(key in changed)) return;
+        const next = changed[key];
+        setValue(typeof next === "string" ? next : null);
+      },
+      [key],
+    ),
+  );
 
   const update = (next: string | null) => {
     setValue(next);

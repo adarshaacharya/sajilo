@@ -9,6 +9,7 @@ use sajilo_core::config::Pack;
 use sajilo_providers::{HttpClient, ratopati};
 use tauri::{AppHandle, Manager, Wry};
 
+use crate::assistant::own::Named;
 use crate::feed::Feed;
 use crate::prefs::RADIO_KEY;
 
@@ -46,6 +47,22 @@ pub async fn get_stations(app: AppHandle<Wry>, refresh: Option<bool>) -> LoadSta
         // Applied on the way out, not stored, so a pack change shows at once
         // and the cached directory stays Ratopati's own.
         .map(|directory| RadioPack::active().apply(directory))
+}
+
+/// The stations there are, by the list that was last fetched.
+pub fn names(app: &AppHandle<Wry>) -> Vec<Named> {
+    let Some((directory, _)) = app.state::<RadioCache>().feed.peek(app) else {
+        return Vec::new();
+    };
+    RadioPack::active()
+        .apply(directory)
+        .stations
+        .into_iter()
+        .map(|station| Named {
+            id: station.slug,
+            names: vec![station.name],
+        })
+        .collect()
 }
 
 /// The playable URL for one station, read from its own page.

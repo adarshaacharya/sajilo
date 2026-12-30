@@ -205,6 +205,23 @@ pub fn follow_pause(
     sync_card(app);
 }
 
+/// Until when breaks are paused, if they are.
+pub fn paused_until(app: &AppHandle<Wry>) -> Option<chrono::DateTime<Utc>> {
+    with_tracker(app, |tracker| tracker.state.paused_until)
+}
+
+/// Pauses breaks until then, or ends the pause.
+pub fn pause_until(app: &AppHandle<Wry>, until: Option<chrono::DateTime<Utc>>) -> Result<()> {
+    with_tracker(app, |tracker| {
+        tracker.state.paused_until = until;
+        if until.is_some() {
+            tracker.state.active_break = None;
+        }
+        save_state(app, tracker)
+    })
+    .inspect(|()| sync_card(app))
+}
+
 /// "Show me an example": the real card and chime, counting for nothing.
 #[tauri::command]
 pub fn preview_focus_break(app: AppHandle<Wry>, kind: focus::BreakKind) -> FocusSnapshot {

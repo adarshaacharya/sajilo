@@ -10,6 +10,7 @@ import { NoteCard } from "./note-card";
 import { NumberCard } from "./number-card";
 import { PlanCard } from "./plan-card";
 import { SavedCard } from "./saved-card";
+import { SettingCard } from "./setting-card";
 import { WaterCard } from "./water";
 
 /** What was done, in words, and what taking it back comes to. */
@@ -93,6 +94,8 @@ export function ChangeCard({
         return <WaterCard glasses={change.glasses} ml={change.ml} {...answers} />;
       case "saveNumber":
         return <NumberCard change={change} {...answers} />;
+      case "changeSetting":
+        return <SettingCard change={change} {...answers} />;
     }
   }
 }

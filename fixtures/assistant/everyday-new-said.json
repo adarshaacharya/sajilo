@@ -5,7 +5,7 @@
         {
           "args": {
             "amount": "100",
-            "currency": "AED"
+            "currency": "MYR"
           },
           "name": "get_forex"
         }
@@ -124,10 +124,14 @@
   },
   "aaja kun bar ho": {
     "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
       "calls": [
         {
           "args": {
-            "date": "aaja = today"
+            "date": "आज = today"
           },
           "name": "day_info"
         }
@@ -229,7 +233,7 @@
     },
     "in Devanagari": {
       "calls": [],
-      "word": "unclear"
+      "word": "none"
     }
   },
   "australia sydney ma kati bajyo": {
@@ -367,7 +371,8 @@
       "calls": [
         {
           "args": {
-            "new_date": "bholi = tomorrow",
+            "date": "bholi = tomorrow",
+            "new_date": "sardeu = BS 04-12",
             "title": "dentist ko appointment"
           },
           "name": "change_plan"
@@ -381,7 +386,7 @@
       "calls": [
         {
           "args": {
-            "new_date": "mangsir ma haina 22 gate = BS 08-22",
+            "new_date": "mangsir 22 gate = BS 08-22",
             "title": "dentist"
           },
           "name": "change_plan"
@@ -539,8 +544,16 @@
       "word": "none"
     },
     "in Devanagari": {
-      "calls": [],
-      "word": "none"
+      "calls": [
+        {
+          "args": {
+            "setting": "theme",
+            "value": "light"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
     }
   },
   "london ma ahile time kati bhayo": {
@@ -607,7 +620,7 @@
       "calls": [
         {
           "args": {
-            "in": "mine",
+            "in": "notes",
             "query": ""
           },
           "name": "find_note"
@@ -636,23 +649,11 @@
   "mero saathi kaha cha": {
     "first": {
       "calls": [],
-      "word": "unclear"
+      "word": "none"
     },
     "in Devanagari": {
       "calls": [],
       "word": "none"
-    },
-    "the closest": {
-      "calls": [
-        {
-          "args": {
-            "kind": "phone",
-            "name": "साथी"
-          },
-          "name": "find_contact"
-        }
-      ],
-      "word": ""
     }
   },
   "mesh rashi ko rashifal": {
@@ -722,7 +723,7 @@
         {
           "args": {
             "date": "parsi = +2d",
-            "time": "2:00?",
+            "time": "14:00",
             "title": "bank jane"
           },
           "name": "add_plan"
@@ -844,14 +845,10 @@
   },
   "yo sanibar kati gate ho": {
     "first": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "in Devanagari": {
       "calls": [
         {
           "args": {
-            "date": "यो शनिबार = sat"
+            "date": "yo sanibar = sat"
           },
           "name": "day_info"
         }

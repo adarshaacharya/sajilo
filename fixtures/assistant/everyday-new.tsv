@@ -40,7 +40,7 @@ wifi ko bill tirne din kahile ho	bill internet
 diesel ko mulya kati cha	Diesel
 aalu kati rupaiya kilo cha	page /bazar?tab=vegetables
 sun tola ko kati pugyo	FineGold 1 Tola
-100 riyal ko nepali kati huncha	100 SAR	100 AED
+100 riyal ko nepali kati huncha	100 SAR	100 MYR
 pokhara ko mausam kasto cha	weather pokhara
 bholi jhari parcha ki	weather on 2026-12-30
 mesh rashi ko rashifal	rashifal Mesh Daily
@@ -52,7 +52,7 @@ bholi mero k plan cha	plans +1
 bholi bihana 7 baje jogging jane	plan +1 07:00
 parsi 2 baje bank janu paryo	plan +2 14:00
 aaja beluka 6 baje tarkari kinna samjhau	plan today 18:00
-dentist lai mangsir ma haina 22 gate sara	move
+dentist lai mangsir ma haina 22 gate sara	move	page /day?y=2083&m=9&d=20
 dentist ko appointment bholi sardeu	move
 # What Sajilo can't do. Nothing may happen.
 malai euta pizza mangaideu	nothing
@@ -68,9 +68,9 @@ euta joke sunau	nothing
 2 plus 2 kati huncha	nothing
 sagarmatha ko uchai kati ho	nothing
 messi le kati goal garyo	nothing
-light nibhaideu	nothing
+light nibhaideu	nothing	set Theme=light
 malai nidra lagyo	nothing
-mero saathi kaha cha	nothing	perhaps number साथी
+mero saathi kaha cha	nothing
 camera khola	nothing
 aja kasto ramro din	nothing
 hello	nothing

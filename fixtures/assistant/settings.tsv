@@ -1,0 +1,24 @@
+# Requests to change Sajilo itself, used to choose the words the model is shown.
+# The request, a tab, what comes of it. "already" where a new Sajilo is so.
+change the theme to light	set Theme=light
+dark theme lai light ma change gara	set Theme=light
+थिम लाइट बनाऊ	set Theme=light
+make the text bigger	set TextSize=large
+sajilo english ma gara	already set Language=en
+make my working hours from 9 to 5	set WorkHours=09:00-17:00
+mero kaam garne samaya 9 dekhi 5 samma banau	set WorkHours=09:00-17:00	set WorkHours=09:05-17:00, to check
+काम गर्ने समय ९ देखि ५ बनाऊ	set WorkHours=09:00-17:00
+mute sajilo from 11 pm to 7 am	set QuietHours=23:00-07:00
+turn off the water reminder	set WaterBreak=off
+star mesh rashi	set Rashi=Mesh	rashifal Mesh Daily
+मेरो राशि मेष राख	set Rashi=Mesh
+mero rashi kanya banau	set Rashi=Kanya
+notification sabai banda gara	set Notifications=off
+put radio on the bottom tab bar	tab /radio=Bar
+radio lai tala ko tab ma rakha	tab /radio=Bar
+रेडियो तलको ट्याबमा राख	tab /radio=Bar
+tala ko tab bata games hatau	tab /games=More
+remove weather from the today page	set WeatherCard=off
+aaja ko page bata nepse hatau	set NepseCard=off
+remove gold from the pinned cards	set GoldCard=off
+सुनको भाउ आजको पेजबाट हटाऊ	set GoldCard=off	asks which of 2

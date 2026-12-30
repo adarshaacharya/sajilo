@@ -50,6 +50,65 @@ dto_enum! {
 }
 
 dto_enum! {
+    /// Something about Sajilo itself that a request can change, by what its
+    /// own settings call it.
+    pub enum AssistantSettingName {
+        Theme,
+        Language,
+        Numerals,
+        TextSize,
+        Accent,
+        Clock,
+        HomePlace,
+        /// The user's own sign.
+        Rashi,
+        WorkHours,
+        QuietHours,
+        EyeBreak,
+        StandBreak,
+        WaterBreak,
+        WaterGoal,
+        Breakfast,
+        Lunch,
+        Dinner,
+        Bedtime,
+        /// Every notification at once.
+        Notifications,
+        NotificationsPause,
+        BreaksPause,
+        HolidayReminder,
+        FestivalReminder,
+        IpoReminder,
+        RashifalReminder,
+        QuizReminder,
+        /// The cards on Today, each its own.
+        WeatherCard,
+        NepseCard,
+        GoldCard,
+        SilverCard,
+        ForexCard,
+        ClocksCard,
+    }
+
+    /// A list the user pins things to.
+    pub enum AssistantList {
+        Shares,
+        Stations,
+        Vegetables,
+        Places,
+        Clocks,
+        Currencies,
+    }
+
+    /// Where a tab is.
+    pub enum AssistantTabPlace {
+        Bar,
+        More,
+        Hidden,
+    }
+}
+
+dto_enum! {
     /// Something the assistant needs on this computer, downloaded once.
     pub enum AssistantPart {
         /// Works out what was asked. The others are no use without it.
@@ -195,6 +254,47 @@ dto! {
         pub person: Option<AssistantPerson>,
     }
 
+    /// What a setting is set to.
+    #[serde(tag = "kind")]
+    pub enum AssistantValue {
+        Switch { on: bool },
+        /// One of a few, by the word it is saved as: `dark`, `himali`.
+        Choice { choice: String },
+        Hours { from: PlanTime, to: PlanTime },
+        At { at: PlanTime },
+        /// Water to drink in a day.
+        Water { ml: u32 },
+        Place { id: String, name: String, name_ne: String },
+        Sign { sign: RashiSign },
+    }
+
+    /// A change to Sajilo itself, with how it is now beside it.
+    #[serde(tag = "kind")]
+    pub enum AssistantSetting {
+        Set {
+            name: AssistantSettingName,
+            /// `None` while nothing was ever chosen.
+            from: Option<AssistantValue>,
+            to: AssistantValue,
+        },
+        /// A tab, by its route, put somewhere else.
+        Tab {
+            route: String,
+            from: AssistantTabPlace,
+            to: AssistantTabPlace,
+            /// The tab that has to leave a full bar for it.
+            pushed: Option<String>,
+        },
+        /// Something pinned to a list, or taken off it.
+        Pin {
+            list: AssistantList,
+            /// What it is saved as: `NABIL`, `Asia/Tokyo`.
+            id: String,
+            name: String,
+            pin: bool,
+        },
+    }
+
     /// Something to show. Never touches what the user has saved.
     #[serde(tag = "kind")]
     pub enum AssistantLook {
@@ -245,6 +345,12 @@ dto! {
         Numbers { found: Vec<AssistantNumber> },
         /// How much water was drunk today.
         Water,
+        /// Sajilo is as it was asked to be, so there is nothing to change.
+        Already {
+            setting: AssistantSetting,
+            /// Where it is set by hand.
+            page: String,
+        },
         /// An area in another unit.
         Land { value: f64, from: LandUnit, to: LandUnit, worth: f64 },
         /// A weight in another unit.
@@ -291,6 +397,12 @@ dto! {
             number: AssistantNumber,
             /// It isn't in the request as it stands here, or something beside
             /// it there was left out: the card asks for a look at it.
+            check: bool,
+        },
+        ChangeSetting {
+            setting: AssistantSetting,
+            /// It has a time that isn't in the request as it stands here: the
+            /// card asks for a look at it.
             check: bool,
         },
     }
@@ -348,6 +460,7 @@ dto! {
             /// the day: what the page of documents begins with.
             remind_days: Vec<u32>,
         },
+        ChangeSetting { setting: AssistantSetting },
     }
 
     /// What the microphone does while a request is spoken.

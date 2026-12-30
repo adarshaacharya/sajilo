@@ -15,12 +15,25 @@ reply `several` when a message holds two different requests. Now Sajilo does
 them one after the other, and the same model was tested on the new sentence:
 it does no worse on messages that ask for one thing.
 
-`save_number`, the last in the list, is another. The model was never trained
-on it: it picks it by its description alone. How often it is right is in
-`fixtures/assistant/numbers-new.tsv`, and what it copies is looked for again
-in the request, see `assistant::numbers`.
+Two actions are later than the training, so the model picks them by their
+description alone:
+
+- `save_number`. How often it is right is in
+  `fixtures/assistant/numbers-new.tsv`, and what it copies is looked for again
+  in the request, see `assistant::numbers`.
+- `arrange_screen`, for the tab bar and the cards on Today.
+
+`change_setting` was in the training under other words: it now names the
+working hours and the user's own sign too, and `get_rashifal` says that it only
+reads, so that "mesh rashi lai star gara" isn't taken for a wish to read it. The
+wording was chosen with `fixtures/assistant/settings.tsv`; how often it is right on
+requests nobody tuned it to is in `settings-new.tsv` beside it. Before keeping a
+new wording, ask all the lists again: a word more in one description moves the
+answers to requests that have nothing to do with it.
 
 An action here is not a promise that Sajilo does it by itself. What each one
 comes to is in `apps/desktop/src-tauri/src/assistant/model/reading.rs`: an
 answer, a card that waits for a yes, or the page where the user can do it. A
-test there fails when an action in this list comes to nothing.
+test there fails when an action in this list comes to nothing. What can be
+changed in Sajilo itself, and what it can be changed to, is decided in
+`assistant::own`, never by the model.

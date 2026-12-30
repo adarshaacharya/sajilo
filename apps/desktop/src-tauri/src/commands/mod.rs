@@ -30,6 +30,7 @@ pub mod news_follow;
 pub mod note_windows;
 pub mod notes;
 pub mod notify;
+pub mod own_settings;
 pub mod plans;
 pub mod portfolio;
 pub mod price_alerts;

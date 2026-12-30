@@ -1,0 +1,309 @@
+{
+  "aaja ko page bata nepse hatau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "nepse"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "change the theme to light": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "theme",
+            "value": "light"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dark theme lai light ma change gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "theme",
+            "value": "light"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "make my working hours from 9 to 5": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "work_hours",
+            "value": "09:00-17:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "make the text bigger": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "text_size",
+            "value": "large"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero kaam garne samaya 9 dekhi 5 samma banau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "work_hours",
+            "value": "09:05-17:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mero rashi kanya banau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "rashi",
+            "value": "kanya"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mute sajilo from 11 pm to 7 am": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "quiet_hours",
+            "value": "23:00-07:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "notification sabai banda gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "for": "until_resumed",
+            "what": "all"
+          },
+          "name": "pause_reminders"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "put radio on the bottom tab bar": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "add",
+            "item": "radio"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio lai tala ko tab ma rakha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "add",
+            "item": "radio"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "remove gold from the pinned cards": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "gold"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "remove weather from the today page": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "weather"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "sajilo english ma gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "language",
+            "value": "english"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "star mesh rashi": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "sign": "mesh"
+          },
+          "name": "get_rashifal"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "tala ko tab bata games hatau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "games"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "turn off the water reminder": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "water_break",
+            "value": "off"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "काम गर्ने समय ९ देखि ५ बनाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "work_hours",
+            "value": "9:00-17:00"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "थिम लाइट बनाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "theme",
+            "value": "light"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो राशि मेष राख": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "setting": "rashi",
+            "value": "mesh"
+          },
+          "name": "change_setting"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो तलको ट्याबमा राख": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "add",
+            "item": "radio"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "सुनको भाउ आजको पेजबाट हटाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "remove",
+            "item": "gold_silver"
+          },
+          "name": "arrange_screen"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

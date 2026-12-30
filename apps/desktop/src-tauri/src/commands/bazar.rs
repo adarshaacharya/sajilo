@@ -15,6 +15,7 @@ use sajilo_providers::{HttpClient, fenegosida, hamropatro_metals, kalimati, nepa
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Wry};
 
+use crate::assistant::own::Named;
 use crate::feed::Feed;
 use crate::prefs::{
     BAZAR_FUEL_KEY, BAZAR_METAL_HISTORY_KEY, BAZAR_METALS_KEY, BAZAR_VEGETABLES_KEY,
@@ -68,6 +69,22 @@ impl Default for BazarCache {
 
 /// A year of gold and silver for the chart. Fetched only when the chart is
 /// shown, never by the background refresh.
+/// What is sold at Kalimati, by the board that was last fetched.
+pub fn vegetable_names(app: &AppHandle<Wry>) -> Vec<Named> {
+    let Some((board, _)) = app.state::<BazarCache>().vegetables.peek(app) else {
+        return Vec::new();
+    };
+    let prices = board.prices.into_iter();
+    prices
+        .map(|price| Named {
+            names: std::iter::once(price.name.clone())
+                .chain(price.english_name)
+                .collect(),
+            id: price.name,
+        })
+        .collect()
+}
+
 #[tauri::command]
 pub async fn get_metal_history(
     app: AppHandle<Wry>,

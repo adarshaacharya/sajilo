@@ -24,12 +24,13 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 use crate::assistant::gate::Gate;
 use crate::assistant::meant::{Saved, SavedBill, Understood};
 use crate::assistant::microphone::{self, Access};
+use crate::assistant::own::{Kept, Own};
 use crate::assistant::parts::{self, Parts};
 use crate::assistant::steps::Steps;
 use crate::assistant::{End, Ends, Engine, Request, engine, meant, numbers};
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{
-    ask_place, focus, keeper, notes as note_commands, notify, plans, reminder_card,
+    ask_place, focus, keeper, notes as note_commands, notify, own_settings, plans, reminder_card,
 };
 use crate::notes;
 
@@ -446,6 +447,7 @@ struct Now {
     bills: Vec<SavedBill>,
     numbers: Vec<AssistantNumber>,
     people: Vec<AssistantPerson>,
+    own: Option<Own>,
 }
 
 impl Now {
@@ -464,6 +466,7 @@ impl Now {
             bills: open_bills(app).unwrap_or_default(),
             numbers: saved_numbers(app, &people).unwrap_or_default(),
             people,
+            own: own_settings::look(app).ok(),
         })
     }
 
@@ -483,6 +486,7 @@ impl Now {
             bills: &self.bills,
             numbers: &self.numbers,
             people: &self.people,
+            own: self.own.as_ref(),
         };
         meant::checked(understood, saved, self.today)
     }
@@ -600,6 +604,7 @@ enum Undo {
     Owe(Box<keeper::KeeperItem>),
     Drink(i32),
     Forget(String),
+    Set(Kept),
 }
 
 /// Carries out a change the user was shown and said yes to: the only way the
@@ -700,6 +705,9 @@ fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
             number,
             remind_days,
         } => keep_number(app, number, remind_days).map(Undo::Forget),
+        AssistantYes::ChangeSetting { setting } => {
+            own_settings::change(app, &setting).map(Undo::Set)
+        }
     }
 }
 
@@ -732,6 +740,7 @@ pub fn assistant_undo(app: AppHandle<Wry>, id: u32) -> Result<()> {
         Undo::Forget(id) => {
             keeper::delete_keeper_record(app.clone(), id)?;
         }
+        Undo::Set(before) => own_settings::write(&app, before)?,
     }
     notify::reschedule();
     Ok(())

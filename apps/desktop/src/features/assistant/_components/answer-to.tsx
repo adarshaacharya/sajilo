@@ -7,6 +7,7 @@ import { NumbersAnswer } from "./number-card";
 import { HolidayAnswer, PlansAnswer } from "./plans-answer";
 import { ForexAnswer, FuelAnswer, MetalAnswer, ShareAnswer } from "./price-answer";
 import { RashifalAnswer } from "./rashifal-answer";
+import { AlreadyAnswer } from "./setting-card";
 import { ConversionAnswer, InterestAnswer, VatAnswer } from "./sum-answer";
 import { WaterAnswer } from "./water";
 import { WeatherAnswer } from "./weather-answer";
@@ -47,6 +48,8 @@ export function AnswerTo({ look }: { look: AssistantLook }) {
       return <NewsAnswer look={look} />;
     case "water":
       return <WaterAnswer />;
+    case "already":
+      return <AlreadyAnswer look={look} />;
     case "land":
     case "weight":
       return <ConversionAnswer look={look} />;

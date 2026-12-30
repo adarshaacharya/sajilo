@@ -15,6 +15,7 @@
 //! ```
 
 mod asking;
+mod changes;
 #[cfg(feature = "speech")]
 mod ears;
 #[cfg(test)]

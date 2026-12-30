@@ -64,6 +64,8 @@ export function pageOf(look: AssistantLook): string {
     case "vat":
     case "interest":
       return `/tools?tab=${look.kind}`;
+    case "already":
+      return look.page;
     case "openScreen":
       return look.route;
   }

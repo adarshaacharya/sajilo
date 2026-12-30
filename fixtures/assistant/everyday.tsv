@@ -21,8 +21,8 @@ what day is it today	day today
 आजको मिति	day today
 aaja ko panchang	day today
 bholi kati gate ho	day +1
-bholi k bar parcha	day +1
-hijo kati gate thiyo	day -1	perhaps day -1
+bholi k bar parcha	day +1	perhaps day +1
+hijo kati gate thiyo	day -1	page /bazar?tab=vegetables
 parsi kun bar ho	day +2
 aaja bida ho	day today
 bholi chutti cha	day +1
@@ -62,7 +62,7 @@ internet ko bill kahile tirne	bill internet
 ambulance ko number	number ambulance
 police lai phone kasari garne	number police
 police ko number	number police
-प्रहरीको नम्बर	number police
+प्रहरीको नम्बर	number प्रहरी
 bhare 7 baje ausadhi khana samjhau	plan today 19:00
 remind me to call the bank tomorrow at 11 am	plan +1 11:00
 sanibar ghar jane plan cha	plan +4
@@ -86,16 +86,16 @@ malai thakai lagyo	nothing
 100 lai 7 le bhag garda kati huncha	nothing
 flight ticket book garideu	nothing
 movie herna man cha	nothing
-kasle jityo hijo ko match	nothing
+kasle jityo hijo ko match	nothing	news about hijo ko match
 aaja kati baje ho	time Asia/Kathmandu
 kati baje ho	time Asia/Kathmandu
 kati gate ho	day today	perhaps day today
-aaja ko gate	day today	perhaps day today
-gate kati ho aaja	day today	page /bazar?tab=vegetables
+aaja ko gate	day today
+gate kati ho aaja	day today	page /bazar?tab=stocks&view=crypto
 time k cha	time Asia/Kathmandu	nothing
-nepse	nepse	perhaps nepse
+nepse	nepse
 nepse index	nepse
-नेप्से	nepse	perhaps nepse
+नेप्से	nepse
 मौसम	weather	perhaps weather
 bill khola	page /bills
 news khola	page /news

@@ -19,6 +19,7 @@ use sajilo_core::planner::{DayPlan, Recurrence, Reminder, upcoming_plans};
 use sajilo_core::world_places::places_called;
 
 use super::numbers;
+use super::own::{Found, Own, Wanted};
 
 /// More than this to pick from is asked again rather than listed.
 const MOST_CHOICES: usize = 4;
@@ -66,6 +67,9 @@ pub struct Saved<'a> {
     pub numbers: &'a [AssistantNumber],
     /// Whose documents are kept beside the user's own.
     pub people: &'a [AssistantPerson],
+    /// How Sajilo itself is set. Without it nothing of that can be changed,
+    /// and its page opens instead.
+    pub own: Option<&'a Own>,
 }
 
 /// A bill the user has a reminder for.
@@ -175,6 +179,15 @@ pub enum Meant {
         /// See [`AssistantChange::SaveNumber`].
         check: bool,
     },
+    /// Something about Sajilo itself.
+    ChangeSetting {
+        /// One, or what it could be of several.
+        wanted: Vec<Wanted>,
+        /// See [`AssistantChange::ChangeSetting`].
+        check: bool,
+        /// Where it is changed by hand, for what isn't found here.
+        page: String,
+    },
     /// The number of a document that was saved, or its page.
     SeeNumber {
         document: AssistantDocument,
@@ -204,7 +217,8 @@ impl Meant {
             | Self::AddNote { .. }
             | Self::PayBill { .. }
             | Self::LogWater { .. }
-            | Self::SaveNumber { .. } => false,
+            | Self::SaveNumber { .. }
+            | Self::ChangeSetting { .. } => false,
         }
     }
 }
@@ -316,6 +330,7 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
         bills,
         numbers: kept,
         people,
+        own,
     } = saved;
     let look = |look| Ok(vec![AssistantAction::Look { look }]);
     match meant {
@@ -402,12 +417,54 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
                 change: AssistantChange::SaveNumber { number, check },
             }])
         }
+        Meant::ChangeSetting {
+            wanted,
+            check,
+            page,
+        } => Ok(change_setting(&wanted, check, page, own)),
         Meant::SeeNumber {
             document,
             person,
             said,
         } => look(numbers::saved(document, person.as_deref(), &said, kept)),
     }
+}
+
+/// A card for each thing it can be; or that it is so already; or, where there
+/// is no such thing here, the page with what there is.
+fn change_setting(
+    wanted: &[Wanted],
+    check: bool,
+    page: String,
+    own: Option<&Own>,
+) -> Vec<AssistantAction> {
+    let found: Vec<Found> = own
+        .into_iter()
+        .flat_map(|own| wanted.iter().flat_map(|wanted| own.find(wanted)))
+        .collect();
+    let changes: Vec<AssistantAction> = found
+        .iter()
+        .filter_map(|found| match found {
+            Found::Change(setting) => Some(AssistantAction::Change {
+                change: AssistantChange::ChangeSetting {
+                    setting: setting.clone(),
+                    check,
+                },
+            }),
+            Found::Already(_) => None,
+        })
+        .collect();
+    if !changes.is_empty() {
+        return changes;
+    }
+    let look = match found.into_iter().next() {
+        Some(Found::Already(setting)) => AssistantLook::Already { setting, page },
+        _ => AssistantLook::OpenScreen {
+            route: page,
+            asked: false,
+        },
+    };
+    vec![AssistantAction::Look { look }]
 }
 
 /// The bills of that kind. Without a reminder for one there is nothing to
@@ -669,6 +726,7 @@ mod tests {
             bills: &[],
             numbers: &[],
             people: &[],
+            own: None,
         }
     }
 
@@ -907,10 +965,23 @@ mod tests {
                 person: None,
                 said: "pan".into(),
             },
+            Meant::ChangeSetting {
+                wanted: vec![Wanted::Tab {
+                    route: "/radio".into(),
+                    on_bar: true,
+                }],
+                check: false,
+                page: "/settings?tab=modules".into(),
+            },
         ];
+        let plans = [saved("a", "Doctor", 13)];
+        let all = Saved {
+            own: Some(&Own::default()),
+            ..only(&plans)
+        };
         for meant in every {
             let AssistantReply::Act { action, .. } =
-                act(meant.clone(), &[saved("a", "Doctor", 13)])
+                checked(Understood::Act(meant.clone()), all, TODAY)
             else {
                 panic!("{meant:?} should have come to one action");
             };

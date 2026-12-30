@@ -6,6 +6,7 @@ import type { AssistantNumber } from "./AssistantNumber";
 import type { AssistantPlan } from "./AssistantPlan";
 import type { AssistantPlanPart } from "./AssistantPlanPart";
 import type { AssistantSaved } from "./AssistantSaved";
+import type { AssistantSetting } from "./AssistantSetting";
 
 /**
  * Something that would change what the user has saved: shown on a card
@@ -28,5 +29,10 @@ missing: string | null, } | { "kind": "payBill", bill: AssistantDue, } | { "kind
 /**
  * It isn't in the request as it stands here, or something beside
  * it there was left out: the card asks for a look at it.
+ */
+check: boolean, } | { "kind": "changeSetting", setting: AssistantSetting, 
+/**
+ * It has a time that isn't in the request as it stands here: the
+ * card asks for a look at it.
  */
 check: boolean, };

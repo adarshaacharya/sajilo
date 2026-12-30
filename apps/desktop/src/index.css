@@ -7648,6 +7648,11 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__about {
   color: var(--color-text-secondary);
 }
+/* How a setting was, beside how it will be. */
+.assistant__was {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
 /* As tall as an answer, and not there for one that comes at once. */
 .assistant__checking {
   display: flex;

@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use chrono::DateTime;
 use sajilo_api::assistant::{
     AssistantAction, AssistantBill, AssistantChange, AssistantLook, AssistantReply,
+    AssistantSetting, AssistantValue,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
@@ -25,6 +26,7 @@ use serde_json::{Map, Value, json};
 
 use super::asking::{Said, Shown};
 use super::{Model, reading};
+use crate::assistant::own::Own;
 use crate::assistant::steps::Call;
 use crate::assistant::{Engine, Request, Result, meant};
 
@@ -51,14 +53,17 @@ struct Question {
 
 /// The questions, and what the model said to them. The second list was
 /// written to measure a change that was made without looking at it, the third
-/// to see that nothing is made of nothing, the last two for the one action
-/// this model wasn't trained on.
-const LISTS: [(&str, &str); 5] = [
+/// to see that nothing is made of nothing, and two each for what this model
+/// wasn't trained on: saving a number, and changing Sajilo itself. Of each two
+/// the second was written before it was tried, and nothing was fitted to it.
+const LISTS: [(&str, &str); 7] = [
     ("everyday.tsv", "everyday-said.json"),
     ("everyday-new.tsv", "everyday-new-said.json"),
     ("everyday-bare.tsv", "everyday-bare-said.json"),
     ("numbers.tsv", "numbers-said.json"),
     ("numbers-new.tsv", "numbers-new-said.json"),
+    ("settings.tsv", "settings-said.json"),
+    ("settings-new.tsv", "settings-new-said.json"),
 ];
 
 fn questions(list: &str) -> Vec<Question> {
@@ -94,6 +99,7 @@ pub(super) fn plans() -> Vec<DayPlan> {
 /// All of it after the model, whose answers come from `ask`.
 fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> String {
     let plans = plans();
+    let own = Own::default();
     let request = Request {
         text: question,
         today: TODAY,
@@ -104,6 +110,7 @@ fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> Stri
         Ok(made) => {
             let saved = meant::Saved {
                 plans: &plans,
+                own: Some(&own),
                 ..meant::Saved::default()
             };
             let all: Vec<String> = made
@@ -140,6 +147,10 @@ pub(super) fn in_short(reply: &AssistantReply) -> String {
                 }
                 AssistantChange::PayBill { bill } => format!("paid {}", bill.title),
                 AssistantChange::LogWater { glasses, .. } => format!("drank {glasses}"),
+                AssistantChange::ChangeSetting { setting, check } => {
+                    let check = if *check { ", to check" } else { "" };
+                    format!("{}{check}", setting_in_short(setting))
+                }
             },
         },
         AssistantReply::Together { looks } => {
@@ -221,6 +232,30 @@ fn look_in_short(look: &AssistantLook) -> String {
             interest, years, ..
         } => format!("interest {interest} in {years}"),
         AssistantLook::OpenScreen { route, .. } => format!("page {route}"),
+        AssistantLook::Already { setting, .. } => format!("already {}", setting_in_short(setting)),
+    }
+}
+
+/// `set theme=light`, `tab /radio=Bar`, `pin NABIL`.
+fn setting_in_short(setting: &AssistantSetting) -> String {
+    let time = |time: &PlanTime| format!("{:02}:{:02}", time.hour, time.minute);
+    match setting {
+        AssistantSetting::Set { name, to, .. } => {
+            let to = match to {
+                AssistantValue::Switch { on } => if *on { "on" } else { "off" }.to_owned(),
+                AssistantValue::Choice { choice } => choice.clone(),
+                AssistantValue::Hours { from, to } => format!("{}-{}", time(from), time(to)),
+                AssistantValue::At { at } => time(at),
+                AssistantValue::Water { ml } => format!("{ml} ml"),
+                AssistantValue::Place { id, .. } => id.clone(),
+                AssistantValue::Sign { sign } => format!("{sign:?}"),
+            };
+            format!("set {name:?}={to}")
+        }
+        AssistantSetting::Tab { route, to, .. } => format!("tab {route}={to:?}"),
+        AssistantSetting::Pin { id, pin, .. } => {
+            format!("{} {id}", if *pin { "pin" } else { "unpin" })
+        }
     }
 }
 

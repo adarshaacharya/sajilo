@@ -33,6 +33,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::asking::{ON_SAVED, Said, Shown};
+use super::changes;
 use crate::assistant::meant::{Meant, MoveTo, Understood};
 use crate::assistant::numbers;
 use crate::assistant::steps::{Call, Part, Reading as Made, Step};
@@ -391,7 +392,7 @@ fn read(said: &Said, request: &Request) -> Vec<Part> {
 impl Call {
     /// A detail as text, trimmed; `None` when it is missing, empty, or
     /// something no detail is.
-    fn text(&self, name: &str) -> Option<String> {
+    pub(super) fn text(&self, name: &str) -> Option<String> {
         let text = match self.args.get(name)? {
             Value::String(text) => text.trim().to_owned(),
             Value::Number(number) => number.to_string(),
@@ -498,6 +499,7 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
             "newspaper" => "/news",
             "place" => "/weather",
             "clock" => "/tools?tab=clock",
+            "rashi" | "sign" => "/rashifal",
             _ => return None,
         },
         "get_weather" => "/weather",
@@ -518,15 +520,26 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "pause_reminders" if call.is("what", "all") => "/settings/notifications",
         "pause_reminders" => "/focus",
         "change_setting" => match call.text("setting")?.as_str() {
-            "eye_break" | "stand_break" | "water_break" | "water_goal" => "/focus",
-            "quiet_hours" => "/settings/notifications",
+            "work_hours" | "eye_break" | "stand_break" | "water_break" | "water_goal"
+            | "breakfast" | "lunch" | "dinner" | "bedtime" => "/focus",
+            "quiet_hours" | "notifications" | "holiday_reminder" | "festival_reminder"
+            | "ipo_reminder" | "rashifal_reminder" | "quiz_reminder" => "/settings/notifications",
             "home_place" => "/weather",
             "rashi" => "/rashifal",
             _ => "/settings?tab=display",
         },
+        "arrange_screen" => "/settings?tab=modules",
         _ => return None,
     };
-    Some(open(page))
+    // What Sajilo can change of itself, it offers to; the rest is on the page.
+    Some(match changes::wanted(call, request.text) {
+        Some((wanted, check)) => Meant::ChangeSetting {
+            wanted,
+            check,
+            page: page.to_owned(),
+        },
+        None => open(page),
+    })
 }
 
 const METALS: &str = "/bazar?tab=metals";
@@ -1275,7 +1288,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(tools.len(), 47);
+        assert_eq!(tools.len(), 48);
     }
 
     /// Whatever type a detail comes in, or none at all.

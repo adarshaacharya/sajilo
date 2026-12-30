@@ -73,9 +73,10 @@
       "calls": [
         {
           "args": {
-            "date": "aaja = today"
+            "date": "aaja = today",
+            "to": "AD"
           },
-          "name": "day_info"
+          "name": "convert_date"
         }
       ],
       "word": ""
@@ -134,10 +135,6 @@
       "word": "unclear"
     },
     "in Devanagari": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "the closest": {
       "calls": [
         {
           "args": {
@@ -298,6 +295,10 @@
       "word": "unclear"
     },
     "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
       "calls": [
         {
           "args": {
@@ -421,7 +422,7 @@
       "calls": [
         {
           "args": {
-            "title": "dentist sakne"
+            "title": "dentist"
           },
           "name": "mark_done"
         }
@@ -494,7 +495,7 @@
       "calls": [
         {
           "args": {
-            "item": "lemon"
+            "item": "ghee"
           },
           "name": "get_price"
         }
@@ -527,20 +528,12 @@
   },
   "hijo kati gate thiyo": {
     "first": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "in Devanagari": {
-      "calls": [],
-      "word": "none"
-    },
-    "the closest": {
       "calls": [
         {
           "args": {
-            "date": "हिजो = yesterday"
+            "item": "banana"
           },
-          "name": "day_info"
+          "name": "get_price"
         }
       ],
       "word": ""
@@ -601,12 +594,15 @@
   },
   "kasle jityo hijo ko match": {
     "first": {
-      "calls": [],
-      "word": "none"
-    },
-    "in Devanagari": {
-      "calls": [],
-      "word": "none"
+      "calls": [
+        {
+          "args": {
+            "query": "hijo ko match"
+          },
+          "name": "search_news"
+        }
+      ],
+      "word": ""
     }
   },
   "kathmandu ma pani parcha aaja": {
@@ -748,14 +744,6 @@
   },
   "nepse": {
     "first": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "in Devanagari": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "the closest": {
       "calls": [
         {
           "args": {},
@@ -874,7 +862,7 @@
         {
           "args": {
             "kind": "phone",
-            "name": "Police"
+            "name": "police"
           },
           "name": "find_contact"
         }
@@ -900,7 +888,7 @@
       "calls": [
         {
           "args": {
-            "station": "Radio"
+            "station": "Radio Audio"
           },
           "name": "play_radio"
         }
@@ -967,13 +955,8 @@
       "word": "unclear"
     },
     "in Devanagari": {
-      "calls": [
-        {
-          "args": {},
-          "name": "help"
-        }
-      ],
-      "word": ""
+      "calls": [],
+      "word": "none"
     },
     "the closest": {
       "calls": [
@@ -1146,10 +1129,6 @@
   },
   "नेप्से": {
     "first": {
-      "calls": [],
-      "word": "unclear"
-    },
-    "the closest": {
       "calls": [
         {
           "args": {},
@@ -1176,7 +1155,7 @@
         {
           "args": {
             "kind": "phone",
-            "name": "Police"
+            "name": "प्रहरी"
           },
           "name": "find_contact"
         }
