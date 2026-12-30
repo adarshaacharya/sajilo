@@ -160,4 +160,6 @@ impl Engine for Model {
 }
 
 #[cfg(test)]
+mod several;
+#[cfg(test)]
 mod tests;

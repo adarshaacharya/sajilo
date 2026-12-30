@@ -29,14 +29,14 @@ use crate::assistant::steps::Call;
 use crate::assistant::{Engine, Request, Result, meant};
 
 /// A Tuesday.
-const TODAY: NepaliDate = NepaliDate {
+pub(super) const TODAY: NepaliDate = NepaliDate {
     year: 2083,
     month: 9,
     day: 14,
 };
-const NOW: PlanTime = PlanTime { hour: 9, minute: 0 };
+pub(super) const NOW: PlanTime = PlanTime { hour: 9, minute: 0 };
 
-fn fixture(name: &str) -> PathBuf {
+pub(super) fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../fixtures/assistant")
         .join(name)
@@ -74,7 +74,7 @@ fn questions(list: &str) -> Vec<Question> {
         .collect()
 }
 
-fn plans() -> Vec<DayPlan> {
+pub(super) fn plans() -> Vec<DayPlan> {
     vec![DayPlan {
         id: "1".into(),
         date: NepaliDate { day: 20, ..TODAY },
@@ -115,7 +115,7 @@ fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> Stri
     }
 }
 
-fn in_short(reply: &AssistantReply) -> String {
+pub(super) fn in_short(reply: &AssistantReply) -> String {
     match reply {
         AssistantReply::Act { action, .. } => match action {
             AssistantAction::Look { look } => look_in_short(look),

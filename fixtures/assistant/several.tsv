@@ -1,0 +1,23 @@
+# Several things in one request, some of which need what another finds, and what
+# each should come to, one after the other. By the clock and the saved plan of
+# everyday.tsv; what each action finds is made up in `model/several.rs`.
+#
+# Written for this check: nobody's own messages, and never training text.
+#
+# request	what it comes to
+aaja kati gate ho ani kathmandu ko mausam kasto cha	day today > weather kathmandu
+आज कति गते हो अनि कतारमा अहिले कति बज्यो	day today > time Asia/Qatar
+aaja 3 glass pani piye ani bholi 7 baje bihana gym janu cha	drank 3 > plan +1 07:00
+nepse kati cha ani aaja ko news sunau	nepse > news
+nepal police ko number deu ani bholi 11 baje bank janu cha	number police > plan +1 11:00
+dentist ko plan hatau ani bholi 5 baje kakalai phone garnu cha	remove Dentist > plan +1 17:00
+nepse kati cha herera note ma lekhi deu	nepse > note
+आजको नेप्से हेरेर नोटमा लेख	nepse > note
+petrol ko bhau herera note ma lekha	Petrol > note
+bijuli ko bill kati cha, tirne din samma ko reminder rakhi deu	bill electricity > plan +6
+arko bida kahile ho, tyo din ko lagi 'ghumna jane' plan banau	next holiday > plan +2
+shivaratri kahile ho, tesko aghillo din mandir jane plan banau	festival > plan +66
+bholi pani parcha bhane chhata bokne reminder rakha	weather on 2026-12-30 > plan +1
+aaja kati glass pani piye, 5 bhanda kam bhaye 2 glass thapa	water today > drank 2
+aaja kati gate ho	day today
+note ma lekha dudh kinne	note
