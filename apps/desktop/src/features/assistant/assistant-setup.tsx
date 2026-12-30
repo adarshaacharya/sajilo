@@ -1,13 +1,16 @@
+import { motion } from "motion/react";
 import { useState } from "react";
 import { Icon } from "../../shared/components/icon";
 import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
+import { spring, useMotionEnabled } from "../../shared/lib/motion";
 import { digits } from "../../shared/lib/numerals";
+import type { AssistantPart } from "../../types/api/AssistantPart";
+import { type Abilities, AbilityChoice, EVERYTHING, partFor } from "./_components/abilities";
 import { Agree } from "./_components/agree";
 import { DOWNLOAD_NOTES, ProgressLine } from "./_components/download-progress";
 import { Note, NoteButton, RINGS } from "./_components/note";
 import { OwnKeys } from "./_components/own-keys";
-import { PartList } from "./_components/part-list";
 import { QuietButton } from "./_components/quiet-button";
 import { Stage } from "./_components/stage";
 import { Voices } from "./_components/voices";
@@ -25,8 +28,12 @@ import { useWords } from "./_lib/use-words";
 export function AssistantSetup({ control, named }: { control: PartsControl; named?: boolean }) {
   const { t } = useWords();
   const { parts } = control;
+  const moves = useMotionEnabled();
+  const [abilities, setAbilities] = useState(EVERYTHING);
+  const [choosing, setChoosing] = useState(false);
   const types = parts.have.includes("understands");
   const coming = isComing(parts);
+  const chooses = choosing && !types && !coming && parts.download !== "noSpace";
   const ready = types && !coming;
   const [says, more] = ready
     ? (["assistant.ask-first", "assistant.like-these"] as const)
@@ -41,14 +48,26 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
           <h2 className="text-[19px] leading-7 font-semibold tracking-[-0.01em]">{t(says)}</h2>
           <p className="mt-0.5 text-[13px] leading-5 text-text-secondary">{t(more)}</p>
         </div>
-        <Stage low={named} />
+        {/* In the same room, so that nothing moves and nothing scrolls. */}
+        {chooses ? (
+          <motion.div
+            initial={moves ? { opacity: 0, y: 8 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={spring.gentle}
+            className={`flex flex-col justify-center ${named ? "min-h-48" : "min-h-52"}`}
+          >
+            <AbilityChoice abilities={abilities} onChange={setAbilities} />
+          </motion.div>
+        ) : (
+          <Stage low={named} />
+        )}
       </div>
       {coming ? (
         <OnItsWay control={control} />
       ) : ready ? (
         <Start control={control} />
       ) : (
-        <Get control={control} />
+        <Get control={control} abilities={abilities} choosing={choosing} onChoosing={setChoosing} />
       )}
     </div>
   );
@@ -65,30 +84,35 @@ function MainButton(props: React.ComponentProps<"button">) {
   );
 }
 
-function Get({ control }: { control: PartsControl }) {
+function Get({
+  control,
+  abilities,
+  choosing,
+  onChoosing,
+}: {
+  control: PartsControl;
+  abilities: Abilities;
+  choosing: boolean;
+  onChoosing: (choosing: boolean) => void;
+}) {
   const { t } = useWords();
-  const [open, setOpen] = useState(false);
-  if (control.parts.download === "noSpace") return <NoSpace control={control} />;
+  const part = partFor(abilities);
+  if (control.parts.download === "noSpace") return <NoSpace control={control} part={part} />;
   return (
     <div>
-      {open && (
-        <div className="surface-card mb-2 overflow-hidden">
-          <PartList control={control} />
-        </div>
-      )}
       <Agree control={control} />
-      <MainButton onClick={() => control.get(null)}>{t("assistant.download")}</MainButton>
+      <MainButton onClick={() => control.get(part)}>{t("assistant.download")}</MainButton>
       <Note>
-        <span>{t("assistant.needed-once")}</span>
-        <NoteButton aria-expanded={open} onClick={() => setOpen(!open)}>
-          {t(open ? "assistant.fewer-options" : "assistant.more-options")}
+        <span>{t(part ? "assistant.rest-later" : "assistant.needed-once")}</span>
+        <NoteButton aria-expanded={choosing} onClick={() => onChoosing(!choosing)}>
+          {t(choosing ? "assistant.options-done" : "assistant.more-options")}
         </NoteButton>
       </Note>
     </div>
   );
 }
 
-function NoSpace({ control }: { control: PartsControl }) {
+function NoSpace({ control, part }: { control: PartsControl; part: AssistantPart | null }) {
   const { t, numerals } = useWords();
   const { parts } = control;
   return (
@@ -97,8 +121,8 @@ function NoSpace({ control }: { control: PartsControl }) {
         {t("assistant.no-space")}.{" "}
         {t("assistant.no-space-body").replace("{size}", sizeText(parts.shortMb ?? 0, numerals))}
       </p>
-      <MainButton onClick={() => control.get(null)}>{t("assistant.try-again")}</MainButton>
-      {parts.fitsTyping && !parts.have.includes("understands") && (
+      <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
+      {part !== "understands" && parts.fitsTyping && !parts.have.includes("understands") && (
         <Note>
           <NoteButton onClick={() => control.get("understands")}>
             {t("assistant.only-typing")}
@@ -181,7 +205,7 @@ export function TheRest({ control }: { control: PartsControl }) {
   const { t } = useWords();
   const { parts } = control;
   if (parts.complete || isComing(parts)) return null;
-  if (parts.download === "noSpace") return <NoSpace control={control} />;
+  if (parts.download === "noSpace") return <NoSpace control={control} part={null} />;
   return (
     <Note>
       <NoteButton onClick={() => control.get(null)}>{t("assistant.download-rest")}</NoteButton>

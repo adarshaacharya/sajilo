@@ -20,19 +20,21 @@ export function PartProgress({ control, part }: { control: PartsControl; part: A
 }
 
 /**
- * Every part by what it does, each to be downloaded, or with `onRemove`
- * removed, on its own. A second voice gets a row of its own.
+ * Every part by what it does, each to be downloaded or removed on its own. A
+ * second voice gets a row of its own.
  */
 export function PartList({
   control,
   onRemove,
 }: {
   control: PartsControl;
-  onRemove?: (part: AssistantPart) => void;
+  onRemove: (part: AssistantPart) => void;
 }) {
   const { t } = useSettings();
   const { parts } = control;
   const both = parts.have.includes("manVoice") && parts.have.includes("womanVoice");
+  // Only what was asked aloud is answered aloud: a voice alone is never heard.
+  const hears = parts.have.includes("hears") || parts.queue.includes("hears");
   const rows: { part: AssistantPart; label: string }[] = [
     { part: "understands", label: t("assistant.understands") },
     { part: "hears", label: t("assistant.hears") },
@@ -41,17 +43,16 @@ export function PartList({
           { part: "manVoice" as const, label: t("assistant.man-voice") },
           { part: "womanVoice" as const, label: t("assistant.woman-voice") },
         ]
-      : [{ part: parts.voice, label: t("assistant.speaks") }]),
+      : hears || parts.have.includes(parts.voice)
+        ? [{ part: parts.voice, label: t("assistant.speaks") }]
+        : []),
   ];
   return (
     <ul>
       {rows.map(({ part, label }) => {
         const here = parts.have.includes(part);
         return (
-          <li
-            key={part}
-            className={`border-divider not-first:border-t ${ROW} ${onRemove ? "border-t" : ""}`}
-          >
+          <li key={part} className={`border-t border-divider ${ROW}`}>
             <span className="min-w-0 flex-1">{label}</span>
             <PartProgress control={control} part={part} />
             {!here && !parts.queue.includes(part) && (
@@ -64,7 +65,7 @@ export function PartList({
                 {t("assistant.get")}
               </button>
             )}
-            {here && onRemove && !isBusy(parts) && (
+            {here && !isBusy(parts) && (
               <button
                 type="button"
                 className="settings-btn"

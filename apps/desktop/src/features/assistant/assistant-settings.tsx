@@ -30,8 +30,12 @@ export function AssistantSettings() {
   const meets = first || !types;
   const coming = isComing(control.parts);
   return (
-    <div className={meets ? "h-full space-y-2.5" : "space-y-2.5"}>
-      {meets && <AssistantSetup control={control} />}
+    <div className={meets ? "flex min-h-full flex-col gap-2.5" : "space-y-2.5"}>
+      {meets && (
+        <div className="grid grow">
+          <AssistantSetup control={control} />
+        </div>
+      )}
       {!meets && coming && <OnItsWay control={control} />}
       {!coming && <Voices control={control} />}
       {!meets && <TheRest control={control} />}
