@@ -4,6 +4,7 @@ import { api } from "../../../shared/lib/ipc";
 import { announcePlansChanged } from "../../../shared/lib/plans-changed";
 import type { AssistantChange } from "../../../types/api/AssistantChange";
 import type { AssistantYes } from "../../../types/api/AssistantYes";
+import { AlertCard, ResetCard } from "./alert-card";
 import { BillCard } from "./bill-card";
 import { MoveCard } from "./move-card";
 import { NoteCard } from "./note-card";
@@ -96,6 +97,10 @@ export function ChangeCard({
         return <NumberCard change={change} {...answers} />;
       case "changeSetting":
         return <SettingCard change={change} {...answers} />;
+      case "setPriceAlert":
+        return <AlertCard alert={change.alert} check={change.check} {...answers} />;
+      case "resetStopwatch":
+        return <ResetCard {...answers} />;
     }
   }
 }

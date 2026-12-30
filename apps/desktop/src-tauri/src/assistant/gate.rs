@@ -33,7 +33,7 @@ impl Gate {
             .iter()
             .filter_map(|action| match action {
                 AssistantAction::Change { change } => Some(change.clone()),
-                AssistantAction::Look { .. } => None,
+                AssistantAction::Look { .. } | AssistantAction::Do { .. } => None,
             })
             .collect();
     }
@@ -89,6 +89,11 @@ fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
             AssistantYes::ChangeSetting { setting },
             AssistantChange::ChangeSetting { setting: shown, .. },
         ) => setting == shown,
+        (
+            AssistantYes::SetPriceAlert { alert },
+            AssistantChange::SetPriceAlert { alert: shown, .. },
+        ) => alert == shown,
+        (AssistantYes::ResetStopwatch, AssistantChange::ResetStopwatch) => true,
         _ => false,
     }
 }

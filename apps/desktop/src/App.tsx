@@ -48,6 +48,7 @@ import { UpdaterProvider } from "./shared/context/updater-context";
 import type { translate } from "./shared/lib/i18n";
 import { api } from "./shared/lib/ipc";
 import { isKept, isMini, setMini, useMini } from "./shared/lib/popover-kept";
+import { useRadioOrders } from "./shared/lib/radio-remote";
 import { persistentCacheProvider } from "./shared/lib/swr-cache";
 import { track } from "./shared/lib/usage";
 
@@ -174,6 +175,12 @@ function DismissOnEscape() {
   return null;
 }
 
+/** Plays what another window asks for; the radio itself lives here. */
+function RadioOrders() {
+  useRadioOrders();
+  return null;
+}
+
 function Shell() {
   const { t } = useSettings();
   const location = useLocation();
@@ -187,6 +194,7 @@ function Shell() {
       <DismissOnEscape />
       <ReportPointer />
       <TrackScreens />
+      <RadioOrders />
       <ResizeEdges />
       {mini && <MiniView />}
       {/* Hidden rather than unmounted while mini, like the window itself:

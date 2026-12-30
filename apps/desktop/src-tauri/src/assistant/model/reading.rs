@@ -33,7 +33,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::asking::{ON_SAVED, Said, Shown};
-use super::changes;
+use super::{changes, deeds};
 use crate::assistant::meant::{Meant, MoveTo, Understood};
 use crate::assistant::numbers;
 use crate::assistant::steps::{Call, Part, Reading as Made, Step};
@@ -42,7 +42,7 @@ use crate::assistant::{Request, Result};
 /// More answers than this at once is a model going round in circles.
 const MOST_AT_ONCE: usize = 4;
 /// How the model says a detail is the user's own list, not a name.
-const MINE: &str = "mine";
+pub(super) const MINE: &str = "mine";
 /// Its word for a request that no action fits.
 const NONE: &str = "none";
 /// For one that fits two.
@@ -404,12 +404,12 @@ impl Call {
         (!text.is_empty()).then_some(text)
     }
 
-    fn is(&self, name: &str, value: &str) -> bool {
+    pub(super) fn is(&self, name: &str, value: &str) -> bool {
         self.text(name).is_some_and(|text| text == value)
     }
 
     /// So much of something: more than nothing, with or without a decimal.
-    fn amount(&self, name: &str) -> Option<f64> {
+    pub(super) fn amount(&self, name: &str) -> Option<f64> {
         let text = to_ascii_digits(&self.text(name)?).replace(',', "");
         text.parse()
             .ok()
@@ -417,7 +417,7 @@ impl Call {
     }
 
     /// One of the words an enum of ours is written with.
-    fn one_of<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
+    pub(super) fn one_of<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
         serde_json::from_value(Value::String(self.text(name)?.to_lowercase())).ok()
     }
 
@@ -433,6 +433,9 @@ impl Call {
 fn meant(call: &Call, request: &Request) -> Option<Meant> {
     if let Some(look) = answer(call, request) {
         return Some(Meant::Shows(look));
+    }
+    if let Some(meant) = deeds::meant(call, request.text) {
+        return Some(meant);
     }
     let mine = |detail: &str| call.is(detail, MINE);
     let page = match call.name.as_str() {
@@ -482,8 +485,8 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
             });
         }
         "get_price" => price_page(&call.text("item")?),
-        "set_price_alert" => match call.text("item")?.as_str() {
-            "gold" | "silver" => METALS,
+        "set_price_alert" => match call.text("item").as_deref() {
+            Some("gold" | "silver") => METALS,
             _ => SHARES,
         },
         "get_forex" => FOREX,
@@ -494,7 +497,7 @@ fn meant(call: &Call, request: &Request) -> Option<Meant> {
         "ipo_result" => IPO_RESULTS,
         "get_weather" => "/weather",
         "get_rashifal" => "/rashifal",
-        "play_radio" | "stop_radio" | "radio_volume" => "/radio",
+        "radio_volume" => "/radio",
         "latest_news" | "search_news" => "/news",
         "list_jobs" => "/jobs",
         "find_document" if is_to_see(call) => return Some(see_number(call, request)),

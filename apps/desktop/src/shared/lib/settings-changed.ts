@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const SETTINGS_CHANGED = "sajilo://settings-changed";
+export const SETTINGS_CHANGED = "sajilo://settings-changed";
 
 /** Each setting that changed, by its key; null where it is unset again. */
 type Changed = Record<string, unknown>;

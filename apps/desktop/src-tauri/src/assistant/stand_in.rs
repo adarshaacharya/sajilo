@@ -11,9 +11,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use chrono::Days;
+use sajilo_api::alerts::AlertDirection;
 use sajilo_api::assistant::{
-    AssistantBill, AssistantDocument, AssistantHeard, AssistantList, AssistantLook,
+    AssistantBill, AssistantDeed, AssistantDocument, AssistantHeard, AssistantList, AssistantLook,
     AssistantMicrophone, AssistantPart, AssistantPlan, AssistantSettingName, AssistantValue,
+    AssistantVolume, AssistantWatch,
 };
 use sajilo_api::assistant_releases::{FileRole, Release, ReleaseFile};
 use sajilo_api::rashifal::RashiSign;
@@ -287,6 +289,7 @@ fn understood(request: &str, today: NepaliDate) -> Result<Understood> {
         _ => {
             return Ok(a_number(&request)
                 .or_else(|| a_setting(&request))
+                .or_else(|| a_deed(&request))
                 .map_or(Understood::Unclear, Understood::Act));
         }
     };
@@ -316,6 +319,43 @@ fn a_number(request: &str) -> Option<Meant> {
             document: AssistantDocument::Custom,
             person: None,
             said: "wifi password k ho".to_owned(),
+        },
+        _ => return None,
+    })
+}
+
+fn a_deed(request: &str) -> Option<Meant> {
+    let play = |station: Option<&str>| Meant::PlayRadio {
+        station: station.map(str::to_owned),
+        said: request.to_owned(),
+    };
+    let volume = |volume| Meant::Do(AssistantDeed::RadioVolume { volume });
+    let watch = |action| Meant::Do(AssistantDeed::Stopwatch { action });
+    Some(match request {
+        "radio bajau" | "रेडियो बजाऊ" => play(None),
+        "radio kantipur bajau" | "रेडियो कान्तिपुर बजाऊ" => {
+            play(Some("Radio Kantipur"))
+        }
+        "annapurna fm bajau" => play(Some("Annapurna")),
+        "radio banda gara" | "रेडियो बन्द गर" => {
+            Meant::Do(AssistantDeed::StopRadio)
+        }
+        "radio ko volume badhau" => volume(AssistantVolume::Up),
+        "radio ko volume ghatau" => volume(AssistantVolume::Down),
+        "stopwatch suru gara" => watch(AssistantWatch::Start),
+        "stopwatch rok" => watch(AssistantWatch::Pause),
+        "stopwatch reset gara" => Meant::ResetStopwatch,
+        "nabil 500 bhanda tala jhare khabar gara" => Meant::PriceAlert {
+            item: "NABIL".to_owned(),
+            direction: AlertDirection::Below,
+            price: 500.0,
+            check: false,
+        },
+        "sun 300000 pugyo bhane khabar gara" => Meant::PriceAlert {
+            item: "gold".to_owned(),
+            direction: AlertDirection::Above,
+            price: 300_000.0,
+            check: true,
         },
         _ => return None,
     })

@@ -7,9 +7,11 @@ import { LIMITS } from "../../shared/lib/limits";
 import { placeName } from "../../shared/lib/places";
 import { announcePlansChanged } from "../../shared/lib/plans-changed";
 import { isLinux, isWindows } from "../../shared/lib/platform";
+import { radio } from "../../shared/lib/radio-remote";
 import { useShortcutRecorder } from "../../shared/lib/shortcut";
 import type { AssistantAction } from "../../types/api/AssistantAction";
 import type { AssistantChange } from "../../types/api/AssistantChange";
+import type { AssistantDeed } from "../../types/api/AssistantDeed";
 import type { AssistantLook } from "../../types/api/AssistantLook";
 import type { AssistantReply } from "../../types/api/AssistantReply";
 import type { WorldPlace } from "../../types/api/WorldPlace";
@@ -20,6 +22,7 @@ import { AskKeys, areToLearn, keysOf, NewKeys } from "./_components/ask-keys";
 import { ChangeCard, type Done } from "./_components/change-card";
 import { type Choice, Choices } from "./_components/choices";
 import { DayName } from "./_components/day-name";
+import { DeedAnswer } from "./_components/deed-answer";
 import { Action, Foot, FootPlace } from "./_components/foot";
 import { ExampleRequest, READY, type Ready, ReadyRow } from "./_components/idle";
 import { type Hearing, Listening, MOMENTS, NOT_YET } from "./_components/listening";
@@ -29,7 +32,9 @@ import { Part } from "./_components/part";
 import { RequestBox } from "./_components/request-box";
 import { Together } from "./_components/together";
 import { WasDone } from "./_components/was-done";
+import { alertAbout, alertText } from "./_lib/alert-text";
 import { clocksOf } from "./_lib/clocks";
+import { doDeed } from "./_lib/do-deed";
 import { DONE, nothing, SHOWN as ON_SCREEN, REFUSED, written } from "./_lib/found";
 import { Begun, KEY_LABELS } from "./_lib/keys";
 import { isAnswered, pageOf, screenName } from "./_lib/screens";
@@ -60,6 +65,7 @@ type Step =
   | { kind: "time"; place: WorldPlace; look: AssistantLook }
   | { kind: "together"; looks: AssistantLook[] }
   | { kind: "chooseBill" }
+  | { kind: "deed"; deed: AssistantDeed }
   | { kind: "change"; change: AssistantChange }
   | { kind: "done"; done: Done }
   | { kind: "undone"; text: string }
@@ -100,6 +106,7 @@ const SLOW_MS = 4000;
 /** Where it is over, and the next thing can be asked. */
 const ASK_NEXT: Step["kind"][] = [
   "answer",
+  "deed",
   "time",
   "together",
   "page",
@@ -152,6 +159,9 @@ export function AssistantWindow() {
   const [missing, setMissing] = useState<string | null>(null);
   /** What is shown is only the closest thing to what was asked. */
   const [guess, setGuess] = useState(false);
+  /** What was done at once has begun, and there is no more to it to see. */
+  const [settled, setSettled] = useState(false);
+  const settle = useCallback(() => setSettled(true), []);
   const [hearing, setHearing] = useState<Hearing>(NOT_YET);
   const parts = useAssistantParts();
   const first = Boolean(parts?.first && parts.have.includes("understands"));
@@ -191,12 +201,16 @@ export function AssistantWindow() {
     else openPage(pageOf(look));
   }, []);
 
-  /** Shows what was asked for, or the card a change waits on. Nothing here
-   * can make the change: that is the card's, after a yes. */
+  /** Shows or does what was asked for, or brings the card a change waits on.
+   * Nothing here can make the change: that is the card's, after a yes. */
   const show = useCallback(
     (action: AssistantAction) => {
       if (action.kind === "change") setStep({ kind: "change", change: action.change });
-      else look(action.look);
+      else if (action.kind === "do") {
+        setSettled(false);
+        doDeed(action.deed);
+        setStep({ kind: "deed", deed: action.deed });
+      } else look(action.look);
     },
     [look],
   );
@@ -432,6 +446,8 @@ export function AssistantWindow() {
   }, [step]);
 
   const listening = step.kind === "listening";
+  // The radio would be heard as words, and talked over.
+  useEffect(() => radio.quiet(listening || speaking), [listening, speaking]);
   const working = step.kind === "working";
   const typing = step.kind === "typing";
   const refused = step.kind === "refused";
@@ -480,10 +496,12 @@ export function AssistantWindow() {
   // Whoever has begun on the next one isn't done here.
   const begun = !listening && !working && text.trim() !== (request?.text ?? "");
   useEffect(() => {
-    if (begun || setting || more || (step.kind !== "done" && step.kind !== "undone")) return;
-    const timer = window.setTimeout(close, step.kind === "done" ? DONE_MS : 1500);
+    const over =
+      step.kind === "done" || step.kind === "undone" || (step.kind === "deed" && settled);
+    if (begun || setting || more || !over) return;
+    const timer = window.setTimeout(close, step.kind === "undone" ? 1500 : DONE_MS);
     return () => window.clearTimeout(timer);
-  }, [step, begun, setting, more, close]);
+  }, [step, settled, begun, setting, more, close]);
 
   speaks.current = !begun && !working && !["change", "between", "unknownPlace"].includes(step.kind);
 
@@ -830,6 +848,7 @@ export function AssistantWindow() {
     if (step.kind === "together") {
       return <Together looks={step.looks} onLook={(look) => openPage(pageOf(look))} />;
     }
+    if (step.kind === "deed") return <FootPlace value={null}>{result(step)}</FootPlace>;
     if (step.kind !== "done") return result(step);
     const undone: Step = { kind: "undone", text: step.done.undone };
     return (
@@ -854,6 +873,8 @@ export function AssistantWindow() {
         return <AnswerTo look={step.look} />;
       case "together":
         return <Together looks={step.looks} onLook={look} />;
+      case "deed":
+        return <DeedAnswer deed={step.deed} onSettled={settle} />;
       case "change":
         return (
           <ChangeCard
@@ -1025,19 +1046,27 @@ export function AssistantWindow() {
 
 /** The page to open, for what isn't answered in this window. */
 function pageFor(action: AssistantAction): string | null {
-  if (action.kind === "change") return null;
+  if (action.kind !== "look") return null;
   const { look } = action;
   if (look.kind === "worldTime" || look.kind === "bill" || isAnswered(look)) return null;
   return pageOf(look);
 }
 
 /** What stays on the screen when the next thing comes. */
-const STAYS: readonly Step["kind"][] = ["answer", "time", "together", "page", "noPlan", "done"];
+const STAYS: readonly Step["kind"][] = [
+  "answer",
+  "deed",
+  "time",
+  "together",
+  "page",
+  "noPlan",
+  "done",
+];
 
 /** How many results a step has to give before the next can come. */
 function waitsFor(step: Step): number {
   if (step.kind === "together") return step.looks.length;
-  return ["answer", "time", "page", "noPlan"].includes(step.kind) ? 1 : 0;
+  return ["answer", "deed", "time", "page", "noPlan"].includes(step.kind) ? 1 : 0;
 }
 
 /** Leads to where the computer itself decides about the microphone. */
@@ -1075,6 +1104,16 @@ function isPageOrBill(actions: readonly AssistantAction[]): boolean {
 /** What an action is, on a button that does it. */
 function nameOf(action: AssistantAction, words: Words): Pick<Choice, "label" | "note" | "icon"> {
   const { t, language } = words;
+  if (action.kind === "do") {
+    const { deed } = action;
+    // Only a station is ever one of several.
+    return deed.kind === "playRadio"
+      ? { icon: "play", label: deed.name }
+      : {
+          icon: "openExternal",
+          label: t(deed.kind === "stopwatch" ? "tools.stopwatch" : "tab.radio"),
+        };
+  }
   if (action.kind === "change") {
     const { change } = action;
     switch (change.kind) {
@@ -1119,6 +1158,14 @@ function nameOf(action: AssistantAction, words: Words): Pick<Choice, "label" | "
         return { icon: "notes", label: t("assistant.save-number"), note: change.number.label };
       case "changeSetting":
         return { icon: "settings", label: settingText(change.setting, words).done };
+      case "setPriceAlert":
+        return {
+          icon: "bell",
+          label: alertAbout(change.alert, words),
+          note: alertText(change.alert, words),
+        };
+      case "resetStopwatch":
+        return { icon: "stopwatch", label: t("assistant.reset-watch") };
     }
   }
   const { look } = action;

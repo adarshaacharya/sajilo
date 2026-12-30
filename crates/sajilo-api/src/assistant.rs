@@ -1,9 +1,10 @@
 //! What the assistant window and the shell say to each other.
 //!
-//! What a request comes to is one of two things, and the types keep them
-//! apart: an [`AssistantLook`] only shows something, an [`AssistantChange`]
-//! would save or alter something and waits for the user's yes. There is no
-//! third kind, so a new action can't be added without saying which it is.
+//! What a request comes to is one of three things, and the types keep them
+//! apart: an [`AssistantLook`] only shows something, an [`AssistantDeed`] is
+//! done at once and leaves nothing behind that a word doesn't end, and an
+//! [`AssistantChange`] would save or alter something and waits for the user's
+//! yes. A new action can't be added without saying which it is.
 
 use sajilo_core::NepaliDate;
 use sajilo_core::places::Place;
@@ -13,6 +14,7 @@ use sajilo_core::tools::land::LandUnit;
 use sajilo_core::tools::units::WeightUnit;
 use sajilo_core::world_places::WorldPlace;
 
+use crate::alerts::{AlertDirection, AlertItem};
 use crate::bazar::{Fuel, Metal};
 use crate::news::NewsSource;
 use crate::rashifal::{RashiSign, RashifalPeriod};
@@ -105,6 +107,16 @@ dto_enum! {
         Bar,
         More,
         Hidden,
+    }
+}
+
+dto_enum! {
+    /// What a stopwatch can be told.
+    pub enum AssistantWatch {
+        Start,
+        Pause,
+        Lap,
+        Reset,
     }
 }
 
@@ -397,6 +409,39 @@ dto! {
         },
     }
 
+    /// How loud the radio is to be.
+    #[serde(tag = "kind")]
+    pub enum AssistantVolume {
+        Up,
+        Down,
+        Mute,
+        Unmute,
+        To { percent: u8 },
+    }
+
+    /// Something done at once. Nothing the user has saved is touched by it,
+    /// and it is as quickly undone: stop the radio, pause the stopwatch.
+    #[serde(tag = "kind")]
+    pub enum AssistantDeed {
+        /// A station, by what the directory calls it.
+        PlayRadio { slug: String, name: String },
+        StopRadio,
+        RadioVolume { volume: AssistantVolume },
+        /// `Reset` only where there is no time on it to lose.
+        Stopwatch { action: AssistantWatch },
+    }
+
+    /// A price to be told of.
+    pub struct AssistantAlert {
+        pub item: AlertItem,
+        /// The company, where it is a share.
+        pub name: Option<String>,
+        pub direction: AlertDirection,
+        pub price: f64,
+        /// Where it stands today, when that is known.
+        pub now: Option<f64>,
+    }
+
     /// Something that would change what the user has saved: shown on a card
     /// first, and done only by an [`AssistantYes`].
     #[serde(tag = "kind")]
@@ -434,12 +479,20 @@ dto! {
             /// card asks for a look at it.
             check: bool,
         },
+        SetPriceAlert {
+            alert: AssistantAlert,
+            /// The price isn't in the request as it stands here.
+            check: bool,
+        },
+        /// The time and the laps on the stopwatch would be gone.
+        ResetStopwatch,
     }
 
     /// One thing the assistant can do with a request.
     #[serde(tag = "kind")]
     pub enum AssistantAction {
         Look { look: AssistantLook },
+        Do { deed: AssistantDeed },
         Change { change: AssistantChange },
     }
 
@@ -490,6 +543,8 @@ dto! {
             remind_days: Vec<u32>,
         },
         ChangeSetting { setting: AssistantSetting },
+        SetPriceAlert { alert: AssistantAlert },
+        ResetStopwatch,
     }
 
     /// What the microphone does while a request is spoken.

@@ -21,6 +21,7 @@
 
 mod asking;
 mod changes;
+mod deeds;
 #[cfg(feature = "speech")]
 mod ears;
 #[cfg(test)]

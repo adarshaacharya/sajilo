@@ -9,6 +9,9 @@
 //! SAJILO_ASSISTANT_SERVER=… SAJILO_ASSISTANT_MODEL=… \
 //! cargo test -p sajilo-desktop ask_the_real_model -- --ignored --nocapture
 //! ```
+//!
+//! With `SAJILO_ASSISTANT_LIST=deeds` it is asked only the lists whose names
+//! begin so.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -16,19 +19,21 @@ use std::path::PathBuf;
 
 use chrono::DateTime;
 use sajilo_api::assistant::{
-    AssistantAction, AssistantBill, AssistantChange, AssistantLook, AssistantReply,
-    AssistantSetting, AssistantValue,
+    AssistantAction, AssistantBill, AssistantChange, AssistantDeed, AssistantLook, AssistantReply,
+    AssistantSetting, AssistantValue, AssistantVolume,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
 use sajilo_core::planner::{DayPlan, PlanTime, Recurrence};
+use sajilo_providers::ratopati;
 use serde_json::{Map, Value, json};
 
 use super::asking::{Said, Shown};
 use super::{Model, reading};
-use crate::assistant::own::Own;
+use crate::assistant::own::{Named, Own};
 use crate::assistant::steps::Call;
 use crate::assistant::{Engine, Request, Result, meant};
+use crate::commands::radio;
 
 /// A Tuesday.
 pub(super) const TODAY: NepaliDate = NepaliDate {
@@ -53,10 +58,10 @@ struct Question {
 
 /// The questions, and what the model said to them. The second list was
 /// written to measure a change that was made without looking at it, the third
-/// to see that nothing is made of nothing, and two each for what this model
-/// wasn't trained on: saving a number, and changing Sajilo itself. Of each two
+/// to see that nothing is made of nothing, and two each for saving a number,
+/// changing Sajilo itself, and what is done at once or by a price. Of each two
 /// the second was written before it was tried, and nothing was fitted to it.
-const LISTS: [(&str, &str); 7] = [
+const LISTS: [(&str, &str); 9] = [
     ("everyday.tsv", "everyday-said.json"),
     ("everyday-new.tsv", "everyday-new-said.json"),
     ("everyday-bare.tsv", "everyday-bare-said.json"),
@@ -64,6 +69,8 @@ const LISTS: [(&str, &str); 7] = [
     ("numbers-new.tsv", "numbers-new-said.json"),
     ("settings.tsv", "settings-said.json"),
     ("settings-new.tsv", "settings-new-said.json"),
+    ("deeds.tsv", "deeds-said.json"),
+    ("deeds-new.tsv", "deeds-new-said.json"),
 ];
 
 fn questions(list: &str) -> Vec<Question> {
@@ -96,10 +103,20 @@ pub(super) fn plans() -> Vec<DayPlan> {
     }]
 }
 
+/// Every station of the directory, as it was when it was recorded.
+fn stations() -> Vec<Named> {
+    let page = std::fs::read_to_string(fixture("../ratopati/radio.html")).unwrap();
+    let directory = ratopati::parse_directory(&page, DateTime::UNIX_EPOCH).unwrap();
+    radio::named(directory.stations)
+}
+
 /// All of it after the model, whose answers come from `ask`.
 fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> String {
     let plans = plans();
-    let own = Own::default();
+    let own = Own {
+        stations: stations(),
+        ..Own::default()
+    };
     let request = Request {
         text: question,
         today: TODAY,
@@ -128,6 +145,7 @@ pub(super) fn in_short(reply: &AssistantReply) -> String {
     match reply {
         AssistantReply::Act { action, .. } => match action {
             AssistantAction::Look { look } => look_in_short(look),
+            AssistantAction::Do { deed } => deed_in_short(deed),
             AssistantAction::Change { change } => match change {
                 AssistantChange::SavePlan { plan, .. } => {
                     let time = plan
@@ -151,6 +169,12 @@ pub(super) fn in_short(reply: &AssistantReply) -> String {
                     let check = if *check { ", to check" } else { "" };
                     format!("{}{check}", setting_in_short(setting))
                 }
+                AssistantChange::SetPriceAlert { alert, check } => {
+                    let check = if *check { ", to check" } else { "" };
+                    let (item, price) = (alert.item.key(), alert.price);
+                    format!("alert {item} {:?} {price}{check}", alert.direction)
+                }
+                AssistantChange::ResetStopwatch => "stopwatch Reset".into(),
             },
         },
         AssistantReply::Together { looks } => {
@@ -164,6 +188,18 @@ pub(super) fn in_short(reply: &AssistantReply) -> String {
         AssistantReply::Help => "help".into(),
         // Two ways of saying so, and nothing happens in either.
         AssistantReply::Unclear | AssistantReply::Beyond => "nothing".into(),
+    }
+}
+
+fn deed_in_short(deed: &AssistantDeed) -> String {
+    match deed {
+        AssistantDeed::PlayRadio { slug, .. } => format!("play {slug}"),
+        AssistantDeed::StopRadio => "stop radio".into(),
+        AssistantDeed::RadioVolume { volume } => match volume {
+            AssistantVolume::To { percent } => format!("volume {percent}"),
+            other => format!("volume {other:?}"),
+        },
+        AssistantDeed::Stopwatch { action } => format!("stopwatch {action:?}"),
     }
 }
 
@@ -369,7 +405,8 @@ fn what_the_model_said_comes_to_the_right_thing() {
 #[ignore = "needs the real model; writes down what it said"]
 fn ask_the_real_model() {
     let model = Model::from_env().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
-    for (list, file) in LISTS {
+    let only = std::env::var("SAJILO_ASSISTANT_LIST").unwrap_or_default();
+    for (list, file) in LISTS.iter().filter(|(list, _)| list.starts_with(&only)) {
         ask_all(&model, list, file);
     }
     model.rest();

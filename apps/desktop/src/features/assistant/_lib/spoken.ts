@@ -1,5 +1,6 @@
 import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
 import type { AssistantSetting } from "../../../types/api/AssistantSetting";
+import type { AssistantWatch } from "../../../types/api/AssistantWatch";
 import type { PlanTime } from "../../../types/api/PlanTime";
 import type { RashifalPeriod } from "../../../types/api/RashifalPeriod";
 import type { WeatherCondition } from "../../../types/api/WeatherCondition";
@@ -413,6 +414,22 @@ export const spoken = {
     if (to.kind !== "hours") return "यो सेटिङ बदलूँ?";
     return `${clockWords(to.from)}देखि ${clockWords(to.to)}सम्म राखूँ?`;
   },
+  /** A name in English letters would be read out wrong. */
+  playRadio: (name: string) =>
+    /[a-z]/i.test(name) ? "हुन्छ, रेडियो बजाउँदै छु।" : `हुन्छ, ${name} बजाउँदै छु।`,
+  stopRadio: "रेडियो बन्द छ।",
+  watch: (action: AssistantWatch) =>
+    ({
+      start: "हुन्छ, स्टपवाच सुरु गरेँ।",
+      pause: "हुन्छ, स्टपवाच रोकेँ।",
+      lap: "हुन्छ।",
+      reset: "हुन्छ, स्टपवाच रिसेट गरेँ।",
+    })[action],
+  resetWatch: "स्टपवाचको समय मेटिन्छ। रिसेट गरूँ?",
+  priceAlert: (price: number, below: boolean) =>
+    `${withPaisa(price)}${below ? " भन्दा तल झरे" : " भन्दा माथि गए"} खबर गरूँ?`,
+  alertSet: "हुन्छ, खबर गर्छु।",
+  done: "हुन्छ।",
   changed: "हुन्छ, बदलेँ।",
   already: "यो पहिल्यै यस्तै छ।",
   saved: "हुन्छ, सेभ गरेँ।",

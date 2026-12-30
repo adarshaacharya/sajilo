@@ -14,6 +14,7 @@
 
 #[cfg(feature = "speech")]
 pub mod clip;
+pub mod deeds;
 pub mod gate;
 pub mod meant;
 pub mod microphone;

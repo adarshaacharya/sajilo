@@ -9,10 +9,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use chrono::{Timelike, Utc};
+use sajilo_api::alerts::PriceAlertInput;
 use sajilo_api::assistant::{
-    AssistantDocument, AssistantDue, AssistantHeard, AssistantInfo, AssistantMicrophone,
-    AssistantNote, AssistantNumber, AssistantPart, AssistantParts, AssistantPerson, AssistantReply,
-    AssistantYes,
+    AssistantAction, AssistantChange, AssistantDocument, AssistantDue, AssistantHeard,
+    AssistantInfo, AssistantMicrophone, AssistantNote, AssistantNumber, AssistantPart,
+    AssistantParts, AssistantPerson, AssistantReply, AssistantYes,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::nepali_date_from;
@@ -22,9 +23,9 @@ use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 use crate::assistant::gate::Gate;
-use crate::assistant::meant::{Saved, SavedBill, Understood};
+use crate::assistant::meant::{Meant, Saved, SavedBill, Understood};
 use crate::assistant::microphone::{self, Access};
-use crate::assistant::own::{Kept, Own};
+use crate::assistant::own::{Kept, Own, STOPWATCH};
 use crate::assistant::parts::{self, Parts, Tried};
 use crate::assistant::releases;
 use crate::assistant::sharing::Ending;
@@ -33,7 +34,7 @@ use crate::assistant::{End, Ends, Engine, Heard, Request, engine, meant, numbers
 use crate::commands::float_window::{self, Floating};
 use crate::commands::{
     ask_place, ask_sharing, focus, keeper, notes as note_commands, notify, own_settings, plans,
-    reminder_card,
+    price_alerts, radio, reminder_card,
 };
 use crate::notes;
 
@@ -52,6 +53,8 @@ const SETTINGS: &str = "/settings/assistant";
 /// Keys down for longer than this are being held to talk, so letting go ends
 /// the request. Shorter is a tap, and it ends by itself.
 const HOLD: Duration = Duration::from_millis(400);
+/// How long today's price is waited for. An alert is asked about without it.
+const PRICE_WAIT: Duration = Duration::from_secs(3);
 
 const NO_ENGINE: &str = "This Sajilo has no assistant.";
 
@@ -434,11 +437,11 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
     let window = app.clone();
     let reply = off_main(move || {
-        let (engine, saved) = (engine().ok_or(NO_ENGINE)?, Now::look(&app)?);
+        let (engine, mut saved) = (engine().ok_or(NO_ENGINE)?, Now::look(&app)?);
         ask_sharing::asked(&app, &request, || saved.names());
         let mut steps = Steps::new(engine.understand(&saved.request(&request))?);
         let first = steps.next_part().ok_or("There was nothing in the reply.")?;
-        Ok((saved.checked(first), steps))
+        Ok((saved.reply(&app, first), steps))
     });
     let (reply, steps) = reply.await?;
     offer(&window, turn, &reply, steps);
@@ -465,13 +468,15 @@ pub async fn assistant_next(
     let next = off_main(move || {
         steps.came_to(results);
         // Read again each time: the last step may have saved something.
-        let saved = Now::look(&app)?;
+        let mut saved = Now::look(&app)?;
         if steps.goes_on() {
             let request = saved.request(steps.text());
             let more = engine().ok_or(NO_ENGINE)?.go_on(&request, steps.done())?;
             steps.add(more);
         }
-        Ok(steps.next_part().map(|next| (saved.checked(next), steps)))
+        Ok(steps
+            .next_part()
+            .map(|next| (saved.reply(&app, next), steps)))
     });
     let Some((reply, steps)) = next.await? else {
         return Ok(None);
@@ -545,6 +550,38 @@ impl Now {
             time: self.time,
             plans: &self.plans,
         }
+    }
+
+    /// What `understood` comes to, with what has to be fetched for it. Off the
+    /// main thread: that can take as long as the internet does.
+    fn reply(&mut self, app: &AppHandle<Wry>, understood: Understood) -> AssistantReply {
+        // The stations are fetched when their page is first opened, and it may
+        // never have been.
+        if matches!(understood, Understood::Act(Meant::PlayRadio { .. }))
+            && let Some(own) = &mut self.own
+            && own.stations.is_empty()
+        {
+            tauri::async_runtime::block_on(radio::get_stations(app.clone(), None));
+            own.stations = radio::names(app);
+        }
+        let mut reply = self.checked(understood);
+        let actions = match &mut reply {
+            AssistantReply::Act { action, .. } => std::slice::from_mut(action),
+            AssistantReply::Unsure { choices } => choices,
+            _ => &mut [],
+        };
+        for action in actions {
+            if let AssistantAction::Change {
+                change: AssistantChange::SetPriceAlert { alert, .. },
+            } = action
+            {
+                alert.now = tauri::async_runtime::block_on(async {
+                    let price = price_alerts::price_now(app, &alert.item);
+                    tokio::time::timeout(PRICE_WAIT, price).await.ok().flatten()
+                });
+            }
+        }
+        reply
     }
 
     fn checked(&self, understood: Understood) -> AssistantReply {
@@ -672,6 +709,7 @@ enum Undo {
     Owe(Box<keeper::KeeperItem>),
     Drink(i32),
     Forget(String),
+    Unwatch(String),
     Set(Kept),
 }
 
@@ -777,6 +815,22 @@ fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
         AssistantYes::ChangeSetting { setting } => {
             own_settings::change(app, &setting).map(Undo::Set)
         }
+        AssistantYes::SetPriceAlert { alert } => price_alerts::put(
+            app,
+            PriceAlertInput {
+                id: None,
+                item: alert.item,
+                direction: alert.direction,
+                price: alert.price,
+            },
+            alert.now,
+        )
+        .map(Undo::Unwatch),
+        AssistantYes::ResetStopwatch => {
+            let before = own_settings::look(app)?.before(&Kept::from([(STOPWATCH.into(), None)]));
+            own_settings::write(app, Kept::from([(STOPWATCH.into(), None)]))?;
+            Ok(Undo::Set(before))
+        }
     }
 }
 
@@ -808,6 +862,9 @@ pub fn assistant_undo(app: AppHandle<Wry>, id: u32) -> Result<()> {
         }
         Undo::Forget(id) => {
             keeper::delete_keeper_record(app.clone(), id)?;
+        }
+        Undo::Unwatch(id) => {
+            price_alerts::delete_price_alert(app.clone(), id)?;
         }
         Undo::Set(before) => own_settings::write(&app, before)?,
     }

@@ -4,7 +4,7 @@
 
 use chrono::Utc;
 use sajilo_api::load_state::LoadState;
-use sajilo_api::radio::{RadioDirectory, RadioPack};
+use sajilo_api::radio::{RadioDirectory, RadioPack, RadioStation};
 use sajilo_core::config::Pack;
 use sajilo_providers::{HttpClient, ratopati};
 use tauri::{AppHandle, Manager, Wry};
@@ -54,13 +54,17 @@ pub fn names(app: &AppHandle<Wry>) -> Vec<Named> {
     let Some((directory, _)) = app.state::<RadioCache>().feed.peek(app) else {
         return Vec::new();
     };
-    RadioPack::active()
-        .apply(directory)
-        .stations
+    named(RadioPack::active().apply(directory).stations)
+}
+
+pub fn named(stations: Vec<RadioStation>) -> Vec<Named> {
+    stations
         .into_iter()
         .map(|station| Named {
+            // The directory has its names in Nepali. The same in English
+            // letters is only in what it calls the page of each.
+            names: vec![station.name, station.slug.replace('-', " ")],
             id: station.slug,
-            names: vec![station.name],
         })
         .collect()
 }

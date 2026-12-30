@@ -45,8 +45,13 @@ pub const FOCUS_SETTINGS: &str = "focus.settings.v1";
 /// the break tracker, which `commands::own_settings` asks for it.
 pub const BREAKS_PAUSED: &str = "breaksPausedUntil";
 
+/// The station that played last, by its slug; see `audio.ts`.
+pub const LAST_STATION: &str = "radioLast";
+/// See `stopwatch.ts`.
+pub const STOPWATCH: &str = "stopwatch.v1";
+
 /// Everything [`Own`] reads, the switches of the tabs apart.
-const KEYS: [&str; 24] = [
+const KEYS: [&str; 26] = [
     THEME,
     prefs::LANGUAGE,
     prefs::NUMERAL_STYLE,
@@ -71,6 +76,8 @@ const KEYS: [&str; 24] = [
     TAB_BAR,
     MORE_ORDER,
     FOCUS_SETTINGS,
+    LAST_STATION,
+    STOPWATCH,
 ];
 
 /// The rates the forex card can show, as `FOREX_OPTIONS` in the pages.
@@ -158,6 +165,18 @@ impl Own {
 
     fn notifications(&self) -> NotificationOptions {
         self.get(prefs::NOTIFICATION_OPTIONS).unwrap_or_default()
+    }
+
+    /// The station that played last.
+    pub fn last_station(&self) -> Option<String> {
+        self.get(LAST_STATION)
+    }
+
+    /// Whether the stopwatch runs, or has time on it.
+    pub fn has_timed(&self) -> bool {
+        self.kept.get(STOPWATCH).is_some_and(|watch| {
+            watch["startedAt"].is_number() || watch["banked"].as_f64().is_some_and(|ms| ms > 0.0)
+        })
     }
 
     /// The home place first, and always at least that.
@@ -396,7 +415,7 @@ impl Own {
         })
     }
 
-    fn list(&self, list: AssistantList) -> Vec<String> {
+    pub fn list(&self, list: AssistantList) -> Vec<String> {
         match list {
             AssistantList::Places => self.places(),
             AssistantList::Currencies => self
@@ -407,7 +426,7 @@ impl Own {
     }
 
     /// The things `item` can mean, by what they are stored as and are shown as.
-    fn called(&self, list: AssistantList, item: &str) -> Vec<(String, String)> {
+    pub fn called(&self, list: AssistantList, item: &str) -> Vec<(String, String)> {
         let of = |all: &[Named]| -> Vec<(String, String)> {
             let names: Vec<(&Named, &String)> = all
                 .iter()

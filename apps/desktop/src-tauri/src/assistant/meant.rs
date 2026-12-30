@@ -4,10 +4,11 @@
 //! or an empty title. Everything it says is checked here against Sajilo's own
 //! data, and what doesn't hold is dropped, never guessed at.
 
+use sajilo_api::alerts::AlertDirection;
 use sajilo_api::assistant::{
-    AssistantAction, AssistantBill, AssistantChange, AssistantDocument, AssistantDue,
-    AssistantLook, AssistantMove, AssistantNote, AssistantNumber, AssistantPerson, AssistantPlan,
-    AssistantPlanPart, AssistantReply, AssistantSaved,
+    AssistantAction, AssistantBill, AssistantChange, AssistantDeed, AssistantDocument,
+    AssistantDue, AssistantLook, AssistantMove, AssistantNote, AssistantNumber, AssistantPerson,
+    AssistantPlan, AssistantPlanPart, AssistantReply, AssistantSaved, AssistantWatch,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
@@ -18,6 +19,7 @@ use sajilo_core::plan_move::{Length, any_called, moved_by, moved_to, plans_calle
 use sajilo_core::planner::{DayPlan, Recurrence, Reminder, upcoming_plans};
 use sajilo_core::world_places::places_called;
 
+use super::deeds;
 use super::numbers;
 use super::own::{Found, Own, Wanted};
 
@@ -188,6 +190,23 @@ pub enum Meant {
         /// Where it is changed by hand, for what isn't found here.
         page: String,
     },
+    /// Something done at once.
+    Do(AssistantDeed),
+    PlayRadio {
+        /// `None` for whichever they like: the one pinned first.
+        station: Option<String>,
+        /// The request, which has to have the name of the station in it.
+        said: String,
+    },
+    ResetStopwatch,
+    PriceAlert {
+        /// `gold`, `silver`, or a share.
+        item: String,
+        direction: AlertDirection,
+        price: f64,
+        /// See [`AssistantChange::SetPriceAlert`].
+        check: bool,
+    },
     /// The number of a document that was saved, or its page.
     SeeNumber {
         document: AssistantDocument,
@@ -218,7 +237,11 @@ impl Meant {
             | Self::PayBill { .. }
             | Self::LogWater { .. }
             | Self::SaveNumber { .. }
-            | Self::ChangeSetting { .. } => false,
+            | Self::ChangeSetting { .. }
+            | Self::Do(_)
+            | Self::PlayRadio { .. }
+            | Self::ResetStopwatch
+            | Self::PriceAlert { .. } => false,
         }
     }
 }
@@ -305,7 +328,7 @@ fn together(actions: Vec<AssistantAction>) -> AssistantReply {
         .filter(|action| !is_page(action))
         .filter_map(|action| match action {
             AssistantAction::Look { look } => Some(look.clone()),
-            AssistantAction::Change { .. } => None,
+            AssistantAction::Do { .. } | AssistantAction::Change { .. } => None,
         })
         .collect();
     if looks.len() > 1 && looks.len() == all.len() {
@@ -394,6 +417,25 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
             check,
             page,
         } => Ok(change_setting(&wanted, check, page, own)),
+        Meant::Do(deed) => Ok(vec![AssistantAction::Do { deed }]),
+        Meant::PlayRadio { station, said } => Ok(deeds::play(own, station.as_deref(), &said)),
+        Meant::ResetStopwatch => Ok(vec![if own.is_some_and(Own::has_timed) {
+            AssistantAction::Change {
+                change: AssistantChange::ResetStopwatch,
+            }
+        } else {
+            AssistantAction::Do {
+                deed: AssistantDeed::Stopwatch {
+                    action: AssistantWatch::Reset,
+                },
+            }
+        }]),
+        Meant::PriceAlert {
+            item,
+            direction,
+            price,
+            check,
+        } => Ok(deeds::alert(own, &item, direction, price, check)),
         Meant::SeeNumber {
             document,
             person,
@@ -869,7 +911,7 @@ mod tests {
                     change: AssistantChange::PayBill { bill },
                 } => bill.id,
                 AssistantAction::Look { look } => format!("{look:?}"),
-                other @ AssistantAction::Change { .. } => panic!("{other:?}"),
+                other => panic!("{other:?}"),
             })
             .collect::<Vec<_>>()
         };
