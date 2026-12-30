@@ -43,7 +43,7 @@ Linux.
 | `apps/showcase/` | The landing page's carousel. Mounts `apps/desktop/src` in a browser with the Tauri IPC layer stubbed, so the site embeds the real app rather than screenshots of it. |
 | `apps/showcase-data/` | Records what that stub answers, by running the real engine and parsers over `fixtures/`, plus `calendar.json`, every BS month the landing site's `/calendar` pages show. Regenerate with `cargo run -p sajilo-showcase-data`. |
 | `data/calendar-events/` | Bundled BS calendar events (2066–2083), embedded into `sajilo-core` at build time. |
-| `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, government offices, announcements): bundled defaults and the live override. See its README. |
+| `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, government offices, announcements, the assistant's releases): bundled defaults and the live override. See its README. |
 | `apps/config/` | Static-assets-only Cloudflare Worker serving the signed packs at `config.sajilo.fyi` (free plan, no script). |
 | `apps/config-publish/` | Validates, builds and signs `data/config/` (`check`, `build`, `keygen`). |
 | `data/offices/` | Hand-checked office names (English, Nepali, district) the importer lays over GovTech Nepal's directory to write `data/config/offices.json`. |

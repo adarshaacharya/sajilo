@@ -1,6 +1,7 @@
 //! Every pack this build reads, by name.
 
 use sajilo_api::announcement::AnnouncementsPack;
+use sajilo_api::assistant_releases::AssistantPack;
 use sajilo_api::news::NewsSourcesPack;
 use sajilo_api::radio::RadioPack;
 use sajilo_core::config::calendar::CalendarPack;
@@ -41,8 +42,9 @@ const fn info<T: Pack + serde::Serialize>() -> PackInfo {
     }
 }
 
-static PACKS: [PackInfo; 13] = [
+static PACKS: [PackInfo; 14] = [
     info::<AnnouncementsPack>(),
+    info::<AssistantPack>(),
     info::<CalendarPack>(),
     info::<CalendarYearsPack>(),
     info::<DirectoryPack>(),

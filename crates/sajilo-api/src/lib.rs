@@ -49,6 +49,7 @@ macro_rules! dto_enum {
 pub mod alerts;
 pub mod announcement;
 pub mod assistant;
+pub mod assistant_releases;
 pub mod bazar;
 pub mod boid;
 pub mod bundle;
