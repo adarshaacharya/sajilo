@@ -27,6 +27,7 @@ pub mod rashifal;
 pub mod said_day;
 pub mod sip;
 pub mod sound;
+pub mod tabs;
 pub mod tools;
 pub mod world_places;
 

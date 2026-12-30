@@ -64,7 +64,7 @@ export interface ModulePrefs {
   moreOrder: string[];
 }
 
-const DEFAULT_MODULES: ModulePrefs = {
+export const DEFAULT_MODULES: ModulePrefs = {
   weatherEnabled: true,
   forexEnabled: true,
   newsEnabled: true,
@@ -130,12 +130,16 @@ const OLD_DEFAULT_TAB_BARS = [
 
 /**
  * A saved bar identical to the old default was never really chosen, so it
- * moves with the default; any bar someone arranged themselves is kept.
+ * moves with the default; any bar someone arranged themselves is kept. Whoever
+ * moved a tab has an order of More too, which says so where the bar they came
+ * to happens to be an old one: Tools put in the place of Games.
  */
-function withoutOldDefault(tabBar: string[]): string[] {
-  const untouched = OLD_DEFAULT_TAB_BARS.some(
-    (old) => tabBar.length === old.length && tabBar.every((to, index) => to === old[index]),
-  );
+export function withoutOldDefault(tabBar: string[], moreOrder: readonly string[]): string[] {
+  const untouched =
+    moreOrder.length === 0 &&
+    OLD_DEFAULT_TAB_BARS.some(
+      (old) => tabBar.length === old.length && tabBar.every((to, index) => to === old[index]),
+    );
   return untouched ? DEFAULT_MODULES.tabBar : tabBar;
 }
 
@@ -293,7 +297,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
               ...(gamesEnabled !== null && { gamesEnabled }),
               ...(linksEnabled !== null && { linksEnabled }),
               ...(directoryEnabled !== null && { directoryEnabled }),
-              ...(Array.isArray(tabBar) && { tabBar: withoutOldDefault(tabBar) }),
+              ...(Array.isArray(tabBar) && { tabBar: withoutOldDefault(tabBar, moreOrder ?? []) }),
               ...(Array.isArray(moreOrder) && { moreOrder }),
             }),
           );
