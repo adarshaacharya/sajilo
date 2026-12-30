@@ -1,12 +1,14 @@
+import { AnimatePresence, motion } from "motion/react";
 import useSWR from "swr";
 import { Icon } from "../../../shared/components/icon";
 import { api } from "../../../shared/lib/ipc";
+import { spring, useMotionEnabled } from "../../../shared/lib/motion";
 import { useNepalDay } from "../../../shared/lib/nepal-day";
 import { timeTitle } from "../_lib/day-text";
-import { useExamples } from "../_lib/use-examples";
+import { type Example, useExamples } from "../_lib/use-examples";
 import { useStage } from "../_lib/use-stage";
 import { useWords } from "../_lib/use-words";
-import { DayAnswer } from "./answers";
+import { DayAnswer, WorldTimeAnswer } from "./answers";
 import { ContactAnswer } from "./contact-answer";
 import { Wave } from "./listening";
 import { NepseAnswer } from "./market-answer";
@@ -16,29 +18,40 @@ const FIVE = { hour: 17, minute: 0 };
 /**
  * The assistant at work, before anybody has it: a request comes as it is
  * said, then its answer, as the window itself would give it, with what is
- * true right now. A name under it plays that one.
+ * true right now. One slides away for the next. The dots play one again; they
+ * have no names, since a row of names reads as all there is to ask.
  */
 export function Stage() {
   const { t } = useWords();
+  const moves = useMotionEnabled();
   const day = useNepalDay();
   const { data: today } = useSWR(["assistant-example-day", day], () => api.today());
-  const answers = {
-    day: { name: t("assistant.show-dates"), shows: today && <DayAnswer date={today.nepali} /> },
-    nepse: { name: t("assistant.nepse"), shows: <NepseAnswer /> },
-    police: {
-      name: t("assistant.show-numbers"),
+  const { data: places } = useSWR("assistant-example-place", () => api.worldPlaces("Qatar"));
+  const qatar = places?.[0];
+  const known = useExamples();
+  // One without an answer right now would be a poor advertisement.
+  const asksOf = (which: Example["id"]) => known.find(({ id, gets }) => id === which && gets)?.asks;
+  const scenes = [
+    {
+      id: "day",
+      asks: asksOf("day"),
+      shows: today && <DayAnswer date={today.nepali} />,
+    },
+    { id: "nepse", asks: asksOf("nepse"), shows: <NepseAnswer /> },
+    { id: "plan", asks: t("assistant.example-plan"), shows: null },
+    {
+      id: "time",
+      asks: qatar && t("assistant.example-time"),
+      shows: qatar && <WorldTimeAnswer place={qatar} />,
+    },
+    {
+      id: "police",
+      asks: asksOf("police"),
       shows: (
         <ContactAnswer look={{ kind: "contact", name: "police", said: null, website: false }} />
       ),
     },
-  };
-  const scenes = [
-    // One without an answer right now would be a poor advertisement.
-    ...useExamples()
-      .filter(({ gets }) => gets)
-      .map(({ id, asks }) => ({ id, asks, ...answers[id] })),
-    { id: "plan", asks: t("assistant.example-plan"), name: t("assistant.show-reminders") } as const,
-  ];
+  ].flatMap(({ asks, ...scene }) => (asks ? [{ ...scene, asks }] : []));
   const { at, said, step, pressed, saved, loudness, show } = useStage(
     scenes.map(({ asks }) => asks),
   );
@@ -50,54 +63,59 @@ export function Stage() {
   return (
     <div>
       <div className="stage">
-        <div
-          className={`assistant stage__window${step === "answered" ? " is-answered" : ""}`}
-          aria-hidden="true"
-          inert
-        >
-          <div className="assistant__bar">
-            <p className="assistant__words">
-              <span className={step === "thinking" ? "assistant__thinking" : ""}>
-                {words.length === 0 ? (
-                  <span className="assistant__waiting">{t("assistant.listening")}</span>
-                ) : listens ? (
-                  words.map((word) => (
-                    <span key={`${scene.id}-${word}`}>
-                      <span className="assistant__word">{word}</span>{" "}
-                    </span>
-                  ))
-                ) : (
-                  scene.asks
-                )}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={scene.id}
+            initial={moves ? { opacity: 0, x: 36 } : false}
+            animate={{ opacity: 1, x: 0 }}
+            exit={moves ? { opacity: 0, x: -36, transition: { duration: 0.16 } } : undefined}
+            transition={spring.gentle}
+            className={`assistant stage__window${step === "answered" ? " is-answered" : ""}`}
+            aria-hidden="true"
+            inert
+          >
+            <div className="assistant__bar">
+              <p className="assistant__words">
+                <span className={step === "thinking" ? "assistant__thinking" : ""}>
+                  {words.length === 0 ? (
+                    <span className="assistant__waiting">{t("assistant.listening")}</span>
+                  ) : listens ? (
+                    words.map((word) => (
+                      <span key={`${scene.id}-${word}`}>
+                        <span className="assistant__word">{word}</span>{" "}
+                      </span>
+                    ))
+                  ) : (
+                    scene.asks
+                  )}
+                </span>
+              </p>
+              {listens && <Wave loudness={loudness} />}
+              <span className={`assistant__round${card ? " is-quiet" : ""}`}>
+                <Icon name={listens ? "send" : "mic"} className="size-4" />
               </span>
-            </p>
-            {listens && <Wave loudness={loudness} />}
-            <span className={`assistant__round${card ? " is-quiet" : ""}`}>
-              <Icon name={listens ? "send" : "mic"} className="size-4" />
-            </span>
-          </div>
-          <div className={`stage__more${step === "answered" ? " is-open" : ""}`}>
-            <div>
-              {step === "answered" && (
-                <div key={scene.id} className="assistant__body">
-                  {scene.id === "plan" ? <Plan pressed={pressed} saved={saved} /> : scene.shows}
-                </div>
-              )}
             </div>
-          </div>
-        </div>
+            <div className={`stage__more${step === "answered" ? " is-open" : ""}`}>
+              <div>
+                {step === "answered" && (
+                  <div key={scene.id} className="assistant__body">
+                    {scene.id === "plan" ? <Plan pressed={pressed} saved={saved} /> : scene.shows}
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
-      <div className="stage__names">
-        {scenes.map(({ id, name, asks }, index) => (
+      <div className="stage__dots">
+        {scenes.map(({ id, asks }, index) => (
           <button
             key={id}
             type="button"
             aria-pressed={index === at}
-            aria-label={`${name}: “${asks}”`}
+            aria-label={asks}
             onClick={() => show(index)}
-          >
-            {name}
-          </button>
+          />
         ))}
       </div>
     </div>

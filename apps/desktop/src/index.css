@@ -8732,26 +8732,35 @@ input[type="search"]::-webkit-search-decoration {
   min-height: 0;
   overflow: hidden;
 }
-.stage__names {
+.stage__dots {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 2px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
-.stage__names button {
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  color: var(--color-text-muted);
-  font-size: 12px;
+/* Small to look at, larger to press. */
+.stage__dots button {
+  display: grid;
+  min-width: 20px;
+  height: 24px;
+  place-items: center;
 }
-.stage__names button:hover {
-  color: var(--color-text);
+.stage__dots button::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-text);
+  content: "";
+  opacity: 0.22;
+  transition:
+    width 220ms ease,
+    opacity 220ms ease;
 }
-.stage__names button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-  color: var(--color-text);
+.stage__dots button:hover::before {
+  opacity: 0.45;
+}
+.stage__dots button[aria-pressed="true"]::before {
+  width: 16px;
+  opacity: 0.75;
 }
 
 /* Who answers. */
