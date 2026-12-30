@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 
@@ -23,7 +24,7 @@ export const NOT_YET: Hearing = { asks: false, loudness: [], words: "", pause: 0
 const RING = 2 * Math.PI * 18;
 
 /**
- * The microphone at work, in the bar's own row: the words as they are made
+ * The microphone at work, in the bar itself: the words as they are made
  * out, a line that moves with the voice, and a ring that fills while nothing
  * is said. When it is full the request goes by itself; the button sends it
  * sooner.
@@ -47,15 +48,16 @@ export function Listening({
   const moments = [...Array<number>(MOMENTS).fill(0), ...loudness].slice(-MOMENTS);
   return (
     <>
-      {/* The end of a long request is what was just said. */}
+      {/* All of it, on more lines as it gets longer; past those the end shows,
+          which is what was just said. */}
       <p className="assistant__words" aria-live="polite">
         <span>
           {words ? (
             words.split(" ").map((word, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a word is its place in the sentence
-              <span key={`${index}-${word}`} className="assistant__word">
-                {word}{" "}
-              </span>
+              <Fragment key={`${index}-${word}`}>
+                <span className="assistant__word">{word}</span>{" "}
+              </Fragment>
             ))
           ) : (
             <span className="assistant__waiting">

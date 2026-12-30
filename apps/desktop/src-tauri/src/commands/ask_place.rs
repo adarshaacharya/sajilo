@@ -42,8 +42,9 @@ struct Place {
     /// The bar's top edge since the window was opened, whatever a tall answer
     /// has done to the window.
     here: Option<f64>,
-    /// How tall the bar is, as its page has it.
-    bar: f64,
+    /// How tall the bar is with one line in it, as its page has it. It gets
+    /// taller for a long request.
+    slim: Option<f64>,
     /// Which way it opens; settled while only the bar shows.
     up: bool,
     /// The user has hold of it. Any other move is this file's own.
@@ -55,7 +56,7 @@ static PLACE: Mutex<Place> = Mutex::new(Place {
     read: false,
     saved: true,
     here: None,
-    bar: BAR,
+    slim: None,
     up: false,
     dragged: false,
 });
@@ -72,6 +73,7 @@ pub fn open_at(app: &AppHandle<Wry>) -> Option<(f64, f64)> {
     }
     place.up = false;
     place.here = None;
+    place.slim = None;
     place.dragged = false;
     let spot = place.kept?;
     let areas = app.available_monitors().ok()?;
@@ -96,7 +98,7 @@ pub fn moved(window: &WebviewWindow<Wry>) {
     }
     if let Some((at, height)) = now(window) {
         let y = if place.up {
-            at.y + height - place.bar
+            at.y + height - place.slim.unwrap_or(BAR)
         } else {
             at.y
         };
@@ -139,14 +141,15 @@ pub fn fit(window: &WebviewWindow<Wry>, height: f64, bar: f64, smoothly: bool) -
     };
     let height = height.clamp(bar, (area.height - 2.0 * MARGIN).max(bar));
     let mut place = PLACE.lock().unwrap_or_else(PoisonError::into_inner);
-    place.bar = bar;
+    let slim = place.slim.map_or(bar, |slim| slim.min(bar));
+    place.slim = Some(slim);
     let here = *place.here.get_or_insert(at.y);
     // Something open keeps its way: it would jump.
     if height <= bar || before <= bar + 1.0 {
         place.up = is_low(&area, here);
     }
     let up = place.up;
-    let top = top(&area, here, bar, height, up);
+    let top = top(&area, here, slim, height, up);
     let moves = (top - at.y).abs() >= 1.0;
     // Its own moves aren't the user's. While only the lower edge moves, the
     // user may well still have hold of it.
@@ -221,13 +224,14 @@ fn is_low(area: &Area, bar: f64) -> bool {
 }
 
 /// The window's top edge with the bar's at `here`: the bar moves only when a
-/// tall answer doesn't fit on its side of it.
-fn top(area: &Area, here: f64, bar: f64, height: f64, up: bool) -> f64 {
-    if height <= bar {
+/// tall answer doesn't fit on its side of it. `slim` is the bar with one line:
+/// opening upwards, a taller one grows up from the same lower edge.
+fn top(area: &Area, here: f64, slim: f64, height: f64, up: bool) -> f64 {
+    if height <= slim {
         return here;
     }
     if up {
-        (here + bar - height).max(area.top + MARGIN)
+        (here + slim - height).max(area.top + MARGIN)
     } else {
         here.min(area.bottom() - MARGIN - height)
             .max(area.top.min(here))
@@ -268,6 +272,14 @@ mod tests {
     fn a_tall_answer_moves_up_only_as_far_as_it_has_to() {
         assert_eq!(top(&SCREEN, 500.0, BAR, 500.0, false), 900.0 - 12.0 - 500.0);
         assert_eq!(top(&SCREEN, 600.0, BAR, 851.0, true), 25.0 + 12.0);
+    }
+
+    #[test]
+    fn a_long_request_keeps_the_bar_on_the_screen() {
+        let tall = BAR + 52.0;
+        assert_eq!(top(&SCREEN, 200.0, BAR, tall, false), 200.0);
+        // At the very bottom it grows up from where its lower edge was.
+        assert_eq!(top(&SCREEN, 802.0, BAR, tall, true), 750.0);
     }
 
     #[test]

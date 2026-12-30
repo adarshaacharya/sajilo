@@ -7265,30 +7265,56 @@ input[type="search"]::-webkit-search-decoration {
   pointer-events: none;
   transition: box-shadow 90ms linear;
 }
-/* The bar holds what was asked, and the microphone its place, at every step:
-   nothing here moves. */
+/* The bar holds what was asked, and the microphone its place, at every step.
+   A long request takes more lines; the buttons stay beside the first. */
 .assistant__bar {
+  --line: 26px;
+  --lines: calc(4 * var(--line));
   display: flex;
-  height: 54px;
   flex-shrink: 0;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 0 11px 0 16px;
+  padding: 14px 11px 14px 16px;
+}
+.assistant__bar > :is(button, .assistant__wave) {
+  /* Its middle on the middle of the first line, whatever its size. */
+  margin-block: calc((var(--line) - var(--high)) / 2);
 }
 .assistant__box {
   position: relative;
   min-width: 0;
-  height: 100%;
   flex: 1;
+}
+.assistant__asked {
+  display: grid;
+  max-height: var(--lines);
+}
+.assistant__asked::after {
+  visibility: hidden;
+  content: attr(data-text);
+}
+.assistant__asked::after,
+.assistant__input {
+  min-width: 0;
+  max-height: var(--lines);
+  overflow: hidden;
+  grid-area: 1 / 1;
+  font-size: 16px;
+  line-height: var(--line);
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
 }
 .assistant__input {
   width: 100%;
-  height: 100%;
+  overflow-y: auto;
   background: transparent;
-  font-size: 16px;
   outline: none;
-  text-overflow: ellipsis;
+  resize: none;
+  scrollbar-width: none;
   user-select: text;
+}
+.assistant__input::-webkit-scrollbar {
+  display: none;
 }
 /* The caret says where the keyboard is; the bar is the box. */
 .assistant__bar .assistant__input:focus-visible {
@@ -7303,8 +7329,7 @@ input[type="search"]::-webkit-search-decoration {
 .assistant__words {
   overflow: hidden;
   font-size: 16px;
-  line-height: 26px;
-  white-space: nowrap;
+  line-height: var(--line);
 }
 .assistant__example {
   position: absolute;
@@ -7314,6 +7339,7 @@ input[type="search"]::-webkit-search-decoration {
   gap: 6px;
   color: var(--color-text-muted);
   pointer-events: none;
+  white-space: nowrap;
 }
 .assistant__example span {
   overflow: hidden;
@@ -7326,20 +7352,27 @@ input[type="search"]::-webkit-search-decoration {
     transform: translateY(9px);
   }
 }
-/* Laid out from its end, so that is what shows of a long request. */
+/* Laid out from its end, so that the last lines show of a very long request. */
 .assistant__words {
   display: flex;
   min-width: 0;
+  max-height: var(--lines);
   flex: 1;
-  flex-direction: row-reverse;
+  flex-direction: column;
   justify-content: flex-end;
+  overflow-wrap: break-word;
 }
 .assistant__words > span {
   flex-shrink: 0;
 }
+/* As wide as the box it is about to be in, or its lines would break anew:
+   the button to close and the gap before it. */
+.assistant__words--asked {
+  margin-right: 38px;
+}
 .assistant__word {
   display: inline-block;
-  white-space: pre;
+  max-width: 100%;
   animation: assistant-word 220ms ease-out;
 }
 @keyframes assistant-word {
@@ -7372,8 +7405,9 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 .assistant__wave {
+  --high: 30px;
   display: flex;
-  height: 30px;
+  height: var(--high);
   flex-shrink: 0;
   align-items: center;
   gap: 2.5px;
@@ -7391,10 +7425,11 @@ input[type="search"]::-webkit-search-decoration {
 }
 /* The one thing to press. */
 .assistant__round {
+  --high: 34px;
   position: relative;
   display: inline-flex;
-  width: 34px;
-  height: 34px;
+  width: var(--high);
+  height: var(--high);
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -7426,9 +7461,10 @@ input[type="search"]::-webkit-search-decoration {
   transition: stroke-dashoffset 80ms linear;
 }
 .assistant__small {
+  --high: 28px;
   display: inline-flex;
-  width: 28px;
-  height: 28px;
+  width: var(--high);
+  height: var(--high);
   flex-shrink: 0;
   align-items: center;
   justify-content: center;

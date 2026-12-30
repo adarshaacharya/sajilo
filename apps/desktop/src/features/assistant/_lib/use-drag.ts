@@ -16,7 +16,7 @@ export function useDrag() {
     () => ({
       onPointerDown: (event: React.PointerEvent) => {
         const taken = (event.target as Element).closest(TAKEN);
-        const empty = taken instanceof HTMLInputElement && taken.value === "";
+        const empty = taken instanceof HTMLTextAreaElement && taken.value === "";
         if (event.button !== 0 || (taken && !empty)) return;
         from.current = { x: event.clientX, y: event.clientY };
         // A quick pull is outside the window by its first move.

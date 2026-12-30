@@ -27,6 +27,7 @@ import { type Hearing, Listening, MOMENTS, NOT_YET } from "./_components/listeni
 import { PlanWhen } from "./_components/move-card";
 import { OpenPage, openPage } from "./_components/page-button";
 import { Part } from "./_components/part";
+import { RequestBox } from "./_components/request-box";
 import { Together } from "./_components/together";
 import { WasDone } from "./_components/was-done";
 import { clocksOf } from "./_lib/clocks";
@@ -118,7 +119,8 @@ interface Request {
  * The assistant: one slim bar over whatever app is in front, for a request
  * typed or spoken.
  *
- * It has three parts. The bar holds what is being asked, at every step. The
+ * It has three parts. The bar holds what is being asked, at every step, and
+ * all of it: a long request takes more lines. The
  * last row always says what can be done now, with its keys: things to ask,
  * how to end a spoken request, where an answer is from. Between them is what
  * came of the request, the only part that gets taller.
@@ -159,7 +161,7 @@ export function AssistantWindow() {
   const [body, setBody] = useState<HTMLElement | null>(null);
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const drag = useDrag();
   // Every new request, and closing, makes an answer still on its way stale.
   const turn = useRef(0);
@@ -418,7 +420,10 @@ export function AssistantWindow() {
   useEffect(() => {
     if (step.kind === "unknownPlace") return;
     box.current?.focus();
-    if (step.kind !== "typing" && step.kind !== "listening") box.current?.select();
+    if (step.kind === "typing" || step.kind === "listening") return;
+    box.current?.select();
+    // A long one is read from its start.
+    box.current?.scrollTo(0, 0);
   }, [step]);
 
   const listening = step.kind === "listening";
@@ -557,18 +562,17 @@ export function AssistantWindow() {
           >
             {listening && <Listening hearing={hearing} first={first} onSend={send} />}
             {working && (
-              <p className="assistant__words">
+              <p className="assistant__words assistant__words--asked">
                 <span className="assistant__thinking">{words || t("assistant.working")}</span>
               </p>
             )}
             <div className={listening || working ? "sr-only" : "assistant__box"}>
-              <input
-                ref={box}
-                type="text"
-                value={text}
-                maxLength={LIMITS.ASK}
-                onChange={(event) => {
-                  const { value } = event.target;
+              <RequestBox
+                box={box}
+                text={text}
+                most={LIMITS.ASK}
+                label={t("assistant.placeholder")}
+                onText={(value) => {
                   if (listening || working) return type(value);
                   // The answer stays to be read while the next one is typed.
                   goes.current = false;
@@ -576,10 +580,6 @@ export function AssistantWindow() {
                   setPicked(-1);
                   setText(value);
                 }}
-                aria-label={t("assistant.placeholder")}
-                autoComplete="off"
-                spellCheck={false}
-                className="assistant__input"
               />
               {!text && <ExampleRequest />}
             </div>
