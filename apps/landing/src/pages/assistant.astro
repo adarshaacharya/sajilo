@@ -1,0 +1,246 @@
+---
+// A first look at Sajilo Assistant, before it is out. It shows that you ask in
+// your own words and says no more than that: keep what it can do, how it works
+// and its numbers for the release.
+//
+// Without the script, or with motion off, the page is one still picture: the
+// question, the mountains, and when it comes. With it, `data-live` turns the
+// same parts into one scene that the scroll tells.
+import Base from "../layouts/Base.astro";
+
+const asked = [
+  { words: "aaja sun ko bhau kati cha?" },
+  { words: "आज तिथि के हो?", lang: "ne" },
+  { words: "Dashain kahile ho yo barsa?" },
+];
+
+/** A part of the scene, on top of the others until the scroll picks one. */
+const beat = "group-data-live:absolute group-data-live:inset-x-0 group-data-live:invisible px-gutter text-center";
+const huge = "font-bold tracking-[-0.06em] leading-none";
+---
+
+<Base
+  title="Sajilo Assistant: just ask"
+  description="Just ask. Sajilo gets it done. Sajilo Assistant is coming soon to the free Nepali desktop app."
+  path="/assistant"
+  hills={false}
+>
+  <main id="main">
+    <section class="group data-live:h-[520svh]" data-track>
+      <div
+        class="relative grid min-h-[calc(100svh-60px)] grid-rows-[auto_auto_1fr] overflow-hidden bg-ink group-data-live:sticky group-data-live:top-0 group-data-live:-mt-[60px] group-data-live:block group-data-live:h-svh"
+      >
+        <canvas class="absolute inset-0 size-full translate-y-[16%] group-data-live:translate-y-0" aria-hidden="true" data-threads></canvas>
+
+        <div class:list={[beat, "relative pt-[clamp(28px,7svh,84px)] group-data-live:top-[60px]"]} data-open>
+          <h1>
+            <span class="block text-[clamp(19px,2vw,26px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant</span>
+            <span class="mt-[0.06em] block text-[min(21vw,27svh,250px)] leading-[0.95] font-bold tracking-[-0.07em]" data-reply>Just ask.</span>
+          </h1>
+          <form
+            class="mx-auto mt-[clamp(18px,3.4svh,34px)] flex w-full max-w-[460px] gap-1.5 rounded-[20px] bg-ink-3 p-1.5 inset-ring inset-ring-line-2 focus-within:inset-ring-2 focus-within:inset-ring-gilt"
+            data-ask
+          >
+            <label class="sr-only" for="ask">Ask something</label>
+            <input
+              class="min-w-0 flex-1 border-0 bg-transparent px-3.5 font-sans text-lg text-paper outline-none placeholder:text-paper-3"
+              id="ask"
+              type="text"
+              placeholder="Ask something..."
+              autocomplete="off"
+              maxlength="120"
+              enterkeyhint="send"
+            />
+            <button
+              class="grid size-[46px] flex-none place-items-center rounded-[14px] bg-gilt text-accent-ink transition duration-200 ease-site hover:bg-gilt-2 active:scale-95"
+              type="submit"
+              aria-label="Ask"
+            >
+              <svg class="w-[22px] fill-none stroke-current stroke-[2.4] [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
+            </button>
+          </form>
+          <p class="sr-only" role="status" data-status></p>
+        </div>
+
+        <button
+          class="absolute inset-x-0 bottom-[clamp(14px,3svh,30px)] mx-auto hidden size-[52px] animate-nudge place-items-center rounded-full bg-ink text-gilt inset-ring inset-ring-line-2 group-data-live:grid"
+          type="button"
+          aria-label="Scroll on"
+          data-on
+        >
+          <svg class="w-[22px] fill-none stroke-current stroke-[2.4] [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+
+        {asked.map(({ words, lang }) => (
+          <p
+            class:list={[
+              beat,
+              huge,
+              "top-[calc(60px+9svh)] mx-auto hidden max-w-[1240px] text-[min(11.4vw,13.5svh,128px)] text-balance group-data-live:block",
+              lang === "ne" && "leading-[1.24]! tracking-[-0.02em]!",
+            ]}
+            lang={lang}
+            data-said
+          >
+            {words.split(" ").map((word) => <><span class="inline-block">{word}</span>{" "}</>)}
+          </p>
+        ))}
+
+        <div class="contents group-data-live:absolute group-data-live:inset-0 group-data-live:invisible group-data-live:block" data-close>
+          <p
+            class:list={[
+              huge,
+              "relative px-gutter pt-6 text-center text-[clamp(24px,3.4vw,44px)] group-data-live:pt-[calc(60px+4.5svh)] group-data-live:text-[min(11vw,13svh,124px)]",
+              // Clears the threads behind the still picture's words.
+              "not-group-data-live:[text-shadow:0_0_10px_var(--ink),0_0_10px_var(--ink),0_0_18px_var(--ink),0_0_18px_var(--ink)]",
+            ]}
+          >
+            Sajilo gets it done.
+          </p>
+          <div
+            class="relative flex flex-wrap items-center justify-center gap-x-9 gap-y-4.5 self-end bg-linear-to-b from-transparent to-ink to-45% px-gutter pt-32 pb-[clamp(28px,6svh,64px)] group-data-live:absolute group-data-live:inset-x-0 group-data-live:bottom-0 max-sm:flex-col"
+          >
+            <p class="basis-full text-center text-[clamp(19px,2.3vw,30px)] leading-normal font-semibold text-gilt max-sm:basis-auto" lang="ne">भन्नुहोस् मात्र, सजिलोले गरिदिन्छ।</p>
+            <h2 class:list={[huge, "text-[clamp(44px,7.4vw,104px)]"]}>Coming soon.</h2>
+            <a class="btn btn--accent" href="/#download" data-download>Get Sajilo</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import { ridgelines } from "../scripts/ridgelines";
+
+  const track = document.querySelector<HTMLElement>("[data-track]")!;
+  const canvas = document.querySelector<HTMLCanvasElement>("[data-threads]")!;
+  const open = document.querySelector<HTMLElement>("[data-open]")!;
+  const said = [...document.querySelectorAll<HTMLElement>("[data-said]")];
+  const close = document.querySelector<HTMLElement>("[data-close]")!;
+  const form = document.querySelector<HTMLFormElement>("[data-ask]")!;
+  const input = form.querySelector("input")!;
+  const on = document.querySelector<HTMLElement>("[data-on]")!;
+  const reply = document.querySelector<HTMLElement>("[data-reply]")!;
+  const status = document.querySelector<HTMLElement>("[data-status]")!;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const threads = ridgelines(canvas);
+
+  /** Where each part is in the scroll, as shares of the whole. */
+  const OPEN_ENDS = 0.12;
+  const SAID_LASTS = 0.19;
+  const RISE = [0.7, 0.88] as const;
+
+  const ramp = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
+  const show = (el: HTMLElement, amount: number, lift = 0) => {
+    el.style.opacity = amount.toFixed(3);
+    el.style.visibility = amount > 0.01 ? "visible" : "hidden";
+    el.style.transform = lift ? `translateY(${lift.toFixed(1)}px)` : "";
+  };
+
+  let at = 0;
+  let loud = 0;
+  let frame = 0;
+
+  const goal = () => {
+    const box = track.getBoundingClientRect();
+    return Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - innerHeight)));
+  };
+
+  /** Puts the words where the scroll is, and says how loud they are. */
+  function tell(): number {
+    const leaving = ramp(at, OPEN_ENDS * 0.45, OPEN_ENDS);
+    show(open, 1 - leaving, leaving * -70);
+    open.inert = leaving > 0.5;
+    show(on, 1 - leaving);
+    let voice = 0.22;
+    said.forEach((line, i) => {
+      const begins = OPEN_ENDS + i * SAID_LASTS;
+      const spoken = ramp(at, begins, begins + SAID_LASTS * 0.55);
+      const gone = ramp(at, begins + SAID_LASTS * 0.84, begins + SAID_LASTS);
+      const words = [...line.children] as HTMLElement[];
+      words.forEach((word, k) => {
+        const heard = ramp(spoken * words.length, k, k + 0.8);
+        word.style.opacity = heard.toFixed(3);
+        word.style.transform = `translateY(${((1 - heard) * 0.28).toFixed(3)}em)`;
+      });
+      show(line, spoken > 0 ? 1 - gone : 0, gone * -70);
+      if (spoken > 0 && gone < 1) voice = Math.max(voice, 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, spoken * 0.8 + 0.1)));
+    });
+    const closing = ramp(at, RISE[0] + 0.06, RISE[1]);
+    show(close, closing);
+    close.inert = closing < 0.5;
+    return voice;
+  }
+
+  if (still) {
+    const paint = () => {
+      threads.colours();
+      threads.measure();
+      threads.draw(0, { voice: 0, rise: 1 });
+    };
+    paint();
+    new ResizeObserver(paint).observe(canvas);
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", paint);
+    new MutationObserver(paint).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  } else {
+    track.dataset.live = "";
+    threads.colours();
+    threads.measure();
+    at = goal();
+    const step = (now: number) => {
+      at += (goal() - at) * 0.14;
+      loud += (tell() - loud) * 0.1;
+      threads.draw(now / 1000, { voice: loud, rise: ramp(at, RISE[0], RISE[1]) });
+      frame = requestAnimationFrame(step);
+    };
+    new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry?.isIntersecting) frame = requestAnimationFrame(step);
+    }).observe(track);
+    new ResizeObserver(() => threads.measure()).observe(canvas);
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", threads.colours);
+    new MutationObserver(threads.colours).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+
+    on.addEventListener("click", () => {
+      const far = track.offsetHeight - innerHeight;
+      scrollTo({ top: track.offsetTop + far * (OPEN_ENDS + SAID_LASTS * 0.6), behavior: "smooth" });
+    });
+
+    // The threads feel the pointer pass, and a press more.
+    let last = 0;
+    const stage = canvas.parentElement!;
+    stage.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse" || event.timeStamp - last < 90) return;
+      last = event.timeStamp;
+      const box = canvas.getBoundingClientRect();
+      threads.pluck(event.clientX - box.left, event.clientY - box.top, 0.11);
+    });
+    stage.addEventListener("pointerdown", (event) => {
+      const box = canvas.getBoundingClientRect();
+      threads.pluck(event.clientX - box.left, event.clientY - box.top, 0.34);
+    });
+  }
+
+  /** Something was typed: the threads hear it. */
+  const hear = (power: number) => {
+    if (!still) threads.pluck(canvas.clientWidth * (0.3 + Math.random() * 0.4), canvas.clientHeight * (0.66 + Math.random() * 0.2), power);
+  };
+  input.addEventListener("input", () => hear(0.26));
+
+  // What is typed goes nowhere: the only answer yet is when.
+  let back = 0;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!input.value.trim()) return input.focus();
+    input.value = "";
+    for (let i = 0; i < 4; i++) setTimeout(hear, i * 90, 0.5);
+    reply.textContent = "Soon.";
+    status.textContent = "Coming soon.";
+    clearTimeout(back);
+    back = window.setTimeout(() => {
+      reply.textContent = "Just ask.";
+      status.textContent = "";
+    }, 2600);
+  });
+</script>
