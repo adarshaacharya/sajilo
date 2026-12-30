@@ -35,6 +35,9 @@ export function AskBar() {
   return parts.have.includes("understands") ? <Ready /> : null;
 }
 
+const RING =
+  "focus-visible:rounded-[9px] focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-accent-mark";
+
 /** The bar itself; its microphone only draws the eye, the words are the
  * button. */
 function Bar({
@@ -43,7 +46,6 @@ function Bar({
   aside,
   off,
   icon = "mic",
-  className = "",
   ref,
 }: {
   onPress: () => void;
@@ -51,23 +53,26 @@ function Bar({
   aside?: React.ReactNode;
   off?: boolean;
   icon?: IconName;
-  className?: string;
   ref?: React.Ref<HTMLElement>;
 }) {
   const { t } = useWords();
   return (
     <section
       ref={ref}
-      className={`surface-card ask-bar ${className}`}
+      className="surface-card relative flex h-[42px] items-center overflow-hidden pr-1"
       aria-label={t("assistant.name")}
     >
-      <button type="button" className="ask-bar__ask" onClick={onPress}>
+      <button
+        type="button"
+        className={`flex h-full min-w-0 flex-1 items-center gap-2.5 pr-1 pl-[13px] text-left text-[13px] leading-[22px] whitespace-nowrap ${RING}`}
+        onClick={onPress}
+      >
         {children}
       </button>
       {aside}
       <button
         type="button"
-        className={`ask-bar__mic${off ? " is-off" : ""}`}
+        className={`grid size-[34px] shrink-0 place-items-center rounded-md hover:bg-surface-hover ${off ? "text-text-muted opacity-60" : "text-accent-mark"} ${RING}`}
         onClick={onPress}
         tabIndex={-1}
         aria-hidden="true"
@@ -75,6 +80,28 @@ function Bar({
         <Icon name={icon} className="size-4" />
       </button>
     </section>
+  );
+}
+
+/** The small words beside the microphone: hide it, or how far it is. */
+function Aside({
+  onPress,
+  label,
+  children,
+}: {
+  onPress: () => void;
+  label?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`h-full shrink-0 px-2 text-[10px] tabular-nums text-text-muted hover:text-text ${RING}`}
+      onClick={onPress}
+      aria-label={label}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -88,12 +115,12 @@ function Offer() {
   // Goes into the Ask button, which is where it is from now on.
   const hide = () => {
     const decline = () => void api.assistantDecline().catch(() => {});
-    const button = document.querySelector(".ask-btn");
+    const button = document.querySelector("[data-opens-assistant]");
     if (!bar.current || !button || !moves) return decline();
     const from = bar.current.getBoundingClientRect();
     const to = button.getBoundingClientRect();
     bar.current.style.transformOrigin = `${to.left + to.width / 2 - from.left}px ${to.top + to.height / 2 - from.top}px`;
-    bar.current.classList.add("is-leaving");
+    bar.current.classList.add("z-3", "pointer-events-none");
     bar.current.animate(
       [
         { transform: "none", opacity: 1 },
@@ -113,22 +140,26 @@ function Offer() {
     <Bar
       ref={bar}
       onPress={() => navigate(PAGE)}
-      aside={
-        <button type="button" className="ask-bar__aside" onClick={hide}>
-          {t("assistant.hide")}
-        </button>
-      }
+      aside={<Aside onPress={hide}>{t("assistant.hide")}</Aside>}
     >
       {show ? (
         <>
-          <span className={show.gets ? "ask-bar__rest" : ""}>
+          <span
+            className={`truncate transition-colors duration-200 ${show.gets ? "text-text-muted" : ""}`}
+          >
             {show.asks}
-            {!show.gets && <i className="ask-bar__caret" />}
+            {!show.gets && (
+              <i className="ml-px inline-block h-[15px] w-[1.5px] bg-text align-[-2px]" />
+            )}
           </span>
-          {show.gets && <span className="ask-bar__gets">{show.gets}</span>}
+          {show.gets && (
+            <span className="shrink-0 animate-[assistant-rise_300ms_cubic-bezier(0.2,0.8,0.2,1)] font-semibold tabular-nums">
+              {show.gets}
+            </span>
+          )}
         </>
       ) : (
-        <span className="ask-bar__rest">{t("assistant.ask-anything")}</span>
+        <span className="truncate text-text-muted">{t("assistant.ask-anything")}</span>
       )}
     </Bar>
   );
@@ -144,19 +175,17 @@ function OnItsWay({ parts }: { parts: AssistantParts }) {
       onPress={() => (types ? void api.assistantOpen().catch(() => {}) : navigate(PAGE))}
       aside={
         <>
-          <button
-            type="button"
-            className="ask-bar__aside"
-            onClick={() => navigate(PAGE)}
-            aria-label={t("assistant.see-download")}
-          >
+          <Aside onPress={() => navigate(PAGE)} label={t("assistant.see-download")}>
             {digits(parts.percent, numerals)}%
-          </button>
-          <i className="ask-bar__line" style={{ width: `${parts.percent}%` }} />
+          </Aside>
+          <i
+            className="absolute bottom-0 left-0 h-0.5 bg-text/45 transition-[width] duration-200 ease-linear"
+            style={{ width: `${parts.percent}%` }}
+          />
         </>
       }
     >
-      <span className={types ? "ask-bar__new" : "ask-bar__rest"}>
+      <span className={`truncate ${types ? "font-medium" : "text-text-muted"}`}>
         {t(
           types
             ? "assistant.can-type"
@@ -175,16 +204,12 @@ function Better({ mb }: { mb: number }) {
       icon="refresh"
       onPress={() => navigate(PAGE)}
       aside={
-        <button
-          type="button"
-          className="ask-bar__aside"
-          onClick={() => void api.assistantUpdateHide().catch(() => {})}
-        >
+        <Aside onPress={() => void api.assistantUpdateHide().catch(() => {})}>
           {t("assistant.hide")}
-        </button>
+        </Aside>
       }
     >
-      <span className="ask-bar__new">{t("assistant.update-ready")}</span>
+      <span className="truncate font-medium">{t("assistant.update-ready")}</span>
       <span className="text-[11px] text-text-muted">{sizeText(mb, numerals)}</span>
     </Bar>
   );
@@ -196,7 +221,7 @@ function Ready() {
   const navigate = useNavigate();
   return (
     <Bar onPress={() => navigate(PAGE)}>
-      <span className="ask-bar__new">{t("assistant.ask-first")}</span>
+      <span className="truncate font-medium">{t("assistant.ask-first")}</span>
     </Bar>
   );
 }

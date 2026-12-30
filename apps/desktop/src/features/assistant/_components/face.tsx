@@ -4,7 +4,7 @@ import type { Speaker } from "../_lib/use-sample";
  * and some Linux ones have none at all. The man wears a Dhaka topi. */
 export function Face({ speaker }: { speaker: Speaker }) {
   return (
-    <svg viewBox="0 0 40 40" className="assistant-face" aria-hidden="true">
+    <svg viewBox="0 0 40 40" className="size-8 shrink-0" aria-hidden="true">
       <clipPath id={`face-${speaker}`}>
         <circle cx="20" cy="20" r="20" />
       </clipPath>

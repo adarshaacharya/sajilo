@@ -1,6 +1,4 @@
-import { useSettings } from "../../../shared/context/settings-context";
 import type { AssistantDownload } from "../../../types/api/AssistantDownload";
-import type { AssistantParts } from "../../../types/api/AssistantParts";
 
 /** What is said of a download that stands still. */
 export const DOWNLOAD_NOTES = {
@@ -11,21 +9,36 @@ export const DOWNLOAD_NOTES = {
   Record<AssistantDownload, "assistant.paused" | "assistant.stopped" | "assistant.offline">
 >;
 
-/** One bar for everything on its way, fainter while it stands still. */
-export function DownloadBar({ parts }: { parts: AssistantParts }) {
-  const { t } = useSettings();
+/** How far a download is, fainter while it stands still. Without a label it
+ * only repeats what is written beside it. */
+export function ProgressLine({
+  label,
+  percent,
+  moves,
+  thick,
+}: {
+  label?: string;
+  percent: number;
+  moves: boolean;
+  thick?: boolean;
+}) {
+  const height = thick ? "h-1 rounded-[2px]" : "h-0.5";
   return (
     <div
-      role="progressbar"
-      aria-label={t("assistant.downloads")}
-      aria-valuenow={parts.percent}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="assistant-bar"
+      {...(label
+        ? {
+            role: "progressbar",
+            "aria-label": label,
+            "aria-valuenow": percent,
+            "aria-valuemin": 0,
+            "aria-valuemax": 100,
+          }
+        : { "aria-hidden": true })}
+      className={`w-full bg-divider ${height}`}
     >
       <div
-        className={parts.download === "running" ? "" : "assistant-bar--still"}
-        style={{ width: `${parts.percent}%` }}
+        className={`transition-[width] duration-200 ease-linear ${height} ${moves ? "bg-text/55" : "bg-text-muted"}`}
+        style={{ width: `${percent}%` }}
       />
     </div>
   );

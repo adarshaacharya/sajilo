@@ -293,7 +293,7 @@ fn show(app: &AppHandle<Wry>, listen: bool) {
         app,
         &Floating {
             label: ASSISTANT,
-            title: "Sajilo AI",
+            title: "Sajilo Assistant",
             query: if listen {
                 "surface=assistant&listen"
             } else {

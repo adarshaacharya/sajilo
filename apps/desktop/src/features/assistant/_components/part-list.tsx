@@ -4,6 +4,9 @@ import type { AssistantPart } from "../../../types/api/AssistantPart";
 import { isBusy, type PartsControl } from "../_lib/use-parts";
 import { useWords } from "../_lib/use-words";
 
+/** A row on the assistant's cards. */
+export const ROW = "flex min-h-[34px] w-full items-center gap-2.5 px-2.5 text-[12px]";
+
 /** How far a part on its way is: its own percent, or that it comes later. */
 export function PartProgress({ control, part }: { control: PartsControl; part: AssistantPart }) {
   const { t, numerals } = useWords();
@@ -45,7 +48,10 @@ export function PartList({
       {rows.map(({ part, label }) => {
         const here = parts.have.includes(part);
         return (
-          <li key={part} className="assistant-row">
+          <li
+            key={part}
+            className={`border-divider not-first:border-t ${ROW} ${onRemove ? "border-t" : ""}`}
+          >
             <span className="min-w-0 flex-1">{label}</span>
             <PartProgress control={control} part={part} />
             {!here && !parts.queue.includes(part) && (

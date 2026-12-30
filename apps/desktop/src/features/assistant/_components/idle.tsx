@@ -5,15 +5,25 @@ import type { AssistantLook } from "../../../types/api/AssistantLook";
 
 const CHANGES_MS = 3400;
 
-/** Real requests, one after the other, where the user's own will be: what to
- * do with an empty bar, without a word of explanation. Each is one of those
- * checked in `fixtures/assistant/everyday.tsv`. */
+/** What it is for, then real requests one after the other, where the user's
+ * own will be. From the start again each time the window is opened. The requests
+ * are among those checked in `fixtures/assistant/everyday.tsv`. */
 export function ExampleRequest() {
   const { t } = useSettings();
   const [at, setAt] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setAt((now) => now + 1), CHANGES_MS);
-    return () => window.clearInterval(timer);
+    let timer = 0;
+    const start = () => {
+      window.clearInterval(timer);
+      setAt(0);
+      timer = window.setInterval(() => setAt((now) => now + 1), CHANGES_MS);
+    };
+    start();
+    window.addEventListener("focus", start);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", start);
+    };
   }, []);
   const examples = [
     t("assistant.example-time"),
@@ -21,9 +31,16 @@ export function ExampleRequest() {
     t("assistant.example-day"),
     t("assistant.example-weather"),
   ];
+  const example = at > 0 && examples[(at - 1) % examples.length];
   return (
     <p className="assistant__example" aria-hidden="true">
-      {t("assistant.ask-colon")} <span key={at}>“{examples[at % examples.length]}”</span>
+      {example ? (
+        <>
+          {t("assistant.ask-colon")} <span key={at}>“{example}”</span>
+        </>
+      ) : (
+        t("assistant.placeholder")
+      )}
     </p>
   );
 }
