@@ -51,15 +51,16 @@ fn as_taken(action: &'static str) -> Vec<&'static str> {
 
 #[test]
 fn every_action_is_decided() {
+    let open = &lists().actions;
     let tools: Vec<serde_json::Value> = serde_json::from_str(TOOLS).unwrap();
     for tool in &tools {
         let name = tool["name"].as_str().unwrap();
         assert!(
-            OPEN.contains(&name) != KEPT.contains(&name),
+            open.contains(name) != KEPT.contains(&name),
             "decide whether questions that come to {name} may be sent"
         );
     }
-    assert_eq!(tools.len(), OPEN.len() + KEPT.len());
+    assert_eq!(tools.len(), open.len() + KEPT.len());
 }
 
 #[test]

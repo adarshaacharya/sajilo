@@ -27,40 +27,7 @@ const WORDS: &str = include_str!("../../../data/sharing/words.txt");
 /// The actions whose questions may be sent: what is the same for everyone, and
 /// Sajilo's own controls. Any other is private, one added later too until it
 /// is put here.
-const OPEN: [&str; 32] = [
-    "festival_date",
-    "day_info",
-    "convert_date",
-    "get_price",
-    "get_forex",
-    "get_weather",
-    "get_rashifal",
-    "play_radio",
-    "convert_land",
-    "calc_interest",
-    "add_vat",
-    "list_ipos",
-    "latest_news",
-    "search_news",
-    "next_holiday",
-    "log_water",
-    "water_today",
-    "world_time",
-    "share_price",
-    "nepse_index",
-    "stop_radio",
-    "open_screen",
-    "get_dividend",
-    "fund_nav",
-    "list_jobs",
-    "convert_weight",
-    "stopwatch",
-    "radio_volume",
-    "pause_reminders",
-    "change_setting",
-    "help",
-    "arrange_screen",
-];
+const ACTIONS: &str = include_str!("../../../data/sharing/actions.txt");
 
 /// Stands where an unknown word was.
 pub const GAP: &str = "[?]";
@@ -133,7 +100,10 @@ pub enum Held {
 /// when it wasn't understood. `saved` is what the person named things in
 /// Sajilo.
 pub fn shareable(question: &str, actions: &[&str], saved: &[&str]) -> Result<String, Held> {
-    if actions.iter().any(|action| !OPEN.contains(action)) {
+    if actions
+        .iter()
+        .any(|action| !lists().actions.contains(action))
+    {
         return Err(Held::Kind);
     }
     let question = question.trim();
@@ -174,6 +144,12 @@ pub fn shareable(question: &str, actions: &[&str], saved: &[&str]) -> Result<Str
     Ok(with_gaps(question))
 }
 
+fn listed(text: &str) -> impl Iterator<Item = &str> {
+    text.lines()
+        .filter(|line| !line.starts_with('#'))
+        .flat_map(str::split_whitespace)
+}
+
 /// Words by how they are written and how they sound.
 struct List {
     written: HashSet<&'static str>,
@@ -182,11 +158,7 @@ struct List {
 
 impl List {
     fn read(text: &'static str) -> Self {
-        let written: HashSet<&str> = text
-            .lines()
-            .filter(|line| !line.starts_with('#'))
-            .flat_map(str::split_whitespace)
-            .collect();
+        let written: HashSet<&str> = listed(text).collect();
         let sounds = written
             .iter()
             .map(|word| sound_key(word))
@@ -209,6 +181,7 @@ impl List {
 }
 
 struct Lists {
+    actions: HashSet<&'static str>,
     people: List,
     private: List,
     /// Family, home and work.
@@ -226,6 +199,7 @@ impl Lists {
 
 fn lists() -> &'static Lists {
     static LISTS: LazyLock<Lists> = LazyLock::new(|| Lists {
+        actions: listed(ACTIONS).collect(),
         people: List::read(PEOPLE),
         private: List::read(PRIVATE),
         own: List::read(OWN),

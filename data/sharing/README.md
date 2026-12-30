@@ -2,10 +2,12 @@
 
 What `crates/sajilo-core/src/sharing.rs` reads to decide whether a question to
 the assistant may be sent, to teach its model. Nothing is sent by this yet: it
-only says yes or no. All of it is built into the binary.
+only says yes or no. All of it is built into the binary, and into
+`apps/questions/`, which checks again what arrives.
 
 | File | What | Source and licence |
 |---|---|---|
+| `actions.txt` | The actions whose questions may be sent at all | ours, MIT |
 | `people.txt` | Common first names and surnames | Single names split from those of members of Nepal's parliaments on [Wikidata](https://www.wikidata.org) (CC0), without English words, and more of our own (MIT) |
 | `private.txt` | Words of secrets, money, health, law, love | ours, MIT |
 | `own.txt` | Words for family, home, work | ours, MIT |

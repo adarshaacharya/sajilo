@@ -44,6 +44,7 @@ Linux.
 | `apps/showcase-data/` | Records what that stub answers, by running the real engine and parsers over `fixtures/`, plus `calendar.json`, every BS month the landing site's `/calendar` pages show. Regenerate with `cargo run -p sajilo-showcase-data`. |
 | `data/calendar-events/` | Bundled BS calendar events (2066–2083), embedded into `sajilo-core` at build time. |
 | `data/config/` | Remote config packs (jokes, kill switches, sources, calendar corrections, directory, government offices, announcements): bundled defaults and the live override. See its README. |
+| `apps/questions/` | Cloudflare Worker that is to receive questions to the assistant once a day, to teach its model. Not deployed, and nothing sends to it. See its README. |
 | `apps/config/` | Static-assets-only Cloudflare Worker serving the signed packs at `config.sajilo.fyi` (free plan, no script). |
 | `apps/config-publish/` | Validates, builds and signs `data/config/` (`check`, `build`, `keygen`). |
 | `data/offices/` | Hand-checked office names (English, Nepali, district) the importer lays over GovTech Nepal's directory to write `data/config/offices.json`. |
