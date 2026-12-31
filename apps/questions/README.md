@@ -1,9 +1,9 @@
 # Questions to the assistant
 
-A Cloudflare Worker that is to receive, once a day, the questions people asked
-the assistant, and the voice they asked with, to teach its models. **It isn't
-deployed and has no database yet.** The app sends to it from the first release
-with the assistant, which waits for a privacy page and a terms page that say so.
+A Cloudflare Worker that receives, once a day, the questions people asked the
+assistant, and the voice they asked with, to teach its models. It has been on
+since 31 December 2026, at `https://sajilo-questions.adarshx.workers.dev`. The
+app sends to it from 1.0.0, and the privacy and terms pages say so.
 
 It is apart from `apps/telemetry/` on purpose: another database, and a random
 id of its own, so questions can't be joined to the usage counts.
@@ -61,7 +61,8 @@ would bring the old one back.
 - Cloudflare can [bring a D1 database back to any minute of the last 7
   days](https://developers.cloudflare.com/d1/reference/time-travel/) on the free
   plan, so what is deleted here is gone for good only a week later. The privacy
-  page has to say that.
+  page says that. On the paid plan it is 30 days and can't be made shorter, so
+  the page has to change before the plan does.
 - Take a fresh copy for each training. A copy kept from before still has what
   people have since deleted.
 
@@ -86,11 +87,38 @@ cd apps/desktop && bun run tauri dev
 
 Only a development build reads that variable.
 
-## Turning it on
+## Running it
 
-Not before the privacy and terms pages are live. Then once: `bunx wrangler d1
-create sajilo-questions`, its `database_id` into `wrangler.jsonc`, `bunx wrangler
-d1 migrations apply sajilo-questions --remote`, and `bunx wrangler deploy`.
-It has to answer at the address in the app's `commands/ask_sharing.rs`. The
-Mac's microphone text (`NSMicrophoneUsageDescription`) has to say that clips are
-used to teach the assistant.
+Everything here needs a sign-in to the Cloudflare account (`bunx wrangler
+login`). There is no other way to read what is stored.
+
+```bash
+# read the latest questions
+bunx wrangler d1 execute sajilo-questions --remote \
+  --command "SELECT * FROM questions ORDER BY week DESC LIMIT 50"
+
+# listen to one clip
+bunx wrangler d1 execute sajilo-questions --remote --json \
+  --command "SELECT hex(sound) AS sound FROM clips WHERE sender = '…' AND batch = '…' AND position = 0" \
+  | jq -r '.[0].results[0].sound' | xxd -r -p > clip.ogg
+
+# delete all that one person sent
+curl -d '{"sender": "…"}' https://sajilo-questions.adarshx.workers.dev/v1/forget
+
+# after a change here
+bunx wrangler d1 migrations apply sajilo-questions --remote
+bunx wrangler deploy
+```
+
+What is read or saved from it is private: keep it out of this repo.
+
+**To turn it off**, set `workers_dev` to `false` in `wrangler.jsonc` and deploy,
+or switch the workers.dev address off in the dashboard, under the Worker's
+Settings › Domains & Routes. Nothing arrives any more, what is stored stays, and
+the nightly deleting goes on. Don't delete the Worker for this: that would stop
+the deleting too. While it is off, `forget` is off as well.
+
+It costs nothing: the account is on the free plan, where Cloudflare
+[refuses what is over the limits](https://developers.cloudflare.com/d1/platform/pricing/)
+and doesn't charge for it. Those limits are shared with the account's other
+Workers.
