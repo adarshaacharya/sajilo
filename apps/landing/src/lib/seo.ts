@@ -22,8 +22,8 @@ export const SITE_CARD: Card = {
 
 /** `bun run og assistant` draws it. */
 export const ASSISTANT_CARD: Card = {
-  image: `${SITE}/assets/og-assistant-6fc3d596.png`,
-  alt: "Sajilo Assistant: Just ask. “radio nepal bajau” in the assistant's window, and Radio Nepal playing in the app beside it.",
+  image: `${SITE}/assets/og-assistant-8201e50a.png`,
+  alt: "Sajilo Assistant: Now your computer understands Nepali. “रेडियो नेपाल बजाऊ” in the assistant's window, and Radio Nepal playing, before the Himalaya at sunset.",
 };
 
 export const author = { "@type": "Person", name: "Adarsha Acharya", url: "https://adarsha.dev" };
