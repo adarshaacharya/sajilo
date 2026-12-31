@@ -820,17 +820,18 @@ pub fn names(text: &str, amount: f64) -> bool {
         let word = words[at].1;
         let before = at.checked_sub(1).map(|at| words[at].1);
         if let Some((count, hundredths)) = part_of(&words[at..]) {
+            // To the point: "साढे दुई" is 2.5 and not 250.
             #[allow(clippy::cast_precision_loss)]
-            if hundredths
-                .is_some_and(|number| start(&(number as f64 / 100.0).to_string()) == wanted)
-            {
+            if hundredths.is_some_and(|number| (number as f64 / 100.0 - amount).abs() < 0.001) {
                 return true;
             }
             at += count;
             continue;
         }
         let said = read(word).filter(|word| !word.done).is_some_and(|word| {
-            !(word.typed && word.is_scale() && before.is_some_and(could_be_a_number))
+            // "5 lakh 50 hajar" says how many, "nabbbeyi hajar" may.
+            let unknown = |before: &str| read(before).is_none() && could_be_a_number(before);
+            !(word.typed && word.is_scale() && before.is_some_and(unknown))
         });
         let is_english_number = || {
             word.split('-')
@@ -1413,6 +1414,18 @@ mod tests {
             ("sadhe panch hajar", 5500.0),
             ("ek tola sun", 1.0),
             ("aadha tola sun", 0.5),
+            ("5 lakh 50 hajar rupaiya ma vat", 550_000.0),
+            ("1 lakh 20 hajar", 120_000.0),
+            ("1 crore 20 lakh", 12_000_000.0),
+            ("2 hajar 5 saya dollar", 2500.0),
+            ("150 hajar 5 saya", 150_500.0),
+            ("५ लाख ५० हजारको VAT", 550_000.0),
+            ("२ हजार ५ सय डलर", 2500.0),
+            ("५ लाख पचास हजार", 550_000.0),
+            ("sadhe tin ropani", 3.5),
+            ("सवा तोला", 1.25),
+            ("साढे पाँच हजार", 5500.0),
+            ("साढे एघार प्रतिशत", 11.5),
             ("dhai tola sun", 2.5),
             ("साढे दुई तोला सुन", 2.5),
             ("पौने दुई सय डलर", 175.0),
@@ -1428,6 +1441,10 @@ mod tests {
             ("fiftee dollar ko kati", 55.0),
             ("dollar ko kati", 50.0),
             ("50 dollar ko kati", 55.0),
+            ("साढे दुई तोला सुन", 250.0),
+            ("सवा तोला", 125.0),
+            ("साढे दुई डलर", 250.0),
+            ("sadhe tin ropani", 350.0),
             ("paune dui saya dollar", 200.0),
             ("paune dui lakh ma vat", 250_000.0),
             ("paune char hajar ma vat", 2500.0),
