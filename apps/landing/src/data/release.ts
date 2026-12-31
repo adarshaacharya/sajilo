@@ -1,9 +1,13 @@
 import releases from "./releases.json";
 
 /** The first published release that has Sajilo Assistant: 1.0 or later. A draft
- * has no date yet, and nobody can download it. */
+ * has no date yet, and nobody can download it. A pre-release is for trying it
+ * out: the download buttons don't lead to it. */
 const first = releases
-  .filter(({ version, publishedAt }) => publishedAt && Number(version.match(/^v?(\d+)\./)?.[1]) >= 1)
+  .filter(
+    ({ version, publishedAt, prerelease }) =>
+      publishedAt && !prerelease && Number(version.match(/^v?(\d+)\./)?.[1]) >= 1,
+  )
   .at(-1);
 
 /** Whether the released app has Sajilo Assistant. Until it does, its page and

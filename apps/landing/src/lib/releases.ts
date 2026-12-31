@@ -75,9 +75,10 @@ export function releasesForPage(page: number): RenderedRelease[] {
   return releases.slice(start, start + PAGE_SIZE).map(render);
 }
 
-/** Releases are always newest-first, so the first entry is the one `/dl/*` actually serves. */
+/** The one `/dl/*` actually serves. Releases are always newest-first, and like
+ * GitHub's "latest" this passes over a pre-release. */
 export function latestVersion(): string | undefined {
-  return releases[0]?.version;
+  return releases.find((r) => !r.prerelease)?.version;
 }
 
 export function findRelease(version: string): RenderedRelease | undefined {
