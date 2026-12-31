@@ -1,0 +1,30 @@
+# Requests to change Sajilo itself, written before any wording was tried on the model and not used to choose it.
+# The request, a tab, what comes of it. "already" where a new Sajilo is so.
+dark mode on gara	set Theme=dark
+Sajilo lai kalo banau	set Theme=dark
+थिम सिस्टम अनुसार राख	already set Theme=system
+app nepali ma dekhau	set Language=ne
+change the app to english	already set Language=en
+अक्षर ठूलो बनाऊ	set TextSize=large
+text sano gardeu	set TextSize=small
+24 hour clock use gara	set Clock=24h
+घडी १२ घण्टामा देखाऊ	already set Clock=12h
+rang nilo gara	set Accent=himali
+mero kaam ko samaya 10 dekhi 6 baje samma	set WorkHours=10:00-18:00
+my office hours are 8 to 4, update it	set WorkHours=08:00-16:00
+अफिस समय बिहान १० देखि साँझ ५ बजे सम्म राख	set WorkHours=10:00-17:00
+quiet hours 10 pm to 6 am gara	set QuietHours=22:00-06:00
+राति १० देखि बिहान ७ सम्म चुप बस	set QuietHours=22:00-07:00
+paani khane reminder banda gara	set WaterBreak=off	set BreaksPause=untilResumed
+aankha ko break on gara	already set EyeBreak=on
+turn off all notifications	set Notifications=off
+bholi chutti ho bhanne reminder off gara	set HolidayReminder=off
+mero rashi simha ho, set gara	set Rashi=Simha
+set my zodiac sign to tula	set Rashi=Tula
+notes lai tala bar ma rakha	tab /notes=Bar
+add bills to the tab bar	tab /bills=Bar
+खेल तलको बारबाट हटाऊ	tab /games=More
+take rashifal off the bottom bar	tab /rashifal=More
+Today bata silver ko card hatau	set SilverCard=off
+show the NEPSE card on the today page	already set NepseCard=on
+आजको पेजमा विनिमय दर देखाऊ	already set ForexCard=on	page /bazar?tab=forex

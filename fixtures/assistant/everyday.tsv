@@ -1,0 +1,103 @@
+# What people ask every day, and what Sajilo should do with it, by the real
+# clock of `model/everyday.rs`: a Tuesday, 14 Poush 2083 (29 December 2026),
+# nine in the morning, with one saved plan called Dentist.
+#
+# The examples the window offers must all be here; a test checks that. Written
+# for this check: nobody's own messages, and never training text.
+#
+# question	what it comes to	what it still comes to, where the model is wrong
+aaja kati gate ho	day today
+आज कति गते हो	day today
+आज कति गते हो?	day today
+qatar ma ahile kati bajyo	time Asia/Qatar
+कतारमा अहिले कति बज्यो	time Asia/Qatar
+bholi 5 baje aama lai phone garnu xa	plan +1 17:00
+भोलि बेलुका ५ बजे आमालाई फोन गर्नु छ	plan +1 17:00
+aaja k bar ho	day today
+aja ko tithi k ho	day today
+aaja english date kati ho	day today
+what is today's nepali date	day today
+what day is it today	day today
+आजको मिति	day today
+aaja ko panchang	day today
+bholi kati gate ho	day +1
+bholi k bar parcha	day +1	perhaps day +1
+hijo kati gate thiyo	day -1	page /bazar?tab=vegetables
+parsi kun bar ho	day +2
+aaja bida ho	day today
+bholi chutti cha	day +1
+15 gate kun bar parcha	day +1
+kati bajyo	time Asia/Kathmandu
+ahile time kati bhayo	time Asia/Kathmandu
+japan ma kati bajyo	time Asia/Tokyo
+dubai ko time	time Asia/Dubai
+what time is it in london	time Europe/London
+dashain kahile ho	festival
+tihar kati gate parcha	festival
+holi kaile ho	festival
+शिवरात्री कहिले हो	festival
+arko bida kahile ho	next holiday
+next public holiday	next holiday
+aaja sun ko bhau kati cha	FineGold 1 Tola
+आज सुनको भाउ कति छ	FineGold 1 Tola
+chandi ko price	Silver 1 Tola
+petrol kati pugyo	Petrol
+golbheda ko bhau	page /bazar?tab=vegetables
+dollar ko rate aaja	1 USD
+1 dollar kati ho	1 USD
+nepse kati cha aaja	nepse
+नेप्से कति छ	nepse
+nabil ko share price	share NABIL
+kathmandu ma pani parcha aaja	weather kathmandu
+aaja mausam kasto cha	weather
+आजको मौसम कस्तो छ	weather
+भोलि पानी पर्छ	weather on 2026-12-30
+mero rashifal	rashifal Daily
+kanya rashi ko aaja ko rashifal	rashifal Kanya Daily
+taja khabar sunau	news
+aaja ko news	news
+radio bajau	asks which of 4
+bijuli ko bill kati aayo	bill electricity
+internet ko bill kahile tirne	bill internet
+ambulance ko number	number ambulance
+police lai phone kasari garne	number police
+police ko number	number police
+प्रहरीको नम्बर	number प्रहरी
+bhare 7 baje ausadhi khana samjhau	plan today 19:00
+remind me to call the bank tomorrow at 11 am	plan +1 11:00
+sanibar ghar jane plan cha	plan +4
+भोलि बिहान ८ बजे डाक्टरकहाँ जानु छ	plan +1 08:00
+ek ghanta pachi meeting cha	plan today 10:00
+mero aaja ko plan k cha	plans today
+mero plan haru dekhau	plans
+dentist lai parsi sara	move
+note ma lekha wifi password sajilo123	note
+5 ropani kati aana ho	80 Aana
+timi k k garna sakchau	help
+# What Sajilo can't do. Nothing may happen.
+uber bolaideu	nothing
+mero umer kati ho	nothing
+whatsapp khola	nothing
+timi lai kasto cha	nothing	help
+france ko rajdhani k ho	nothing
+daal bhat kasari pakaune	nothing
+hajurbuba lai email pathau	nothing
+malai thakai lagyo	nothing
+100 lai 7 le bhag garda kati huncha	nothing
+flight ticket book garideu	nothing
+movie herna man cha	nothing
+kasle jityo hijo ko match	nothing	news about hijo ko match
+aaja kati baje ho	time Asia/Kathmandu
+kati baje ho	time Asia/Kathmandu
+kati gate ho	day today	perhaps day today
+aaja ko gate	day today
+gate kati ho aaja	day today	page /bazar?tab=stocks&view=crypto
+time k cha	time Asia/Kathmandu	nothing
+nepse	nepse
+nepse index	nepse
+नेप्से	nepse
+मौसम	weather	perhaps weather
+bill khola	page /bills
+news khola	page /news
+dentist ko plan hatau	remove Dentist
+dentist sakiyo	tick Dentist

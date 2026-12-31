@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon, type IconName } from "../../shared/components/icon";
 import { currentDirectory, useDirectory } from "../../shared/lib/directory";
 import { api, type KeeperItem, type KeeperPerson, type KeeperSnapshot } from "../../shared/lib/ipc";
+import { usePlansChanged } from "../../shared/lib/plans-changed";
 import { withPopoverPinned } from "../../shared/lib/popover-dialog";
 import { track } from "../../shared/lib/usage";
 import { ItemEditor } from "./_components/item-editor";
@@ -28,12 +29,15 @@ export function useBillReminders(t: TFn) {
   const [data, setData] = useState<KeeperSnapshot | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api
       .keeperSnapshot()
       .then(setData)
       .catch(() => setError(t("keeper.error-load")));
   }, [t]);
+  useEffect(load, [load]);
+  // The assistant's window marks a bill as paid too.
+  usePlansChanged(load);
 
   const run = useCallback(
     async (task: Promise<KeeperSnapshot>, failure: I18nKey) => {

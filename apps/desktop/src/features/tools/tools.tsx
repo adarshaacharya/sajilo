@@ -15,8 +15,17 @@ import { WeightTab } from "./_components/weight-tab";
 
 type Tab = ToolId;
 
-/** The tools a link, a tip among them, may open directly. */
-const LINKABLE = new Set<string>(["clock", "nepali"]);
+/** The tools a link, a tip or the assistant may open directly. The date
+ * converter has a page of its own. */
+const LINKABLE = new Set<string>([
+  "clock",
+  "nepali",
+  "stopwatch",
+  "land",
+  "weight",
+  "vat",
+  "interest",
+] satisfies Tab[]);
 
 export function Tools() {
   const { t } = useSettings();

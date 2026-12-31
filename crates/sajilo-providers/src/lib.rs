@@ -10,6 +10,7 @@ pub mod boid;
 pub mod cdsc;
 pub mod crypto;
 pub mod dividends;
+pub mod download;
 pub mod error;
 pub mod fenegosida;
 pub mod fund_nav_history;

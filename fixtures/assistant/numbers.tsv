@@ -1,0 +1,34 @@
+# Numbers to keep, typed and as they are said, and what each comes to: the
+# document it is saved as (`Custom` is any other, under the user's own words)
+# and the number, letters and figures alone. Every number is made up.
+#
+# Written before `save_number` was in the list. The model was never trained on
+# that action. How a number is found in the request was worked out after seeing
+# these, so what comes out here is not the honest number: that is
+# `numbers-new.tsv`.
+#
+# request	what it comes to	what it still comes to, where the model is wrong
+मेरो नागरिकता नम्बर दुई सय दुई हो कृपया हालिदिनु त	keep Citizenship 202
+mero nagarikta number 27-01-75-04821 ho save garideu	keep Citizenship 27017504821	keep Custom 27017504821
+citizenship no 45-02-71-00936 rakhideu na	keep Citizenship 45027100936
+मेरो राष्ट्रिय परिचयपत्र नम्बर ५१२३४५६७८९ सुरक्षित गर	keep Nid 5123456789
+baba ko passport number PA0456712 save gara	keep Custom pa0456712
+मेरो पासपोर्ट नम्बर एक एक दुई चार शून्य नौ सात पाँच हो	keep Passport 11240975
+license number 03-06-00482913 ho hai yo pani rakha	keep DrivingLicence 030600482913
+प्यान नम्बर छ शून्य दुई तीन एक नौ आठ चार सात सेभ गर्देऊ	keep Pan 602319847	keep Pan 023198477
+mero bike ko number ba pra 02 041 pa 7788 ho	keep Custom bapra02041pa7788	keep Custom 02041pa7788
+bluebook number lu 1 cha 2290 rakhnu	keep Bluebook lu1cha2290	keep Bluebook 1cha2290
+nabil bank ko khata number 1510017500482 ho hai save gara	keep Custom 1510017500482
+बैंक खाता नम्बर शून्य दुई आठ शून्य पाँच एक सात तीन नोट गरिदेऊ	keep Custom 02805173
+bijuli ko customer id 014.22.187 yaad gara	keep Custom 01422187
+बिजुलीको मिटर नम्बर चार दुई शून्य नौ छ हो है	keep Custom 42096
+khanepani ko grahak number 88213 save garideu	keep Custom 88213
+wifi ko password sunaulo#4521 ho rakhideu	keep Custom sunaulo4521
+office ko wifi password namaste99 ho hai birsinchu	keep Custom namaste99
+remember my locker number is 317	keep Custom 317
+mero demat number 1301120000458823 ho save	keep Custom 1301120000458823
+beema policy number LIC-7745120 ho yo save gara	keep Insurance lic7745120
+mero symbol number 2083 1145 ho	keep Custom 20831145
+worldlink ko username ram_ktm45 ho save gara na	keep Custom ramktm45
+मेरो सिम नम्बर नौ आठ चार एक दुई दुई तीन तीन चार चार हो सेभ गर	keep Custom 9841223344
+aama ko citizenship number 6612 ho halideu	keep Custom 6612

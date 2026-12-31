@@ -51,6 +51,12 @@ type AudioBag = {
 };
 
 const VOLUME_KEY = "sajiloRadioVolume";
+/** The slug of the station that played last, for "play the radio"; read in
+ * `assistant::own`. */
+const LAST_KEY = "radioLast";
+/** Nobody listens to a question, or reads out an answer, for this long: the
+ * window that asked for quiet is gone. */
+const QUIET_MS = 60_000;
 const DEFAULT_VOLUME = 1;
 
 /**
@@ -64,6 +70,11 @@ const DEFAULT_VOLUME = 1;
  */
 const START_TIMEOUT_MS = 20_000;
 let startTimer: ReturnType<typeof setTimeout> | undefined;
+/** Counts what was asked of the player, so that a station still being looked
+ * up doesn't begin after something else was wanted. */
+let asked = 0;
+let finding = false;
+let quiet: ReturnType<typeof setTimeout> | undefined;
 
 function clearStartTimer() {
   if (startTimer !== undefined) {
@@ -109,7 +120,7 @@ function writeStoredVolume(volume: number) {
 
 function applyVolume(volume: number) {
   const clamped = Math.min(1, Math.max(0, volume));
-  if (bag.element) bag.element.volume = clamped;
+  if (bag.element) bag.element.volume = quiet === undefined ? clamped : 0;
   return clamped;
 }
 
@@ -150,7 +161,7 @@ function publish(next: Partial<PlayerState>) {
 function syncFromElement() {
   const el = bag.element;
   if (!el?.src) {
-    publish({ isPlaying: false, isLoading: false });
+    if (!finding) publish({ isPlaying: false, isLoading: false });
     return;
   }
   publish({
@@ -176,8 +187,8 @@ function audio(): HTMLAudioElement {
     clearStartTimer();
     publish({ isLoading: false, isPlaying: false, error: "Could not play this station" });
   });
-  el.volume = bag.state.volume;
   bag.element = el;
+  applyVolume(bag.state.volume);
   return el;
 }
 
@@ -199,6 +210,9 @@ export function getState(): PlayerState {
  * refuses to begin audio otherwise, and Sajilo has no autoplay path by design.
  */
 export function play(station: NowPlaying, streamUrl: string) {
+  asked += 1;
+  finding = false;
+  void api.setSetting(LAST_KEY, station.slug).catch(() => {});
   const el = audio();
   if (el.src !== streamUrl) {
     el.src = streamUrl;
@@ -216,6 +230,26 @@ export function play(station: NowPlaying, streamUrl: string) {
     clearStartTimer();
     publish({ isLoading: false, isPlaying: false, error: "Playback was blocked" });
   });
+}
+
+/** Plays a station that still has to be looked up. It shows at once, and what
+ * played before stops. */
+export async function tune(
+  station: NowPlaying,
+  find: () => Promise<{ station: NowPlaying; streamUrl: string }>,
+) {
+  stop();
+  const mine = asked;
+  finding = true;
+  publish({ nowPlaying: station, isLoading: true });
+  try {
+    const found = await find();
+    if (mine === asked) play(found.station, found.streamUrl);
+  } catch {
+    if (mine !== asked) return;
+    stop();
+    publish({ error: "Could not find this station" });
+  }
 }
 
 export function pause() {
@@ -242,6 +276,8 @@ export function resume() {
  * open and go on consuming data the listener is not hearing.
  */
 export function stop() {
+  asked += 1;
+  finding = false;
   clearStartTimer();
   const el = audio();
   el.pause();
@@ -274,12 +310,19 @@ export function setVolume(volume: number) {
 }
 
 export function toggleMute() {
-  if (bag.state.volume > 0) {
-    bag.volumeBeforeMute = bag.state.volume;
-    setVolume(0);
-    return;
-  }
-  setVolume(bag.volumeBeforeMute > 0 ? bag.volumeBeforeMute : DEFAULT_VOLUME);
+  setVolume(bag.state.volume > 0 ? 0 : volumeBeforeMute());
+}
+
+export function volumeBeforeMute(): number {
+  return bag.volumeBeforeMute > 0 ? bag.volumeBeforeMute : DEFAULT_VOLUME;
+}
+
+/** Not to be heard while someone speaks to the assistant, or is answered. The
+ * volume stays what it was. */
+export function keepQuiet(on: boolean) {
+  clearTimeout(quiet);
+  quiet = on ? setTimeout(() => keepQuiet(false), QUIET_MS) : undefined;
+  applyVolume(bag.state.volume);
 }
 
 /** Hides the mini player without touching playback. */

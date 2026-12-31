@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useSettings } from "../context/settings-context";
 import { useDragWhenKept, useKept } from "../lib/popover-kept";
 import { tabLayout } from "../lib/tab-layout";
+import { AskButton } from "./ask-button";
 import { BackButton, useGoBack } from "./back-button";
 import { useHeaderInnerContent, useHeaderSlotContent } from "./header-slot";
 import { Icon } from "./icon";
@@ -52,6 +53,7 @@ export function Header({ title }: { title: string }) {
       <h1 className="min-w-0 flex-1 truncate text-[13px] font-semibold">{inner?.title ?? title}</h1>
       {slot}
       <UpdateHeaderButton />
+      <AskButton iconClassName="size-3.5" />
       <MiniViewButton iconClassName="size-3.5" />
       <KeepOpenButton iconClassName="size-3.5" />
       {pathname !== "/settings" && (

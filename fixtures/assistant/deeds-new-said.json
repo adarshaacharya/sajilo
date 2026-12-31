@@ -1,0 +1,316 @@
+{
+  "alert me if gold drops under 280000": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "below",
+            "item": "gold",
+            "price": "280000"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "awaj alik thulo gara radio ko": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "up"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "fm kholdeu na": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "FM"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "gaana sunna man lagyo radio lagau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "hdl ko share 1100 bhanda tala jhare notify gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "below",
+            "item": "HDL",
+            "price": "1100"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "hits fm lagau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Hits FM"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "i want to listen to ujyaalo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Ujyaalo"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "nica 400 bhanda mathi gayo bhane malai bhana": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "above",
+            "item": "NICA",
+            "price": "400"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio ko awaj ekdam banda gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "mute"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio nepal ma k aairacha sunau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Nepal"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio sagarmatha play gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Sagarmatha"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio volume 70 percent": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "70"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "samaya napna suru gara stopwatch le": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "start"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "start a stopwatch": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "start"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "stopwatch ma lap hana": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "lap"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "turn off the fm": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "stop_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "yo radio banda garideu aba": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "stop_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "कालिका एफएम सुनाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Kalika FM"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "चाँदी ५००० पुगेपछि खबर गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "above",
+            "item": "silver",
+            "price": "5000"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो अन्नपूर्ण लगाइदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Annapurna"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो अलि ठूलो स्वरमा बजाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "up"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो रोक": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "stop_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "स्टपवाच रोक": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "pause"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "स्टपवाच शून्यमा फर्काऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "reset"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

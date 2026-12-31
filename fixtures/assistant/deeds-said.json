@@ -1,0 +1,342 @@
+{
+  "bbc nepali sunau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "BBC Nepali Radio"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "image fm bajau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Image FM"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "mute the radio": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "mute"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "nabil 520 pugyo bhane khabar gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "above",
+            "item": "NABIL",
+            "price": "520"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "play kantipur fm": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Kantipur FM"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "play radio nepal": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Nepal"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "play some radio": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Radio"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio banda gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "stop_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio kantipur bajau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Kantipur"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio ko volume 40 ma rakha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "40"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio ko volume badhau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "up"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "reset the stopwatch": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "reset"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "silver 4000 bhanda tala aayo bhane bhana": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "below",
+            "item": "silver",
+            "price": "4000"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "stop the radio": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "stop_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "stopwatch roka": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "pause"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "stopwatch start gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "start"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "tell me when nabil goes below 500": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "below",
+            "item": "NABIL",
+            "price": "500"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "turn the radio down a bit": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "down"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ujyaalo radio lagau na": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Ujyaalo Radio"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "उज्यालो एफएम बजाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Ujyaalo FM"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो कान्तिपुर बजाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Kantipur"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो बजाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Audio"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो बन्द गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "stop_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियोको आवाज कम गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "change": "down"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "सुन ३ लाख नाघ्यो भने खबर गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "direction": "above",
+            "item": "gold",
+            "price": "300000"
+          },
+          "name": "set_price_alert"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "स्टपवाच सुरु गर": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "action": "start"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

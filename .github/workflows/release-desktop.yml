@@ -19,9 +19,11 @@ jobs:
           - os: macos-15
             target: macos-arm64
             args: --target aarch64-apple-darwin
+            engine: arm64
           - os: macos-15
             target: macos-x64
             args: --target x86_64-apple-darwin
+            engine: x86_64
           # The oldest Ubuntu still widely installed, on purpose: a Linux
           # binary needs the glibc of the machine it was built on or newer.
           # Built on 24.04, 0.1.28 required glibc 2.39 and silently failed to
@@ -47,7 +49,7 @@ jobs:
           # `libappindicator3-dev` is a transitional package for it anyway.
           # Without one of the two present at *runtime*, that dlopen panics and
           # the tray never appears — hence `bundle.linux.deb.depends`.
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev patchelf
           # GStreamer plugins for `bundle.linux.appimage.bundleMediaFramework`,
           # which copies whatever is installed here into the AppImage. The
           # AppImage already carries GStreamer's core from this runner; without
@@ -67,6 +69,10 @@ jobs:
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
+      - name: The assistant's programs
+        uses: ./.github/actions/engine
+        with:
+          arch: ${{ matrix.engine }}
       - name: Install frontend dependencies
         working-directory: apps/desktop
         # bun can fail copying a package out of its global cache ("failed
@@ -104,7 +110,7 @@ jobs:
           # pre-release beta would be invisible to it. The `beta.N` in the
           # tag/version already says what it is; the release itself stays a
           # normal (non-pre-release) GitHub release so updates keep working.
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} --config src-tauri/tauri.engine.conf.json
       # Refuse to publish a Linux build that older distros cannot start; see
       # the runner note above and the script for why.
       - name: Check the Linux binary runs on Ubuntu 22.04
@@ -173,6 +179,10 @@ jobs:
           # tauri-action has already attached the original bundle. Replace that
           # asset so the draft release contains only the repaired AppImage.
           gh release upload "$GITHUB_REF_NAME" "$APPIMAGE" --clobber
+      # After the repair above, so that it's the AppImage people get.
+      - name: Check that the installers carry the assistant's programs
+        shell: bash
+        run: .github/scripts/check-packed-engine.sh
       # tauri-action names every asset after the version
       # (Sajilo_0.1.3_x64.dmg), so a fixed download link in the README would
       # break on the next release. Uploading a second, version-free copy of

@@ -132,7 +132,7 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev patchelf
       - name: Set up bun
         uses: oven-sh/setup-bun@v2
       - name: Cache cargo
@@ -157,3 +157,6 @@ jobs:
       # only its own platform ever compiles, so one runner can't lint it all.
       - name: Clippy the shell
         run: cargo clippy -p sajilo-desktop --all-targets -- -D warnings
+      # The same: how a program is ended on Windows is only tried there.
+      - name: Test the shell
+        run: cargo test -p sajilo-desktop

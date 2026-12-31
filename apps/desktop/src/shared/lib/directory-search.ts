@@ -4,13 +4,14 @@ import type { DirectoryPack } from "../../types/api/DirectoryPack";
 import type { Office } from "../../types/api/Office";
 import type { Place } from "../../types/api/Place";
 import type { Website } from "../../types/api/Website";
+import { sameByEar } from "./by-ear";
 
 /* Finds numbers, services and offices from a word or a whole question, in
  * English, Nepali or romanised Nepali: "passport", "how do I renew my
  * licence", "pokhara ko wada karyalaya". No model and no network: filler words
  * are dropped, what's left is matched to the pack's `needs` (what people come
- * for, and where it is handled) and to names, and a word nothing knows is
- * tried again by its sound. The idea of a hand-kept list of needs is GovTech
+ * for, and where it is handled) and to names, in either script by how it is
+ * said, and a word nothing knows is tried again by its rough sound. The idea of a hand-kept list of needs is GovTech
  * Nepal's, whose own search works this way. */
 
 export type DirectorySources = {
@@ -143,6 +144,8 @@ function sound(word: string): string {
 
 type Word = {
   forms: string[];
+  /** As it was written, without its ending: `fold` takes away sounds. */
+  written: string;
   sound: string;
   weak: boolean;
   /** A name of a few letters (NEA, VAT) rather than the start of a word. */
@@ -151,37 +154,66 @@ type Word = {
 
 /** Case endings written onto a word: `नागरिकताको`, `pokharama`. */
 const ENDINGS = [
-  ...["हरूको", "हरू", "लाई", "बाट", "सँग", "को", "का", "की", "मा", "ले"].map((ending) => ({
-    ending: fold(ending),
-    stem: 2,
-  })),
-  ...["ko", "ma", "lai", "bata"].map((ending) => ({ ending, stem: 5 })),
+  ...["हरूको", "हरुको", "हरू", "हरु", "लाई", "बाट", "सँग", "को", "का", "की", "मा", "ले"].map(
+    (ending) => ({ ending, folded: fold(ending), stem: 2 }),
+  ),
+  ...["ko", "ma", "lai", "bata"].map((ending) => ({ ending, folded: ending, stem: 5 })),
 ];
 
-function toWord(text: string): Word {
+/** `text` in its pieces, as they were written. */
+const piecesOf = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[\u200b-\u200f]/g, "")
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((piece) => fold(piece) !== "");
+
+function toWord(piece: string): Word {
+  const text = fold(piece);
   const forms = [text];
-  for (const { ending, stem } of ENDINGS) {
-    if (text.endsWith(ending) && text.length - ending.length >= stem) {
-      forms.push(text.slice(0, -ending.length));
+  let written = piece;
+  for (const { ending, folded, stem } of ENDINGS) {
+    if (text.endsWith(folded) && text.length - folded.length >= stem) {
+      forms.push(text.slice(0, -folded.length));
+      if (piece.endsWith(ending)) written = piece.slice(0, -ending.length);
       break;
     }
   }
   return {
     forms,
+    written,
     sound: sound(forms.at(-1) ?? text),
     weak: forms.some((form) => WEAK.has(form)),
   };
 }
 
 function readQuery(query: string): Word[] {
-  const all = fold(query).split(" ").filter(Boolean);
-  const kept = all.filter((word) => !FILLER.has(word));
-  return (kept.length > 0 ? kept : all).map(toWord);
+  const all = piecesOf(query).map(toWord);
+  const kept = all.filter((word) => !FILLER.has(word.forms[0] ?? ""));
+  return kept.length > 0 ? kept : all;
+}
+
+const sameWord = (one: string, other: string) => fold(one) === fold(other) || sameByEar(one, other);
+
+/** One name, whichever script each is written in and however it is spelt. */
+export function sameName(one: string, other: string): boolean {
+  const [a, b] = [piecesOf(one), piecesOf(other)];
+  return (
+    a.length > 0 &&
+    a.length === b.length &&
+    a.every((piece, index) => sameWord(piece, b[index] ?? ""))
+  );
+}
+
+/** Whether `name` has every word of `some`, in either script. */
+export function hasWords(name: string, some: string): boolean {
+  const [all, wanted] = [piecesOf(name), piecesOf(some)];
+  return wanted.length > 0 && wanted.every((word) => all.some((piece) => sameWord(piece, word)));
 }
 
 /* ------------------------------------------------------------------- needs */
 
-/** Same word, its start while it is being typed, or the same by ear. */
+/** Same word, its start while it is being typed, or one that sounds like it. */
 function says(word: Word, meant: Word): boolean {
   const target = meant.forms[0] ?? "";
   for (const form of word.forms) {
@@ -194,6 +226,7 @@ function says(word: Word, meant: Word): boolean {
       return true;
     }
   }
+  if (sameByEar(word.written, meant.written)) return true;
   return word.sound.length >= 4 && word.sound === meant.sound;
 }
 
@@ -202,7 +235,7 @@ const phrases = new WeakMap<DirectoryNeed, Word[][]>();
 function phrasesOf(need: DirectoryNeed): Word[][] {
   let read = phrases.get(need);
   if (!read) {
-    read = need.phrases.map((phrase) => fold(phrase).split(" ").filter(Boolean).map(toWord));
+    read = need.phrases.map((phrase) => piecesOf(phrase).map(toWord));
     phrases.set(need, read);
   }
   return read;
@@ -309,7 +342,14 @@ function searchNeeds(search: Word[], sources: DirectorySources): Scored[] {
 
 /* ------------------------------------------------------------------- names */
 
-type Entry<T> = { item: T; names: string[]; text: string[]; sounds?: string[] };
+type Entry<T> = {
+  item: T;
+  names: string[];
+  /** The words of the names, as they were written. */
+  written: string[];
+  text: string[];
+  sounds?: string[];
+};
 
 /** Lists indexed once each. The packs are replaced, never edited, so a new
  * list is a new index. */
@@ -327,6 +367,7 @@ function entry(names: string[], rest: (string | undefined)[]) {
   const folded = names.map(fold);
   return {
     names: folded,
+    written: names.flatMap(piecesOf),
     text: [...folded, ...rest.map((text) => fold(text ?? ""))].join(" ").split(" "),
   };
 }
@@ -377,6 +418,11 @@ function inText(word: Word, text: string[]): boolean {
   );
 }
 
+/** In the entry as it is typed, or in its name as it is said. */
+function has<T>(word: Word, item: Entry<T>): boolean {
+  return inText(word, item.text) || item.written.some((piece) => sameByEar(word.written, piece));
+}
+
 function sameSound<T>(word: Word, item: Entry<T>): boolean {
   if (word.sound.length < 3) return false;
   item.sounds ??= item.text.map(sound);
@@ -391,7 +437,8 @@ function rankOf<T>(item: Entry<T>, needle: string, search: Word[]): number {
   if (item.names.some((name) => name.includes(` ${needle}`))) return 2;
   // The weak words can't pick an entry, but they do order the picked ones.
   const starts = (word: Word) =>
-    word.forms.some((form) => item.text.some((part) => part.startsWith(form)));
+    word.forms.some((form) => item.text.some((part) => part.startsWith(form))) ||
+    item.written.some((piece) => sameByEar(word.written, piece));
   return 3 + search.filter((word) => !starts(word)).length;
 }
 
@@ -434,9 +481,7 @@ export function searchDirectory(query: string, sources: DirectorySources): Direc
 
   const needs = searchNeeds(search, sources);
   const whole = needs.some((item) => item.whole);
-  let names = searchNames(search, sources, (item) =>
-    wanted.every((word) => inText(word, item.text)),
-  );
+  let names = searchNames(search, sources, (item) => wanted.every((word) => has(word, item)));
   let closest = false;
   // Only filler so far ("how do I"): the question is still being typed.
   const asked = search.some((word) => !word.forms.some((form) => FILLER.has(form)));
@@ -444,12 +489,10 @@ export function searchDirectory(query: string, sources: DirectorySources): Direc
     // Spelt another way, then part of the question.
     closest = true;
     names = searchNames(search, sources, (item) =>
-      wanted.every((word) => inText(word, item.text) || sameSound(word, item)),
+      wanted.every((word) => has(word, item) || sameSound(word, item)),
     );
     if (count(names) === 0 && needs.length === 0 && wanted.length > 1) {
-      names = searchNames(search, sources, (item) =>
-        wanted.some((word) => inText(word, item.text)),
-      );
+      names = searchNames(search, sources, (item) => wanted.some((word) => has(word, item)));
     }
   }
 

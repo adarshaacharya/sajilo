@@ -1,0 +1,17 @@
+{
+  "name": "sajilo-questions",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "dev": "wrangler d1 migrations apply sajilo-questions --local && wrangler dev --local",
+    "types": "wrangler types",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.131.1"
+  }
+}

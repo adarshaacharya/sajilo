@@ -22,6 +22,7 @@ up within about an hour. Nothing else changes a remote value.
 | `radio.json` | Stations to add, hide, or give a new `https` stream | `sajilo_api::radio::RadioPack` |
 | `directory.json` | Phone numbers, official sites, what people search for and where it leads (`needs`), keeper reminder templates and renewal guides | `sajilo_core::config::directory::DirectoryPack` |
 | `offices.json` | Every government office: site, phones, email, address, contact people. Written by the importer; name fixes go in `data/offices/names.json` | `sajilo_core::config::offices::OfficesPack` |
+| `assistant.json` | Which files make up the assistant's model, hearing and voices, and where to get them. With an empty list the assistant stays hidden | `sajilo_api::assistant_releases::AssistantPack` |
 | `announcements.json` | Notices on the Today screen | `sajilo_api::announcement::AnnouncementsPack` |
 
 ## Rules

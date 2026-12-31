@@ -3,6 +3,7 @@ import { SFAirplane } from "sf-symbols-lib/monochrome/SFAirplane";
 import { SFArrowClockwise } from "sf-symbols-lib/monochrome/SFArrowClockwise";
 import { SFArrowDownRightAndArrowUpLeft } from "sf-symbols-lib/monochrome/SFArrowDownRightAndArrowUpLeft";
 import { SFArrowLeftArrowRight } from "sf-symbols-lib/monochrome/SFArrowLeftArrowRight";
+import { SFArrowUp } from "sf-symbols-lib/monochrome/SFArrowUp";
 import { SFArrowUpForward } from "sf-symbols-lib/monochrome/SFArrowUpForward";
 import { SFArrowUpLeftAndArrowDownRight } from "sf-symbols-lib/monochrome/SFArrowUpLeftAndArrowDownRight";
 import { SFBag } from "sf-symbols-lib/monochrome/SFBag";
@@ -73,7 +74,6 @@ import { SFMoonZzz } from "sf-symbols-lib/monochrome/SFMoonZzz";
 import { SFNewspaper } from "sf-symbols-lib/monochrome/SFNewspaper";
 import { SFPauseFill } from "sf-symbols-lib/monochrome/SFPauseFill";
 import { SFPawprint } from "sf-symbols-lib/monochrome/SFPawprint";
-import { SFPencil } from "sf-symbols-lib/monochrome/SFPencil";
 import { SFPercent } from "sf-symbols-lib/monochrome/SFPercent";
 import { SFPersonCropRectangle } from "sf-symbols-lib/monochrome/SFPersonCropRectangle";
 import { SFPersonTextRectangle } from "sf-symbols-lib/monochrome/SFPersonTextRectangle";
@@ -115,6 +115,29 @@ import { SFWrenchAndScrewdriver } from "sf-symbols-lib/monochrome/SFWrenchAndScr
 import { SFXmark } from "sf-symbols-lib/monochrome/SFXmark";
 
 type SFComp = ComponentType<{ size?: number; className?: string }>;
+
+/** The assistant: a speech bubble with a voice in it. SF Symbols' nearest is
+ * a waveform alone, which reads as the radio. Drawn on the same 24-unit box,
+ * stroked in `currentColor`. */
+function AskGlyph({ size = 16, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+      <path d="M8.5 9.5v2M12 8v5M15.5 9.5v2" />
+    </svg>
+  );
+}
 
 /** A chungi in the air over a kicking foot: SF Symbols has none. Drawn on
  * the same 24-unit box, stroked in `currentColor`. */
@@ -319,7 +342,8 @@ const GLYPHS: Record<IconName, SFComp> = {
   trash: SFTrash,
   info: SFInfoCircle,
   link: SFLink,
-  pencil: SFPencil,
+  pencil: SFSquareAndPencil,
+  send: SFArrowUp,
   minus: SFMinus,
   close: SFXmark,
   rotate: SFRotateRight,
@@ -365,6 +389,7 @@ const GLYPHS: Record<IconName, SFComp> = {
   rockPaperScissors: ScissorsHand,
   saapSidhi: SnakesLadders,
   chungi: ChungiGlyph,
+  ask: AskGlyph,
   jhandi: JhandiGlyph,
 };
 
@@ -449,6 +474,7 @@ export type IconName =
   | "info"
   | "link"
   | "pencil"
+  | "send"
   | "minus"
   | "close"
   | "rotate"
@@ -494,6 +520,7 @@ export type IconName =
   | "rockPaperScissors"
   | "saapSidhi"
   | "chungi"
+  | "ask"
   | "jhandi";
 
 function sizeFromClass(className: string | undefined): number | undefined {

@@ -1,8 +1,17 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Language } from "../lib/i18n";
 import { DEFAULT_LANGUAGE, setActiveLanguage, translate } from "../lib/i18n";
 import { api } from "../lib/ipc";
 import type { NumeralStyle } from "../lib/numerals";
+import { useSettingsChanged } from "../lib/settings-changed";
 
 export type ThemeMode = "system" | "light" | "dark";
 
@@ -64,7 +73,7 @@ export interface ModulePrefs {
   moreOrder: string[];
 }
 
-const DEFAULT_MODULES: ModulePrefs = {
+export const DEFAULT_MODULES: ModulePrefs = {
   weatherEnabled: true,
   forexEnabled: true,
   newsEnabled: true,
@@ -130,12 +139,16 @@ const OLD_DEFAULT_TAB_BARS = [
 
 /**
  * A saved bar identical to the old default was never really chosen, so it
- * moves with the default; any bar someone arranged themselves is kept.
+ * moves with the default; any bar someone arranged themselves is kept. Whoever
+ * moved a tab has an order of More too, which says so where the bar they came
+ * to happens to be an old one: Tools put in the place of Games.
  */
-function withoutOldDefault(tabBar: string[]): string[] {
-  const untouched = OLD_DEFAULT_TAB_BARS.some(
-    (old) => tabBar.length === old.length && tabBar.every((to, index) => to === old[index]),
-  );
+export function withoutOldDefault(tabBar: string[], moreOrder: readonly string[]): string[] {
+  const untouched =
+    moreOrder.length === 0 &&
+    OLD_DEFAULT_TAB_BARS.some(
+      (old) => tabBar.length === old.length && tabBar.every((to, index) => to === old[index]),
+    );
   return untouched ? DEFAULT_MODULES.tabBar : tabBar;
 }
 
@@ -175,8 +188,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   // provider and so cannot read the context.
   useEffect(() => setActiveLanguage(language), [language]);
 
-  useEffect(() => {
-    let cancelled = false;
+  // Counts the readings, so a late one never lies over a newer.
+  const readings = useRef(0);
+  const read = useCallback(() => {
+    readings.current += 1;
+    const mine = readings.current;
     Promise.all([
       api.getSetting<Language>("language"),
       api.getSetting<NumeralStyle>("numeralStyle"),
@@ -244,24 +260,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           storedAccent,
           storedClock24,
         ]) => {
-          if (cancelled) return;
-          if (storedClock24 !== null) setClock24State(storedClock24);
-          if (storedLanguage) setLanguage(storedLanguage);
-          if (storedNumerals) setNumerals(storedNumerals);
-          if (storedTheme === "system" || storedTheme === "light" || storedTheme === "dark") {
-            setThemeState(storedTheme);
-          }
-          if (ACCENTS.includes(storedAccent as Accent)) setAccentState(storedAccent as Accent);
-          if (
-            storedTextSize === "small" ||
-            storedTextSize === "default" ||
-            storedTextSize === "large"
-          ) {
-            setTextSizeState(storedTextSize);
-          }
-          setModulesState((current) =>
+          if (mine !== readings.current) return;
+          // What isn't stored is as it was to begin with: a setting can also
+          // be taken back to never having been chosen.
+          setClock24State(storedClock24 ?? false);
+          setLanguage(storedLanguage ?? DEFAULT_LANGUAGE);
+          setNumerals(storedNumerals ?? "devanagari");
+          setThemeState(storedTheme === "light" || storedTheme === "dark" ? storedTheme : "system");
+          setAccentState(ACCENTS.find((accent) => accent === storedAccent) ?? "marigold");
+          setTextSizeState(
+            storedTextSize === "small" || storedTextSize === "large" ? storedTextSize : "default",
+          );
+          setModulesState(
             withHomePlace({
-              ...current,
+              ...DEFAULT_MODULES,
               ...(weatherEnabled !== null && { weatherEnabled }),
               ...(forexEnabled !== null && { forexEnabled }),
               ...(newsEnabled !== null && { newsEnabled }),
@@ -293,7 +305,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
               ...(gamesEnabled !== null && { gamesEnabled }),
               ...(linksEnabled !== null && { linksEnabled }),
               ...(directoryEnabled !== null && { directoryEnabled }),
-              ...(Array.isArray(tabBar) && { tabBar: withoutOldDefault(tabBar) }),
+              ...(Array.isArray(tabBar) && { tabBar: withoutOldDefault(tabBar, moreOrder ?? []) }),
               ...(Array.isArray(moreOrder) && { moreOrder }),
             }),
           );
@@ -302,10 +314,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         /* Not under Tauri: the defaults above stand. */
       });
-    return () => {
-      cancelled = true;
-    };
   }, []);
+  useEffect(read, [read]);
+  useSettingsChanged(read);
 
   const persist = useCallback((key: string, value: unknown) => {
     api

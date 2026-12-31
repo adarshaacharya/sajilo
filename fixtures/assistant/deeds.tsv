@@ -1,0 +1,28 @@
+# The radio, the stopwatch and price alerts, with no station pinned and none
+# played yet. The request, a tab, what comes of it.
+radio kantipur bajau	play radio-kantipur
+रेडियो कान्तिपुर बजाऊ	play radio-kantipur
+play kantipur fm	play radio-kantipur
+ujyaalo radio lagau na	play ujyaalo-radio-network
+उज्यालो एफएम बजाऊ	play ujyaalo-radio-network
+play radio nepal	play radio-nepal
+bbc nepali sunau	play bbc-nepali-radio
+रेडियो बजाऊ	asks which of 4
+play some radio	asks which of 4
+image fm bajau	page /radio
+stop the radio	stop radio
+radio banda gara	stop radio
+रेडियो बन्द गर	stop radio
+radio ko volume badhau	volume Up
+turn the radio down a bit	volume Down
+रेडियोको आवाज कम गर	volume Down
+radio ko volume 40 ma rakha	volume 40
+mute the radio	volume Mute
+stopwatch start gara	stopwatch Start
+स्टपवाच सुरु गर	stopwatch Start
+stopwatch roka	stopwatch Pause
+reset the stopwatch	stopwatch Reset
+tell me when nabil goes below 500	alert stock.NABIL Below 500
+nabil 520 pugyo bhane khabar gara	alert stock.NABIL Above 520
+सुन ३ लाख नाघ्यो भने खबर गर	alert metal.fineGold Above 300000
+silver 4000 bhanda tala aayo bhane bhana	alert metal.silver Below 4000

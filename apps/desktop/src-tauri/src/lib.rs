@@ -4,6 +4,7 @@
 //! dismisses, and nothing product-specific. The screens arrive in M6.
 
 pub mod article_dates;
+pub mod assistant;
 pub mod background_refresh;
 pub mod commands;
 pub mod db;
@@ -114,6 +115,10 @@ pub fn run() {
             }
             if has(system::autostart::QUICK_NOTE_FLAG) {
                 commands::note_windows::toggle_quick_note(app);
+            } else if has(system::autostart::ASK_FLAG) && assistant::engine().is_some() {
+                commands::assistant::shortcut_pressed(app);
+            } else if has(system::autostart::ASK_TYPING_FLAG) && assistant::engine().is_some() {
+                commands::assistant::assistant_open(app.clone(), None);
             } else if has(system::autostart::TOGGLE_FLAG) {
                 window::toggle(app);
             } else if let Some(main) = window::main_window(app) {
@@ -141,10 +146,8 @@ pub fn run() {
         builder = register_updater(builder);
         builder = builder.plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        commands::note_windows::toggle_quick_note(app);
-                    }
+                .with_handler(|app, shortcut, event| {
+                    commands::shortcuts::fired(app, shortcut, event.state);
                 })
                 .build(),
         );
@@ -173,6 +176,7 @@ pub fn run() {
             // Before anything can show the popover: a kept one opens where it
             // was left.
             window::load_kept(app.handle());
+            commands::assistant::open_parts(app.handle());
             // Menu-bar utility by default: no Dock icon, no taskbar entry.
             app.manage(commands::bazar::BazarCache::default());
             app.manage(commands::stocks::StocksCache::default());
@@ -236,10 +240,9 @@ pub fn run() {
             commands::rashifal::reminder::spawn(app.handle().clone());
             commands::link_watch::sync(app.handle());
             // Notes left on the desktop come back where they were, and the
-            // quick note's shortcut starts listening.
+            // shortcuts that work over any app start listening.
             commands::note_windows::restore_stickies(app.handle());
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            commands::note_windows::register_shortcut(app.handle());
+            commands::shortcuts::register_stored(app.handle());
 
             // Opened on purpose, Sajilo shows itself; started at login, it
             // waits in the tray. Before this, only the very first launch
@@ -304,6 +307,9 @@ pub fn run() {
                     window::remember_move(&main);
                 }
             }
+            WindowEvent::Moved(_) if window.label() == commands::assistant::ASSISTANT => {
+                commands::assistant::window_moved(window);
+            }
             WindowEvent::Resized(size) if window.label() == window::MAIN => {
                 if let Some(main) = window.get_webview_window(window::MAIN) {
                     window::remember_resize(&main, *size);
@@ -313,6 +319,9 @@ pub fn run() {
                 if window.label() == commands::note_windows::QUICK_NOTE =>
             {
                 commands::note_windows::quick_note_focus(window, *focused);
+            }
+            WindowEvent::Focused(focused) if window.label() == commands::assistant::ASSISTANT => {
+                commands::assistant::focus_changed(window, *focused);
             }
             WindowEvent::Focused(focused) if window.label() == window::MAIN => {
                 if let Some(main) = window.get_webview_window(window::MAIN) {
@@ -463,9 +472,40 @@ pub fn run() {
             commands::note_windows::notes_sticky_update,
             commands::note_windows::quick_note_hide,
             commands::note_windows::quick_note_open,
-            commands::note_windows::quick_note_shortcut,
-            commands::note_windows::set_quick_note_shortcut,
-            commands::note_windows::quick_note_shortcut_listening,
+            commands::shortcuts::global_shortcut,
+            commands::shortcuts::set_global_shortcut,
+            commands::shortcuts::global_shortcuts_recording,
+            commands::assistant::assistant_info,
+            commands::assistant::assistant_open,
+            commands::assistant::assistant_parts,
+            commands::assistant::assistant_parts_get,
+            commands::assistant::assistant_parts_pause,
+            commands::assistant::assistant_parts_resume,
+            commands::assistant::assistant_parts_cancel,
+            commands::assistant::assistant_parts_remove,
+            commands::assistant::assistant_update,
+            commands::assistant::assistant_update_stop,
+            commands::assistant::assistant_update_hide,
+            commands::assistant::assistant_updates_itself,
+            commands::assistant::assistant_english_letters,
+            commands::assistant::assistant_in_english_letters,
+            commands::assistant::assistant_voice,
+            commands::assistant::assistant_decline,
+            commands::assistant::assistant_met,
+            commands::assistant::assistant_sound_settings,
+            commands::assistant::assistant_listen,
+            commands::assistant::assistant_say,
+            commands::assistant::assistant_listen_end,
+            commands::assistant::assistant_ask,
+            commands::assistant::assistant_next,
+            commands::assistant::assistant_confirm,
+            commands::assistant::assistant_undo,
+            commands::ask_sharing::assistant_used,
+            commands::assistant::assistant_hide,
+            commands::assistant::assistant_fit,
+            commands::assistant::assistant_glass,
+            commands::assistant::assistant_drag,
+            commands::assistant::assistant_keep,
             commands::news::news_sources,
             commands::tips::break_tip,
             commands::news_follow::news_follows,
@@ -489,6 +529,8 @@ pub fn run() {
             commands::calendar::events_for,
             commands::calendar::upcoming_events,
             commands::calendar::find_festival,
+            commands::calendar::festival_of,
+            commands::calendar::world_places,
             commands::calendar::next_holiday,
             commands::calendar::supported_range,
             commands::calendar::panchanga_for,
@@ -599,6 +641,7 @@ pub fn run() {
     app.run(|app, event| {
         if matches!(event, tauri::RunEvent::Exit) {
             commands::link_card::quitting(app);
+            commands::assistant::quitting();
             system::freeze::quitting();
         }
         // macOS never starts a second copy: opening Sajilo again from

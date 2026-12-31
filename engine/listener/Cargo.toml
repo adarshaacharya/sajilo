@@ -1,0 +1,29 @@
+[package]
+name = "sajilo-listener"
+description = "Turns speech into words for Sajilo, as a program of its own"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+# A workspace of its own: it builds a C++ library, which `cargo test
+# --workspace` and everyone who only changes a screen can do without.
+[workspace]
+
+[dependencies]
+serde_json = "1"
+
+# One build has to run on every computer. Elsewhere than on a Mac that means a
+# library for each kind of processor, and the best one is picked at the start.
+# Macs are few and known, and their graphics card does the work.
+[target.'cfg(target_os = "macos")'.dependencies]
+transcribe-cpp = "=0.5.2"
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+transcribe-cpp = { version = "=0.5.2", features = ["dynamic-backends"] }
+
+[lints.clippy]
+pedantic = "warn"
+
+[profile.release]
+strip = true

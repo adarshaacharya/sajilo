@@ -128,6 +128,37 @@ function dayOffsetFromNepal(timeZone: string, at: Date): number {
   return Math.round((here.getTime() - nepal.getTime()) / 86_400_000);
 }
 
+/** The wall clock in a timezone as minutes on one line, so two can be
+ * subtracted. */
+function wallMinutes(timeZone: string, at: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  }).formatToParts(at);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((found) => found.type === type)?.value ?? 0);
+  return (
+    Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute")) / 60_000
+  );
+}
+
+/** What the clock shows there now, by the 24-hour clock. */
+export function timeIn(timeZone: string): { hour: number; minute: number } {
+  const minutes = wallMinutes(timeZone, new Date()) % (24 * 60);
+  return { hour: Math.floor(minutes / 60), minute: minutes % 60 };
+}
+
+/** Minutes a timezone's clock is ahead of (+) or behind (-) Nepal's now. */
+export function minutesFromNepal(timeZone: string): number {
+  const now = new Date();
+  return wallMinutes(timeZone, now) - wallMinutes(NEPAL_TIME_ZONE, now);
+}
+
 export interface WorldClockReading {
   time: string;
   /** +1 "tomorrow there", -1 "yesterday there", 0 same day as Nepal. */

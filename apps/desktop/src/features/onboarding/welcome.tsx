@@ -8,15 +8,18 @@ import { Segmented } from "../../shared/components/segmented";
 import { Select } from "../../shared/components/select";
 import { Switch } from "../../shared/components/switch";
 import { useSettings } from "../../shared/context/settings-context";
+import { useAssistant } from "../../shared/lib/assistant";
 import { api, type FocusSettings, type PlanTime } from "../../shared/lib/ipc";
 import { LIMITS } from "../../shared/lib/limits";
 import { spring, useMotionEnabled } from "../../shared/lib/motion";
 import { digits } from "../../shared/lib/numerals";
 import { placeName, usePlaces } from "../../shared/lib/places";
 import { isLinux, isWindows } from "../../shared/lib/platform";
+import { WEEKDAYS_NE_LONG } from "../../shared/lib/weekdays";
 import { cityFor, flagFor, searchTimezones } from "../../shared/lib/world-clock";
 import type { RashiSign } from "../../types/api/RashiSign";
-import { WEEKDAYS_NE_LONG } from "../calendar/_components/date-summary-panel";
+import { useParts } from "../assistant/_lib/use-parts";
+import { AssistantSetup } from "../assistant/assistant-setup";
 import { Confetti } from "../games/_components/game-over";
 import { SignGrid } from "../rashifal/_components/sign-grid";
 import { SIGNS } from "../rashifal/_lib/signs";
@@ -24,8 +27,10 @@ import { useSignSearch } from "../rashifal/_lib/use-sign-search";
 
 type TFn = ReturnType<typeof useSettings>["t"];
 
-const STEPS = ["hello", "place", "rashi", "day", "tour", "done"] as const;
+const STEPS = ["hello", "place", "rashi", "day", "tour", "assistant", "done"] as const;
 type Step = (typeof STEPS)[number];
+/** The assistant is only offered by a build that has one. */
+const WITHOUT_ASSISTANT = STEPS.filter((step) => step !== "assistant");
 
 /** Where Nepalis abroad most often are, for one-tap world clocks. */
 const ABROAD = [
@@ -50,22 +55,27 @@ const SIGN_KEY = "selectedRashi";
 
 /**
  * The first thing a new install shows: a short, friendly welcome over the
- * whole popover. Six steps, each saving its choice the moment it's made, so
+ * whole popover. A few steps, each saving its choice the moment it's made, so
  * Skip (always there) loses nothing already picked. Language and numbers,
  * the weather town and clocks for family abroad, the rashi, the workday and
- * its breaks, a look at what's inside, and where to find Sajilo again.
+ * its breaks, a look at what's inside, the assistant where there is one, and
+ * where to find Sajilo again.
  */
 export function Welcome({ onDone }: { onDone: () => void }) {
   const { t } = useSettings();
   const motionOn = useMotionEnabled();
+  const steps: readonly Step[] = useAssistant() ? STEPS : WITHOUT_ASSISTANT;
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const step: Step = STEPS[index] ?? "done";
-  const last = index === STEPS.length - 1;
+  const step: Step = steps[index] ?? "done";
+  const last = index === steps.length - 1;
+  const assistant = useParts();
+  // The page is the offer, so leaving it untouched is the answer to it.
+  const offered = step === "assistant" && assistant?.parts.offer === true;
 
   const go = (next: number) => {
     setDirection(next > index ? 1 : -1);
-    setIndex(Math.max(0, Math.min(STEPS.length - 1, next)));
+    setIndex(Math.max(0, Math.min(steps.length - 1, next)));
   };
   const finish = () => onDone();
 
@@ -75,14 +85,14 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     <div className="welcome" role="dialog" aria-modal="true" aria-label={t("welcome.title")}>
       <div className="welcome__top">
         <div className="welcome__dots" aria-hidden="true">
-          {STEPS.map((each, at) => (
+          {steps.map((each, at) => (
             <span
               key={each}
               className={`welcome__dot ${at === index ? "welcome__dot--on" : at < index ? "welcome__dot--done" : ""}`}
             />
           ))}
         </div>
-        {!last && (
+        {!last && step !== "assistant" && (
           <button type="button" onClick={finish} className="welcome__skip">
             {t("welcome.skip")}
           </button>
@@ -105,6 +115,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {step === "rashi" && <Rashi t={t} />}
             {step === "day" && <Day t={t} />}
             {step === "tour" && <Tour t={t} />}
+            {step === "assistant" && assistant && <AssistantSetup control={assistant} named />}
             {step === "done" && <Done t={t} />}
           </motion.div>
         </AnimatePresence>
@@ -119,10 +130,24 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         )}
         <button
           type="button"
-          onClick={() => (last ? finish() : go(index + 1))}
-          className="settings-btn settings-btn--accent welcome__next"
+          onClick={() => {
+            if (offered) void api.assistantDecline().catch(() => {});
+            if (last) finish();
+            else go(index + 1);
+          }}
+          className={`settings-btn welcome__next${offered ? "" : " settings-btn--accent"}`}
         >
-          {t(index === 0 ? "welcome.begin" : last ? "welcome.start" : "welcome.next")}
+          {t(
+            offered
+              ? "welcome.skip"
+              : index === 0
+                ? "welcome.begin"
+                : last
+                  ? "welcome.start"
+                  : step === "assistant"
+                    ? "assistant.continue"
+                    : "welcome.next",
+          )}
           {!last && <Icon name="chevronRight" className="size-3" />}
         </button>
       </div>
