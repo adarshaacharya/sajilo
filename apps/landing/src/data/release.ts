@@ -1,3 +1,4 @@
-/** Is the app with Sajilo Assistant out? Set to `true` on the day of its
- * release: until then the pages that present it say it comes with 1.0. */
+/** Whether the released app has Sajilo Assistant. Until it does, its page and
+ * its docs page say that it comes with Sajilo 1.0, and its page has no download
+ * button. Turn this on the day that is out. */
 export const ASSISTANT_IS_OUT: boolean = false;

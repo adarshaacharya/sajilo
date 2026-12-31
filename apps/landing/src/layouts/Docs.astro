@@ -7,7 +7,7 @@ import DocsSearch from "../components/docs/DocsSearch.astro";
 import PageLinks from "../components/docs/PageLinks.astro";
 import SearchButton from "../components/docs/SearchButton.astro";
 import Toc from "../components/docs/Toc.astro";
-import { type Doc, docHref, docMarkdownHref, INSTALL_GUIDES, orderedDocs, SECTIONS, tocOf } from "../lib/docs";
+import { type Doc, docHref, docMarkdownHref, docSoon, INSTALL_GUIDES, orderedDocs, SECTIONS, tocOf } from "../lib/docs";
 import Base from "./Base.astro";
 
 interface Props {
@@ -22,6 +22,7 @@ const previous = index > 0 ? all[index - 1] : undefined;
 const next = index < all.length - 1 ? all[index + 1] : undefined;
 const section = SECTIONS.find((s) => s.id === doc.data.section);
 const toc = tocOf(headings);
+const soon = docSoon(doc);
 const screen = doc.data.screen;
 const installing = INSTALL_GUIDES.some((guide) => guide.id === doc.id);
 const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
@@ -82,6 +83,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
       )}
 
       <div class="prose">
+        {soon && <blockquote><p><strong>{soon.lead}</strong> {soon.text}</p></blockquote>}
         <slot />
       </div>
 
