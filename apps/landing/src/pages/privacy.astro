@@ -1,4 +1,5 @@
 ---
+import { ASSISTANT_IS_OUT, ASSISTANT_OUT_ON } from "../data/release";
 import Policy from "../layouts/Policy.astro";
 ---
 
@@ -12,8 +13,11 @@ import Policy from "../layouts/Policy.astro";
     questions you ask <a href="#assistant">Sajilo Assistant</a>. This page is the whole policy.
   </p>
   <Fragment slot="updated">
-    Last updated 30 December 2026, with what Sajilo Assistant will share when it comes. From version
-    0.1.52, Sajilo also counts what kind of computers people use, sends a report when something
+    {
+      ASSISTANT_IS_OUT
+        ? `Last updated ${ASSISTANT_OUT_ON}, when Sajilo Assistant came.`
+        : "Last updated 30 December 2026, with what Sajilo Assistant will share when it comes."
+    } From version 0.1.52, Sajilo also counts what kind of computers people use, sends a report when something
     breaks, and no longer has a switch in Settings for what it sends. All of it is described below.
   </Fragment>
 
@@ -29,9 +33,11 @@ import Policy from "../layouts/Policy.astro";
   <section class="policy-block" id="assistant">
     <h2>Sajilo Assistant</h2>
     <p>
-      Sajilo Assistant answers what you type or say. It is not in the app yet, and this is what it
-      will do from the first version that has it. It is a download of its own, and you choose
-      whether to get it.
+      Sajilo Assistant answers what you type or say. {
+        ASSISTANT_IS_OUT
+          ? "It is in Sajilo from version 1.0."
+          : "It is not in the app yet, and this is what it will do from the first version that has it."
+      } It is a download of its own, and you choose whether to get it.
     </p>
     <p>
       Sajilo Assistant works out what you want on your own computer. <strong>The questions you ask

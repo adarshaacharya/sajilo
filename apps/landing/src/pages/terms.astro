@@ -1,4 +1,5 @@
 ---
+import { ASSISTANT_IS_OUT, ASSISTANT_OUT_ON } from "../data/release";
 import Policy from "../layouts/Policy.astro";
 ---
 
@@ -12,8 +13,11 @@ import Policy from "../layouts/Policy.astro";
     ask with us.
   </p>
   <Fragment slot="updated">
-    Last updated 30 December 2026. Sajilo Assistant is not in the app yet. Its terms are here first,
-    so that you can read them before it comes.
+    {
+      ASSISTANT_IS_OUT
+        ? `Last updated ${ASSISTANT_OUT_ON}. Sajilo Assistant is in Sajilo from version 1.0.`
+        : "Last updated 30 December 2026. Sajilo Assistant is not in the app yet. Its terms are here first, so that you can read them before it comes."
+    }
   </Fragment>
 
   <section class="policy-block" id="assistant">
