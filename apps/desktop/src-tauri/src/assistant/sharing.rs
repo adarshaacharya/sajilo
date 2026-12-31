@@ -260,6 +260,11 @@ impl Outbox {
         Self { folder, note }
     }
 
+    /// Who the questions are from, once there was something to send.
+    pub fn sender(&self) -> Option<&str> {
+        self.note.sender.as_deref()
+    }
+
     fn save(&self) -> Result<(), String> {
         let write = || {
             fs::create_dir_all(&self.folder)?;

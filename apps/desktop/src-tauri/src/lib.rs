@@ -501,6 +501,7 @@ pub fn run() {
             commands::assistant::assistant_confirm,
             commands::assistant::assistant_undo,
             commands::ask_sharing::assistant_used,
+            commands::ask_sharing::assistant_shared_id,
             commands::assistant::assistant_hide,
             commands::assistant::assistant_fit,
             commands::assistant::assistant_glass,
