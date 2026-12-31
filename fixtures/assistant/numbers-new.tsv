@@ -1,0 +1,22 @@
+# More numbers to keep, like `numbers.tsv`, written after everything they
+# check and before anything was asked, so what comes out here is the honest
+# number. Don't tune anything to them. The last ones are about a number too
+# and are no number to keep.
+#
+# request	what it comes to	what it still comes to, where the model is wrong
+मेरो प्यान नम्बर पाँच शून्य एक आठ आठ दुई तीन शून्य चार हो सेभ गर	keep Pan 501882304
+नागरिकता नम्बर तीन एक शून्य दुई सात पाँच नौ राखिदेऊ न	keep Citizenship 3102759
+mero passport ko number 09847261 ho note garideu	keep Passport 09847261
+save my driving licence number 01-06-00745521	keep DrivingLicence 010600745521
+national id 834-551-207-6 rakhideu hai	keep Nid 8345512076
+esewa ko pin 7340 ho yaad garnu	keep Custom 7340
+जीमेलको पासवर्ड himalaya@2080 हो सेभ गरिदेऊ	keep Custom himalaya2080
+घरको वाइफाइको पासवर्ड आठ आठ सात सात एक एक दुई दुई	keep Custom 88771122
+my car number plate is bagmati 01 029 cha 4417, keep it	keep Custom bagmati01029cha4417	keep Custom 4417
+bhai ko citizenship number 55-01-74-02213 save gardeu	keep Custom 55017402213
+global ime bank account 0701010009921 yo rakha	keep Custom 0701010009921
+लाइसेन्स नम्बर ०२-०१-००३३४४५५ सेभ गर	keep DrivingLicence 020100334455
+gas cylinder ko customer number NP-20417 ho lekhera rakha	keep Custom np20417
+ncell ko puk code 48820317 save	keep Custom 48820317
+khanepani office ko number kati ho	number khanepani office
+mero pan number k thiyo	page /keeper

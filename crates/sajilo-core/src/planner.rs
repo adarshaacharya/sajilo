@@ -15,6 +15,11 @@ use crate::calendar::nepali_date::NepaliDate;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export, export_to = "api/")
+)]
 pub enum Recurrence {
     #[default]
     None,
@@ -39,6 +44,11 @@ impl Recurrence {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "typescript",
+    derive(ts_rs::TS),
+    ts(export, export_to = "api/")
+)]
 pub struct PlanTime {
     pub hour: u32,
     pub minute: u32,
@@ -142,6 +152,28 @@ impl DayPlan {
     pub fn occurs_on(&self, candidate: NepaliDate) -> bool {
         self.occurrences_in(candidate.year, candidate.month)
             .contains(&candidate)
+    }
+
+    /// The last day it was on, up to `today`: the one that "it's done" is
+    /// about. `None` when it hasn't been on yet, or not for a year.
+    pub fn last_on(&self, today: NepaliDate) -> Option<NepaliDate> {
+        let (mut year, mut month) = (today.year, today.month);
+        for _ in 0..=12 {
+            let last = self
+                .occurrences_in(year, month)
+                .into_iter()
+                .filter(|day| *day <= today)
+                .max();
+            if last.is_some() {
+                return last;
+            }
+            (year, month) = if month == 1 {
+                (year - 1, 12)
+            } else {
+                (year, month - 1)
+            };
+        }
+        None
     }
 
     /// A reminder without a time has nothing to count back from, so the two are

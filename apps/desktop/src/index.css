@@ -6371,6 +6371,7 @@ input[type="search"]::-webkit-search-decoration {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 47px;
   padding: 14px 16px 6px;
 }
 .welcome__dots {
@@ -7224,6 +7225,119 @@ input[type="search"]::-webkit-search-decoration {
   margin-top: auto;
   color: var(--color-text-muted);
   font-size: 10.5px;
+}
+
+/* The assistant's window is styled with Tailwind, in its components. Here is
+   what doesn't fit there: how things move, and what reaches into a shared
+   field. */
+/* Its edge glows with the voice. */
+.voice-glow::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 calc(var(--voice) * 2.5px)
+    color-mix(in srgb, var(--color-accent-fill) 55%, transparent);
+  content: "";
+  pointer-events: none;
+  transition: box-shadow 90ms linear;
+}
+@keyframes assistant-rise {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes assistant-word {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes assistant-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes assistant-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes assistant-talk {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+@keyframes assistant-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+/* A light going through the words while they are being understood. */
+.assistant__thinking {
+  background: linear-gradient(
+      90deg,
+      var(--color-text) 35%,
+      var(--color-accent-mark) 50%,
+      var(--color-text) 65%
+    )
+    0 / 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: assistant-think 1.1s linear infinite;
+}
+@keyframes assistant-think {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+/* And one along the ridge while an answer is fetched. */
+.assistant__light {
+  stroke: var(--color-accent-mark);
+  stroke-dasharray: 28 72;
+  animation: assistant-light 1.7s linear infinite;
+}
+@keyframes assistant-light {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.assistant__field {
+  padding-top: 10px;
+}
+.assistant__field .control-field {
+  height: 34px;
+  font-size: 14px;
+}
+/* `BsDateField`'s caption, which the button already has. */
+.assistant__field span:empty {
+  display: none;
+}
+/* The calendar and the time columns push the window taller here, where a
+   panel floating over its edge would be cut off by it. */
+.assistant__field .absolute.z-20,
+.assistant__field .absolute.z-50 {
+  position: static;
+  margin: 6px 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant *,
+  .voice-glow::after {
+    animation: none;
+    transition: none;
+  }
+  .assistant__light {
+    stroke-dasharray: none;
+  }
+  .assistant__thinking {
+    background: none;
+    color: var(--color-text);
+  }
 }
 
 /* What "Save copied link" shows: a card like a break's, on the same plate,

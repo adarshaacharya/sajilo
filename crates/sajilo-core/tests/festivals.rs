@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use sajilo_core::NepaliDate;
-use sajilo_core::calendar::festivals::{FestivalStatus, all, find, find_festival};
+use sajilo_core::calendar::festivals::{FestivalStatus, all, festival_of, find, find_festival};
 use sajilo_core::calendar::upcoming::next_holiday;
 
 /// Before every festival of 2083.
@@ -142,4 +142,14 @@ fn the_next_holiday_is_not_just_a_saturday() {
     assert_eq!(holiday(10, 2), Some((10, 24)));
     // Today counts while it lasts.
     assert_eq!(holiday(9, 15), Some((9, 15)));
+}
+
+#[test]
+fn a_day_in_the_almanac_has_its_festivals_english_name() {
+    let called = |entry| festival_of(entry).map(|festival| festival.name.as_str());
+    assert_eq!(called("तमुल्होछार"), Some("Tamu Lhosar"));
+    assert_eq!(called("सोनाम ल्होसार"), Some("Sonam Lhosar"));
+    assert_eq!(called("विजया दशमी, दशैको टिका"), Some("Dashain"));
+    assert_eq!(called("अष्टमीव्रत"), None);
+    assert_eq!(called(""), None);
 }

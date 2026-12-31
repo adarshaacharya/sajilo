@@ -35,6 +35,8 @@ pub const NOTE_BODY: usize = 100_000;
 pub const FOLDER: usize = 60;
 /// A search box.
 pub const SEARCH: usize = 100;
+/// A request to the assistant: a sentence or two, spoken or typed.
+pub const ASK: usize = 300;
 
 /// `text` without its surrounding spaces, cut to `max` characters.
 pub fn clip(text: &str, max: usize) -> String {
@@ -70,6 +72,7 @@ mod tests {
             ("FIELD_VALUE", FIELD_VALUE),
             ("FIELDS", FIELDS),
             ("SEARCH", SEARCH),
+            ("ASK", ASK),
             ("NOTE_BODY", NOTE_BODY),
             ("FOLDER", FOLDER),
         ] {

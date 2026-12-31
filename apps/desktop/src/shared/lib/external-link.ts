@@ -35,3 +35,9 @@ export async function openExternalLink(url: string) {
     }).catch(() => {});
   }
 }
+
+export const PRIVACY_URL = "https://sajilo.fyi/privacy.html";
+/** What the assistant is downloaded under. Links on to the privacy page. */
+export const TERMS_URL = "https://sajilo.fyi/terms";
+/** The page of the models behind the assistant, with whom they thank. */
+export const MODELS_URL = "https://karnali.adarsha.dev";

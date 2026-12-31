@@ -30,6 +30,7 @@ apps/desktop/.vite/
 # Rust / Tauri build output and generated schemas
 target/
 apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/libraries.txt
 
 # Local configuration and secrets
 .env
@@ -78,3 +79,6 @@ apps/desktop/src-tauri/gen/
 brag-output-*/
 
 apps/promo/**/*
+# The assistant's programs, built by engine/build.sh
+engine/out/
+engine/work/

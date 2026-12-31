@@ -1,0 +1,10 @@
+# Words for one's family, home and work. Whatever a question with one of these
+# was taken for, it may tell where someone lives or what happened to them, so it
+# is not sent. See README.md.
+aama ama mummy mami mom mother ba baba buwa dad father dai bhai didi bahini uncle aunt kaka kaki mama maiju
+hajurba hajurama sasu sasura jwai buhari chhora chhori chora chori shriman shrimati budha budhi wife husband
+son daughter brother sister baby bachha family pariwar sathi saathi friend friends
+आमा बा बाबा बुवा दाइ दाजु भाइ दिदी बहिनी काका काकी मामा माइजू हजुरबा हजुरआमा सासू ससुरा ज्वाइँ ज्वाँई बुहारी
+छोरा छोरी श्रीमान् श्रीमान श्रीमती बूढा बूढी बच्चा परिवार साथी
+ghar home house flat room apartment ward tole gaun village office boss sir madam miss school college class
+घर कोठा वडा टोल गाउँ अफिस कार्यालय हाकिम सर स्कुल विद्यालय कलेज कक्षा

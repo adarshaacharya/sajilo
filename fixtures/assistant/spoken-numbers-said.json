@@ -1,0 +1,304 @@
+{
+  "अठासी रियालको कति नेपाली रुपैयाँ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "88",
+            "currency": "AED"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "एक लाख पचास हजार रुपैयाँको कति डलर आउँछ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "150000",
+            "currency": "USD",
+            "direction": "from_npr"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "छयालीस हजार आठ सय डलरको कति रुपैयाँ हुन्छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "46800",
+            "currency": "USD"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "त्रिपन्न डलरको कति रुपैयाँ हुन्छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "53",
+            "currency": "USD"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "दुई सय पचास युरोको नेपाली कति": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "250",
+            "currency": "EUR"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "पन्ध्र हजार रुपैयाँको कति डलर हुन्छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "15000",
+            "currency": "USD",
+            "direction": "from_npr"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "पर्सि बेलुका छ बजेर पचपन्न मिनेटमा बस छ याद दिलाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "पर्सि = +2d",
+            "time": "18:55",
+            "title": "बस"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "पुस पच्चीस गते के छ": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "sounding like पुस २५ गते कि छ": {
+      "calls": [
+        {
+          "args": {
+            "date": "पुस २५ = BS 09-25"
+          },
+          "name": "day_info"
+        }
+      ],
+      "sure": 0.4,
+      "word": ""
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "date": "पुस २५ = BS 09-25"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "पुस बाइस गते बिहान एघार बजे अन्तर्वार्ता छ लेखिदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "पुस २२ = BS 09-22",
+            "time": "11:00",
+            "title": "अन्तर्वार्ता"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "पुस सत्ताइस गते दिउँसो बाह्र बजे भोज छ सम्झाइदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "पुस २७ = BS 09-27",
+            "time": "12:00",
+            "title": "भोज"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "पैंसट्ठी डलर भनेको कति रुपैयाँ हो": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "65",
+            "currency": "USD"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "फागुन उन्नाइस गते के वार हो": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "फागुन १९ गते = BS 11-19"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "फागुन एघार गते के वार हो": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "फागुन ११ गते = BS 11-11"
+          },
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि दिउँसो दुई बजेर पैँतालीस मिनेटमा डाक्टरलाई भेट्न सम्झाइदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "14:45",
+            "title": "डाक्टरलाई भेट्न"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि बिहान सात तीसमा हिँड्न सम्झाइदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "07:30",
+            "title": "हिँड्ने"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि बिहान सात बजेर एक्काइस मिनेटमा मिटिङ छ सम्झाइदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "07:21",
+            "title": "मिटिङ"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि साढे दस बजे मिटिङ राखिदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "10:30?",
+            "title": "मिटिङ"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो नागरिकता नम्बर एक हजार दुई सय पैँतीस हो राखिदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "नागरिकता नम्बर",
+            "number": "1235"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मेरो पासपोर्ट नम्बर अन्ठानब्बे एकचालीस बयालीस हो राखिदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "label": "पासपोर्ट नम्बर",
+            "number": "984142"
+          },
+          "name": "save_number"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "सत्र सय दिरहमको कति रुपैयाँ हुन्छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "amount": "1700",
+            "currency": "AED"
+          },
+          "name": "get_forex"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

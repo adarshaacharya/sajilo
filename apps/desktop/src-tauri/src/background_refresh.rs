@@ -29,6 +29,7 @@ async fn refresh(app: &AppHandle<Wry>) {
     // cycle should apply to the fetches below. Usually a 304, or skipped
     // until its own schedule comes round.
     crate::remote_config::refresh(app, false).await;
+    commands::assistant::look_for_updates();
 
     let news_enabled = enabled(app, prefs::NEWS_ENABLED);
     let weather_enabled = enabled(app, prefs::WEATHER_ENABLED);
@@ -101,7 +102,8 @@ async fn refresh(app: &AppHandle<Wry>) {
             let _ = commands::telemetry::send_usage_ping(telemetry_app.clone()).await;
             commands::telemetry::send_computer_specs(telemetry_app.clone()).await;
             commands::error_report::report_last_crash(&telemetry_app);
-            commands::error_report::send_waiting(telemetry_app).await;
+            commands::error_report::send_waiting(telemetry_app.clone()).await;
+            commands::ask_sharing::send(&telemetry_app).await;
         },
     );
 }

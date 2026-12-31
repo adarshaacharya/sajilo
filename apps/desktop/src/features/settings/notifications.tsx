@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "../../shared/components/icon";
 import { Segmented } from "../../shared/components/segmented";
@@ -14,6 +14,7 @@ import {
   type PlanTime,
   type ReminderStyle,
 } from "../../shared/lib/ipc";
+import { useSettingsChanged } from "../../shared/lib/settings-changed";
 import { ReadingTime } from "../rashifal/reading-time";
 import { NewsFollowsSection } from "./_components/news-follows";
 import { PriceAlertsSection } from "./_components/price-alerts";
@@ -151,7 +152,7 @@ export function Notifications() {
   const [breaksOn, setBreaksOn] = useState<boolean | null>(null);
   const [, setTick] = useState(0);
 
-  useEffect(() => {
+  const read = useCallback(() => {
     api
       .getNotificationOptions()
       .then(setOptions)
@@ -168,6 +169,11 @@ export function Notifications() {
       .focusSnapshot()
       .then((snapshot) => setBreaksOn(snapshot.status !== "off"))
       .catch(() => {});
+  }, []);
+  useEffect(read, [read]);
+  useSettingsChanged(read);
+
+  useEffect(() => {
     // A pause ends on its own; redraw so the switch notices.
     const timer = window.setInterval(() => setTick((tick) => tick + 1), 30_000);
     return () => window.clearInterval(timer);

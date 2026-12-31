@@ -1,0 +1,12 @@
+# Words people use with the assistant that the lists for typing don't have, so
+# they aren't taken for a name nobody has heard of, nor for another spelling of
+# one on people.txt. See README.md.
+nepse ipo fpo sip nav vat aqi wifi fm sms app khabar nepalipatro patro rashifal rashi tithi panchang miti
+bs ad am pm usd inr aud gbp eur jpy qar sar aed myr krw tola lal ropani aana paisa daam
+bikram sambat ekadashi aunsi purnima dashain tihar teej chhath holi lhosar losar jatra tamu sonam gyalpo
+mesh brish mithun karkat simha singha kanya tula brischik dhanu makar kumbha meen
+baisakh jestha jeth asar ashadh shrawan saun bhadra bhadau asoj ashwin kartik mangsir poush push magh falgun fagun chaitra chait
+aaitabar aitabar sombar mangalbar budhabar bihibar sukrabar shukrabar sanibar shanibar
+नेप्से आइपिओ आईपीओ भ्याट रासिफल राशिफल पञ्चाङ्ग
+parsi chandi sun chaandi america bajyo bajyou bajcha tarikh tarik gate nikorsi theme tab nabil
+पर्सि चाँदी सुन बज्यो बज्छ थिम ट्याब कहाँ

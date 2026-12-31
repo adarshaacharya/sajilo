@@ -161,17 +161,4 @@ dto! {
         pub width: u32,
         pub height: u32,
     }
-
-    /// The quick note's shortcut.
-    pub struct QuickNoteShortcut {
-        /// The keys, joined by `+` with modifiers first (`Control+Alt+KeyN`),
-        /// as recorded in Notes; or `off`.
-        pub current: String,
-        /// Whether it's actually listening: false when another app holds the
-        /// same keys.
-        pub working: bool,
-        /// A Wayland session, where an app can't listen for keys over other
-        /// apps: the shortcut belongs in the desktop's own settings there.
-        pub wayland: bool,
-    }
 }

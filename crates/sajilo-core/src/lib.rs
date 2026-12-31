@@ -6,25 +6,33 @@
 
 pub mod backup;
 pub mod calendar;
+pub mod called;
 pub mod config;
 pub mod electricity;
 pub mod error;
+pub mod figures;
 pub mod focus;
 pub mod games;
 pub mod internet;
+pub mod letters;
 pub mod limits;
 pub mod nepal_time;
 pub mod notes;
 pub mod notify;
 pub mod numerals;
 pub mod places;
+pub mod plan_move;
 pub mod planner;
 pub mod portfolio;
 pub mod quick_plan;
 pub mod rashifal;
+pub mod said_day;
+pub mod sharing;
 pub mod sip;
 pub mod sound;
+pub mod tabs;
 pub mod tools;
+pub mod world_places;
 
 pub use calendar::nepali_date::{NepaliDate, NepaliMonth};
 pub use error::{ConversionError, Result};

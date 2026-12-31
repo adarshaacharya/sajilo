@@ -1,0 +1,367 @@
+{
+  "tabs": [
+    [
+      "/news",
+      "newsEnabled"
+    ],
+    [
+      "/bazar",
+      "bazarEnabled"
+    ],
+    [
+      "/rashifal",
+      "rashifalEnabled"
+    ],
+    [
+      "/radio",
+      "radioEnabled"
+    ],
+    [
+      "/directory",
+      "directoryEnabled"
+    ],
+    [
+      "/tools",
+      "toolsEnabled"
+    ],
+    [
+      "/focus",
+      "focusEnabled"
+    ],
+    [
+      "/notes",
+      "notesEnabled"
+    ],
+    [
+      "/keeper",
+      "keeperEnabled"
+    ],
+    [
+      "/jobs",
+      "jobsEnabled"
+    ],
+    [
+      "/bills",
+      "billsEnabled"
+    ],
+    [
+      "/games",
+      "gamesEnabled"
+    ],
+    [
+      "/links",
+      "linksEnabled"
+    ]
+  ],
+  "defaultBar": [
+    "/bazar",
+    "/news",
+    "/focus",
+    "/rashifal",
+    "/games"
+  ],
+  "cases": [
+    {
+      "what": "a full bar gives up its last tab",
+      "tabBar": [
+        "/bazar",
+        "/news",
+        "/focus",
+        "/rashifal",
+        "/games"
+      ],
+      "moreOrder": [],
+      "hidden": [],
+      "moved": [
+        "/radio",
+        "bar"
+      ],
+      "gives": {
+        "bar": [
+          "/bazar",
+          "/news",
+          "/focus",
+          "/rashifal",
+          "/radio"
+        ],
+        "more": [
+          "/games",
+          "/directory",
+          "/tools",
+          "/notes",
+          "/keeper",
+          "/jobs",
+          "/bills",
+          "/links"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "what": "there is room on the bar",
+      "tabBar": [
+        "/news",
+        "/bazar"
+      ],
+      "moreOrder": [
+        "/links",
+        "/jobs"
+      ],
+      "hidden": [],
+      "moved": [
+        "/radio",
+        "bar"
+      ],
+      "gives": {
+        "bar": [
+          "/news",
+          "/bazar",
+          "/radio"
+        ],
+        "more": [
+          "/links",
+          "/jobs",
+          "/rashifal",
+          "/directory",
+          "/tools",
+          "/focus",
+          "/notes",
+          "/keeper",
+          "/bills",
+          "/games"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "what": "a hidden tab comes back",
+      "tabBar": [
+        "/news"
+      ],
+      "moreOrder": [],
+      "hidden": [
+        "/radio",
+        "/jobs"
+      ],
+      "moved": [
+        "/radio",
+        "bar"
+      ],
+      "gives": {
+        "bar": [
+          "/news",
+          "/radio"
+        ],
+        "more": [
+          "/bazar",
+          "/rashifal",
+          "/directory",
+          "/tools",
+          "/focus",
+          "/notes",
+          "/keeper",
+          "/bills",
+          "/games",
+          "/links"
+        ],
+        "hidden": [
+          "/jobs"
+        ]
+      }
+    },
+    {
+      "what": "off the bar and under More",
+      "tabBar": [
+        "/bazar",
+        "/news",
+        "/focus",
+        "/rashifal",
+        "/games"
+      ],
+      "moreOrder": [
+        "/links"
+      ],
+      "hidden": [],
+      "moved": [
+        "/games",
+        "more"
+      ],
+      "gives": {
+        "bar": [
+          "/bazar",
+          "/news",
+          "/focus",
+          "/rashifal"
+        ],
+        "more": [
+          "/links",
+          "/radio",
+          "/directory",
+          "/tools",
+          "/notes",
+          "/keeper",
+          "/jobs",
+          "/bills",
+          "/games"
+        ],
+        "hidden": []
+      }
+    },
+    {
+      "what": "under More already",
+      "tabBar": [
+        "/bazar",
+        "/news",
+        "/focus",
+        "/rashifal",
+        "/games"
+      ],
+      "moreOrder": [],
+      "hidden": [],
+      "moved": [
+        "/radio",
+        "more"
+      ],
+      "gives": null
+    },
+    {
+      "what": "hidden from More",
+      "tabBar": [
+        "/bazar",
+        "/news",
+        "/focus",
+        "/rashifal",
+        "/games"
+      ],
+      "moreOrder": [
+        "/links",
+        "/radio"
+      ],
+      "hidden": [],
+      "moved": [
+        "/radio",
+        "hidden"
+      ],
+      "gives": {
+        "bar": [
+          "/bazar",
+          "/news",
+          "/focus",
+          "/rashifal",
+          "/games"
+        ],
+        "more": [
+          "/links",
+          "/directory",
+          "/tools",
+          "/notes",
+          "/keeper",
+          "/jobs",
+          "/bills"
+        ],
+        "hidden": [
+          "/radio"
+        ]
+      }
+    },
+    {
+      "what": "hidden from the bar",
+      "tabBar": [
+        "/bazar",
+        "/news",
+        "/focus",
+        "/rashifal",
+        "/games"
+      ],
+      "moreOrder": [],
+      "hidden": [],
+      "moved": [
+        "/news",
+        "hidden"
+      ],
+      "gives": {
+        "bar": [
+          "/bazar",
+          "/focus",
+          "/rashifal",
+          "/games"
+        ],
+        "more": [
+          "/radio",
+          "/directory",
+          "/tools",
+          "/notes",
+          "/keeper",
+          "/jobs",
+          "/bills",
+          "/links"
+        ],
+        "hidden": [
+          "/news"
+        ]
+      }
+    },
+    {
+      "what": "alone under More it would stay on the bar",
+      "tabBar": [
+        "/news",
+        "/bazar"
+      ],
+      "moreOrder": [],
+      "hidden": [
+        "/rashifal",
+        "/radio",
+        "/directory",
+        "/tools",
+        "/focus",
+        "/notes",
+        "/keeper",
+        "/jobs",
+        "/bills",
+        "/games",
+        "/links"
+      ],
+      "moved": [
+        "/news",
+        "more"
+      ],
+      "gives": null
+    },
+    {
+      "what": "in the last tab's place, which makes an old default bar",
+      "tabBar": [
+        "/bazar",
+        "/news",
+        "/focus",
+        "/rashifal",
+        "/games"
+      ],
+      "moreOrder": [],
+      "hidden": [],
+      "moved": [
+        "/tools",
+        "bar"
+      ],
+      "gives": {
+        "bar": [
+          "/bazar",
+          "/news",
+          "/focus",
+          "/rashifal",
+          "/tools"
+        ],
+        "more": [
+          "/games",
+          "/radio",
+          "/directory",
+          "/notes",
+          "/keeper",
+          "/jobs",
+          "/bills",
+          "/links"
+        ],
+        "hidden": []
+      }
+    }
+  ]
+}

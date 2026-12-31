@@ -17,6 +17,9 @@ import {
 } from "../../shared/lib/ipc";
 import { useNepalDay } from "../../shared/lib/nepal-day";
 import { digits } from "../../shared/lib/numerals";
+import { usePlansChanged } from "../../shared/lib/plans-changed";
+import { relativeText } from "../../shared/lib/relative-day";
+import { AskBar } from "../assistant/ask-bar";
 import { Welcome } from "../onboarding/welcome";
 import { BillGlance } from "./_components/bill-glance";
 import { ClockRow } from "./_components/clock-row";
@@ -76,16 +79,6 @@ const GREG_MONTHS = [
   "Dec",
 ];
 
-function relativeText(
-  daysAway: number,
-  t: (key: "relative.today" | "relative.tomorrow" | "relative.in-days") => string,
-  numerals: Parameters<typeof digits>[1],
-): string {
-  if (daysAway === 0) return t("relative.today");
-  if (daysAway === 1) return t("relative.tomorrow");
-  return t("relative.in-days").replace("{n}", digits(daysAway, numerals));
-}
-
 /**
  * The month the grid is showing, read from the dashboard's own history entry.
  *
@@ -128,6 +121,7 @@ export function Dashboard() {
   const [todayPlans, setTodayPlans] = useState<DayPlan[] | null>(null);
   const [plansChanged, setPlansChanged] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  usePlansChanged(useCallback(() => setPlansChanged((count) => count + 1), []));
 
   // A new day reloads today, the grid and Up next: the popover outlives
   // midnight, and yesterday must not stay highlighted.
@@ -249,6 +243,8 @@ export function Dashboard() {
       )}
       <DateHeader today={today} />
 
+      {/* Not behind the welcome, which makes the same offer. */}
+      {!setup.visible && <AskBar />}
       <AnnouncementBanner />
 
       {modules.clocksEnabled && modules.clocks.length > 0 && (

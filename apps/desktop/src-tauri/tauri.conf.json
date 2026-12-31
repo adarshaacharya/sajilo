@@ -63,7 +63,11 @@
       "appimage"
     ],
     "resources": {
-      "resources/chime.wav": "chime.wav"
+      "resources/chime.wav": "chime.wav",
+      "../../../THIRD_PARTY_ATTRIBUTIONS.md": "licenses/third-party.txt",
+      "../../../data/typing/SCOWL-COPYRIGHT.txt": "licenses/SCOWL.txt",
+      "assets/fonts/OFL.txt": "licenses/Noto-Sans-Devanagari.txt",
+      "../public/fonts/twemoji-country-flags.LICENSE.md": "licenses/Twemoji-Country-Flags.txt"
     },
     "icon": [
       "icons/32x32.png",
@@ -79,7 +83,8 @@
     "shortDescription": "Nepali calendar and daily essentials",
     "longDescription": "Bikram Sambat calendar, festivals, forex, weather, news and Nepali unit tools in the menu bar.",
     "macOS": {
-      "signingIdentity": "-"
+      "signingIdentity": "-",
+      "entitlements": "entitlements.plist"
     },
     "linux": {
       "appimage": {
@@ -89,7 +94,8 @@
         "depends": [
           "libc6 (>= 2.35)",
           "libwebkit2gtk-4.1-0",
-          "libayatana-appindicator3-1 | libappindicator3-1"
+          "libayatana-appindicator3-1 | libappindicator3-1",
+          "libasound2t64 | libasound2"
         ],
         "files": {
           "/usr/share/gnome-shell/extensions/sajilo@sajilo.fyi/metadata.json": "../../gnome-extension/metadata.json",
@@ -101,7 +107,8 @@
       },
       "rpm": {
         "depends": [
-          "libc.so.6(GLIBC_2.35)(64bit)"
+          "libc.so.6(GLIBC_2.35)(64bit)",
+          "libasound.so.2()(64bit)"
         ],
         "files": {
           "/usr/share/gnome-shell/extensions/sajilo@sajilo.fyi/metadata.json": "../../gnome-extension/metadata.json",

@@ -1,0 +1,399 @@
+{
+  "42": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "quantity": "42",
+            "side": "bought",
+            "symbol": "NIMBBL"
+          },
+          "name": "record_trade"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ani tyas pachi": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "title": "त्यस पछि"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "asdfgh": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "dhanyabad": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "ek chin parkha": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "change": "up"
+          },
+          "name": "radio_volume"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "haina haina": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "hajur": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "hello hello suninchha": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "hmm": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    }
+  },
+  "kahile": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {},
+          "name": "day_info"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "kati": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "item": "gold"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "la la": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "action": "pause"
+          },
+          "name": "stopwatch"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ok": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "ram le bhanyo": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "test test": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "thik cha": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "none"
+    }
+  },
+  "tyo kaha": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "in Devanagari": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "screen": "calendar"
+          },
+          "name": "open_screen"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "अँ": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "sounding like अ": {
+      "calls": [],
+      "sure": 0.9,
+      "word": "none"
+    }
+  },
+  "को मा": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "sounding like कु मा": {
+      "calls": [],
+      "sure": 0.975,
+      "word": "unclear"
+    },
+    "sounding like को माँ": {
+      "calls": [],
+      "sure": 0.899,
+      "word": "unclear"
+    },
+    "sounding like खो मा": {
+      "calls": [],
+      "sure": 0.928,
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "kind": "phone",
+            "name": "को"
+          },
+          "name": "find_contact"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "त्यो चाहिँ कति": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "sounding like त्यो चाहि कति": {
+      "calls": [],
+      "sure": 0.999,
+      "word": "unclear"
+    },
+    "sounding like त्यो चाहिं कति": {
+      "calls": [],
+      "sure": 0.999,
+      "word": "unclear"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {
+            "item": "gold"
+          },
+          "name": "get_price"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भनेको के भने": {
+    "first": {
+      "calls": [],
+      "word": "unclear"
+    },
+    "sounding like बनेको के भने": {
+      "calls": [],
+      "sure": 0.94,
+      "word": "unclear"
+    },
+    "sounding like भनेको कि भने": {
+      "calls": [],
+      "sure": 0.912,
+      "word": "unclear"
+    },
+    "sounding like भनेको की भने": {
+      "calls": [],
+      "sure": 0.498,
+      "word": "none"
+    },
+    "sounding like भनेको के बने": {
+      "calls": [],
+      "sure": 0.788,
+      "word": "none"
+    },
+    "sounding like भनेको के भनी": {
+      "calls": [],
+      "sure": 0.766,
+      "word": "none"
+    },
+    "the closest": {
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "यो के हो": {
+    "first": {
+      "calls": [
+        {
+          "args": {},
+          "name": "help"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "ल ठीक छ": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "sounding like ल ठिक छ": {
+      "calls": [],
+      "sure": 0.999,
+      "word": "none"
+    },
+    "sounding like ल ठीक च": {
+      "calls": [],
+      "sure": 0.796,
+      "word": "none"
+    }
+  },
+  "हुन्छ हुन्छ": {
+    "first": {
+      "calls": [],
+      "word": "none"
+    },
+    "sounding like हुन्छ": {
+      "calls": [],
+      "sure": 0.506,
+      "word": "unclear"
+    }
+  }
+}

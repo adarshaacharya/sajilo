@@ -1307,10 +1307,16 @@ pub fn fit_windows_shadow(window: &WebviewWindow) {
 /// `NSVisualEffectView` behind the web content. Call this once, from setup:
 /// the effect view survives a hide, and each show only re-clears the window
 /// (see [`show_now`]).
+///
+/// AppKit may only be touched on the main thread, and not every window is
+/// opened there: one that a second launch asks for isn't.
 #[cfg(target_os = "macos")]
 pub fn polish_macos_chrome(window: &WebviewWindow) {
-    clear_macos_background(window);
-    apply_macos_vibrancy(window);
+    let target = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        clear_macos_background(&target);
+        apply_macos_vibrancy(&target);
+    });
 }
 
 /// Make the native window layers fully clear so a CSS-rounded shell can clip.
@@ -1330,21 +1336,23 @@ fn clear_macos_background(window: &WebviewWindow) {
     ns_window.setBackgroundColor(Some(&NSColor::clearColor()));
 }
 
-/// Menu-bar popover material with matching corner radius.
+/// Menu-bar popover material with matching corner radius. Whether it is there,
+/// which it can't be off the main thread.
 ///
 /// `apply_vibrancy` always inserts a new effect view, so clear first to avoid
 /// stacking on repeated show().
 #[cfg(target_os = "macos")]
-fn apply_macos_vibrancy(window: &WebviewWindow) {
+pub fn apply_macos_vibrancy(window: &WebviewWindow) -> bool {
     use window_vibrancy::{
         NSVisualEffectMaterial, NSVisualEffectState, apply_vibrancy, clear_vibrancy,
     };
 
     let _ = clear_vibrancy(window);
-    let _ = apply_vibrancy(
+    apply_vibrancy(
         window,
         NSVisualEffectMaterial::Popover,
         Some(NSVisualEffectState::Active),
         Some(14.0),
-    );
+    )
+    .is_ok()
 }

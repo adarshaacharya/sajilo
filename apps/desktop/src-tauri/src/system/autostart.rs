@@ -32,6 +32,12 @@ pub const TOGGLE_FLAG: &str = "--toggle";
 /// what the built-in shortcut does elsewhere.
 pub const QUICK_NOTE_FLAG: &str = "--quick-note";
 
+/// The same for the assistant, in a build that has one.
+pub const ASK_FLAG: &str = "--ask";
+
+/// The assistant, which never listens however often this is run.
+pub const ASK_TYPING_FLAG: &str = "--ask-typing";
+
 /// Whether this process was started by the login item.
 pub fn launched_at_login() -> bool {
     std::env::args().any(|arg| arg == LOGIN_FLAG)
