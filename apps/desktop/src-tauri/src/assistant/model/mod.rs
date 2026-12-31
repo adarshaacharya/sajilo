@@ -35,6 +35,8 @@ pub mod server;
 #[cfg(any(test, feature = "speech"))]
 mod spoken;
 pub mod voice;
+#[cfg(test)]
+mod written;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
