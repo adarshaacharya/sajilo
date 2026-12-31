@@ -63,7 +63,11 @@
       "appimage"
     ],
     "resources": {
-      "resources/chime.wav": "chime.wav"
+      "resources/chime.wav": "chime.wav",
+      "../../../THIRD_PARTY_ATTRIBUTIONS.md": "licenses/third-party.txt",
+      "../../../data/typing/SCOWL-COPYRIGHT.txt": "licenses/SCOWL.txt",
+      "assets/fonts/OFL.txt": "licenses/Noto-Sans-Devanagari.txt",
+      "../public/fonts/twemoji-country-flags.LICENSE.md": "licenses/Twemoji-Country-Flags.txt"
     },
     "icon": [
       "icons/32x32.png",
