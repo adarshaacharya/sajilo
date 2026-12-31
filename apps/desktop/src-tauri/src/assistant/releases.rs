@@ -223,4 +223,40 @@ mod tests {
         assert_eq!(get(&[&missing, NOBODY]).0, Err(Broke::Offline));
         assert!(matches!(get(&[&missing]).0, Err(Broke::Other(_))));
     }
+
+    /// Everything Sajilo offers can be had, and is what the list names.
+    /// `SAJILO_ASSISTANT_FILES` is a folder to keep it in, as `hears-model`.
+    #[test]
+    #[ignore = "downloads all of the assistant"]
+    fn all_the_list_names_can_be_downloaded() {
+        let keep = std::env::var_os("SAJILO_ASSISTANT_FILES").map(PathBuf::from);
+        let folder = keep.clone().unwrap_or_else(|| {
+            std::env::temp_dir().join(format!("sajilo-files-{}", uuid::Uuid::new_v4()))
+        });
+        std::fs::create_dir_all(&folder).unwrap();
+        let list: AssistantPack = serde_json::from_str(AssistantPack::bundled_json()).unwrap();
+        let parts = [
+            ("understands", &list.understands),
+            ("hears", &list.hears),
+            ("man-voice", &list.man_voice),
+            ("woman-voice", &list.woman_voice),
+        ];
+        for (part, releases) in parts {
+            for (index, release) in releases.iter().enumerate() {
+                for file in &release.files {
+                    // The first is the one that is offered.
+                    let older = if index == 0 { "" } else { &release.version };
+                    let role = serde_json::to_value(file.role).unwrap();
+                    let name = format!("{part}-{}{older}", role.as_str().unwrap());
+                    let (to, begun) = (folder.join(&name), Instant::now());
+                    let got = fetch(file, &to, &AtomicBool::new(false), &|| {});
+                    assert_eq!(got, Ok(()), "{name}");
+                    println!("{name}: {} bytes in {:?}", file.size, begun.elapsed());
+                }
+            }
+        }
+        if keep.is_none() {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
 }

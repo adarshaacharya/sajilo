@@ -81,3 +81,39 @@ jobs:
             target/**/release/bundle/rpm/*.rpm
             target/**/release/bundle/dmg/*.dmg
             target/**/release/bundle/nsis/*.exe
+
+  # What someone who presses Download gets, on the system most have: the real
+  # files, through the app's own code, and then a few questions to them.
+  assistant:
+    name: The assistant's published models
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      SAJILO_ASSISTANT_FILES: ${{ github.workspace }}/assistant-files
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+      - name: The assistant's programs
+        uses: ./.github/actions/engine
+      # Tauri looks for the built frontend when the shell compiles.
+      - name: Build the frontend
+        working-directory: apps/desktop
+        run: bun install --frozen-lockfile && bun run build
+      - name: Download everything the list names
+        shell: bash
+        run: cargo test -p sajilo-desktop --lib all_the_list_names_can_be_downloaded -- --ignored --nocapture
+      # How many answers are right is for whoever reads this.
+      - name: Ask them
+        shell: bash
+        run: |
+          export SAJILO_ASSISTANT_SERVER="$GITHUB_WORKSPACE/engine/out/model/llama-server.exe"
+          export SAJILO_ASSISTANT_MODEL="$SAJILO_ASSISTANT_FILES/understands-model"
+          export SAJILO_ASSISTANT_TRAINED="$SAJILO_ASSISTANT_FILES/understands-trained"
+          export SAJILO_ASSISTANT_LETTERS="$SAJILO_ASSISTANT_FILES/understands-letters"
+          export SAJILO_ASSISTANT_LIST=spoken-numbers.tsv
+          cargo test -p sajilo-desktop --lib assistant::model::everyday::ask_the_real_model -- --exact --ignored --nocapture
+          cargo test -p sajilo-desktop --lib write_the_recorded_sentences -- --ignored --nocapture

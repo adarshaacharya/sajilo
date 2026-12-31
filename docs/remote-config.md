@@ -398,6 +398,10 @@ To try a list before it is published, serve the files on this computer and
 start a debug build with `SAJILO_ASSISTANT_RELEASES=/path/to/assistant.json`.
 There, and only there, `http://` addresses are allowed.
 
+"Verify desktop build", started by hand on a branch, makes installers that
+carry that branch's list, and downloads everything in it through Sajilo's own
+code on Windows.
+
 ## Yearly: next year's festivals
 
 1. When the new year's almanac is out, build its 12 month files in the same
