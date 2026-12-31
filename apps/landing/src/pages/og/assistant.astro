@@ -45,33 +45,15 @@ const REQUEST = "radio nepal bajau";
 </html>
 
 <script>
-  import type { Tells, Wants } from "../../../../showcase/src/ask/page";
+  import { askWindows } from "../../scripts/ask-windows";
   import { ridgelines } from "../../scripts/ridgelines";
 
-  // The windows talk as `apps/showcase/src/ask/page.ts` describes.
-  const MARK = "sajilo-ask";
   const windowOf = (name: string) => document.querySelector<HTMLIFrameElement>(`[data-window="${name}"]`)!;
   const assistant = windowOf("assistant");
-  const app = windowOf("app");
-  const want = (what: Wants, frame: HTMLIFrameElement) =>
-    frame.contentWindow?.postMessage({ [MARK]: what }, location.origin);
-
-  const ready = new Set<unknown>();
-  addEventListener("message", ({ origin, source, data }) => {
-    const what = (data as { [MARK]?: Tells } | null)?.[MARK];
-    if (origin !== location.origin || !what) return;
-    if (what.kind === "ready") {
-      ready.add(source);
-      if (ready.size === 2) want({ kind: "ask", text: assistant.dataset.request!, slowly: false }, assistant);
-    } else if (what.kind === "height" && source === assistant.contentWindow) {
-      assistant.style.height = `${what.height}px`;
-      // The window selects what was asked, for the next request. Not here.
-      setTimeout(() => (assistant.contentDocument?.activeElement as HTMLElement | null)?.blur(), 1500);
-    }
-    // What one does, the other shows.
-    else if (what.kind === "shell") want(what, source === assistant.contentWindow ? app : assistant);
+  const windows = askWindows(assistant, windowOf("app"), {
+    ready: () => windows.ask({ ask: assistant.dataset.request! }, false),
   });
-  for (const frame of [assistant, app]) frame.src = `/assets/ask/index.html?surface=${frame.dataset.window}&theme=dark`;
+  windows.load({ theme: "dark" });
 
   const threads = ridgelines(document.querySelector<HTMLCanvasElement>("[data-threads]")!);
   threads.colours();

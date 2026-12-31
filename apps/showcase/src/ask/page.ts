@@ -151,6 +151,13 @@ export function keepTheKeyboard() {
   HTMLElement.prototype.focus = function () {
     if (inUse) focus.call(this, { preventScroll: true });
   };
+  // Selecting what is in a box takes the keyboard as well.
+  for (const box of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
+    const { select } = box;
+    box.select = function () {
+      if (inUse) select.call(this);
+    };
+  }
 }
 
 /** The page scrolls under the pointer until the window is used: what is in it
