@@ -214,7 +214,8 @@ async fn send_there(
         let Ok(body) = serde_json::to_vec(&Batch { ready, about }) else {
             return answers;
         };
-        let said = post(server, "questions", None, body).await;
+        let status = post(server, "questions", None, body).await;
+        let said = status.map_or(Said::Later, Said::to_batch);
         lock(outbox).batch_was(&id, said, today);
         answers.push(said);
     }
@@ -222,7 +223,8 @@ async fn send_there(
         let Some((clip, sound)) = lock(outbox).clip(today) else {
             return answers;
         };
-        let said = post(server, "clip", Some(&clip.belongs_to), sound).await;
+        let status = post(server, "clip", Some(&clip.belongs_to), sound).await;
+        let said = status.map_or(Said::Later, Said::from);
         lock(outbox).clip_was(&clip, said, today);
         answers.push(said);
         if said == Said::Later {
@@ -231,13 +233,14 @@ async fn send_there(
     }
 }
 
-async fn post(server: &str, what: &str, clip: Option<&str>, body: Vec<u8>) -> Said {
+/// The status it was answered with, if it was.
+async fn post(server: &str, what: &str, clip: Option<&str>, body: Vec<u8>) -> Option<u16> {
     let url = format!("{server}/v1/{what}");
     let headers: Vec<_> = clip.map(|name| ("x-clip", name)).into_iter().collect();
     HttpClient::new()
         .post_bytes(SOURCE_NAME, &url, &headers, body)
         .await
-        .map_or(Said::Later, Said::from)
+        .ok()
 }
 
 #[cfg(test)]

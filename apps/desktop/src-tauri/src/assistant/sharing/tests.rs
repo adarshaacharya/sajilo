@@ -154,11 +154,36 @@ fn a_full_server_is_left_alone_until_tomorrow() {
 }
 
 #[test]
+fn a_batch_waits_with_its_clips_until_the_server_is_there() {
+    let folder = Folder::new();
+    let mut outbox = with(&folder, [spoken(WEATHER, &["get_weather"])]);
+    let ready = outbox.batch(day(20)).unwrap();
+    outbox.batch_was(&ready.batch, Said::to_batch(404), day(20));
+    assert_eq!((outbox.batch(day(20)), folder.clips()), (None, 1));
+    // Also after a restart.
+    let mut outbox = folder.outbox();
+    assert_eq!(outbox.batch(day(21)), Some(ready));
+    // But no longer than anything else.
+    assert_eq!((outbox.batch(day(27)), folder.clips()), (None, 0));
+}
+
+#[test]
+fn a_clip_without_its_question_is_thrown_away() {
+    let folder = Folder::new();
+    let mut outbox = with(&folder, [spoken(WEATHER, &["get_weather"])]);
+    let ready = outbox.batch(day(20)).unwrap();
+    outbox.batch_was(&ready.batch, Said::to_batch(204), day(20));
+    let (clip, _) = outbox.clip(day(20)).unwrap();
+    outbox.clip_was(&clip, Said::from(404), day(20));
+    assert_eq!((outbox.clip(day(20)), folder.clips()), (None, 0));
+}
+
+#[test]
 fn what_is_refused_is_thrown_away_with_its_clips() {
     let folder = Folder::new();
     let mut outbox = with(&folder, [spoken(WEATHER, &["get_weather"])]);
     let ready = outbox.batch(day(20)).unwrap();
-    outbox.batch_was(&ready.batch, Said::from(422), day(20));
+    outbox.batch_was(&ready.batch, Said::to_batch(422), day(20));
     assert_eq!((outbox.clip(day(20)), folder.clips()), (None, 0));
     assert_eq!(outbox.batch(day(21)), None);
 }
