@@ -28,14 +28,14 @@ const WORDS: [&str; 99] = [
     "आठ",
     "नौ",
     "दस",
-    "एघार",
-    "बाह्र",
+    "एघार एघाह्र",
+    "बाह्र बाह्रा",
     "तेह्र",
-    "चौध",
+    "चौध चौद",
     "पन्ध्र पन्द्र",
     "सोह्र",
     "सत्र",
-    "अठार",
+    "अठार अठाह्र अठारह",
     "उन्नाइस उनाइस",
     "बीस",
     "एक्काइस एकाइस",
@@ -46,7 +46,7 @@ const WORDS: [&str; 99] = [
     "छब्बीस",
     "सत्ताइस सताइस",
     "अट्ठाइस",
-    "उनन्तीस उनान्तीस",
+    "उनन्तीस उनान्तीस उनतीस",
     "तीस",
     "एकतीस एकत्तीस",
     "बत्तीस",
@@ -55,23 +55,23 @@ const WORDS: [&str; 99] = [
     "पैँतीस",
     "छत्तीस",
     "सैँतीस",
-    "अठतीस अड्तीस अडतीस",
+    "अठतीस अड्तीस अडतीस अठ्तीस",
     "उनन्चालीस उनान्चालीस उनचालीस",
     "चालीस",
-    "एकचालीस",
+    "एकचालीस एकतालीस",
     "बयालीस ब्यालीस",
     "त्रिचालीस त्रियालीस",
     "चवालीस चौवालीस",
     "पैँतालीस",
     "छयालीस छ्यालीस",
-    "सतचालीस सत्चालीस",
-    "अठचालीस अड्चालीस अडचालीस",
-    "उनन्चास उनान्चास उनचास",
+    "सतचालीस सत्चालीस सड्चालीस",
+    "अठचालीस अड्चालीस अडचालीस अठ्चालीस",
+    "उनन्चास उनान्चास उनचास उनपचास",
     "पचास",
-    "एकाउन्न",
-    "बाउन्न",
-    "त्रिपन्न",
-    "चउन्न चौवन्न चवन्न",
+    "एकाउन्न एकावन्न",
+    "बाउन्न बावन्न",
+    "त्रिपन्न तिरपन्न",
+    "चउन्न चौवन्न चवन्न चौअन्न चौन्न",
     "पचपन्न",
     "छपन्न",
     "सन्ताउन्न सन्तावन्न",
@@ -97,7 +97,7 @@ const WORDS: [&str; 99] = [
     "सतहत्तर",
     "अठहत्तर",
     "उनासी",
-    "असी",
+    "असी अस्सी",
     "एकासी",
     "बयासी",
     "त्रियासी",
@@ -106,7 +106,7 @@ const WORDS: [&str; 99] = [
     "छयासी",
     "सतासी",
     "अठासी",
-    "उनान्नब्बे उनन्नब्बे",
+    "उनान्नब्बे उनन्नब्बे उनानब्बे",
     "नब्बे",
     "एकानब्बे एकान्नब्बे",
     "बयानब्बे",
@@ -126,11 +126,16 @@ const SCALES: [(&str, u64); 5] = [
     ("अर्ब", 1_000_000_000),
 ];
 /// Before a number, these make it another one: "साढे पाँच हजार" is 5,500.
+/// The model reads those right as they are said.
 const PARTS: [&str; 5] = ["साढे", "सवा", "पौने", "डेढ", "अढाई"];
 /// Seventeen, and a session of parliament. So it needs one of [`COUNTED`]
 /// after it.
 const SEVENTEEN: u64 = 17;
-const COUNTED: [&str; 24] = [
+/// Six, and "is".
+const SIX: u64 = 6;
+const HUNDRED: u64 = 100;
+const THOUSAND: u64 = 1000;
+const COUNTED: [&str; 27] = [
     "गते",
     "बजे",
     "मिनेट",
@@ -148,6 +153,9 @@ const COUNTED: [&str; 24] = [
     "डलर",
     "प्रतिशत",
     "किलो",
+    "किलोमिटर",
+    "किलोग्राम",
+    "मिटर",
     "तोला",
     "लिटर",
     "गिलास",
@@ -157,7 +165,7 @@ const COUNTED: [&str; 24] = [
     "पटक",
 ];
 /// What is written onto a number.
-const ENDINGS: [&str; 15] = [
+const ENDINGS: [&str; 17] = [
     "को",
     "का",
     "की",
@@ -169,6 +177,8 @@ const ENDINGS: [&str; 15] = [
     "सम्म",
     "पछि",
     "अघि",
+    "भन्दा",
+    "तिर",
     "वटा",
     "ओटा",
     "जना",
@@ -221,6 +231,12 @@ struct Word<'a> {
     done: bool,
     /// What is written onto it. Nothing of the same number comes after.
     ending: &'a str,
+}
+
+impl Word<'_> {
+    fn is_scale(&self) -> bool {
+        matches!(self.said, Said::Scale(_))
+    }
 }
 
 fn read(word: &str) -> Option<Word<'_>> {
@@ -287,23 +303,37 @@ pub fn in_figures(text: &str) -> String {
     new
 }
 
+/// Whether `word` is something counted: "दिन", "दिनमा", but not "दिन्छ".
+fn is_counted(word: &str) -> bool {
+    let word = word.trim_end_matches(|c: char| !c.is_alphanumeric() && !is_mark(c));
+    COUNTED.iter().any(|unit| plain(unit) == plain(word))
+        || ENDINGS
+            .iter()
+            .filter_map(|ending| word.strip_suffix(ending))
+            .any(|word| !word.is_empty() && is_counted(word))
+}
+
 /// The number words `words` starts with.
 fn run<'a>(words: &[(usize, &'a str)]) -> Vec<Word<'a>> {
-    let mut run = Vec::new();
+    let mut run: Vec<Word> = Vec::new();
     for (at, (_, word)) in words.iter().enumerate() {
         let Some(read) = read(word) else { break };
-        // "छ सय" is six hundred. Anywhere else it is "is".
-        let scale_after = || {
-            let next = words.get(at + 1).and_then(|(_, next)| self::read(next));
-            next.is_some_and(|next| matches!(next.said, Said::Scale(_)))
-        };
-        if read.said == Said::Upto99(6) && !read.done && !scale_after() {
-            break;
-        }
         // A comma or an ending is where a number is over.
-        let over = !read.ending.is_empty() || word.ends_with(|c: char| c.is_ascii_punctuation());
+        let over = !read.ending.is_empty()
+            || word.ends_with(|c: char| c.is_ascii_punctuation() || c == '।');
+        if read.said == Said::Upto99(SIX) && !read.done {
+            // "छ सय" is six hundred, and "नौ सय छ दिन" 906 days. Anywhere
+            // else it is "is": "नौ सय छ".
+            let next = words.get(at + 1).map(|(_, next)| *next);
+            let scale = |word| self::read(word).is_some_and(|next| next.is_scale());
+            let after_scale = run.last().is_some_and(Word::is_scale);
+            let counts = !over && next.is_some_and(is_counted) || !read.ending.is_empty();
+            if !(next.is_some_and(scale) || after_scale && counts) {
+                break;
+            }
+        }
         run.push(read);
-        if over || word.ends_with('।') {
+        if over {
             break;
         }
     }
@@ -313,57 +343,109 @@ fn run<'a>(words: &[(usize, &'a str)]) -> Vec<Word<'a>> {
 /// What to write in figures: from which word of `run` to which, and the
 /// number. Nothing where it could be more than one thing.
 fn numbers(run: &[Word], part_before: bool, after: Option<&str>) -> Vec<(usize, usize, u64)> {
-    let has_scale = run.iter().any(|word| matches!(word.said, Said::Scale(_)));
-    if has_scale {
-        // "दुई चार हजार" is some thousands, and no number.
-        let number = one_number(run).filter(|_| !part_before);
-        return number
-            .map(|number| (0, run.len() - 1, number))
-            .into_iter()
+    let single = |word: &Word| matches!(word.said, Said::Upto99(1..=9));
+    if !run.iter().any(Word::is_scale) {
+        // The figures of a telephone, one by one. See `numbers.rs` of the app.
+        if run.len() > 2 && run.iter().any(single) {
+            return Vec::new();
+        }
+        return (0..run.len())
+            .filter_map(|at| alone(run, at, after))
             .collect();
     }
-    let single = |word: &Word| matches!(word.said, Said::Upto99(1..=9));
-    // The figures of a telephone, one by one. See `numbers.rs` of the app.
-    if run.len() > 2 && run.iter().any(single) {
+    if part_before {
         return Vec::new();
     }
-    run.iter()
-        .enumerate()
-        .filter_map(|(at, word)| match word.said {
-            Said::Upto99(SEVENTEEN) if !word.done => {
-                let counted = |word: &str| COUNTED.iter().any(|unit| word.starts_with(unit));
-                let last = at + 1 == run.len();
-                let surely = counted(word.ending) && !word.ending.is_empty()
-                    || last && word.ending.is_empty() && after.is_some_and(counted);
-                surely.then_some((at, at, SEVENTEEN))
-            }
-            Said::Upto99(number @ 10..) if !word.done => Some((at, at, number)),
-            _ => None,
-        })
-        .collect()
+    // A day and its year stand side by side: "तीस दुई हजार बाह्र".
+    let (mut found, mut at) = (Vec::new(), 0);
+    while at < run.len() {
+        let Some((words, number)) = next_number(&run[at..]) else {
+            return Vec::new();
+        };
+        if words == 1 && !run[at].is_scale() {
+            found.extend(alone(run, at, after));
+        } else {
+            found.push((at, at + words - 1, number));
+        }
+        at += words;
+    }
+    found
 }
 
-/// The one number that all of `run` is: "एक लाख बीस हजार पाँच सय".
-fn one_number(run: &[Word]) -> Option<u64> {
-    let mut all = 0;
-    let mut last = u64::MAX;
-    let mut counted = None;
-    for (at, word) in run.iter().enumerate() {
-        match word.said {
-            Said::Upto99(_) if counted.is_some() => return None,
-            Said::Upto99(number) => counted = Some(number),
-            Said::Scale(scale) if scale < last => {
-                // "हजार पाँच सय" is a thousand five hundred.
-                let count = counted
-                    .take()
-                    .or_else(|| (at == 0 && run.len() > 1).then_some(1))?;
-                all += count * scale;
-                last = scale;
+/// The number at `at`, which is one word, if it is to be in figures.
+fn alone(run: &[Word], at: usize, after: Option<&str>) -> Option<(usize, usize, u64)> {
+    let word = &run[at];
+    let number = match word.said {
+        Said::Upto99(number @ 10..) if !word.done => number,
+        _ => return None,
+    };
+    let counts = || match word.ending {
+        "" => at + 1 == run.len() && after.is_some_and(is_counted),
+        ending => is_counted(ending),
+    };
+    (number != SEVENTEEN || counts()).then_some((at, at, number))
+}
+
+/// How many words of `run` its first number has, and the number: all of "एक
+/// लाख बीस हजार पाँच सय". Nothing if it is no number, or not surely one.
+fn next_number(run: &[Word]) -> Option<(usize, u64)> {
+    let scale_at = |at: usize| match run.get(at)?.said {
+        Said::Scale(scale) => Some(scale),
+        Said::Upto99(_) => None,
+    };
+    // What is counted already, and with which scale last. Then what came
+    // since: "सय" may have a scale after it, as in "एक सय बीस करोड".
+    let (mut all, mut last) = (0, u64::MAX);
+    let (mut hundreds, mut upto_99) = (None, None);
+    let mut at = 0;
+    while at < run.len() {
+        match run[at].said {
+            Said::Upto99(number) => {
+                if let Some(Said::Upto99(next)) = run.get(at + 1).map(|word| word.said) {
+                    // "दुई चार हजार" is some thousands, and no number.
+                    let last = if hundreds.is_some() { HUNDRED } else { last };
+                    if number < next && scale_at(at + 2).is_some_and(|scale| scale < last) {
+                        return None;
+                    }
+                }
+                let next = scale_at(at + 1);
+                let of_the_next = match hundreds {
+                    Some(_) => next == Some(HUNDRED),
+                    None => next.is_some_and(|scale| scale >= last),
+                };
+                if upto_99.is_some() || of_the_next {
+                    break;
+                }
+                upto_99 = Some(number);
             }
-            Said::Scale(_) => return None,
+            Said::Scale(scale) => {
+                // "हजार पाँच सय" is a thousand five hundred.
+                let one = (at == 0 && run.len() > 1).then_some(1);
+                if scale == HUNDRED {
+                    if hundreds.is_some() {
+                        return None;
+                    }
+                    hundreds = Some(upto_99.take().or(one)? * HUNDRED);
+                } else {
+                    // Nobody says "पाँच सय दुई हजार" for 502,000.
+                    if scale >= last || hundreds.is_some() && scale == THOUSAND {
+                        return None;
+                    }
+                    let count = match (hundreds.take(), upto_99.take()) {
+                        (None, None) => one?,
+                        (hundreds, upto_99) => {
+                            hundreds.unwrap_or_default() + upto_99.unwrap_or_default()
+                        }
+                    };
+                    all += count * scale;
+                    last = scale;
+                }
+            }
         }
+        at += 1;
     }
-    Some(all + counted.unwrap_or_default())
+    let rest = hundreds.unwrap_or_default() + upto_99.unwrap_or_default();
+    Some((at, all + rest))
 }
 
 #[cfg(test)]
@@ -388,6 +470,14 @@ mod tests {
             ("दस बाह्र जना", "१० १२ जना"),
             ("साढे दस बजे", "साढे १० बजे"),
             ("५ हजार पाँच सय", "५५००"),
+            ("छ हजार छ सय छ रुपैयाँ", "६६०६ रुपैयाँ"),
+            ("दुई हजार छको", "२००६ को"),
+            ("चालीस हजारभन्दा कम", "४०००० भन्दा कम"),
+            ("एक सय बीस करोड", "१२००००००००"),
+            ("जेठ तीस दुई हजार बाह्र मा", "जेठ ३० २०१२ मा"),
+            ("फागुन सात दुई हजार असी", "फागुन सात २०८०"),
+            ("अठार सय दस उन्नाइस सय बीस", "१८१० १९२०"),
+            ("उन्नाइस सय उनन्चास एक", "१९४९ एक"),
             ("पचासको, सत्र गते र सत्रवटा", "५० को, १७ गते र १७ वटा"),
         ] {
             assert_eq!(in_figures(said), written);
@@ -402,11 +492,15 @@ mod tests {
             "aaja kati gate ho",
             "आज दुई गिलास पानी पिएँ",
             "पैसा कति छ",
+            "सय सय गरेर",
             "मेरो नम्बर तीन दुई नौ छ",
             "नौ आठ चार एक बयालीस",
             "संसदको सत्र कहिले सुरु हुन्छ",
             "सत्रमा के भयो",
             "दुई चार हजार रुपैयाँ",
+            "दस पन्ध्र हजार",
+            "पाँच हजार दुई तीन सय",
+            "सत्र दिन्छ",
             "साढे पाँच हजार",
             "डेढ सय",
             "सय रुपैयाँ",
@@ -418,6 +512,17 @@ mod tests {
             "25 gate 17 jana 7:30",
         ] {
             assert_eq!(in_figures(text), text);
+        }
+    }
+
+    #[test]
+    fn six_after_a_number_is_mostly_is() {
+        for (said, written) in [
+            ("मसँग पाँच सय छ", "मसँग ५०० छ"),
+            ("पाँच सय छ, दिन", "५०० छ, दिन"),
+            ("पाँच सय छ दिन्छु", "५०० छ दिन्छु"),
+        ] {
+            assert_eq!(in_figures(said), written);
         }
     }
 
