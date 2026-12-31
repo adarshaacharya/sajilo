@@ -258,7 +258,7 @@ const links = [
 </style>
 
 <script>
-  import { detectPlatform } from "../scripts/platform";
+  import { detectPlatform, onPhone } from "../scripts/platform";
 
   // Download means download: the button starts this visitor's file at once
   // instead of only scrolling to the hero's button, and InstallDialog opens
@@ -268,10 +268,12 @@ const links = [
   // `/dl/auto` ("the latest Sajilo for this computer"), which has no way to
   // know the visitor's system on its own.
   const detected = detectPlatform();
+  // On a phone, a page that can send its link to a computer does that instead.
+  const here = onPhone() && document.getElementById("get");
   document
     .querySelectorAll<HTMLAnchorElement>('[data-download], a[href="/dl/auto"]')
     .forEach((download) => {
-      download.href = `/dl/${detected.platform}`;
+      download.href = here ? "#get" : `/dl/${detected.platform}`;
     });
 
   // The theme switch: flips whichever theme is showing now, remembers the

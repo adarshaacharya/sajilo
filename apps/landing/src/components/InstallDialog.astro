@@ -64,7 +64,13 @@ const copy = {
       {
         for: MAC,
         title: "Your Mac will block it the first time",
-        why: `Honestly: Apple charges $99 a year for a developer account, and I’m too broke for that right now. So you have to allow Sajilo by hand. Want to help? <a href="${MOMO_URL}" target="_blank" rel="noopener">Buy me a momo</a>.`,
+        honestly: {
+          before: "Honestly: Apple charges $99 a year for a developer account, and",
+          punch: "I’m too broke for that right now.",
+          help: "Want to help?",
+          momo: "Buy me a momo",
+          so: "So you have to allow Sajilo by hand:",
+        },
       },
     ],
     source: `It’s open source: <a href="${REPO}" target="_blank" rel="noopener">read all the code on GitHub</a>.`,
@@ -114,7 +120,13 @@ const copy = {
       {
         for: MAC,
         title: "पहिलो पटक Mac ले यसलाई रोक्छ",
-        why: `साँचो भन्नुपर्दा, Apple ले डेभलपर खाताको वर्षको $99 लिन्छ, र अहिले त्यो तिर्ने पैसा मसँग छैन। त्यसैले Sajilo लाई तपाईं आफैँले अनुमति दिनुपर्छ। सघाउन मन छ? <a href="${MOMO_URL}" target="_blank" rel="noopener">मम खुवाउनुहोस्</a>।`,
+        honestly: {
+          before: "साँचो भन्नुपर्दा, Apple ले डेभलपर खाताको वर्षको $99 लिन्छ, र",
+          punch: "अहिले त्यो तिर्ने पैसा मसँग छैन।",
+          help: "सघाउन मन छ?",
+          momo: "मम खुवाउनुहोस्",
+          so: "त्यसैले Sajilo लाई तपाईं आफैँले अनुमति दिनुपर्छ:",
+        },
       },
     ],
     source: `यो खुला स्रोत हो: <a href="${REPO}" target="_blank" rel="noopener">सबै कोड GitHub मा हेर्नुहोस्</a>।`,
@@ -169,7 +181,17 @@ const guides = [
     {copy.warnings.map((w) => (
       <div class="install-why" data-for={w.for}>
         <h3>{w.title}</h3>
-        <p><Fragment set:html={w.why} /> <Fragment set:html={copy.source} /></p>
+        {w.honestly ? (
+          <>
+            <div class="install-honestly">
+              <p>{w.honestly.before} <strong>{w.honestly.punch}</strong></p>
+              <p class="install-help">{w.honestly.help} <a class="btn btn--sm btn--accent" href={MOMO_URL} target="_blank" rel="noopener">{w.honestly.momo}</a></p>
+            </div>
+            <p>{w.honestly.so}</p>
+          </>
+        ) : (
+          <p>{w.why} <Fragment set:html={copy.source} /></p>
+        )}
       </div>
     ))}
 
@@ -215,6 +237,7 @@ const guides = [
       {guides.map((g) => <a class="btn btn--ghost btn--sm" data-for={g.for} href={g.href}>{copy.guide}</a>)}
     </div>
 
+    <p class="install-find" data-for={MAC} set:html={copy.source} />
     <p class="install-other">
       {copy.other}
       {downloads.map((d) => <a href={`/dl/${d.id}`} data-other={d.id}>{d[lang]}</a>)}
@@ -378,7 +401,35 @@ const guides = [
     font-weight: 600;
     color: var(--paper);
   }
-  .install-why :global(a) {
+  .install-honestly {
+    margin: 8px 0 10px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
+  }
+  .install-honestly strong {
+    display: block;
+    margin-top: 2px;
+    font-size: clamp(23px, 6.6vw, 27px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+    color: var(--accent);
+  }
+  .install:lang(ne) .install-honestly strong {
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+  .install-help {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 10px;
+  }
+  .install-find :global(a),
+  .install-why :global(a:not(.btn)) {
     color: var(--accent);
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);

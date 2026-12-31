@@ -6,6 +6,7 @@
 //
 // Without the script the scenes are plain headings, one after another. With
 // motion off they still change with the scroll, but nothing plays by itself.
+import GetSajilo from "../components/GetSajilo.astro";
 import HearIt from "../components/HearIt.astro";
 import KarnaliBridge from "../components/KarnaliBridge.astro";
 import Base from "../layouts/Base.astro";
@@ -105,7 +106,11 @@ const key =
             <span class="block text-[clamp(18px,1.7vw,24px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant{!ASSISTANT_IS_OUT && <span class="text-paper-2">, coming with Sajilo 1.0</span>}</span>
             <span class="mt-[0.04em] block text-[min(19vw,18svh,190px)] leading-[0.95] font-bold tracking-[-0.07em]">Just ask.</span>
           </h1>
-          <HearIt voice="date" />
+          {ASSISTANT_IS_OUT ? (
+            <GetSajilo class="mt-[2.2svh] [&_[data-voice]]:m-0" note><HearIt voice="date" /></GetSajilo>
+          ) : (
+            <HearIt voice="date" />
+          )}
         </section>
 
         <section class={scene} data-scene="do" data-app data-steps={steps(DO)}>
@@ -230,7 +235,7 @@ const key =
           <div class="-mx-gutter flex flex-col items-center gap-5 bg-linear-to-b from-transparent to-ink to-50% px-gutter pt-32 pb-[clamp(28px,6svh,64px)]">
             <p class="text-[clamp(20px,2.5vw,32px)] leading-normal font-semibold text-gilt" lang="ne">भन्नुहोस् मात्र, सजिलोले गरिदिन्छ।</p>
             {ASSISTANT_IS_OUT ? (
-              <a class="btn btn--accent" href="/#download" data-download>Get Sajilo</a>
+              <GetSajilo />
             ) : (
               <p class="text-[clamp(17px,1.6vw,21px)] leading-[52px] font-semibold text-paper-2">Coming with Sajilo 1.0</p>
             )}
@@ -272,6 +277,16 @@ const key =
         <a class="text-gilt" href="/docs/sajilo-assistant">How to use it</a>
       </p>
     </section>
+
+    {ASSISTANT_IS_OUT && (
+      <section class="scroll-mt-[60px] px-gutter pb-[clamp(72px,12vh,140px)] text-center" id="get" aria-labelledby="get-title">
+        <h2 class="mx-auto mt-0 mb-5 text-balance text-[clamp(40px,6.4vw,84px)] leading-[0.98] font-bold tracking-[-0.055em]" id="get-title">Try it on your computer.</h2>
+        <GetSajilo note />
+        <p class="mx-auto mt-6 mb-0 max-w-[46ch] text-balance text-[17px] leading-[1.5] text-paper-2">
+          In Sajilo, open <b class="font-semibold text-paper">Settings</b>, then <b class="font-semibold text-paper">System</b>, then <b class="font-semibold text-paper">Sajilo Assistant</b>, and press <b class="font-semibold text-paper">Download Sajilo Assistant</b>.
+        </p>
+      </section>
+    )}
 
     <KarnaliBridge />
   </main>
