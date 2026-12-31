@@ -177,9 +177,8 @@ impl Written {
     }
 }
 
-/// `heard` as the language model is given it, and each word of that with how
-/// sure the listening model was of it. `None` when no word of it could be
-/// changed whatever the reply is, so there is no need to ask.
+/// `text` as the language model is given it. `None` when no word of it could
+/// be changed whatever the reply is, so there is no need to ask.
 pub fn to_ask(text: &str, heard: &[Word]) -> Option<String> {
     let words = with_clear(text, heard)?;
     words
