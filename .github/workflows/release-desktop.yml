@@ -219,3 +219,40 @@ jobs:
               upload Sajilo-linux-x86_64.AppImage  '*amd64.AppImage'
               ;;
           esac
+
+  # Once every system has added its own part of `latest.json`, so that none of
+  # them writes over this.
+  finish:
+    name: Check the updates
+    needs: bundle
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install what signs and what checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y minisign
+          cd apps/desktop
+          bun install --frozen-lockfile || (bun pm cache rm && bun install --frozen-lockfile)
+      - name: Fetch what installed copies update to
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          gh release download "$GITHUB_REF_NAME" --dir update \
+            --pattern latest.json \
+            --pattern '*.app.tar.gz' \
+            --pattern "Sajilo_${version}_x64-setup.exe" \
+            --pattern "Sajilo_${version}_amd64.AppImage" \
+            --pattern "Sajilo_${version}_amd64.deb" \
+            --pattern "Sajilo-${version}-1.x86_64.rpm"
+      - name: Sign the repaired AppImage, and check every signature
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: .github/scripts/finish-update-list.sh update "${GITHUB_REF_NAME#v}"
+      - name: Put them on the release
+        run: gh release upload "$GITHUB_REF_NAME" update/latest.json update/*.AppImage.sig --clobber
