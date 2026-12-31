@@ -48,7 +48,8 @@ batch came from.
 | 400, 413, 422 | Throw it away; it will never be accepted |
 
 Nothing in the app calls `forget`. It is there for someone who writes to ask,
-with the id in `questions/waiting.json` on their computer. If the app ever does
+with the id from "Copy my ID" in the assistant's settings. Before 1.0.1 it is
+only in `questions/waiting.json` on their computer. If the app ever does
 call it, it has to take a new id and drop what waits, or a batch on its way
 would bring the old one back.
 
