@@ -7,22 +7,25 @@ import SendLink from "./SendLink.astro";
 interface Props {
   /** Says under the button that the assistant comes inside Sajilo. */
   note?: boolean;
+  /** For under a very big heading. */
+  large?: boolean;
   class?: string;
 }
-const { note = false, class: className } = Astro.props;
+const { note = false, large = false, class: className } = Astro.props;
+const size = large && "h-[clamp(58px,5vw,72px)]! rounded-[18px]! px-[clamp(28px,2.6vw,40px)]! text-[clamp(19px,1.6vw,23px)]! [&_svg]:size-[1.15em]!";
 ---
 
 <div class:list={["flex flex-col items-center text-center", className]}>
   <div class="flex flex-wrap items-center justify-center gap-3">
-    <a class="btn btn--accent" href="/#download" data-download data-at-computer>
+    <a class:list={["btn btn--accent", size]} href="/#download" data-download data-at-computer>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
       <span data-get-label>Download Sajilo</span>
     </a>
-    <SendLink />
+    <SendLink class={size || undefined} />
     <slot />
   </div>
   {note && (
-    <p class="mt-3 mb-0 max-w-[62ch] text-balance text-[15px] leading-[1.45] text-paper-2">
+    <p class:list={["mb-0 max-w-[62ch] text-balance leading-[1.45] text-paper-2", large ? "mt-5 text-[17px]" : "mt-3 text-[15px]"]}>
       Sajilo Assistant is part of Sajilo. No separate app needed.
       <span data-on-phone>Open this page on your Mac, Windows or Linux computer to get it.</span>
     </p>
