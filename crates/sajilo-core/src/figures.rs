@@ -7,6 +7,10 @@
 //!
 //! One to nine stay words where they stand alone. The model knows them, and
 //! some are other words too: "छ" is mostly "is".
+//!
+//! The same goes for Nepali typed in English letters: "pachas dollar" is
+//! "50 dollar". There more of the words are other words too, such as "sathi",
+//! sixty and a friend, so those need something counted after them.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -14,6 +18,7 @@ use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
 
 use crate::numerals::{to_ascii_digits, to_devanagari_digits};
+use crate::tools::typing::is_english;
 
 /// From one on, each as people write it, the usual way first. Long and short
 /// vowels and the marks of the nose make no difference; see [`plain`].
@@ -118,6 +123,114 @@ const WORDS: [&str; 99] = [
     "अन्ठानब्बे",
     "उनान्सय उनन्सय",
 ];
+/// The same in English letters. One way each is enough where the others only
+/// sound alike; see [`plain_typed`].
+const TYPED: [&str; 99] = [
+    "ek",
+    "dui",
+    "tin",
+    "char",
+    "panch pach",
+    "chha",
+    "sat",
+    "ath",
+    "nau",
+    "das dus",
+    "eghara",
+    "bara",
+    "tera",
+    "chaudha",
+    "pandhra",
+    "sora",
+    "satra",
+    "athara",
+    "unnais unnis",
+    "bis",
+    "ekkais ekkis",
+    "bais",
+    "teis",
+    "chaubis",
+    "pachis",
+    "chhabbis",
+    "sattais",
+    "atthais",
+    "unantis untis",
+    "tis",
+    "ektis",
+    "battis",
+    "tettis",
+    "chautis chauntis",
+    "paitis paintis",
+    "chhattis",
+    "saitis saintis",
+    "athtis adtis",
+    "unanchalis unchalis",
+    "chalis",
+    "ekchalis ektalis",
+    "bayalis byalis",
+    "trichalis triyalis",
+    "chawalis",
+    "paitalis paintalis",
+    "chhayalis",
+    "satchalis sadchalis",
+    "athchalis adchalis",
+    "unanchas unchas",
+    "pachas",
+    "ekaunna ekawanna",
+    "baunna bawanna",
+    "tripanna tirpanna",
+    "chaunna chauwanna",
+    "pachpanna",
+    "chhapanna",
+    "santaunna santawanna",
+    "anthaunna anthawanna",
+    "unansathi unsathi",
+    "sathi",
+    "eksatthi",
+    "baisatthi bayasatthi basatthi",
+    "trisatthi",
+    "chausatthi chaunsatthi",
+    "paisatthi painsatthi",
+    "chhayasatthi chhaisatthi",
+    "satsatthi sadsatthi",
+    "athsatthi adsatthi",
+    "unansattari unsattari",
+    "sattari",
+    "ekhattar",
+    "bahattar",
+    "trihattar",
+    "chauhattar",
+    "pachhattar pachahattar",
+    "chhayahattar chhihattar",
+    "satahattar",
+    "athahattar",
+    "unasi",
+    "asi",
+    "ekasi",
+    "bayasi",
+    "triyasi tirasi",
+    "chaurasi",
+    "pachasi",
+    "chhayasi",
+    "satasi",
+    "athasi",
+    "unannabbe unanabbe",
+    "nabbe",
+    "ekanabbe",
+    "bayanabbe",
+    "triyanabbe",
+    "chauranabbe",
+    "panchanabbe",
+    "chhayanabbe",
+    "santanabbe",
+    "anthanabbe",
+    "unansaya",
+];
+/// Those of [`TYPED`] that other Nepali words are typed like: a surname, a
+/// district, "yours", "wide", "poison", "friend", "without".
+const NOT_SURE: [u64; 18] = [
+    10, 12, 13, 14, 16, 17, 18, 20, 30, 52, 54, 60, 62, 70, 74, 76, 80, 90,
+];
 const SCALES: [(&str, u64); 6] = [
     ("सय", 100),
     ("हजार", 1000),
@@ -126,9 +239,18 @@ const SCALES: [(&str, u64); 6] = [
     ("अर्ब", 1_000_000_000),
     ("खर्ब", 100_000_000_000),
 ];
+const TYPED_SCALES: [(&str, u64); 6] = [
+    ("say saya saye sae", 100),
+    ("hajar", 1000),
+    ("lakh", 100_000),
+    ("karod karor crore", 10_000_000),
+    ("arba", 1_000_000_000),
+    ("kharba", 100_000_000_000),
+];
 /// Before a number, these make it another one: "साढे पाँच हजार" is 5,500.
 /// The model reads those right as they are said.
 const PARTS: [&str; 5] = ["साढे", "सवा", "पौने", "डेढ", "अढाई"];
+const TYPED_PARTS: [&str; 6] = ["sadhe", "sawa", "paune", "dedh", "dhed", "adhai"];
 /// Seventeen, and a session of parliament. So it needs one of [`COUNTED`]
 /// after it.
 const SEVENTEEN: u64 = 17;
@@ -165,6 +287,90 @@ const COUNTED: [&str; 27] = [
     "ओटा",
     "पटक",
 ];
+const TYPED_COUNTED: [&str; 38] = [
+    "gate",
+    "baje",
+    "minet",
+    "minute",
+    "min",
+    "sekend",
+    "second",
+    "ghanta",
+    "din",
+    "hapta",
+    "mahina",
+    "barsa",
+    "sal",
+    "rupaiya",
+    "rupiya",
+    "rupee",
+    "rupees",
+    "rs",
+    "npr",
+    "dollar",
+    "dalar",
+    "dollars",
+    "usd",
+    "pratishat",
+    "percent",
+    "kilo",
+    "kilometer",
+    "kilogram",
+    "km",
+    "kg",
+    "meter",
+    "tola",
+    "liter",
+    "gilas",
+    "jana",
+    "wata",
+    "wota",
+    "patak",
+];
+/// Those of [`TYPED_COUNTED`] that also make a small number surely one.
+const TYPED_PRICES_AND_TIMES: [&str; 11] = [
+    "baje", "gate", "rupaiya", "rupiya", "rupee", "rupees", "npr", "dollar", "dalar", "dollars",
+    "usd",
+];
+/// Less than one of something: "आधा तोला".
+const HALVES: [&str; 3] = ["आधा", "चौथाइ", "पाउ"];
+const TYPED_HALVES: [&str; 3] = ["adha", "chauthai", "pau"];
+/// Words for numbers in English. The model reads those itself.
+const ENGLISH: [&str; 33] = [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred",
+    "thousand",
+    "million",
+    "billion",
+    "half",
+    "dozen",
+];
 /// What is written onto a number.
 const ENDINGS: [&str; 17] = [
     "को",
@@ -185,6 +391,10 @@ const ENDINGS: [&str; 17] = [
     "जना",
     "पटक",
 ];
+const TYPED_ENDINGS: [&str; 19] = [
+    "ko", "ka", "ki", "ma", "le", "lai", "bata", "dekhi", "samma", "pachhi", "pachi", "aghi",
+    "bhanda", "tira", "wata", "wota", "ota", "jana", "patak",
+];
 
 /// Those a listening model writes as words of their own, and which don't
 /// follow "is": "दुई सय छ को".
@@ -203,6 +413,18 @@ static SAID: LazyLock<HashMap<String, Said>> = LazyLock::new(|| {
     });
     let scales = SCALES.map(|(word, scale)| (plain(word), Said::Scale(scale)));
     words.chain(scales).collect()
+});
+
+static SAID_TYPED: LazyLock<HashMap<String, Said>> = LazyLock::new(|| {
+    let words = TYPED
+        .iter()
+        .zip(1..)
+        .map(|(ways, n)| (*ways, Said::Upto99(n)));
+    let scales = TYPED_SCALES.map(|(ways, scale)| (ways, Said::Scale(scale)));
+    words
+        .chain(scales)
+        .flat_map(|(ways, said)| ways.split(' ').map(move |way| (plain_typed(way), said)))
+        .collect()
 });
 
 /// The same for every way a word is spelled that sounds the same.
@@ -229,16 +451,93 @@ fn plain(word: &str) -> String {
     plain
 }
 
+/// The same for every way a word is typed in English letters that sounds the
+/// same: "pachis", "pachchis" and "pacchees". People agree least on "a" and
+/// "h", so only those that tell two numbers apart are kept.
+fn plain_typed(word: &str) -> String {
+    let mut word = word.to_ascii_lowercase();
+    for (from, to) in [
+        ("aa", "a"),
+        ("ee", "i"),
+        ("oo", "u"),
+        ("ou", "o"),
+        ("au", "o"),
+        ("w", "b"),
+        ("v", "b"),
+        ("z", "j"),
+        ("chh", "C"),
+        ("cch", "C"),
+        ("ch", "C"),
+        ("sh", "s"),
+        // Seventy-seven is seventeen without it.
+        ("hatt", "H"),
+        // Twenty-two is twenty without it.
+        ("ayi", "Y"),
+        ("ai", "Y"),
+        ("iy", "y"),
+    ] {
+        word = word.replace(from, to);
+    }
+    let mut plain = String::with_capacity(word.len());
+    for (at, letter) in word.char_indices() {
+        // "asi" is not "si", nor "bhara" "bara".
+        let kept = !matches!(letter, 'a' | 'h') || at == 0 || at == 1 && letter == 'h';
+        if kept && !plain.ends_with(letter) {
+            plain.push(letter);
+        }
+    }
+    plain
+}
+
+/// Whether `word` is one of `words`, in either script.
+fn is_one_of(word: &str, words: &[&str], typed: &[&str]) -> bool {
+    if word.is_ascii() {
+        let word = plain_typed(word);
+        return typed.iter().any(|typed| plain_typed(typed) == word);
+    }
+    let word = plain(word);
+    words.iter().any(|one| plain(one) == word)
+}
+
+/// What is written onto a number, in the script of `word`.
+fn endings(word: &str) -> &'static [&'static str] {
+    if word.is_ascii() {
+        &TYPED_ENDINGS
+    } else {
+        &ENDINGS
+    }
+}
+
+/// The number, or the part of one, that `word` is in words.
+fn said(word: &str) -> Option<Said> {
+    if !word.is_ascii() {
+        return SAID.get(&plain(word)).copied();
+    }
+    let said = SAID_TYPED.get(&plain_typed(word)).copied()?;
+    // "this" and "star" sound like numbers too. The small ones and "say" are
+    // English as well, but count only beside another number.
+    let english = matches!(said, Said::Upto99(10..)) && is_english(word);
+    (!english).then_some(said)
+}
+
 /// A word of the text that is a number, or a part of one.
 struct Word<'a> {
     said: Said,
     /// It is in figures as it is.
     done: bool,
+    /// It is typed in English letters.
+    typed: bool,
+    /// It is an English word too, as "say".
+    english: bool,
     /// What is written onto it. Nothing of the same number comes after.
     ending: &'a str,
 }
 
 impl Word<'_> {
+    fn is_small(&self) -> bool {
+        matches!(self.said, Said::Upto99(1..=9))
+    }
+
     fn is_scale(&self) -> bool {
         matches!(self.said, Said::Scale(_))
     }
@@ -248,14 +547,21 @@ fn read(word: &str) -> Option<Word<'_>> {
     let word = word.trim_end_matches(|c: char| !c.is_alphanumeric() && !is_mark(c));
     let whole = |word: &'_ str, ending| {
         let figures = figures(word);
-        let said = figures.or_else(|| SAID.get(&plain(word)).copied())?;
+        let said = figures.or_else(|| said(word))?;
         Some((said, figures.is_some(), ending))
     };
     let (said, done, ending) = whole(word, "").or_else(|| {
-        let mut endings = ENDINGS.iter();
+        let mut endings = endings(word).iter();
         endings.find_map(|ending| whole(word.strip_suffix(ending)?, ending))
     })?;
-    Some(Word { said, done, ending })
+    let typed = !done && word.is_ascii();
+    Some(Word {
+        said,
+        done,
+        typed,
+        english: typed && is_english(&word.to_ascii_lowercase()),
+        ending,
+    })
 }
 
 /// The signs that belong to a letter: "ा", "्".
@@ -286,14 +592,25 @@ pub fn in_figures(text: &str) -> String {
             at += 1;
             continue;
         }
-        let part_before = at > 0 && PARTS.contains(&words[at - 1].1);
+        let part_before = at > 0 && is_one_of(words[at - 1].1, &PARTS, &TYPED_PARTS);
         let after = words.get(at + run.len()).map(|(_, word)| *word);
         for (first, last, number) in numbers(&run, part_before, after) {
+            let said = &run[first..=last];
+            let typed = said.iter().any(|word| word.typed);
+            if typed && said[0].done && said.iter().all(|word| word.done || word.is_scale()) {
+                // "62 hajar" the model reads right as it is.
+                continue;
+            }
             let (start, end) = (words[at + first].0, words[at + last]);
             let word = end.1;
             let core = word.trim_end_matches(|c: char| !c.is_alphanumeric() && !is_mark(c));
             new.push_str(&text[kept..start]);
-            new.push_str(&to_devanagari_digits(&number.to_string()));
+            let number = number.to_string();
+            if typed {
+                new.push_str(&number);
+            } else {
+                new.push_str(&to_devanagari_digits(&number));
+            }
             // Apart, as the model reads it best.
             if !run[last].ending.is_empty() {
                 new.push(' ');
@@ -308,11 +625,43 @@ pub fn in_figures(text: &str) -> String {
     new
 }
 
+fn is_oclock(word: &str) -> bool {
+    word.is_ascii() && word.to_ascii_lowercase().starts_with("baj")
+}
+
+/// Whether `text` names `amount`, as far as can be told: in figures, or with
+/// a number in words that [`in_figures`] leaves to the model.
+///
+/// The model never says that it couldn't read a number. It puts another one
+/// there, and that looks like a fact next to an answer.
+pub fn names(text: &str, amount: f64) -> bool {
+    // "1,500", and the 15 of "15 hundred" and "1.5 lakh".
+    let start = |number: &str| {
+        let digits = number.replace('.', "");
+        digits.trim_matches('0').to_owned()
+    };
+    let wanted = start(&amount.to_string());
+    let plain_text = to_ascii_digits(text).replace(',', "");
+    let in_figures = plain_text
+        .split(|c: char| !c.is_ascii_digit() && c != '.')
+        .any(|number| !number.is_empty() && start(number) == wanted);
+    in_figures
+        || text.split_whitespace().any(|word| {
+            let word = word.trim_matches(|c: char| !c.is_alphanumeric() && !is_mark(c));
+            read(word).is_some_and(|word| !word.done)
+                || is_one_of(word, &PARTS, &TYPED_PARTS)
+                || is_one_of(word, &HALVES, &TYPED_HALVES)
+                || word
+                    .split('-')
+                    .any(|part| ENGLISH.contains(&part.to_ascii_lowercase().as_str()))
+        })
+}
+
 /// Whether `word` is something counted: "दिन", "दिनमा", but not "दिन्छ".
 fn is_counted(word: &str) -> bool {
     let word = word.trim_end_matches(|c: char| !c.is_alphanumeric() && !is_mark(c));
-    COUNTED.iter().any(|unit| plain(unit) == plain(word))
-        || ENDINGS
+    is_one_of(word, &COUNTED, &TYPED_COUNTED)
+        || endings(word)
             .iter()
             .filter_map(|ending| word.strip_suffix(ending))
             .any(|word| !word.is_empty() && is_counted(word))
@@ -335,7 +684,9 @@ fn run<'a>(words: &[(usize, &'a str)]) -> Vec<Word<'a>> {
             let counts = !over
                 && next.is_some_and(|next| is_counted(next) || APART.contains(&next))
                 || !read.ending.is_empty();
-            if !(next.is_some_and(scale) || after_scale && counts) {
+            // Nor can anything be at "is o'clock". But "kati cha dollar" asks.
+            let hour = run.is_empty() && read.typed && next.is_some_and(is_oclock);
+            if !(next.is_some_and(scale) || after_scale && counts || hour) {
                 break;
             }
         }
@@ -350,10 +701,17 @@ fn run<'a>(words: &[(usize, &'a str)]) -> Vec<Word<'a>> {
 /// What to write in figures: from which word of `run` to which, and the
 /// number. Nothing where it could be more than one thing.
 fn numbers(run: &[Word], part_before: bool, after: Option<&str>) -> Vec<(usize, usize, u64)> {
-    let single = |word: &Word| matches!(word.said, Said::Upto99(1..=9));
+    if part_before && run.len() == 1 && run[0].is_small() {
+        return Vec::new();
+    }
+    if let [word] = run
+        && let Some(number) = priced_or_timed(word, after)
+    {
+        return vec![(0, 0, number)];
+    }
     if !run.iter().any(Word::is_scale) {
         // The figures of a telephone, one by one. See `numbers.rs` of the app.
-        if run.len() > 2 && run.iter().any(single) {
+        if run.len() > 2 && run.iter().any(Word::is_small) {
             return Vec::new();
         }
         return (0..run.len())
@@ -379,6 +737,24 @@ fn numbers(run: &[Word], part_before: bool, after: Option<&str>) -> Vec<(usize, 
     found
 }
 
+/// "sat baje" and "saya dollar". The model takes "sat" there for another
+/// hour, though not "सात", and anywhere else these are too often other words.
+fn priced_or_timed(word: &Word, after: Option<&str>) -> Option<u64> {
+    let after = after.filter(|_| word.typed && word.ending.is_empty())?;
+    let after = after.trim_end_matches(|c: char| !c.is_alphanumeric());
+    let unit = |unit: &str| is_one_of(unit, &[], &TYPED_PRICES_AND_TIMES);
+    let follows = after.is_ascii()
+        && (unit(after)
+            || TYPED_ENDINGS
+                .iter()
+                .any(|ending| after.strip_suffix(ending).is_some_and(unit)));
+    match word.said {
+        Said::Upto99(number @ 1..=9) if follows => Some(number),
+        Said::Scale(scale) if follows && !word.english => Some(scale),
+        _ => None,
+    }
+}
+
 /// The number at `at`, which is one word, if it is to be in figures.
 fn alone(run: &[Word], at: usize, after: Option<&str>) -> Option<(usize, usize, u64)> {
     let word = &run[at];
@@ -390,7 +766,12 @@ fn alone(run: &[Word], at: usize, after: Option<&str>) -> Option<(usize, usize, 
         "" => at + 1 == run.len() && after.is_some_and(is_counted),
         ending => is_counted(ending),
     };
-    (number != SEVENTEEN || counts()).then_some((at, at, number))
+    let sure = if word.typed {
+        !NOT_SURE.contains(&number)
+    } else {
+        number != SEVENTEEN
+    };
+    (sure || counts()).then_some((at, at, number))
 }
 
 /// How many words of `run` its first number has, and the number: all of "एक
@@ -521,6 +902,142 @@ mod tests {
             "25 gate 17 jana 7:30",
         ] {
             assert_eq!(in_figures(text), text);
+        }
+    }
+
+    #[test]
+    fn numbers_typed_in_english_letters_are_written_in_figures() {
+        for (typed, written) in [
+            (
+                "pachas dollar ko nepali kati huncha",
+                "50 dollar ko nepali kati huncha",
+            ),
+            ("pachis dollar kati ho", "25 dollar kati ho"),
+            ("Pachhis riyal ko kati", "25 riyal ko kati"),
+            ("bholi das baje meeting", "bholi 10 baje meeting"),
+            ("sadhe das baje", "sadhe 10 baje"),
+            ("chaitra bais gate", "chaitra 22 gate"),
+            ("sathi jana aaudai chan", "60 jana aaudai chan"),
+            ("pachas hajar rupaiya", "50000 rupaiya"),
+            ("panch say rupaiya", "500 rupaiya"),
+            ("ek lakh bis hajar panch saya", "120500"),
+            ("5 hajar panch say", "5500"),
+            ("dui hajar triyasi ko pus", "2083 ko pus"),
+            ("pachasko note", "50 ko note"),
+            ("bis jana, tis wata", "20 jana, 30 wata"),
+            ("sat baje bholi meeting cha", "7 baje bholi meeting cha"),
+            ("cha bajeko meeting", "6 bajeko meeting"),
+            ("saya dollar kati ho", "100 dollar kati ho"),
+            ("ek saya dollar", "100 dollar"),
+            ("hajar rupaiya ko VAT", "1000 rupaiya ko VAT"),
+        ] {
+            assert_eq!(in_figures(typed), written);
+            assert_eq!(in_figures(written), written, "once is enough");
+        }
+    }
+
+    #[test]
+    fn other_words_in_english_letters_stay() {
+        for text in [
+            "mero sathi aaudai cha",
+            "sathi lai phone gara",
+            "tera naam k ho",
+            "bara district ko mausam",
+            "this minute",
+            "star jana",
+            "Hari Das lai bhet",
+            "suru din",
+            "bhara din",
+            "what do they say",
+            "mero talab 62 hajar ho",
+            "ek din dui jana",
+            "sadhe panch hajar",
+            "sadhe tin baje",
+            "ek jana sathi",
+            "tin din pachhi",
+            "how do you say dollar in Nepali",
+            "saya jana",
+            "dedh say",
+            "number nau aath char ek bayalis",
+            "aaja paisa kati cha",
+            "asar 5 gate",
+            "remind me to call the bank",
+        ] {
+            assert_eq!(in_figures(text), text);
+        }
+    }
+
+    #[test]
+    fn people_spell_the_numbers_differently() {
+        for (ways, number) in [
+            ("eghara egara egharha", 11),
+            ("bara bahra barha baara", 12),
+            ("tera tehra terha", 13),
+            ("chaudha chauda choudha", 14),
+            ("pandhra pandra pandhara", 15),
+            ("sora sohra sorha", 16),
+            ("athara athaara atharha", 18),
+            ("unnais unnaais unais", 19),
+            ("ekkais ekais ekkaais", 21),
+            ("bais baais bayis", 22),
+            ("chaubis chobis choubis chaubees", 24),
+            ("pachis pachhis pachchis pacchis pachees", 25),
+            ("chhabbis chabbis", 26),
+            ("chalis chaalis chalees", 40),
+            ("bayalis biyalis byalis", 42),
+            ("pachas pachaas pachash", 50),
+            ("sathi saathi satthi", 60),
+            ("pachhattar pachahattar pachattar", 75),
+            ("satahattar", 77),
+            ("athahattar", 78),
+            ("asi assi", 80),
+            ("nabbe nabe", 90),
+        ] {
+            for way in ways.split(' ') {
+                assert_eq!(in_figures(&format!("{way} gate")), format!("{number} gate"));
+            }
+        }
+    }
+
+    #[test]
+    fn every_typed_number_has_words_of_its_own() {
+        let mut seen: HashMap<String, u64> = HashMap::new();
+        for (ways, number) in TYPED.iter().zip(1_u64..) {
+            for way in ways.split(' ') {
+                let other = seen.insert(plain_typed(way), number);
+                assert!(other.is_none_or(|other| other == number), "{way}");
+                if number > 9 {
+                    let figures = format!("{number} gate");
+                    assert_eq!(in_figures(&format!("{way} gate")), figures);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_amount_is_in_the_text_or_was_made_up() {
+        for (text, amount) in [
+            ("50 dollar ko kati", 50.0),
+            ("५० डलरको कति", 50.0),
+            ("1,500 ma VAT", 1500.0),
+            ("15 hundred", 1500.0),
+            ("1.5 lakh ko byaj", 150_000.0),
+            ("62 hajar", 62_000.0),
+            ("0.5 tola", 0.5),
+            ("साढे पाँच हजार", 5500.0),
+            ("sadhe panch hajar", 5500.0),
+            ("ek tola sun", 1.0),
+            ("aadha tola sun", 0.5),
+            ("Fifty-five dollars in NPR", 55.0),
+        ] {
+            assert!(names(text, amount), "{text}");
+        }
+        for (text, amount) in [
+            ("fiftee dollar ko kati", 55.0),
+            ("dollar ko kati", 50.0),
+            ("50 dollar ko kati", 55.0),
+        ] {
+            assert!(!names(text, amount), "{text}");
         }
     }
 
