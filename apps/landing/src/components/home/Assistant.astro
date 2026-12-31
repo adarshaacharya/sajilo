@@ -1,0 +1,169 @@
+---
+// Sajilo Assistant, on the home page's one block of colour: what is asked in
+// its window, the app beside it does. Both are the real ones, with the answers
+// of /assistant, and load only when the block comes near.
+import replies from "../../../../showcase/src/ask/data/replies.json";
+import { ASSISTANT_IS_OUT } from "../../data/release";
+import type { Step } from "../../scripts/ask-windows";
+
+const STEPS: Step[] = [
+  { ask: "radio nepal bajau" },
+  { ask: "aaja beluka 6 baje tarkari kinna samjhau", yes: true },
+  { ask: "app nepali ma dekhau", yes: true },
+];
+for (const { ask } of STEPS) if (!(ask in replies)) throw new Error(`Not recorded: ${ask}`);
+
+const button =
+  "inline-flex h-[54px] items-center rounded-[14px] px-6 text-[17px] font-semibold transition-[background-color,scale] duration-200 ease-site active:scale-98 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#17150f]";
+const framed =
+  "block border-0 shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_36px_70px_-18px_rgb(60_38_0/0.75)] transition-opacity duration-500 not-data-ready:opacity-0";
+---
+
+<section
+  class="relative mt-[clamp(72px,10vw,150px)] overflow-clip bg-[#d4a84a] text-[#17150f]"
+  aria-labelledby="assistant-title"
+  data-assistant-block
+  data-steps={JSON.stringify(STEPS)}
+>
+  <canvas
+    class="absolute inset-0 size-full [--ink:#d4a84a] [--thread-dim:#b58c36] [--thread:#17150f]"
+    aria-hidden="true"
+    data-threads></canvas>
+  <div class="relative mx-auto grid w-[min(100%-2*var(--gutter),1240px)] items-center gap-x-14 pt-[clamp(64px,7.5vw,112px)] pb-24 min-[860px]:grid-cols-[minmax(0,1fr)_auto]">
+    <div class="min-w-0">
+      <h2 class="m-0 text-[clamp(76px,12.4vw,176px)] leading-[0.9] font-bold tracking-[-0.07em] whitespace-nowrap" id="assistant-title">Just ask.</h2>
+      <p class="mt-6 mb-0 max-w-[25ch] text-balance text-[clamp(21px,2vw,28px)] leading-[1.25] font-medium tracking-[-0.02em]">
+        Sajilo Assistant controls the whole app for you, in Nepali, English or both.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <a class={`${button} bg-[#17150f] text-[#f7f4ee] hover:bg-[#2c281e]`} href="/assistant">View assistant</a>
+        {ASSISTANT_IS_OUT ? (
+          <a class={`${button} inset-ring-2 inset-ring-[#17150f] hover:bg-[#17150f]/10`} href="#download" data-download>Download</a>
+        ) : (
+          <span class="text-[17px] font-semibold">Coming with Sajilo 1.0</span>
+        )}
+      </div>
+      <!-- As tall as the tallest of the answers, so that nothing moves. Where
+           the app is under it, the answers stand in front of the app. -->
+      <div class="relative z-1 mt-10 h-[84px] w-full max-w-[560px] max-[860px]:mx-auto min-[860px]:h-[270px] noscript:hidden">
+        <iframe class={`${framed} h-[64px] w-full rounded-2xl`} title="Sajilo Assistant, to try" data-window="assistant"></iframe>
+      </div>
+    </div>
+    <div class="mx-auto h-[calc(560px*var(--size))] w-[calc(380px*var(--size))] [--size:0.86] lg:[--size:1] xl:[--size:1.22] noscript:hidden">
+      <iframe class={`${framed} h-[560px] w-[380px] origin-top-left scale-(--size) rounded-[18px]`} title="Sajilo, doing what is asked" data-window="app"></iframe>
+    </div>
+  </div>
+  <p
+    class="absolute bottom-6 left-1/2 m-0 w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-full bg-[#d4a84a] px-4 py-1.5 text-center text-[14px] leading-snug font-medium noscript:hidden"
+    role="status"
+    data-line
+  >The real app, with saved answers.</p>
+</section>
+
+<script>
+  import { askWindows, type Step } from "../../scripts/ask-windows";
+  import { ridgelines } from "../../scripts/ridgelines";
+
+  const block = document.querySelector<HTMLElement>("[data-assistant-block]")!;
+  const [assistant, app] = ["assistant", "app"].map((name) =>
+    block.querySelector<HTMLIFrameElement>(`[data-window="${name}"]`)!,
+  ) as [HTMLIFrameElement, HTMLIFrameElement];
+  const steps: Step[] = JSON.parse(block.dataset.steps!);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ------------------------------------------------------------ What is asked */
+
+  /** An answer is read, and what the app made of it is looked at. */
+  const LOOKED_AT_MS = 4200;
+  /** A card is read first, and its button pressed. */
+  const SAID_YES_MS = 6200;
+  let ready = false;
+  let seen = false;
+  /** Someone is trying it themselves: the block asks nothing more. */
+  let theirs = false;
+  let next = 0;
+  let waits: number[] = [];
+  const later = (ms: number, then: () => void) => waits.push(window.setTimeout(then, ms));
+  const drop = () => {
+    waits.forEach(clearTimeout);
+    waits = [];
+  };
+
+  const line = block.querySelector<HTMLElement>("[data-line]")!;
+  const usual = line.textContent;
+
+  const windows = askWindows(assistant, app, {
+    told(what) {
+      if (what.kind === "asked") {
+        line.textContent = what.known ? usual : "The window knows only a few questions here.";
+        goOn();
+      } else if (what.kind === "microphone") line.textContent = "The window can’t hear you here, so it shows an example.";
+    },
+    ready() {
+      ready = true;
+      for (const frame of [assistant, app]) frame.dataset.ready = "";
+      if (seen) play();
+    },
+    touched() {
+      theirs = true;
+      drop();
+    },
+  });
+
+  function play() {
+    drop();
+    const step = steps[next];
+    if (!step || theirs) return;
+    windows.ask(step, !calm);
+  }
+
+  /** Once it is typed and asked, however long that took. */
+  function goOn() {
+    const step = steps[next];
+    if (!step || theirs) return;
+    if (step.yes) later(400, windows.yes);
+    // With motion off the first answer stays.
+    if (calm) return;
+    later(step.yes ? SAID_YES_MS : LOOKED_AT_MS, () => {
+      next = (next + 1) % steps.length;
+      play();
+    });
+  }
+
+  /* -------------------------------------------------------------- The threads */
+
+  const threads = ridgelines(block.querySelector<HTMLCanvasElement>("[data-threads]")!);
+  const still = () => threads.draw(0, { voice: 0.5, rise: 0 });
+  let frame = 0;
+  const run = (now: number) => {
+    threads.draw(now / 1000, { voice: 0.35 + 0.2 * Math.sin(now / 900), rise: 0 });
+    frame = requestAnimationFrame(run);
+  };
+  threads.colours();
+  new ResizeObserver(() => {
+    threads.measure();
+    still();
+  }).observe(block);
+
+  /* --------------------------------------------------------- While it is seen */
+
+  new IntersectionObserver(
+    ([entry], near) => {
+      if (!entry?.isIntersecting) return;
+      near.disconnect();
+      windows.load({ theme: "dark" });
+    },
+    { rootMargin: "60% 0px" },
+  ).observe(block);
+
+  new IntersectionObserver(([entry]) => {
+    const now = entry?.isIntersecting ?? false;
+    if (!calm && now !== seen) {
+      if (now) frame = requestAnimationFrame(run);
+      else cancelAnimationFrame(frame);
+    }
+    if (now && !seen && ready) play();
+    if (!now) drop();
+    seen = now;
+  }, { threshold: 0 }).observe(assistant);
+</script>
