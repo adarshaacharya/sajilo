@@ -11,6 +11,7 @@ import Base from "../layouts/Base.astro";
 import replies from "../../../showcase/src/ask/data/replies.json";
 import { TOGETHER } from "../../../showcase/src/ask/together";
 import { VOICES } from "../data/assistant-voices";
+import { ASSISTANT_IS_OUT } from "../data/release";
 
 /** Only what is in the recording can be asked here. */
 const ask = (question: string): string => {
@@ -98,7 +99,7 @@ const key =
 
         <section class={scene} data-scene="open" data-app data-steps={FIRST}>
           <h1>
-            <span class="block text-[clamp(18px,1.7vw,24px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant</span>
+            <span class="block text-[clamp(18px,1.7vw,24px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant{!ASSISTANT_IS_OUT && <span class="text-paper-2">, coming with Sajilo 1.0</span>}</span>
             <span class="mt-[0.04em] block text-[min(19vw,18svh,190px)] leading-[0.95] font-bold tracking-[-0.07em]">Just ask.</span>
           </h1>
           <HearIt voice="date" />
@@ -225,7 +226,11 @@ const key =
           <h2 class={`${huge} text-[min(11.4vw,14svh,132px)]`}>Sajilo gets it done.</h2>
           <div class="-mx-gutter flex flex-col items-center gap-5 bg-linear-to-b from-transparent to-ink to-50% px-gutter pt-32 pb-[clamp(28px,6svh,64px)]">
             <p class="text-[clamp(20px,2.5vw,32px)] leading-normal font-semibold text-gilt" lang="ne">भन्नुहोस् मात्र, सजिलोले गरिदिन्छ।</p>
-            <a class="btn btn--accent" href="/#download" data-download>Get Sajilo</a>
+            {ASSISTANT_IS_OUT ? (
+              <a class="btn btn--accent" href="/#download" data-download>Get Sajilo</a>
+            ) : (
+              <p class="text-[clamp(17px,1.6vw,21px)] leading-[52px] font-semibold text-paper-2">Coming with Sajilo 1.0</p>
+            )}
           </div>
         </section>
 
@@ -250,7 +255,9 @@ const key =
     <section class="mx-auto max-w-[1040px] px-gutter py-[clamp(64px,11vh,130px)]" aria-label="What to know">
       <dl class="m-0 grid gap-x-12 text-[clamp(18px,1.9vw,23px)] leading-[1.45] tracking-[-0.015em] sm:grid-cols-[minmax(130px,1fr)_3fr] [&>dd]:m-0 [&>dd]:pb-8 [&>dt]:text-paper-3 max-sm:[&>dt]:text-[15px]">
         <dt>Free</dt>
-        <dd>An optional download inside Sajilo, about 2.5 GB. It then runs on your own computer.</dd>
+        <dd>
+          {ASSISTANT_IS_OUT ? "An" : "It comes with Sajilo 1.0, as an"} optional download inside {ASSISTANT_IS_OUT ? "Sajilo" : "the app"}, about 2.5 GB. It then runs on your own computer.
+        </dd>
         <dt>Works on</dt>
         <dd>macOS 13.3, Windows 10 and Ubuntu 22.04, or newer.</dd>
         <dt>What you share</dt>
