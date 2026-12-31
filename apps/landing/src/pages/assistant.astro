@@ -42,6 +42,10 @@ const FIRST = steps([
   { ask: REMINDER, go: "/", yes: true },
   { ask: NOTE, go: "/notes", yes: true },
 ]);
+/** A question and its answer, side by side where there is room. */
+const question =
+  "grid gap-x-12 gap-y-2 border-t border-line-2 py-6 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&_b]:font-semibold [&_b]:text-paper [&>dd]:m-0 [&>dd]:text-paper-2 [&>dt]:font-semibold";
+const link = "text-gilt underline decoration-1 underline-offset-4";
 const TO_NEPALI = "app nepali ma dekhau";
 const TO_BAR = "radio lai tala ko tab ma rakha";
 const LARGER = "make the text bigger";
@@ -260,31 +264,53 @@ const key =
       </div>
     </div>
 
-    <section class="mx-auto max-w-[1040px] px-gutter py-[clamp(64px,11vh,130px)]" aria-label="What to know">
-      <dl class="m-0 grid gap-x-12 text-[clamp(18px,1.9vw,23px)] leading-[1.45] tracking-[-0.015em] sm:grid-cols-[minmax(130px,1fr)_3fr] [&>dd]:m-0 [&>dd]:pb-8 [&>dt]:text-paper-3 max-sm:[&>dt]:text-[15px]">
-        <dt>Free</dt>
-        <dd>
-          {ASSISTANT_IS_OUT ? "An" : "It comes with Sajilo 1.0, as an"} optional download inside {ASSISTANT_IS_OUT ? "Sajilo" : "the app"}, about 2.5 GB. It then runs on your own computer.
-        </dd>
-        <dt>Works on</dt>
-        <dd>macOS 13.3, Windows 10 and Ubuntu 22.04, or newer.</dd>
-        <dt>What you share</dt>
-        <dd>Your questions, and your voice when you speak them, are sent to us to train the models behind it. <a class="text-gilt underline decoration-1 underline-offset-4" href="/privacy#assistant">What we keep</a></dd>
-        <dt>Mistakes</dt>
-        <dd>It can misunderstand you. That is why it asks before it changes anything.</dd>
+    <section class="mx-auto max-w-[1040px] scroll-mt-[60px] px-gutter py-[clamp(64px,11vh,130px)]" id="questions" aria-labelledby="questions-title">
+      <h2 class="mt-0 mb-[clamp(28px,5vh,56px)] text-[clamp(36px,5vw,64px)] leading-none font-bold tracking-[-0.05em]" id="questions-title">Questions</h2>
+      <dl class="m-0 text-[clamp(17px,1.6vw,20px)] leading-normal tracking-[-0.01em]">
+        <div class={question}>
+          <dt>Is it a separate app?</dt>
+          <dd>No. Sajilo Assistant is a part of Sajilo, so you install one app: Sajilo. The assistant is an extra download that you start inside it, because its AI runs on your own computer.</dd>
+        </div>
+        <div class={question}>
+          <dt>How do I get it?</dt>
+          <dd>
+            <ol class="m-0 grid list-decimal gap-2 pl-[1.3em] marker:text-paper-3">
+              <li><a class={link} href="/download">Download Sajilo</a>, install it and open it. Already have Sajilo? You need version 1.0 or newer.</li>
+              <li>In Sajilo, open <b>Settings</b>, then <b>System</b>, then <b>Sajilo Assistant</b>.</li>
+              <li>Press <b>Download Sajilo Assistant</b>. It’s about 2.5 GB, and you can keep using Sajilo meanwhile. <b>Today</b> tells you when it’s ready.</li>
+            </ol>
+          </dd>
+        </div>
+        <div class={question}>
+          <dt>How do I open it?</dt>
+          <dd>Press <b>Option Shift Space</b> on a Mac, or <b>Alt Shift Space</b> on Windows and Linux. It opens over any app. Then type, or press the same keys again and speak. You can also click its icon at the top of Sajilo.</dd>
+        </div>
+        <div class={question}>
+          <dt>Does it work on my computer?</dt>
+          <dd>You need macOS 13.3, Windows 10 or Ubuntu 22.04, or newer. It doesn’t work on phones.</dd>
+        </div>
+        <div class={question}>
+          <dt>Is it free?</dt>
+          <dd>Yes, Sajilo and the assistant are both free, and there is no account.</dd>
+        </div>
+        <div class={question}>
+          <dt>What do I share?</dt>
+          <dd>Your questions, and your voice when you speak them, are sent to us to train the models behind it. <a class={link} href="/privacy#assistant">What we keep</a></dd>
+        </div>
+        <div class={question}>
+          <dt>Can it make mistakes?</dt>
+          <dd>Yes, it can misunderstand you. That is why it asks before it changes anything.</dd>
+        </div>
       </dl>
-      <p class="mt-6 text-[17px]">
-        <a class="text-gilt" href="/docs/sajilo-assistant">How to use it</a>
+      <p class="mt-8 mb-0 text-[17px]">
+        <a class={link} href="/docs/sajilo-assistant">Everything it can do, and help</a>
       </p>
     </section>
 
     {ASSISTANT_IS_OUT && (
-      <section class="scroll-mt-[60px] px-gutter pb-[clamp(72px,12vh,140px)] text-center" id="get" aria-labelledby="get-title">
+      <section class="px-gutter pb-[clamp(72px,12vh,140px)] text-center" aria-labelledby="get-title">
         <h2 class="mx-auto mt-0 mb-5 text-balance text-[clamp(40px,6.4vw,84px)] leading-[0.98] font-bold tracking-[-0.055em]" id="get-title">Try it on your computer.</h2>
         <GetSajilo note />
-        <p class="mx-auto mt-6 mb-0 max-w-[46ch] text-balance text-[17px] leading-[1.5] text-paper-2">
-          In Sajilo, open <b class="font-semibold text-paper">Settings</b>, then <b class="font-semibold text-paper">System</b>, then <b class="font-semibold text-paper">Sajilo Assistant</b>, and press <b class="font-semibold text-paper">Download Sajilo Assistant</b>.
-        </p>
       </section>
     )}
 
