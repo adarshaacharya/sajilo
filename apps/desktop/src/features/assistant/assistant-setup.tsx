@@ -17,6 +17,7 @@ import { Agree } from "./_components/agree";
 import { DOWNLOAD_NOTES, ProgressLine } from "./_components/download-progress";
 import { Note, NoteButton, RINGS } from "./_components/note";
 import { OwnKeys } from "./_components/own-keys";
+import { PoweredBy } from "./_components/powered-by";
 import { QuietButton } from "./_components/quiet-button";
 import { Stage } from "./_components/stage";
 import { Voices } from "./_components/voices";
@@ -76,6 +77,7 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
       ) : (
         <Get control={control} abilities={abilities} choosing={choosing} onChoosing={setChoosing} />
       )}
+      <PoweredBy />
     </div>
   );
 }

@@ -39,3 +39,6 @@ export async function openExternalLink(url: string) {
 export const PRIVACY_URL = "https://sajilo.fyi/privacy.html";
 /** What the assistant is downloaded under. Links on to the privacy page. */
 export const TERMS_URL = "https://sajilo.fyi/terms";
+/** The page of the models behind the assistant, with whom they thank. `null`
+ * until it is published: then their name leads nowhere. */
+export const MODELS_URL: string | null = null;

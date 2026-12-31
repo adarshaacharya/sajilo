@@ -8,6 +8,7 @@ import { api } from "../../shared/lib/ipc";
 import type { AssistantPart } from "../../types/api/AssistantPart";
 import { SettingsSection } from "../settings/_components/settings-section";
 import { PartList, ROW } from "./_components/part-list";
+import { PoweredBy } from "./_components/powered-by";
 import { QuietButton } from "./_components/quiet-button";
 import { RemoveSheet, type Removing } from "./_components/remove-sheet";
 import { UpdateCard } from "./_components/update-card";
@@ -63,6 +64,7 @@ export function AssistantSettings() {
       {removing && (
         <RemoveSheet parts={control.parts} removing={removing} onClose={() => setRemoving(null)} />
       )}
+      {!meets && <PoweredBy />}
       {build && (
         <p className="text-center text-[11px] text-text-muted">
           {t("assistant.build").replace("{build}", build)}
