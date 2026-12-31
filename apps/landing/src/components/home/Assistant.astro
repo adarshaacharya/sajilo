@@ -8,6 +8,7 @@ import type { Step } from "../../scripts/ask-windows";
 
 const STEPS: Step[] = [
   { ask: "radio nepal bajau" },
+  { ask: "nepse kati cha aaja", opens: "/bazar?tab=stocks&view=nepse" },
   { ask: "aaja beluka 6 baje tarkari kinna samjhau", yes: true },
   { ask: "app nepali ma dekhau", yes: true },
 ];
@@ -16,7 +17,7 @@ for (const { ask } of STEPS) if (!(ask in replies)) throw new Error(`Not recorde
 const button =
   "inline-flex h-[54px] items-center rounded-[14px] px-6 text-[17px] font-semibold transition-[background-color,scale] duration-200 ease-site active:scale-98 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#17150f]";
 const framed =
-  "block border-0 shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_36px_70px_-18px_rgb(60_38_0/0.75)] transition-opacity duration-500 not-data-ready:opacity-0";
+  "block border-0 shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_36px_70px_-18px_rgb(60_38_0/0.75)] transition-[opacity,translate] duration-700 ease-site not-data-ready:translate-y-8 not-data-ready:opacity-0 motion-reduce:translate-none motion-reduce:transition-none";
 ---
 
 <section
@@ -96,6 +97,8 @@ const framed =
     told(what) {
       if (what.kind === "asked") {
         line.textContent = what.known ? usual : "The window knows only a few questions here.";
+        loud = false;
+        if (what.known) ripple();
         goOn();
       } else if (what.kind === "microphone") line.textContent = "The window can’t hear you here, so it shows an example.";
     },
@@ -106,6 +109,7 @@ const framed =
     },
     touched() {
       theirs = true;
+      loud = false;
       drop();
     },
   });
@@ -114,6 +118,7 @@ const framed =
     drop();
     const step = steps[next];
     if (!step || theirs) return;
+    loud = true;
     windows.ask(step, !calm);
   }
 
@@ -122,6 +127,8 @@ const framed =
     const step = steps[next];
     if (!step || theirs) return;
     if (step.yes) later(400, windows.yes);
+    const { opens } = step;
+    if (opens) later(900, () => windows.open(opens));
     // With motion off the first answer stays.
     if (calm) return;
     later(step.yes ? SAID_YES_MS : LOOKED_AT_MS, () => {
@@ -132,13 +139,38 @@ const framed =
 
   /* -------------------------------------------------------------- The threads */
 
-  const threads = ridgelines(block.querySelector<HTMLCanvasElement>("[data-threads]")!);
+  // They lie almost still, rise while something is asked, and carry what was
+  // asked from the assistant over to the app.
+  const canvas = block.querySelector<HTMLCanvasElement>("[data-threads]")!;
+  const threads = ridgelines(canvas);
   const still = () => threads.draw(0, { voice: 0.5, rise: 0 });
+  let loud = false;
+  let level = 0.3;
+  let before = 0;
   let frame = 0;
   const run = (now: number) => {
-    threads.draw(now / 1000, { voice: 0.35 + 0.2 * Math.sin(now / 900), rise: 0 });
+    // As quick on a screen that draws more often.
+    level += ((loud ? 0.95 : 0.3) - level) * (1 - Math.exp((before - now) / 450));
+    before = now;
+    threads.draw(now / 1000, { voice: level + 0.06 * Math.sin(now / 1400), rise: 0 });
     frame = requestAnimationFrame(run);
   };
+  const place = (x: number, y: number, power: number) => {
+    const { left, top } = canvas.getBoundingClientRect();
+    threads.pluck(x - left, y - top, power);
+  };
+  function ripple() {
+    if (calm) return;
+    const { left, width, bottom } = assistant.getBoundingClientRect();
+    place(left + width / 2, bottom, 0.34);
+  }
+  // A pointer passing over them plucks them, as on /assistant.
+  let last = 0;
+  block.addEventListener("pointermove", (event) => {
+    if (calm || event.pointerType !== "mouse" || event.timeStamp - last < 90) return;
+    last = event.timeStamp;
+    place(event.clientX, event.clientY, 0.09);
+  });
   threads.colours();
   new ResizeObserver(() => {
     threads.measure();
@@ -159,8 +191,10 @@ const framed =
   new IntersectionObserver(([entry]) => {
     const now = entry?.isIntersecting ?? false;
     if (!calm && now !== seen) {
-      if (now) frame = requestAnimationFrame(run);
-      else cancelAnimationFrame(frame);
+      if (now) {
+        before = performance.now();
+        frame = requestAnimationFrame(run);
+      } else cancelAnimationFrame(frame);
     }
     if (now && !seen && ready) play();
     if (!now) drop();

@@ -10,6 +10,8 @@ const MARK = "sajilo-ask";
 export interface Step {
   ask: string;
   go?: string;
+  /** The screen the answer is from, which the app then goes to. */
+  opens?: string;
   yes?: boolean;
 }
 
@@ -58,5 +60,7 @@ export function askWindows(assistant: HTMLIFrameElement, app: HTMLIFrameElement,
       want({ kind: "ask", text: ask, slowly });
     },
     yes: () => want({ kind: "yes" }),
+    /** Has the app open this screen. */
+    open: (route: string) => want({ kind: "go", route }, app),
   };
 }
