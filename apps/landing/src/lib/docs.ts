@@ -1,5 +1,6 @@
 import type { MarkdownHeading } from "astro";
 import { type CollectionEntry, getCollection } from "astro:content";
+import { ASSISTANT_IS_OUT } from "../data/release";
 
 export type Doc = CollectionEntry<"docs">;
 
@@ -31,6 +32,16 @@ export function docHref(doc: Doc): string {
 /** The page as Markdown, at an address of its own. */
 export function docMarkdownHref(doc: Doc): string {
   return `${docHref(doc)}.md`;
+}
+
+/** What the page says first while the released app doesn't have what it is
+ * about: a few bold words, then the rest. */
+export function docSoon(doc: Doc): { lead: string; text: string } | undefined {
+  if (!doc.data.assistant || ASSISTANT_IS_OUT) return undefined;
+  return {
+    lead: "Coming soon.",
+    text: "Sajilo Assistant comes with Sajilo 1.0. It isn’t in the app yet.",
+  };
 }
 
 /** Where the page's source is edited. */
@@ -80,7 +91,9 @@ export function docMarkdown(doc: Doc): string {
     }
   }
   const body = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  return `# ${doc.data.title}\n\n${doc.data.description}\n\n${body}\n`;
+  const soon = docSoon(doc);
+  const note = soon ? `> **${soon.lead}** ${soon.text}\n\n` : "";
+  return `# ${doc.data.title}\n\n${doc.data.description}\n\n${note}${body}\n`;
 }
 
 export interface TocEntry {
