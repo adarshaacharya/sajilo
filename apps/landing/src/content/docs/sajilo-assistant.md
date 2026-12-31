@@ -13,7 +13,7 @@ Type or say what you want, in your own words. Sajilo Assistant finds the answer,
 It's an optional download. The rest of Sajilo works without it.
 
 1. Open **Settings › System › Sajilo Assistant**.
-2. Press **Download Sajilo Assistant**. It's about **2.5 GB**, or **2 GB** if you only want to type.
+2. Press **Download Sajilo Assistant**. It's about **2.5 GB**. Only want to type? Press the small options button beside it first and switch off speaking and hearing: then it's **2 GB**.
 3. Keep using Sajilo while it downloads. **Today** tells you when it's ready.
 
 You need macOS 13.3, Windows 10 (version 2004) or Ubuntu 22.04, or newer.
