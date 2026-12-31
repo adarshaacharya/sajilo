@@ -71,7 +71,8 @@ pub trait Source: Send + Sync {
             .unwrap_or(u64::MAX)
     }
 
-    /// Whether this computer could use `part`. Can take a few seconds.
+    /// Whether this computer could use `part`. Can take half a minute: the
+    /// system looks a program over before its first start.
     fn runs(&self, _part: AssistantPart, _folder: &Path) -> bool {
         true
     }
@@ -580,11 +581,6 @@ impl Parts {
     ///
     /// Nothing is downloaded before the terms were agreed to, now or earlier.
     pub fn get(self: &Arc<Self>, part: Option<AssistantPart>, agreed: bool) -> Result<()> {
-        // Better now than after two gigabytes. A voice that can't run is only
-        // left out.
-        let mut wanted = Self::brings(&lock(&self.now), part);
-        wanted.retain(|part| !self.source.runs(*part, &self.folder));
-        let cant_run = wanted;
         let begin = {
             let mut now = lock(&self.now);
             if !agreed && now.note.agreed_at.is_none() {
@@ -603,15 +599,8 @@ impl Parts {
                 return Err("There is nothing to download for that yet.".to_owned());
             }
             let idle = now.note.queue.is_empty();
-            let asked = wanted.len();
-            wanted.retain(|part| !cant_run.contains(part));
             let all: Vec<_> = now.note.queue.iter().chain(&wanted).copied().collect();
-            if cant_run.contains(&Understands) || (wanted.is_empty() && asked > 0) {
-                if idle {
-                    now.download = AssistantDownload::CantRun;
-                }
-                false
-            } else if wanted.is_empty() {
+            if wanted.is_empty() {
                 false
             } else if self.still_needed(&now.note, &all) > self.source.room(&self.folder) {
                 if idle {
@@ -872,13 +861,53 @@ impl Parts {
         std::thread::spawn(move || parts.run(&stop));
     }
 
+    /// Takes out of the queue what this computer can't use, and adds the rest
+    /// to `runs`. Better now than after two gigabytes, and better here than
+    /// while the button is pressed: it can take long.
+    fn leave_out_what_cant_run(&self, stop: &AtomicBool, runs: &mut Vec<AssistantPart>) {
+        let mut queue = lock(&self.now).note.queue.clone();
+        queue.retain(|part| !runs.contains(part));
+        for part in queue {
+            if stop.load(Ordering::SeqCst) {
+                return;
+            }
+            if self.source.runs(part, &self.folder) {
+                runs.push(part);
+                continue;
+            }
+            {
+                let mut now = lock(&self.now);
+                if stop.load(Ordering::SeqCst) {
+                    return;
+                }
+                let Now { note, batch, .. } = &mut *now;
+                // A voice is only left out; without understanding, nothing
+                // else is of any use.
+                note.queue
+                    .retain(|queued| *queued != part && part != Understands);
+                batch.retain(|asked| *asked != part);
+                if note.queue.is_empty() {
+                    batch.clear();
+                    now.download = AssistantDownload::CantRun;
+                }
+                if let Err(error) = self.keep(&now.note) {
+                    eprintln!("sajilo: assistant download: {error}");
+                }
+            }
+            self.tell();
+        }
+    }
+
     /// Downloads the queue, one part after the other, until it is empty or
-    /// `stop` is set. A run that was stopped may still be finishing its last
-    /// write; `files` makes this one wait for it.
+    /// `stop` is set.
     fn run(&self, stop: &AtomicBool) {
-        let _files = lock(&self.files);
         let mut wait = RETRY;
+        let mut runs = Vec::new();
         loop {
+            // Without `files`, so that whoever cancels doesn't wait for it.
+            self.leave_out_what_cant_run(stop, &mut runs);
+            // A run that was stopped may still be finishing its last write.
+            let _files = lock(&self.files);
             let part = lock(&self.now).note.queue.first().copied();
             let Some(part) = part.filter(|_| !stop.load(Ordering::SeqCst)) else {
                 return;
@@ -1368,8 +1397,7 @@ mod tests {
         folder.mark("too-old", true);
         let parts = folder.parts();
         parts.get(None, true).unwrap();
-        let state = parts.state();
-        assert_eq!(state.download, AssistantDownload::CantRun);
+        let state = until(&parts, AssistantDownload::CantRun);
         assert!(state.queue.is_empty());
         assert!(!folder.0.join("understands.part").exists());
         // After an update of the system.
@@ -1388,7 +1416,36 @@ mod tests {
         assert_eq!(state.have, [Understands, Hears]);
         assert!(!state.complete);
         parts.get(None, true).unwrap();
-        assert_eq!(parts.state().download, AssistantDownload::CantRun);
+        until(&parts, AssistantDownload::CantRun);
+    }
+
+    /// A Mac took 21 seconds to look the programs over before their first
+    /// start, and until then the button seemed to do nothing.
+    #[test]
+    fn a_press_is_answered_before_the_programs_are_looked_over() {
+        let folder = Folder::new();
+        folder.mark("looks-it-over", true);
+        let parts = folder.parts();
+        let everything = [Understands, Hears, ManVoice];
+        let since = Instant::now();
+        // The second press changes nothing.
+        for _ in 0..2 {
+            parts.get(None, true).unwrap();
+            let state = parts.state();
+            assert_eq!(state.download, AssistantDownload::Running);
+            assert_eq!(state.queue, everything);
+        }
+        parts.pause().unwrap();
+        assert_eq!(parts.state().download, AssistantDownload::Paused);
+        parts.resume().unwrap();
+        parts.cancel().unwrap();
+        assert_eq!(parts.state().download, AssistantDownload::Idle);
+        parts.get(None, true).unwrap();
+        assert_eq!(parts.state().queue, everything);
+        assert!(since.elapsed() < Duration::from_secs(5));
+        assert!(!folder.0.join("understands.part").exists());
+        folder.mark("looks-it-over", false);
+        assert!(until(&parts, AssistantDownload::Idle).complete);
     }
 
     #[test]

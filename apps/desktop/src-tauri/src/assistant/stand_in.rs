@@ -37,7 +37,8 @@ const MB: u64 = 1_000_000;
 
 /// Downloads nothing: it fills small files with zeros, slowly enough to
 /// watch. A file called `offline` or `full` in their folder makes it act as
-/// if the internet were away or the disk full.
+/// if the internet were away or the disk full, and `looks-it-over` as if the
+/// system were still checking the programs.
 impl Source for StandIn {
     fn release(&self, part: AssistantPart) -> Option<Release> {
         let (name, size) = match part {
@@ -64,6 +65,9 @@ impl Source for StandIn {
     }
 
     fn runs(&self, part: AssistantPart, folder: &Path) -> bool {
+        while folder.join("looks-it-over").exists() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         let voice = matches!(part, AssistantPart::ManVoice | AssistantPart::WomanVoice);
         let mark = if voice { "no-voice" } else { "too-old" };
         !folder.join(mark).exists()
