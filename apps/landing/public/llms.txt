@@ -27,6 +27,7 @@ Every page under https://sajilo.fyi/docs/ is also plain Markdown: add `.md` to i
 
 ## Features
 
+- [Sajilo Assistant](https://sajilo.fyi/docs/sajilo-assistant): ask by typing or speaking, in Nepali, English or both (optional download)
 - [The Nepali calendar](https://sajilo.fyi/docs/calendar): BS months, tithi, panchang, holidays
 - [Nepali date converter](https://sajilo.fyi/docs/date-converter): Bikram Sambat ↔ Gregorian
 - [Festivals and holidays](https://sajilo.fyi/docs/events)
