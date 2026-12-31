@@ -19,7 +19,7 @@ use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use sajilo_core::config::Pack;
 use sajilo_core::config::kalimati::KalimatiPack;
-use sajilo_core::figures::in_figures;
+use sajilo_core::figures::{self, in_figures};
 use sajilo_core::numerals::to_ascii_digits;
 use sajilo_core::places;
 use sajilo_core::plan_move::{MoveTo, Put, any_called};
@@ -44,6 +44,8 @@ use crate::assistant::{Request, Result};
 const MOST_AT_ONCE: usize = 4;
 /// How the model says a detail is the user's own list, not a name.
 pub(super) const MINE: &str = "mine";
+/// Instead of an amount nobody said.
+const UNKNOWN: &str = "?";
 /// Its word for a request that no action fits.
 const NONE: &str = "none";
 /// For one that fits two.
@@ -83,6 +85,9 @@ const LOOKING_FOR: Duration = Duration::from_secs(2);
 /// like this one, and the first that it is nearly certain of is taken. That
 /// may only show something, as nobody said those words.
 ///
+/// An amount it makes up is no amount: then the page opens where it is typed.
+/// See [`figures::names`].
+///
 /// If all of it comes to nothing, it has to say what the words are closest to.
 /// Where Sajilo can answer that, it does, and says that it is a guess; a page
 /// is no guess worth making.
@@ -99,6 +104,7 @@ pub fn understood(
         text: &text,
         ..*request
     };
+    let mut ask = |text: &str, shown| ask(text, shown).map(|said| only_named_amounts(said, text));
     let mut first = ask(request.text, Shown::All)?;
     // It was taught to turn down two things in one request, and still does now
     // and then. Made to name one, it begins, and the rest follows.
@@ -162,6 +168,29 @@ pub fn understood(
         }
     }
     Ok(made(request, read(&first, request)))
+}
+
+/// `said` without the amounts that aren't in `text`, which it was asked. One
+/// of something is what is meant where nobody says how many.
+fn only_named_amounts(mut said: Said, text: &str) -> Said {
+    for call in &mut said.calls {
+        let details: &[&str] = match call.name.as_str() {
+            "get_forex" | "add_vat" => &["amount"],
+            "get_price" => &["quantity"],
+            "convert_land" | "convert_weight" => &["value"],
+            "calc_interest" => &["principal", "rate"],
+            _ => &[],
+        };
+        for detail in details {
+            let made_up = call
+                .amount(detail)
+                .is_some_and(|amount| amount != 1.0 && !figures::names(text, amount));
+            if made_up {
+                call.args.insert((*detail).to_owned(), UNKNOWN.into());
+            }
+        }
+    }
+    said
 }
 
 /// What is left of `request` after `done`, asking with `ask`.
@@ -1868,6 +1897,29 @@ mod tests {
         ] {
             assert_eq!(sum(name, args), Some(open(page)));
         }
+    }
+
+    #[test]
+    fn an_amount_nobody_said_is_no_answer() {
+        let forex = |text: &str, amount: &str| {
+            let args = json!({ "currency": "USD", "amount": amount, "direction": "to_npr" });
+            let made = understood(&request(text, &[]), |_, _| {
+                Ok(calls(vec![call("get_forex", args.clone())]))
+            });
+            only(made.unwrap().parts)
+        };
+        let answer = |amount| {
+            Some(Understood::Act(Meant::Shows(AssistantLook::Forex {
+                currency: "USD".into(),
+                amount,
+                from_npr: false,
+            })))
+        };
+        assert_eq!(forex("pachas dollar ko kati", "50"), answer(50.0));
+        assert_eq!(forex("dollar ko kati", "1"), answer(1.0));
+        let page = Some(Understood::Act(open(FOREX)));
+        assert_eq!(forex("pachas dollar ko kati", "55"), page);
+        assert_eq!(forex("fiftee dollar ko kati", "15"), page);
     }
 
     #[test]
