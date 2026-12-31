@@ -1,5 +1,5 @@
 ---
-import { ASSISTANT_IS_OUT, ASSISTANT_OUT_ON } from "../data/release";
+import { ASSISTANT_IS_OUT } from "../data/release";
 import Policy from "../layouts/Policy.astro";
 ---
 
@@ -15,7 +15,7 @@ import Policy from "../layouts/Policy.astro";
   <Fragment slot="updated">
     {
       ASSISTANT_IS_OUT
-        ? `Last updated ${ASSISTANT_OUT_ON}, when Sajilo Assistant came.`
+        ? "Last updated 1 January 2027, with how to copy your ID."
         : "Last updated 30 December 2026, with what Sajilo Assistant will share when it comes."
     } From version 0.1.52, Sajilo also counts what kind of computers people use, sends a report when something
     breaks, and no longer has a switch in Settings for what it sends. All of it is described below.
