@@ -6,14 +6,16 @@ order: 1.5
 also: [ask, ai, voice, microphone, speak, chatbot, karnali, language model]
 ---
 
-Type or say what you want, in your own words. Sajilo Assistant finds the answer, or gets the change ready for you to say yes to.
+**Sajilo Assistant** lets you use Sajilo by just asking. Say or type what you want, the way you'd say it to a friend. It tells you the date, the price of gold or tomorrow's weather, and it can save a reminder or play the radio for you.
+
+It's powered by [Karnali](https://karnali.adarsha.dev), our open-weight models that understand Nepali. [Karnali Speech](https://karnali.adarsha.dev/speech) writes down what you say, and [Karnali Action](https://karnali.adarsha.dev/action) picks what to do. Both are free, and anyone can build them into their own app.
 
 ## Get it
 
 It's an optional download. The rest of Sajilo works without it.
 
 1. Open **Settings › System › Sajilo Assistant**.
-2. Press **Download Sajilo Assistant**. It's about **2.5 GB**. Only want to type? Press the small options button beside it first and switch off speaking and hearing: then it's **2 GB**.
+2. Press **Download Sajilo Assistant**. It's about **2.5 GB**. Only want to type? Press the small options button beside it first and switch off speaking and hearing: then it's **2 GB**.
 3. Keep using Sajilo while it downloads. **Today** tells you when it's ready.
 
 You need macOS 13.3, Windows 10 (version 2004) or Ubuntu 22.04, or newer.
@@ -125,5 +127,3 @@ Click your words at the top, put them right and press <kbd>Enter</kbd>. When you
 It's getting ready, and the first time takes longer. The next answers are faster.
 
 </details>
-
-Powered by [Karnali](https://karnali.adarsha.dev).
