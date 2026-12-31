@@ -1,0 +1,97 @@
+{
+  "bholi bihana 8 baje gas mangauna samjhaideu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "bholi = tomorrow",
+            "time": "08:00",
+            "title": "gas mangauna"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "note ma lekha chiya patti ra chini kinne": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "text": "chiya patti ra chini kinne"
+          },
+          "name": "add_note"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "note ma lekha: parking B2 ma cha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "text": "parking B2 ma cha"
+          },
+          "name": "add_note"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "radio nepal bajau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Nepal"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "नोटमा लेख, चियापत्ती र चिनी किन्ने": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "text": "चियापत्ती र चिनी किन्ने"
+          },
+          "name": "add_note"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि बिहान ८ बजे ग्यास मगाउन सम्झाइदेऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "08:00",
+            "title": "ग्यास मगाउने"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "रेडियो नेपाल बजाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "station": "Radio Nepal"
+          },
+          "name": "play_radio"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

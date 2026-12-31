@@ -62,8 +62,8 @@ struct Question {
 /// to see that nothing is made of nothing, and two each for saving a number,
 /// changing Sajilo itself, and what is done at once or by a price. Of each two
 /// the second was written before it was tried, and nothing was fitted to it.
-/// The last is for numbers said in words.
-const LISTS: [(&str, &str); 10] = [
+/// Then one for numbers said in words, and what the site's page asks.
+const LISTS: [(&str, &str); 11] = [
     ("everyday.tsv", "everyday-said.json"),
     ("everyday-new.tsv", "everyday-new-said.json"),
     ("everyday-bare.tsv", "everyday-bare-said.json"),
@@ -74,6 +74,7 @@ const LISTS: [(&str, &str); 10] = [
     ("deeds.tsv", "deeds-said.json"),
     ("deeds-new.tsv", "deeds-new-said.json"),
     ("spoken-numbers.tsv", "spoken-numbers-said.json"),
+    ("page.tsv", "page-said.json"),
 ];
 
 fn questions(list: &str) -> Vec<Question> {
@@ -471,4 +472,75 @@ fn ask_the_real_model_what_was_heard() {
         serde_json::to_string_pretty(&came).unwrap(),
     )
     .unwrap();
+}
+
+/// What the page about the assistant on the site can be asked: the questions of
+/// `apps/showcase/src/ask/questions.txt`, each with the reply the window gets
+/// for it, into the file beside it. Every one has to be on a list here, and
+/// come out right.
+///
+/// ```sh
+/// cargo test -p sajilo-desktop record_the_replies -- --ignored
+/// ```
+#[test]
+#[ignore = "writes the recording for the site"]
+fn record_the_replies() {
+    let site = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../showcase/src/ask");
+    let asked = std::fs::read_to_string(site.join("questions.txt")).unwrap();
+    let asked: Vec<&str> = asked.lines().collect();
+    let mut replies = BTreeMap::new();
+    let plans = plans();
+    let own = Own {
+        stations: stations(),
+        ..Own::default()
+    };
+    let saved = meant::Saved {
+        plans: &plans,
+        own: Some(&own),
+        ..meant::Saved::default()
+    };
+    for (list, said) in LISTS {
+        let said: Value =
+            serde_json::from_str(&std::fs::read_to_string(fixture(said)).unwrap()).unwrap();
+        for question in questions(list) {
+            if question.for_now.is_some() || !asked.contains(&question.text.as_str()) {
+                continue;
+            }
+            let request = Request {
+                text: &question.text,
+                today: TODAY,
+                time: NOW,
+                plans: &plans,
+            };
+            let made = reading::understood(&request, |text, shown| {
+                let answer = &said[&question.text][&which(&question.text, text, shown)];
+                Ok(if answer.is_null() {
+                    Said::default()
+                } else {
+                    from_json(answer)
+                })
+            })
+            .unwrap();
+            let parts: Vec<_> = made
+                .parts
+                .into_iter()
+                .map(|part| meant::checked(part.understood, saved, TODAY))
+                .collect();
+            let short: Vec<_> = parts.iter().map(in_short).collect();
+            assert_eq!(
+                short.join(", then "),
+                question.expected,
+                "{}",
+                question.text
+            );
+            replies.insert(question.text.clone(), json!(parts));
+        }
+    }
+    let missing: Vec<_> = asked
+        .iter()
+        .filter(|each| !replies.contains_key(**each))
+        .collect();
+    assert!(missing.is_empty(), "not on a list, or wrong: {missing:?}");
+    let text = serde_json::to_string(&replies).unwrap() + "\n";
+    std::fs::write(site.join("data/replies.json"), text).unwrap();
 }

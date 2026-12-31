@@ -1,246 +1,308 @@
 ---
-// A first look at Sajilo Assistant, before it is out. It shows that you ask in
-// your own words and says no more than that: keep what it can do, how it works
-// and its numbers for the release.
+// Sajilo Assistant's own page. One window stays with the reader from the first
+// screen to the last, and it is the app's own: `apps/showcase/src/ask/` runs it
+// with what the model really answered. The scroll only picks what is said to
+// it; pressing and typing in it works as in the app.
 //
-// Without the script, or with motion off, the page is one still picture: the
-// question, the mountains, and when it comes. With it, `data-live` turns the
-// same parts into one scene that the scroll tells.
+// Without the script the scenes are plain headings, one after another. With
+// motion off they still change with the scroll, but nothing plays by itself.
+import HearIt from "../components/HearIt.astro";
 import Base from "../layouts/Base.astro";
+import replies from "../../../showcase/src/ask/data/replies.json";
+import { TOGETHER } from "../../../showcase/src/ask/together";
+import { VOICES } from "../data/assistant-voices";
+import { ASSISTANT_IS_OUT } from "../data/release";
 
-const asked = [
-  { words: "aaja sun ko bhau kati cha?" },
-  { words: "आज तिथि के हो?", lang: "ne" },
-  { words: "Dashain kahile ho yo barsa?" },
+/** Only what is in the recording can be asked here. */
+const ask = (question: string): string => {
+  if (!(question in replies) && !(question in TOGETHER)) throw new Error(`Not recorded: ${question}`);
+  return question;
+};
+
+/** What the page asks by itself: `go` is the screen the app is on meanwhile,
+ * and `yes` presses the button of a change. */
+interface Step {
+  ask: string;
+  go?: string;
+  yes?: boolean;
+}
+const steps = (all: Step[]): string => {
+  all.forEach((step) => ask(step.ask));
+  return JSON.stringify(all);
+};
+
+const RADIO = "radio nepal bajau";
+const REMINDER = "aaja beluka 6 baje tarkari kinna samjhau";
+const NOTE = "note ma lekha chiya patti ra chini kinne";
+const FIRST = steps([
+  { ask: RADIO, go: "/" },
+  { ask: REMINDER, go: "/", yes: true },
+  { ask: NOTE, go: "/notes", yes: true },
+]);
+const TO_NEPALI = "app nepali ma dekhau";
+const TO_BAR = "radio lai tala ko tab ma rakha";
+const LARGER = "make the text bigger";
+const STOPWATCH = "start a stopwatch";
+const STOPWATCH_PAGE = "/tools?tab=stopwatch";
+const DO: Step[] = [
+  { ask: TO_NEPALI, go: "/", yes: true },
+  { ask: TO_BAR, yes: true },
+  { ask: STOPWATCH, go: STOPWATCH_PAGE },
+  { ask: LARGER, go: "/", yes: true },
 ];
+const IN_NEPALI = ask("कतारमा अहिले कति बज्यो");
+const TWO = ask("आज कति गते हो अनि काठमाडौंको मौसम कस्तो छ");
+const PLAN = ask("bholi 5 baje aama lai phone garnu xa");
+const TO_LIGHT = ask("change the theme to light");
+const TO_DARK = ask("dark mode on gara");
+const BLUE = ask("rang nilo gara");
+const FROM_ANYWHERE = ask("dollar ko rate aaja");
 
-/** A part of the scene, on top of the others until the scroll picks one. */
-const beat = "group-data-live:absolute group-data-live:inset-x-0 group-data-live:invisible px-gutter text-center";
-const huge = "font-bold tracking-[-0.06em] leading-none";
+const WALL = [
+  ["arko bida kahile ho", "आज कुन तिथि हो", "रेडियो नेपाल बजाऊ", "is tomorrow a holiday", "japan ma kati bajyo", "शिवरात्री कहिले हो"],
+  ["notes lai tala bar ma rakha", "nepse kati cha aaja", "आज सुनको भाउ कति छ", "lhosar kati gate ho", "ambulance ko number", "what time is it in london"],
+  ["kanya rashi ko aaja ko rashifal", "दुई सय पचास युरोको नेपाली कति", "bholi office bida cha ki chaina", "भोलि बिहान ८ बजे ग्यास मगाउन सम्झाइदेऊ", "भोलि कुन बार हो"],
+  ["remind me to call the bank tomorrow at 11 am", "नोटमा लेख, चियापत्ती र चिनी किन्ने", "प्रहरीको नम्बर", "holi kaile ho", "एक लाख पचास हजार रुपैयाँको कति डलर आउँछ"],
+].map((row) => row.map(ask));
+
+const nepali = (text: string) => (/[ऀ-ॿ]/.test(text) ? "ne" : undefined);
+
+/** A scene's words: on top of one another once the page is live, and shown
+ * while the stage is at that scene. */
+const scene =
+  "px-gutter py-10 text-center group-data-live:py-0 group-data-live:absolute group-data-live:inset-x-0 group-data-live:top-(--head) group-data-live:invisible group-data-live:translate-y-7 group-data-live:opacity-0 transition-[opacity,translate,visibility] duration-500 ease-site data-on:visible! data-on:translate-y-0! data-on:opacity-100! motion-reduce:transition-none";
+const huge = "font-bold tracking-[-0.06em] leading-[0.95] text-balance";
+const large = `${huge} mx-auto max-w-[1100px] text-[min(11.5vw,12.5svh,112px)]`;
+/** Smaller, to leave the app its room. */
+const beside = `${huge} mx-auto max-w-[1200px] text-[min(11.5vw,10svh,92px)]`;
+const said = "mx-auto max-w-[1180px] font-bold leading-[1.08] tracking-[-0.045em] text-balance text-[min(9.6vw,10.4svh,96px)]";
+const chip =
+  "cursor-pointer rounded-full border border-line-2 bg-ink-2 px-4 py-2 font-sans text-[15px] leading-6 text-paper-2 transition-colors duration-200 ease-site hover:border-gilt hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt";
+const chips = "mx-auto mt-[2.6svh] hidden max-w-[1000px] flex-wrap justify-center gap-2 group-data-live:flex";
+const key =
+  "grid h-[clamp(64px,11svh,104px)] place-items-center rounded-[22%/30%] border border-line-2 bg-ink-3 font-sans font-medium text-paper shadow-[inset_0_-7px_0_var(--ink-4)] transition-[translate,box-shadow,color,border-color] duration-150 ease-site data-down:translate-y-1 data-down:border-gilt data-down:text-gilt data-down:shadow-[inset_0_-2px_0_var(--ink-4)]";
 ---
 
 <Base
   title="Sajilo Assistant: just ask"
-  description="Just ask. Sajilo gets it done. Sajilo Assistant is coming soon to the free Nepali desktop app."
+  description="Just ask. Sajilo gets it done. Play the radio, save a note, set a reminder or change the app itself, in Nepali, English or both. Try it on this page."
   path="/assistant"
   hills={false}
 >
   <main id="main">
-    <section class="group data-live:h-[520svh]" data-track>
+    <div class="group" data-track>
       <div
-        class="relative grid min-h-[calc(100svh-60px)] grid-rows-[auto_auto_1fr] overflow-hidden bg-ink group-data-live:sticky group-data-live:top-0 group-data-live:-mt-[60px] group-data-live:block group-data-live:h-svh"
+        class="relative overflow-clip bg-ink [--head:calc(60px+4.5svh)] group-data-live:sticky group-data-live:top-0 group-data-live:-mt-[60px] group-data-live:h-svh"
+        data-stage
       >
-        <canvas class="absolute inset-0 size-full translate-y-[16%] group-data-live:translate-y-0" aria-hidden="true" data-threads></canvas>
+        <canvas class="absolute inset-0 hidden size-full transition-opacity duration-700 data-dim:opacity-30 group-data-live:block" aria-hidden="true" data-threads></canvas>
 
-        <div class:list={[beat, "relative pt-[clamp(28px,7svh,84px)] group-data-live:top-[60px]"]} data-open>
+        <section class={scene} data-scene="open" data-app data-steps={FIRST}>
           <h1>
-            <span class="block text-[clamp(19px,2vw,26px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant</span>
-            <span class="mt-[0.06em] block text-[min(21vw,27svh,250px)] leading-[0.95] font-bold tracking-[-0.07em]" data-reply>Just ask.</span>
+            <span class="block text-[clamp(18px,1.7vw,24px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant{!ASSISTANT_IS_OUT && <span class="text-paper-2">, coming with Sajilo 1.0</span>}</span>
+            <span class="mt-[0.04em] block text-[min(19vw,18svh,190px)] leading-[0.95] font-bold tracking-[-0.07em]">Just ask.</span>
           </h1>
-          <form
-            class="mx-auto mt-[clamp(18px,3.4svh,34px)] flex w-full max-w-[460px] gap-1.5 rounded-[20px] bg-ink-3 p-1.5 inset-ring inset-ring-line-2 focus-within:inset-ring-2 focus-within:inset-ring-gilt"
-            data-ask
-          >
-            <label class="sr-only" for="ask">Ask something</label>
-            <input
-              class="min-w-0 flex-1 border-0 bg-transparent px-3.5 font-sans text-lg text-paper outline-none placeholder:text-paper-3"
-              id="ask"
-              type="text"
-              placeholder="Ask something..."
-              autocomplete="off"
-              maxlength="120"
-              enterkeyhint="send"
-            />
-            <button
-              class="grid size-[46px] flex-none place-items-center rounded-[14px] bg-gilt text-accent-ink transition duration-200 ease-site hover:bg-gilt-2 active:scale-95"
-              type="submit"
-              aria-label="Ask"
+          <HearIt voice="date" />
+        </section>
+
+        <section class={scene} data-scene="do" data-app data-steps={steps(DO)}>
+          <h2 class={beside}>You say it.<br class="sm:hidden" /> Sajilo does it.</h2>
+          <div class={`${chips} max-sm:hidden!`}>
+            {DO.map(({ ask: question, go }) => <button class={chip} type="button" data-ask={question} data-go={go}>{question}</button>)}
+          </div>
+        </section>
+
+        <section class={scene} data-scene="hear" data-says={IN_NEPALI}>
+          <h2 class={`${said} leading-[1.3]! tracking-[-0.02em]!`} lang="ne">
+            {IN_NEPALI.split(" ").map((word) => <><span class="inline-block opacity-100 transition-[opacity,translate] duration-300 ease-site group-data-live:translate-y-[0.16em] group-data-live:opacity-12 data-heard:translate-y-0! data-heard:opacity-100!">{word}</span>{" "}</>)}
+          </h2>
+          <HearIt voice="qatar" />
+        </section>
+
+        <section class={scene} data-scene="hear" data-says={TWO}>
+          <h2 class={`${said} leading-[1.3]! tracking-[-0.02em]!`} lang="ne">
+            {TWO.split(" ").map((word) => <><span class:list={["inline-block transition-[opacity,translate] duration-300 ease-site group-data-live:translate-y-[0.16em] group-data-live:opacity-12 data-heard:translate-y-0! data-heard:opacity-100!", word === "अनि" && "text-gilt"]}>{word}</span>{" "}</>)}
+          </h2>
+          {"both" in VOICES && <HearIt voice="both" />}
+        </section>
+
+        <section class={scene} data-scene="ask" data-app data-light={TO_LIGHT} data-dark={TO_DARK}>
+          <h2 class={beside}>Nothing changes until you say yes.</h2>
+          <div class={chips}>
+            <button class={chip} type="button" data-ask={TO_LIGHT} data-other-theme>{TO_LIGHT}</button>
+            <button class={chip} type="button" data-ask={BLUE}>{BLUE}</button>
+          </div>
+        </section>
+
+        <section class={scene} data-scene="ask" data-says={PLAN}>
+          <h2 class={large}>Not sure?<br />It checks with you.</h2>
+        </section>
+
+        <section class={scene} data-scene="wall" data-window="45">
+          <h2 class={large}>Say it your way.</h2>
+        </section>
+
+        <div
+          class="invisible absolute inset-0 hidden opacity-0 transition-[opacity,visibility] duration-700 ease-site group-data-live:block data-on:visible data-on:opacity-100"
+          data-wall
+        >
+          {WALL.map((row, i) => (
+            <div
+              class:list={[
+                "absolute inset-x-0 flex w-max text-[clamp(17px,3svh,28px)] font-medium tracking-[-0.02em] motion-safe:animate-drift hover:[animation-play-state:paused] has-focus-visible:[animation-play-state:paused]",
+                i % 2 && "[animation-direction:reverse]",
+              ]}
+              style={`top: ${[26, 33.5, 81, 88][i]}svh; animation-duration: ${[74, 88, 80, 96][i]}s`}
             >
-              <svg class="w-[22px] fill-none stroke-current stroke-[2.4] [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
-            </button>
-          </form>
-          <p class="sr-only" role="status" data-status></p>
+              {[false, true].map((again) => (
+                <div class="flex" aria-hidden={again ? "true" : undefined}>
+                  {row.map((question) => (
+                    <button
+                      class="cursor-pointer border-0 bg-transparent px-[0.8em] py-1.5 font-[inherit] tracking-[inherit] whitespace-nowrap text-paper-3 transition-colors duration-200 ease-site hover:text-gilt focus-visible:text-gilt focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gilt"
+                      type="button"
+                      lang={nepali(question)}
+                      tabindex={again ? -1 : undefined}
+                      data-ask={question}
+                    >{question}</button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
 
-        <button
-          class="absolute inset-x-0 bottom-[clamp(14px,3svh,30px)] mx-auto hidden size-[52px] animate-nudge place-items-center rounded-full bg-ink text-gilt inset-ring inset-ring-line-2 group-data-live:grid"
-          type="button"
-          aria-label="Scroll on"
-          data-on
+        <section class={scene} data-scene="keys" data-says={FROM_ANYWHERE}>
+          <h2 class={large}>From any app.</h2>
+          <button
+            class="mx-auto mt-[3.4svh] flex cursor-pointer gap-[clamp(6px,1vw,12px)] border-0 bg-transparent p-1.5 focus-visible:rounded-3xl focus-visible:outline-2 focus-visible:outline-gilt"
+            type="button"
+            aria-label="Open Sajilo Assistant, as its shortcut does"
+            data-keys
+          >
+            <kbd class={`${key} w-[clamp(74px,12svh,118px)] text-[clamp(17px,2.6svh,24px)]`} data-key="Alt"><span data-alt>Alt</span></kbd>
+            <kbd class={`${key} w-[clamp(74px,12svh,118px)] text-[clamp(17px,2.6svh,24px)]`} data-key="Shift">Shift</kbd>
+            <kbd class={`${key} w-[min(34vw,320px)] rounded-[9%/30%]! text-[clamp(17px,2.6svh,24px)]`} data-key="Space">Space</kbd>
+          </button>
+        </section>
+
+        <!-- The app itself, whole, doing what the window beside it was asked. -->
+        <iframe
+          class="absolute top-0 left-0 hidden h-[560px] w-[380px] origin-top-left rounded-[14px] border-0 bg-ink-2 shadow-[0_0_0_1px_light-dark(rgb(70_50_15/0.16),rgb(255_255_255/0.1)),0_34px_80px_-12px_light-dark(rgb(70_50_15/0.3),rgb(0_0_0/0.6))] transition-[translate,opacity,scale,visibility] duration-700 ease-site group-data-live:block data-away:invisible data-away:opacity-0 motion-reduce:transition-none"
+          title="Sajilo, to try"
+          data-app-frame
+          data-away
+        ></iframe>
+
+        <!-- The assistant's own window; the script gives it its size. -->
+        <div
+          class="absolute top-0 left-1/2 hidden w-[min(500px,calc(100vw-28px))] -translate-x-1/2 transition-[translate,opacity,scale,visibility] duration-700 ease-site group-data-live:block data-away:invisible data-away:scale-90 data-away:opacity-0 motion-reduce:transition-none"
+          data-window-place
+          data-away
         >
-          <svg class="w-[22px] fill-none stroke-current stroke-[2.4] [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
-        </button>
-
-        {asked.map(({ words, lang }) => (
-          <p
-            class:list={[
-              beat,
-              huge,
-              "top-[calc(60px+9svh)] mx-auto hidden max-w-[1240px] text-[min(11.4vw,13.5svh,128px)] text-balance group-data-live:block",
-              lang === "ne" && "leading-[1.24]! tracking-[-0.02em]!",
-            ]}
-            lang={lang}
-            data-said
-          >
-            {words.split(" ").map((word) => <><span class="inline-block">{word}</span>{" "}</>)}
-          </p>
-        ))}
-
-        <div class="contents group-data-live:absolute group-data-live:inset-0 group-data-live:invisible group-data-live:block" data-close>
-          <p
-            class:list={[
-              huge,
-              "relative px-gutter pt-6 text-center text-[clamp(24px,3.4vw,44px)] group-data-live:pt-[calc(60px+4.5svh)] group-data-live:text-[min(11vw,13svh,124px)]",
-              // Clears the threads behind the still picture's words.
-              "not-group-data-live:[text-shadow:0_0_10px_var(--ink),0_0_10px_var(--ink),0_0_18px_var(--ink),0_0_18px_var(--ink)]",
-            ]}
-          >
-            Sajilo gets it done.
-          </p>
-          <div
-            class="relative flex flex-wrap items-center justify-center gap-x-9 gap-y-4.5 self-end bg-linear-to-b from-transparent to-ink to-45% px-gutter pt-32 pb-[clamp(28px,6svh,64px)] group-data-live:absolute group-data-live:inset-x-0 group-data-live:bottom-0 max-sm:flex-col"
-          >
-            <p class="basis-full text-center text-[clamp(19px,2.3vw,30px)] leading-normal font-semibold text-gilt max-sm:basis-auto" lang="ne">भन्नुहोस् मात्र, सजिलोले गरिदिन्छ।</p>
-            <h2 class:list={[huge, "text-[clamp(44px,7.4vw,104px)]"]}>Coming soon.</h2>
-            <a class="btn btn--accent" href="/#download" data-download>Get Sajilo</a>
+          <iframe
+            class="block w-full rounded-2xl border-0 bg-transparent shadow-[0_2px_10px_light-dark(rgb(70_50_15/0.12),rgb(0_0_0/0.25)),0_34px_80px_-12px_light-dark(rgb(70_50_15/0.3),rgb(0_0_0/0.6))] transition-[height] duration-300 ease-site motion-reduce:transition-none"
+            title="Sajilo Assistant, to try"
+            data-window-frame
+          ></iframe>
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-center text-[15px] text-paper-2 opacity-0 transition-opacity duration-300 data-on:opacity-100" data-hint inert>
+            <p class="rounded-full bg-ink px-4 py-1.5" role="status" data-hint-words></p>
+            <span class="flex basis-full flex-wrap justify-center gap-2 [&[hidden]]:hidden" data-hint-asks>
+              {["aaja kati gate ho", RADIO, "1 dollar kati ho"].map((question) => (
+                <button class={chip} type="button" data-ask={ask(question)}>{question}</button>
+              ))}
+            </span>
           </div>
         </div>
+
+        <!-- The reminder slides in from the side, like any notification. -->
+        <iframe
+          class="pointer-events-none absolute right-3.5 bottom-3.5 h-[136px] w-[min(360px,calc(100vw-28px))] translate-x-[115%] rounded-2xl border-0 shadow-[0_20px_50px_-8px_light-dark(rgb(70_50_15/0.35),rgb(0_0_0/0.6))] transition-[translate] duration-700 ease-site data-on:pointer-events-auto data-on:translate-x-0 not-group-data-live:hidden"
+          title="The reminder for that plan"
+          tabindex="-1"
+          data-reminder
+        ></iframe>
+
+        <section class={`${scene} group-data-live:bottom-0 group-data-live:flex group-data-live:flex-col group-data-live:justify-between`} data-scene="done">
+          <h2 class={`${huge} text-[min(11.4vw,14svh,132px)]`}>Sajilo gets it done.</h2>
+          <div class="-mx-gutter flex flex-col items-center gap-5 bg-linear-to-b from-transparent to-ink to-50% px-gutter pt-32 pb-[clamp(28px,6svh,64px)]">
+            <p class="text-[clamp(20px,2.5vw,32px)] leading-normal font-semibold text-gilt" lang="ne">भन्नुहोस् मात्र, सजिलोले गरिदिन्छ।</p>
+            {ASSISTANT_IS_OUT ? (
+              <a class="btn btn--accent" href="/#download" data-download>Get Sajilo</a>
+            ) : (
+              <p class="text-[clamp(17px,1.6vw,21px)] leading-[52px] font-semibold text-paper-2">Coming with Sajilo 1.0</p>
+            )}
+          </div>
+        </section>
+
+        <button
+          class="invisible absolute inset-x-0 bottom-[clamp(38px,6.5svh,64px)] mx-auto hidden size-11 animate-nudge cursor-pointer place-items-center rounded-full border border-line-2 bg-ink text-gilt opacity-0 transition-[opacity,visibility] duration-500 group-data-live:sm:grid data-on:visible data-on:opacity-100 motion-reduce:animate-none"
+          type="button"
+          aria-label="Scroll on"
+          data-further
+        >
+          <svg class="w-5 fill-none stroke-current stroke-[2.4] [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+
+        <p
+          class="absolute bottom-[clamp(10px,2svh,20px)] left-1/2 hidden w-max max-w-[calc(100%-28px)] -translate-x-1/2 rounded-full bg-ink px-4 py-1.5 text-center text-[13px] leading-snug text-paper-3 transition-opacity duration-500 group-data-live:block data-off:opacity-0"
+          data-note
+        >
+          The real app, with saved answers. Prices and weather are samples, and the radio is silent.
+        </p>
       </div>
+    </div>
+
+    <section class="mx-auto max-w-[1040px] px-gutter py-[clamp(64px,11vh,130px)]" aria-label="What to know">
+      <dl class="m-0 grid gap-x-12 text-[clamp(18px,1.9vw,23px)] leading-[1.45] tracking-[-0.015em] sm:grid-cols-[minmax(130px,1fr)_3fr] [&>dd]:m-0 [&>dd]:pb-8 [&>dt]:text-paper-3 max-sm:[&>dt]:text-[15px]">
+        <dt>Free</dt>
+        <dd>
+          {ASSISTANT_IS_OUT ? "An" : "It comes with Sajilo 1.0, as an"} optional download inside {ASSISTANT_IS_OUT ? "Sajilo" : "the app"}, about 2.5 GB. It then runs on your own computer.
+        </dd>
+        <dt>Works on</dt>
+        <dd>macOS 13.3, Windows 10 and Ubuntu 22.04, or newer.</dd>
+        <dt>What you share</dt>
+        <dd>Your questions, and your voice when you speak them, are sent to us to train the models behind it. <a class="text-gilt underline decoration-1 underline-offset-4" href="/privacy#assistant">What we keep</a></dd>
+        <dt>Mistakes</dt>
+        <dd>It can misunderstand you. That is why it asks before it changes anything.</dd>
+      </dl>
+      <p class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]">
+        <a class="text-gilt" href="/docs/sajilo-assistant">How to use it</a>
+        <a class="group/k inline-flex items-center gap-1.5 text-paper-2" href="https://karnali.adarsha.dev">
+          Powered by
+          <span class="inline-flex items-center gap-1.5 font-semibold text-paper group-hover/k:text-gilt">
+            <svg class="size-[1em]" viewBox="40 40 432 432" aria-hidden="true"><path fill="currentColor" d="M68 64H160V448H68ZM348 64H420C420 192 290 164 290 232C290 295 448 314 448 448H292C292 370 194 349 194 236C194 104 348 134 348 64Z"></path></svg>
+            Karnali
+          </span>
+        </a>
+      </p>
     </section>
   </main>
 </Base>
 
 <script>
-  import { ridgelines } from "../scripts/ridgelines";
-
-  const track = document.querySelector<HTMLElement>("[data-track]")!;
-  const canvas = document.querySelector<HTMLCanvasElement>("[data-threads]")!;
-  const open = document.querySelector<HTMLElement>("[data-open]")!;
-  const said = [...document.querySelectorAll<HTMLElement>("[data-said]")];
-  const close = document.querySelector<HTMLElement>("[data-close]")!;
-  const form = document.querySelector<HTMLFormElement>("[data-ask]")!;
-  const input = form.querySelector("input")!;
-  const on = document.querySelector<HTMLElement>("[data-on]")!;
-  const reply = document.querySelector<HTMLElement>("[data-reply]")!;
-  const status = document.querySelector<HTMLElement>("[data-status]")!;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const threads = ridgelines(canvas);
-
-  /** Where each part is in the scroll, as shares of the whole. */
-  const OPEN_ENDS = 0.12;
-  const SAID_LASTS = 0.19;
-  const RISE = [0.7, 0.88] as const;
-
-  const ramp = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
-  const show = (el: HTMLElement, amount: number, lift = 0) => {
-    el.style.opacity = amount.toFixed(3);
-    el.style.visibility = amount > 0.01 ? "visible" : "hidden";
-    el.style.transform = lift ? `translateY(${lift.toFixed(1)}px)` : "";
-  };
-
-  let at = 0;
-  let loud = 0;
-  let frame = 0;
-
-  const goal = () => {
-    const box = track.getBoundingClientRect();
-    return Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - innerHeight)));
-  };
-
-  /** Puts the words where the scroll is, and says how loud they are. */
-  function tell(): number {
-    const leaving = ramp(at, OPEN_ENDS * 0.45, OPEN_ENDS);
-    show(open, 1 - leaving, leaving * -70);
-    open.inert = leaving > 0.5;
-    show(on, 1 - leaving);
-    let voice = 0.22;
-    said.forEach((line, i) => {
-      const begins = OPEN_ENDS + i * SAID_LASTS;
-      const spoken = ramp(at, begins, begins + SAID_LASTS * 0.55);
-      const gone = ramp(at, begins + SAID_LASTS * 0.84, begins + SAID_LASTS);
-      const words = [...line.children] as HTMLElement[];
-      words.forEach((word, k) => {
-        const heard = ramp(spoken * words.length, k, k + 0.8);
-        word.style.opacity = heard.toFixed(3);
-        word.style.transform = `translateY(${((1 - heard) * 0.28).toFixed(3)}em)`;
-      });
-      show(line, spoken > 0 ? 1 - gone : 0, gone * -70);
-      if (spoken > 0 && gone < 1) voice = Math.max(voice, 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, spoken * 0.8 + 0.1)));
-    });
-    const closing = ramp(at, RISE[0] + 0.06, RISE[1]);
-    show(close, closing);
-    close.inert = closing < 0.5;
-    return voice;
-  }
-
-  if (still) {
-    const paint = () => {
-      threads.colours();
-      threads.measure();
-      threads.draw(0, { voice: 0, rise: 1 });
-    };
-    paint();
-    new ResizeObserver(paint).observe(canvas);
-    matchMedia("(prefers-color-scheme: light)").addEventListener("change", paint);
-    new MutationObserver(paint).observe(document.documentElement, { attributeFilter: ["data-theme"] });
-  } else {
-    track.dataset.live = "";
-    threads.colours();
-    threads.measure();
-    at = goal();
-    const step = (now: number) => {
-      at += (goal() - at) * 0.14;
-      loud += (tell() - loud) * 0.1;
-      threads.draw(now / 1000, { voice: loud, rise: ramp(at, RISE[0], RISE[1]) });
-      frame = requestAnimationFrame(step);
-    };
-    new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      if (entry?.isIntersecting) frame = requestAnimationFrame(step);
-    }).observe(track);
-    new ResizeObserver(() => threads.measure()).observe(canvas);
-    matchMedia("(prefers-color-scheme: light)").addEventListener("change", threads.colours);
-    new MutationObserver(threads.colours).observe(document.documentElement, { attributeFilter: ["data-theme"] });
-
-    on.addEventListener("click", () => {
-      const far = track.offsetHeight - innerHeight;
-      scrollTo({ top: track.offsetTop + far * (OPEN_ENDS + SAID_LASTS * 0.6), behavior: "smooth" });
-    });
-
-    // The threads feel the pointer pass, and a press more.
-    let last = 0;
-    const stage = canvas.parentElement!;
-    stage.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse" || event.timeStamp - last < 90) return;
-      last = event.timeStamp;
-      const box = canvas.getBoundingClientRect();
-      threads.pluck(event.clientX - box.left, event.clientY - box.top, 0.11);
-    });
-    stage.addEventListener("pointerdown", (event) => {
-      const box = canvas.getBoundingClientRect();
-      threads.pluck(event.clientX - box.left, event.clientY - box.top, 0.34);
-    });
-  }
-
-  /** Something was typed: the threads hear it. */
-  const hear = (power: number) => {
-    if (!still) threads.pluck(canvas.clientWidth * (0.3 + Math.random() * 0.4), canvas.clientHeight * (0.66 + Math.random() * 0.2), power);
-  };
-  input.addEventListener("input", () => hear(0.26));
-
-  // What is typed goes nowhere: the only answer yet is when.
-  let back = 0;
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!input.value.trim()) return input.focus();
-    input.value = "";
-    for (let i = 0; i < 4; i++) setTimeout(hear, i * 90, 0.5);
-    reply.textContent = "Soon.";
-    status.textContent = "Coming soon.";
-    clearTimeout(back);
-    back = window.setTimeout(() => {
-      reply.textContent = "Just ask.";
-      status.textContent = "";
-    }, 2600);
-  });
+  import "../scripts/assistant-page";
 </script>
+
+<style is:global>
+  /* The page in the app's Himalayan blue, once someone asks the window for it. */
+  :root[data-accent="himali"][data-theme="dark"] {
+    --gilt: #5eaef2;
+    --gilt-2: #8cc6f7;
+    --accent-ink: #0b1420;
+    --thread: #7cc0f8;
+    --thread-dim: #26435c;
+  }
+  :root[data-accent="himali"][data-theme="light"] {
+    --gilt: #1d5d9c;
+    --gilt-2: #2a72b8;
+    --accent-ink: #ffffff;
+    --thread: #1d5d9c;
+    --thread-dim: #a9c0d6;
+  }
+  /* The new look opens out of the button that asked for it. */
+  :root[data-reveal]::view-transition-old(root),
+  :root[data-reveal]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+</style>

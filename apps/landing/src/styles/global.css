@@ -51,6 +51,13 @@
   --spacing-gutter: var(--gutter);
   --ease-site: var(--ease);
   --animate-nudge: nudge 2.2s var(--ease) infinite;
+  --animate-drift: drift 80s linear infinite;
+}
+/* A row that holds its words twice, so the end of it meets its start. */
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
 }
 @keyframes nudge {
   0%,

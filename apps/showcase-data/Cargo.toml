@@ -2,6 +2,7 @@
 name = "sajilo-showcase-data"
 version.workspace = true
 edition.workspace = true
+default-run = "sajilo-showcase-data"
 license.workspace = true
 publish = false
 
