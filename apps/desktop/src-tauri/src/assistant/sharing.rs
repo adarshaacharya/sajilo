@@ -207,10 +207,22 @@ pub enum Said {
     Taken,
     /// It will never take this one.
     Never,
-    /// Not today.
+    /// Not today. It waits, and is tried again tomorrow.
     Full,
     /// It couldn't be reached, or had trouble of its own.
     Later,
+}
+
+impl Said {
+    /// To a batch. The server never says any of these to one, so something else
+    /// answered: the server isn't there, or a network lets nothing through.
+    /// About a clip, 404 is its own word: it has no such question.
+    pub fn to_batch(status: u16) -> Self {
+        match status {
+            401 | 403 | 404 | 407 => Self::Full,
+            status => status.into(),
+        }
+    }
 }
 
 impl From<u16> for Said {
