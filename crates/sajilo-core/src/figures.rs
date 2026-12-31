@@ -118,12 +118,13 @@ const WORDS: [&str; 99] = [
     "अन्ठानब्बे",
     "उनान्सय उनन्सय",
 ];
-const SCALES: [(&str, u64); 5] = [
+const SCALES: [(&str, u64); 6] = [
     ("सय", 100),
     ("हजार", 1000),
     ("लाख", 100_000),
     ("करोड", 10_000_000),
     ("अर्ब", 1_000_000_000),
+    ("खर्ब", 100_000_000_000),
 ];
 /// Before a number, these make it another one: "साढे पाँच हजार" is 5,500.
 /// The model reads those right as they are said.
@@ -184,6 +185,10 @@ const ENDINGS: [&str; 17] = [
     "जना",
     "पटक",
 ];
+
+/// Those a listening model writes as words of their own, and which don't
+/// follow "is": "दुई सय छ को".
+const APART: [&str; 4] = ["को", "मा", "देखि", "सम्म"];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Said {
@@ -327,7 +332,9 @@ fn run<'a>(words: &[(usize, &'a str)]) -> Vec<Word<'a>> {
             let next = words.get(at + 1).map(|(_, next)| *next);
             let scale = |word| self::read(word).is_some_and(|next| next.is_scale());
             let after_scale = run.last().is_some_and(Word::is_scale);
-            let counts = !over && next.is_some_and(is_counted) || !read.ending.is_empty();
+            let counts = !over
+                && next.is_some_and(|next| is_counted(next) || APART.contains(&next))
+                || !read.ending.is_empty();
             if !(next.is_some_and(scale) || after_scale && counts) {
                 break;
             }
@@ -473,6 +480,8 @@ mod tests {
             ("छ हजार छ सय छ रुपैयाँ", "६६०६ रुपैयाँ"),
             ("दुई हजार छको", "२००६ को"),
             ("चालीस हजारभन्दा कम", "४०००० भन्दा कम"),
+            ("सन् दुई हजार छ मा", "सन् २००६ मा"),
+            ("दुई खर्ब पाँच अर्ब", "२०५०००००००००"),
             ("एक सय बीस करोड", "१२००००००००"),
             ("जेठ तीस दुई हजार बाह्र मा", "जेठ ३० २०१२ मा"),
             ("फागुन सात दुई हजार असी", "फागुन सात २०८०"),
@@ -519,6 +528,7 @@ mod tests {
     fn six_after_a_number_is_mostly_is() {
         for (said, written) in [
             ("मसँग पाँच सय छ", "मसँग ५०० छ"),
+            ("पाँच सय छ पछि दिन्छु", "५०० छ पछि दिन्छु"),
             ("पाँच सय छ, दिन", "५०० छ, दिन"),
             ("पाँच सय छ दिन्छु", "५०० छ दिन्छु"),
         ] {
