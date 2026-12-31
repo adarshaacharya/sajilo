@@ -189,6 +189,18 @@ cp "$work/piper/COPYING" licenses/piper-GPL-3.0.txt
 cp "$work"/piper/libpiper/lib/onnxruntime-*/LICENSE licenses/onnxruntime.txt
 cp "$work"/piper/libpiper/lib/onnxruntime-*/ThirdPartyNotices.txt licenses/onnxruntime-third-party.txt
 cp "$here"/licenses/* licenses/
+# What is built into those programs, as their own source brings it.
+together() { # <new file> <folder>
+  find "$2" -type f \( -iname 'license*' -o -iname 'copying*' \) ! -name '*.rtf' | LC_ALL=C sort |
+    while read -r text; do
+      printf '\n=== %s ===\n\n' "${text#"$2"/}"
+      cat "$text"
+    done >"$1"
+  [ -s "$1" ]
+}
+together licenses/llama.cpp-third-party.txt "$work/llama.cpp/vendor"
+cat "$work"/llama.cpp/licenses/* >>licenses/llama.cpp-third-party.txt
+together licenses/piper-third-party.txt "$work/piper/libpiper/build"
 cat >licenses/README.txt <<TEXT
 The programs in this folder run Sajilo's assistant on your computer. Each is a
 program of its own that Sajilo starts, with its own licence:

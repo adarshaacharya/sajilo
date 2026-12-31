@@ -30,6 +30,7 @@ apps/desktop/.vite/
 # Rust / Tauri build output and generated schemas
 target/
 apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/libraries.txt
 
 # Local configuration and secrets
 .env

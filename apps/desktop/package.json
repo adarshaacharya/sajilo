@@ -11,7 +11,8 @@
     "lint": "biome check . && bun scripts/check-input-limits.ts",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
-    "test": "bun test test"
+    "test": "bun test test",
+    "notices": "bun scripts/library-notices.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

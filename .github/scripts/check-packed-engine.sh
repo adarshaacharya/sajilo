@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Unpacks every installer under target/ and runs engine/check.sh on the
 # assistant's programs in it: a bundler can leave files out, take away the
-# permission to run them or rewrite where they look for their libraries.
+# permission to run them or rewrite where they look for their libraries. And
+# looks for the notices of what Sajilo is built with.
 #
 #   .github/scripts/check-packed-engine.sh
 set -euo pipefail
@@ -15,6 +16,10 @@ check() { # <installer> <folder it was unpacked into>
   engine=$(find "$2" -type d -name engine -print -quit)
   if [ -z "$engine" ]; then
     echo "::error::$(basename "$1") has no engine folder"
+    exit 1
+  fi
+  if [ -z "$(find "$2" -path '*/licenses/libraries.txt' -size +100k -print -quit)" ]; then
+    echo "::error::$(basename "$1") has no notices of the libraries in it"
     exit 1
   fi
   echo "== $(basename "$1"), $(du -sh "$1" | cut -f1) =="
