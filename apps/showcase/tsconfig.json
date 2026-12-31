@@ -16,5 +16,7 @@
     "skipLibCheck": true,
     "types": ["vite/client", "node"]
   },
+  // Needs the assistant's window, which is not on this branch yet.
+  "exclude": ["src/ask"],
   "include": ["src", "vite.config.ts", "../desktop/src/build-id.d.ts"]
 }

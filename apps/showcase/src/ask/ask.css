@@ -1,0 +1,9 @@
+/* The app's stylesheet, whole; see `../showcase.css`. The page behind the
+ * window shows around its rounded corners, as the desktop does. */
+@import "../../../desktop/src/index.css";
+@source "../../../desktop/src";
+
+html,
+body {
+  background: transparent !important;
+}
