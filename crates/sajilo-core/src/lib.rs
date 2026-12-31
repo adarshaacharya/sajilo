@@ -13,6 +13,7 @@ pub mod error;
 pub mod focus;
 pub mod games;
 pub mod internet;
+pub mod letters;
 pub mod limits;
 pub mod nepal_time;
 pub mod notes;

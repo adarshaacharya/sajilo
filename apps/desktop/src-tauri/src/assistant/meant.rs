@@ -12,7 +12,7 @@ use sajilo_api::assistant::{
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
-use sajilo_core::called::called;
+use sajilo_core::called::titled;
 use sajilo_core::focus::WATER_STEP_ML;
 use sajilo_core::limits::{NOTE, TITLE, clip};
 use sajilo_core::plan_move::{Length, any_called, moved_by, moved_to, plans_called};
@@ -526,7 +526,7 @@ fn pay(service: &str, title: Option<&str>, bills: &[SavedBill]) -> Vec<Assistant
         .filter(|bill| bill.service == service)
         .collect();
     let named = title
-        .map(|title| called(&of_kind, |bill| &bill.due.title, title))
+        .map(|title| titled(&of_kind, |bill| &bill.due.title, title))
         .unwrap_or_default();
     let found = if named.is_empty() {
         of_kind
@@ -630,7 +630,7 @@ fn add_note(
     };
     let found = to
         .as_deref()
-        .map(|name| called(notes, |note| &note.title, name))
+        .map(|name| titled(notes, |note| &note.title, name))
         .unwrap_or_default();
     if found.is_empty() {
         return Ok(vec![add(None, to)]);

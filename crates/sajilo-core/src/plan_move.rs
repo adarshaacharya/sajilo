@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use crate::calendar::nepali_date::NepaliDate;
-use crate::called::called;
+use crate::called::titled;
 use crate::planner::{DayPlan, Recurrence};
 use crate::said_day::months_on;
 
@@ -123,7 +123,7 @@ pub fn any_called<'a>(plans: &'a [DayPlan], title: &str) -> Vec<&'a DayPlan> {
 }
 
 fn named<'a>(plans: impl Iterator<Item = &'a DayPlan>, title: &str) -> Vec<&'a DayPlan> {
-    let mut found = called(plans, |plan| &plan.title, title);
+    let mut found = titled(plans, |plan| &plan.title, title);
     found.sort_by_key(|plan| plan.date);
     found
 }

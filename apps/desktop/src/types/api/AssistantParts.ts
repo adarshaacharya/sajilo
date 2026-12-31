@@ -68,4 +68,9 @@ update: AssistantUpdate | null,
 /**
  * Small updates come by themselves.
  */
-updatesItself: boolean, };
+updatesItself: boolean, 
+/**
+ * Whether the English words of what was heard are shown in English
+ * letters. None where nothing here can do that.
+ */
+englishLetters: boolean | null, };

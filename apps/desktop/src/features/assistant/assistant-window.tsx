@@ -295,6 +295,17 @@ export function AssistantWindow() {
     [show, goOn],
   );
 
+  /** Shows what was `heard` with its English words in English letters, where
+   * the user wants that. The answer never waits for it, and nothing that was
+   * typed meanwhile is lost to it. */
+  const inEnglish = useCallback(async (heard: string) => {
+    const mine = turn.current;
+    const line = await api.assistantInEnglishLetters().catch(() => null);
+    if (!line || mine !== turn.current) return;
+    setRequest((now) => now && { ...now, text: line });
+    setText((now) => (now === heard ? line : now));
+  }, []);
+
   const ask = useCallback(
     async (asked: Request) => {
       const words = asked.text.trim();
@@ -304,6 +315,7 @@ export function AssistantWindow() {
       try {
         const reply = await api.assistantAsk(words);
         if (mine !== turn.current) return;
+        if (asked.spoken) void inEnglish(words);
         goes.current = true;
         if (reply.kind === "act") {
           setMissing(reply.missing);
@@ -321,7 +333,7 @@ export function AssistantWindow() {
         if (mine === turn.current) setStep({ kind: "failed" });
       }
     },
-    [act, begin, look],
+    [act, begin, inEnglish, look],
   );
 
   /** Takes in what each answer of this step finds, then goes on. */

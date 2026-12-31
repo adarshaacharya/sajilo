@@ -1,5 +1,6 @@
 //! Finding what the user saved by the name they give it, typed or spoken.
 
+use crate::letters::same_word;
 use crate::sound::{sound_key, sound_words};
 
 /// Those `asked` is exactly the name of; or else those that have it in their
@@ -41,4 +42,68 @@ pub fn called<'a, T>(
         })
         .find(|found| !found.is_empty())
         .unwrap_or_default()
+}
+
+/// The same for what the user worded: a title is found too when it has an
+/// English word as English writes it and `asked` has it in Nepali letters, or
+/// the other way round. "मिटिङ" is "office मा meeting". Not for names, where a
+/// near thing is another thing.
+pub fn titled<'a, T>(
+    all: impl IntoIterator<Item = &'a T>,
+    title_of: impl Fn(&T) -> &str,
+    asked: &str,
+) -> Vec<&'a T> {
+    let all: Vec<&T> = all.into_iter().collect();
+    let found = called(all.iter().copied(), &title_of, asked);
+    let asked: Vec<&str> = asked.split_whitespace().collect();
+    if !found.is_empty() || asked.is_empty() {
+        return found;
+    }
+    let same = |one: &str, other: &str| {
+        let (key, english) = (sound_key(one), same_word(one, other));
+        english || key.chars().count() > 1 && key == sound_key(other)
+    };
+    all.into_iter()
+        .filter(|each| {
+            let has: Vec<&str> = title_of(each).split_whitespace().collect();
+            asked
+                .iter()
+                .all(|word| has.iter().any(|other| same(word, other)))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAVED: [&str; 5] = [
+        "office मा meeting",
+        "dentist appointment",
+        "Project deadline",
+        "बिजुलीको बिल",
+        "आमालाई फोन",
+    ];
+
+    #[test]
+    fn a_title_is_found_whichever_letters_its_english_words_are_in() {
+        for (asked, title) in [
+            ("मिटिङ", SAVED[0]),
+            ("अफिसको मिटिङ", SAVED[0]),
+            ("डेन्टिस्ट अपोइन्टमेन्ट", SAVED[1]),
+            ("प्रोजेक्टको डेडलाइन", SAVED[2]),
+            ("bijuli ko bill", SAVED[3]),
+            ("phone", SAVED[4]),
+        ] {
+            assert_eq!(titled(&SAVED, |title| title, asked), [&title], "{asked}");
+        }
+        for asked in ["", "डाक्टर", "अफिसको पार्टी", "party"] {
+            assert!(titled(&SAVED, |title| title, asked).is_empty(), "{asked}");
+        }
+    }
+
+    #[test]
+    fn a_name_stays_the_name() {
+        assert!(called(&SAVED, |name| name, "डेडलाइन").is_empty());
+    }
 }

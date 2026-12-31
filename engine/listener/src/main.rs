@@ -10,8 +10,9 @@
 //!
 //! It is given sound on its input, again and again: the number of samples as
 //! four bytes, then each as an `f32`, both little-endian, one channel at 16,000
-//! a second. For each it writes one line of JSON, `{"text":"…"}` or
-//! `{"error":"…"}`. The first line, `{"ready":true}`, comes once the model is
+//! a second. For each it writes one line of JSON, `{"text":"…","words":[…]}`
+//! or `{"error":"…"}`. The words come with how sure the model was of each, from
+//! 0 to 1: `["नमस्ते",0.98]`; there are none for a model that doesn't say. The first line, `{"ready":true}`, comes once the model is
 //! loaded. It ends when its input does, which is also how it notices that
 //! Sajilo is gone.
 //!
@@ -22,7 +23,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use serde_json::{Value, json};
-use transcribe_cpp::{Model, RunOptions, Session};
+use transcribe_cpp::{Model, RunOptions, Session, Transcript};
 
 /// In samples a second.
 const RATE: usize = 16_000;
@@ -110,18 +111,39 @@ impl Listener {
         let mut from = io::stdin().lock();
         while let Some(sound) = next(&mut from)? {
             answer(&match self.words(&sound) {
-                Ok(text) => json!({ "text": text }),
+                Ok(heard) => json!({ "text": heard.text.trim(), "words": sure(&heard) }),
                 Err(error) => json!({ "error": error }),
             })?;
         }
         Ok(())
     }
 
-    fn words(&mut self, sound: &[f32]) -> Result<String, String> {
+    fn words(&mut self, sound: &[f32]) -> Result<Transcript, String> {
         self.session
             .run(sound, &self.options)
-            .map(|heard| heard.text.trim().to_owned())
             .map_err(|error| error.to_string())
+    }
+}
+
+/// Each word, and how sure the model was of the piece of it that it was least
+/// sure of. A word with one wrong letter is a wrong word.
+fn sure(heard: &Transcript) -> Vec<(&str, f32)> {
+    let words: Vec<_> = heard
+        .words
+        .iter()
+        .filter_map(|word| {
+            let first = usize::try_from(word.first_token).ok()?;
+            let many = usize::try_from(word.n_tokens).ok()?;
+            let pieces = heard.tokens.get(first..first + many)?;
+            let least = pieces.iter().map(|piece| piece.p).reduce(f32::min)?;
+            (!pieces.iter().any(|piece| piece.p.is_nan())).then_some((word.text.trim(), least))
+        })
+        .collect();
+    // All of them or none: whoever reads this goes by their order.
+    if words.len() == heard.words.len() {
+        words
+    } else {
+        Vec::new()
     }
 }
 
@@ -148,6 +170,8 @@ fn next(from: &mut impl Read) -> io::Result<Option<Vec<f32>>> {
 
 #[cfg(test)]
 mod tests {
+    use transcribe_cpp::{Token, Word};
+
     use super::*;
 
     #[test]
@@ -161,6 +185,30 @@ mod tests {
         assert_eq!(next(&mut given).unwrap(), Some(vec![0.5, -1.0]));
         assert_eq!(next(&mut given).unwrap(), Some(Vec::new()));
         assert_eq!(next(&mut given).unwrap(), None);
+    }
+
+    #[test]
+    fn a_word_is_as_sure_as_its_least_sure_piece() {
+        let word = |text: &str, first_token, n_tokens| Word {
+            text: text.to_owned(),
+            first_token,
+            n_tokens,
+            ..Word::default()
+        };
+        let piece = |p| Token {
+            p,
+            ..Token::default()
+        };
+        let mut heard = Transcript {
+            words: vec![word("अफिसमा", 0, 2), word("मिटिङ", 2, 1)],
+            tokens: vec![piece(0.9), piece(0.5), piece(1.0)],
+            ..Transcript::default()
+        };
+        assert_eq!(sure(&heard), [("अफिसमा", 0.5), ("मिटिङ", 1.0)]);
+        heard.tokens[2].p = f32::NAN;
+        assert!(sure(&heard).is_empty(), "a model that doesn't say");
+        heard.tokens.clear();
+        assert!(sure(&heard).is_empty());
     }
 
     #[test]

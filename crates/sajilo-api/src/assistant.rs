@@ -207,6 +207,9 @@ dto! {
         pub update: Option<AssistantUpdate>,
         /// Small updates come by themselves.
         pub updates_itself: bool,
+        /// Whether the English words of what was heard are shown in English
+        /// letters. None where nothing here can do that.
+        pub english_letters: Option<bool>,
     }
 
     /// What is still to be downloaded for each thing to ask for, in megabytes.

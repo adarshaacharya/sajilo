@@ -116,12 +116,40 @@ fn one_that_does_not_start_says_so() {
 
     let nowhere = server::llama(
         "/no/such/program".into(),
-        "/no/such/model".into(),
-        None,
+        &Files {
+            model: "/no/such/model".into(),
+            ..Files::default()
+        },
         None,
     );
     let model = Model::new(nowhere, PATIENCE, ANSWERING).unwrap();
     assert!(ask(&model).unwrap_err().contains("couldn't be started"));
+}
+
+/// Without the letters it is started as ever: each list keeps its room, and
+/// nothing else changes how the model answers.
+#[test]
+fn writing_english_letters_has_a_place_beside_the_lists() {
+    let mut files = Files {
+        model: "model".into(),
+        trained: Some("trained".into()),
+        ..Files::default()
+    };
+    let started = |files: &Files| -> String {
+        let command = server::llama("server".into(), files, None)(1, "key");
+        let args: Vec<_> = command
+            .get_args()
+            .map(|arg| arg.to_string_lossy())
+            .collect();
+        args.join(" ")
+    };
+    let before = started(&files);
+    assert!(before.contains("-c 16384 -np 2 "), "{before}");
+    assert!(before.ends_with("--lora trained"), "{before}");
+    files.letters = Some("letters".into());
+    let with = started(&files);
+    assert!(with.contains("-c 24576 -np 3 "), "{with}");
+    assert!(with.ends_with("--lora trained --lora letters"), "{with}");
 }
 
 #[test]
@@ -168,13 +196,8 @@ fn tried(new: &'static str, old: Option<&'static str>, stop: super::Stop) -> Tri
             quiet: Duration::from_secs(60),
         };
         let words = Words::built_in().unwrap();
-        Brain::new(
-            program(how, &folder()),
-            words,
-            patience,
-            Duration::from_secs(2),
-        )
-        .unwrap()
+        let asker = Asker::new(words, false, Duration::from_secs(2)).unwrap();
+        Brain::new(program(how, &folder()), asker, patience)
     };
     let new = brain(new);
     let tried = better(&new, old.map(brain), stop);

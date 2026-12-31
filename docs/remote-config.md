@@ -370,6 +370,7 @@ which files make a release, their hashes, and where they are.
    |---|---|
    | `model` | The model itself. Every release has one |
    | `trained` | What our training changed, as a file of its own, so that the next release is small |
+   | `letters` | With `trained`: goes in its place to write the English words of what was said in English letters. The user switches that on in Settings, and the switch is only there when the release has this file |
    | `words` | The instructions and actions it was trained with, `{"instructions": "…", "tools": […]}`. Without it, those built into Sajilo |
    | `names` | For `hears`: names it may hear, one a line |
    | `settings` | For the voices: the `.json` beside the model |

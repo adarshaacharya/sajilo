@@ -17,6 +17,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use super::asking::Shown;
+use crate::assistant::parts::Files;
 use crate::assistant::programs;
 
 type Result<T> = std::result::Result<T, String>;
@@ -57,29 +59,38 @@ struct Running {
     last_used: Instant,
 }
 
-/// llama.cpp's server. Each list of actions has a slot of its own, hence two;
-/// see [`super::asking::Shown`]. What our training changed in the model can be
-/// in it already, or a file of its own that is put on top. `lists` is a folder
-/// for what it made of the lists; see [`super::lists`].
-pub fn llama(
-    program: PathBuf,
-    model: PathBuf,
-    trained: Option<PathBuf>,
-    lists: Option<PathBuf>,
-) -> Start {
+/// What a slot has room for, in word pieces: the longer list and a request.
+const ROOM: usize = 8192;
+
+/// llama.cpp's server. Each list of actions has a slot of its own, and so has
+/// writing English words in English letters where that is wanted; see
+/// [`super::asking::Shown`]. What our training changed
+/// in the model can be in it already, or a file of its own that is put on top.
+/// `lists` is a folder for what it made of the lists; see [`super::lists`].
+pub fn llama(program: PathBuf, files: &Files, lists: Option<PathBuf>) -> Start {
+    let Files {
+        model,
+        trained,
+        letters,
+        ..
+    } = files.clone();
+    let slots = Shown::LISTS + usize::from(letters.is_some());
     Box::new(move |port, key| {
         let mut command = Command::new(&program);
         command
             .arg("-m")
             .arg(&model)
-            .args(["-ngl", "99", "-c", "16384", "-np", "2"])
+            .args(["-ngl", "99", "-c", &(slots * ROOM).to_string()])
+            .args(["-np", &slots.to_string()])
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["--no-webui", "--jinja", "--reasoning", "off"])
             .args(["--cache-ram", "0"])
             // Not an argument: every program can read those.
             .env("LLAMA_API_KEY", key);
-        if let Some(trained) = &trained {
-            command.arg("--lora").arg(trained);
+        // In the order of the numbers in `asking`, which says with each which
+        // of them a request is for.
+        for top in trained.iter().chain(&letters) {
+            command.arg("--lora").arg(top);
         }
         if let Some(lists) = &lists {
             // As the folder it is started in: on Windows it doesn't find one

@@ -17,11 +17,13 @@ use sajilo_api::assistant::{
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::nepali_date_from;
+use sajilo_core::letters::{Word, Written};
 use sajilo_core::numerals::to_devanagari_digits;
 use sajilo_core::planner::{DayPlan, PlanTime, Reminder};
 use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Emitter, Manager, Theme, WebviewWindow, Wry};
 
+use crate::assistant::english::{self, Spoken};
 use crate::assistant::gate::Gate;
 use crate::assistant::meant::{Meant, Saved, SavedBill, Understood};
 use crate::assistant::microphone::{self, Access};
@@ -72,6 +74,8 @@ static STEPS: Mutex<Option<(u64, Steps)>> = Mutex::new(None);
 /// How to take back the changes one request made, while that is still offered:
 /// each by a number of its own.
 static UNDO: Mutex<Vec<(u32, Undo)>> = Mutex::new(Vec::new());
+/// The last spoken request, until another is asked.
+static SPOKEN: Mutex<Option<Arc<Spoken>>> = Mutex::new(None);
 /// Counts the changes.
 static CHANGED: AtomicU32 = AtomicU32::new(0);
 /// Whether the window holds something that a click elsewhere mustn't lose; see
@@ -260,6 +264,15 @@ pub async fn assistant_updates_itself(itself: bool) -> Result<()> {
     with_parts(move |parts| parts.update_itself(itself)).await
 }
 
+/// Whether English words are shown in English letters.
+#[tauri::command]
+pub async fn assistant_english_letters(english: bool) -> Result<()> {
+    with_parts(move |parts| parts.write_english_letters(english)).await?;
+    // The model is started in another way for it, which takes a while.
+    tauri::async_runtime::spawn_blocking(|| engine().map(Engine::wake));
+    Ok(())
+}
+
 /// Answers in this voice from now on.
 #[tauri::command]
 pub async fn assistant_voice(voice: AssistantPart) -> Result<()> {
@@ -420,6 +433,8 @@ pub async fn assistant_listen(microphone: Channel<AssistantMicrophone>) -> Resul
     drop(listening);
     let heard: Heard = heard?;
     if let AssistantHeard::Words { text } = &heard.came_to {
+        *SPOKEN.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some(Arc::new(Spoken::new(text, heard.words)));
         ask_sharing::heard(text, heard.sound);
     }
     Ok(heard.came_to)
@@ -459,6 +474,7 @@ pub async fn assistant_ask(app: AppHandle<Wry>, request: String) -> Result<Assis
     }
     withdraw();
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
+    let request = as_heard(request);
     let window = app.clone();
     let reply = off_main(move || {
         let (engine, mut saved) = (engine().ok_or(NO_ENGINE)?, Now::look(&app)?);
@@ -507,6 +523,41 @@ pub async fn assistant_next(
     };
     offer(&window, turn, &reply, steps);
     Ok(Some(reply))
+}
+
+/// `request` as it was heard, when it is the last one spoken. Any other ends
+/// that one.
+fn as_heard(request: String) -> String {
+    let mut spoken = SPOKEN.lock().unwrap_or_else(PoisonError::into_inner);
+    let heard = spoken
+        .as_ref()
+        .and_then(|spoken| spoken.heard_as(&request).map(str::to_owned));
+    heard.unwrap_or_else(|| {
+        *spoken = None;
+        request
+    })
+}
+
+/// The request on screen with its English words in English letters. `None`
+/// when it is to stay as it is, as every typed one is.
+#[tauri::command]
+pub async fn assistant_in_english_letters() -> Result<Option<String>> {
+    off_main(|| {
+        let spoken = SPOKEN
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        Ok(spoken.and_then(|spoken| {
+            spoken
+                .written(in_english_letters)
+                .map(|written| written.line().to_owned())
+        }))
+    })
+    .await
+}
+
+fn in_english_letters(text: &str, heard: &[Word]) -> Option<Written> {
+    engine()?.in_english_letters(text, heard)
 }
 
 async fn off_main<T: Send + 'static>(
@@ -603,6 +654,20 @@ impl Now {
                     let price = price_alerts::price_now(app, &alert.item);
                     tokio::time::timeout(PRICE_WAIT, price).await.ok().flatten()
                 });
+            }
+        }
+        // Now and not once it is shown: nobody should say yes to words that
+        // change under their hand.
+        if english::has_own_words(&mut reply) {
+            let spoken = SPOKEN
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone();
+            if let Some(written) = spoken
+                .as_ref()
+                .and_then(|spoken| spoken.written(in_english_letters))
+            {
+                english::put_into(&mut reply, written);
             }
         }
         reply
@@ -907,6 +972,7 @@ fn withdraw() {
 #[tauri::command]
 pub fn assistant_hide(app: AppHandle<Wry>) {
     withdraw();
+    *SPOKEN.lock().unwrap_or_else(PoisonError::into_inner) = None;
     ASKED.fetch_add(1, Ordering::SeqCst);
     end_listening(End::Cancel);
     put_away(&app);

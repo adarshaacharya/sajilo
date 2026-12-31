@@ -16,7 +16,8 @@
 //! ```
 //!
 //! With `SAJILO_ASSISTANT_TRAINED` too, that file is put on top of the model,
-//! as in a release that has them apart.
+//! as in a release that has them apart, and with `SAJILO_ASSISTANT_LETTERS`
+//! English words are shown in English letters; see [`super::english`].
 
 mod asking;
 mod changes;
@@ -43,6 +44,7 @@ use std::time::Duration;
 use asking::{Asker, Said, Shown, Trouble, Words};
 use lists::Lists;
 use sajilo_api::assistant::AssistantPart;
+use sajilo_core::letters::{self, Word, Written};
 use server::{Patience, Server, Start};
 
 #[cfg(feature = "speech")]
@@ -55,6 +57,9 @@ use super::{Engine, Request, Result, Speaking};
 /// A slow computer reads the list of actions, the first time, in well under
 /// this; an answer after that takes a second or so.
 const ANSWERING: Duration = Duration::from_secs(90);
+/// How long the words on screen wait to be written in English letters. A
+/// graphics card needs a fifth of a second.
+const LETTERS: Duration = Duration::from_secs(3);
 const PATIENCE: Patience = Patience {
     starting: Duration::from_secs(120),
     quiet: Duration::from_secs(5 * 60),
@@ -87,25 +92,25 @@ struct Brain {
     /// How many questions were asked and answered, together: odd while the
     /// model has one before it.
     asked: AtomicUsize,
+    /// It can write English words in English letters.
+    letters: bool,
 }
 
 impl Brain {
-    fn new(start: Start, words: Words, patience: Patience, answering: Duration) -> Result<Self> {
-        Ok(Self {
+    fn new(start: Start, asker: Asker, patience: Patience) -> Self {
+        Self {
             server: Arc::new(Server::new(start, patience)),
-            asker: Arc::new(Asker::new(words, answering)?),
+            asker: Arc::new(asker),
             lists: Lists::not_kept(),
             asked: AtomicUsize::new(0),
-        })
+            letters: false,
+        }
     }
 
     /// llama.cpp's server with this model, which keeps what it made of the
     /// lists of actions in `folder`.
     fn llama(program: &Path, files: &Files, words: Words, folder: PathBuf) -> Result<Self> {
-        let start = |lists| {
-            let (program, model) = (program.to_owned(), files.model.clone());
-            server::llama(program, model, files.trained.clone(), lists)
-        };
+        let start = |lists| server::llama(program.to_owned(), files, lists);
         let lists = Lists::kept_in(
             folder,
             &start(None)(0, ""),
@@ -115,7 +120,12 @@ impl Brain {
         let start = start(lists.folder().map(Path::to_owned));
         Ok(Self {
             lists,
-            ..Self::new(start, words, PATIENCE, ANSWERING)?
+            letters: files.letters.is_some(),
+            ..Self::new(
+                start,
+                Asker::new(words, files.letters.is_some(), ANSWERING)?,
+                PATIENCE,
+            )
         })
     }
 
@@ -178,6 +188,20 @@ impl Brain {
                 }
             }
         }
+    }
+
+    /// See [`Engine::in_english_letters`]. Not worth more than a moment, and
+    /// what was heard can be read as it is, so whatever goes wrong is let be.
+    fn in_english_letters(&self, text: &str, heard: &[Word]) -> Option<Written> {
+        let sentence = self.letters.then(|| letters::to_ask(text, heard))??;
+        self.asked.fetch_add(1, Ordering::SeqCst);
+        let reply = self.server.address().and_then(|at| {
+            self.asker
+                .in_english_letters(LETTERS, &at, &sentence)
+                .map_err(|trouble| trouble.to_string())
+        });
+        self.asked.fetch_add(1, Ordering::SeqCst);
+        letters::checked(text, heard, &reply.ok()?)
     }
 
     /// Whether it answers, and rightly. `Later` says that it didn't answer at
@@ -267,9 +291,12 @@ impl Model {
     #[cfg(debug_assertions)]
     fn from_env(program: PathBuf, model: PathBuf) -> Option<Self> {
         let full = |path: PathBuf| std::path::absolute(&path).unwrap_or(path);
+        let named = |name| std::env::var_os(name).map(|file| full(file.into()));
         let files = Files {
             model: full(model),
-            trained: std::env::var_os("SAJILO_ASSISTANT_TRAINED").map(|file| full(file.into())),
+            trained: named("SAJILO_ASSISTANT_TRAINED"),
+            letters: named("SAJILO_ASSISTANT_TRAINED")
+                .and_then(|_| named("SAJILO_ASSISTANT_LETTERS")),
             ..Files::default()
         };
         let folder = std::env::temp_dir().join("sajilo-assistant-lists");
@@ -284,7 +311,8 @@ impl Model {
 
     #[cfg(test)]
     fn new(start: Start, patience: Patience, answering: Duration) -> Result<Self> {
-        Brain::new(start, Words::built_in()?, patience, answering).map(Self::with)
+        let asker = Asker::new(Words::built_in()?, false, answering)?;
+        Ok(Self::with(Brain::new(start, asker, patience)))
     }
 
     #[cfg(debug_assertions)]
@@ -379,6 +407,10 @@ impl Engine for Model {
 
     fn go_on(&self, request: &Request, done: &[Step]) -> Result<Reading> {
         reading::what_is_left(request, done, || self.ask(request.text, done, Shown::All))
+    }
+
+    fn in_english_letters(&self, text: &str, heard: &[Word]) -> Option<Written> {
+        self.brain().ok()?.in_english_letters(text, heard)
     }
 
     fn wake(&self) {

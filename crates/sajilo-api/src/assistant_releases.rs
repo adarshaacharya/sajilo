@@ -34,6 +34,9 @@ pub enum FileRole {
     /// What our training changed in it, kept apart so that a new training is
     /// a small download.
     Trained,
+    /// Goes in the place of `Trained` for one other job: writing the English
+    /// words of what was heard in English letters.
+    Letters,
     /// The instructions and actions this model was trained with. Without it,
     /// the ones built into Sajilo are used.
     Words,
@@ -103,6 +106,10 @@ impl Release {
         }
         if self.file(FileRole::Model).is_none() {
             return Err(format!("{field} has no model"));
+        }
+        // It would be put on top of what is already in the model.
+        if self.file(FileRole::Letters).is_some() && self.file(FileRole::Trained).is_none() {
+            return Err(format!("{field} has letters and nothing trained"));
         }
         for (index, file) in self.files.iter().enumerate() {
             let field = format!("{field}.files[{index}]");
@@ -289,6 +296,12 @@ mod tests {
         assert!(with(&|release| release["files"][0]["role"] = json!("trained")).is_err());
         assert!(with(&|release| release["minApp"] = json!("soon")).is_err());
         assert!(with(&|release| release["version"] = json!("")).is_err());
+        let letters = |first: &str| {
+            let files = [file("model", 'a'), file(first, 'b'), file("letters", 'c')];
+            pack(json!([{ "version": "1", "files": files }]))
+        };
+        assert!(letters("trained").is_ok());
+        assert!(letters("words").is_err(), "nothing trained to stand in for");
         let twice = json!([{ "version": "1", "files": [file("model", 'a'), file("model", 'b')] }]);
         assert!(pack(twice).is_err());
     }

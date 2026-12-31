@@ -25,7 +25,7 @@ export function AssistantSettings() {
   const build = useAssistant()?.build;
   const [removing, setRemoving] = useState<Removing | null>(null);
   if (!control) return null;
-  const { have, first } = control.parts;
+  const { have, first, englishLetters: english } = control.parts;
   const types = have.includes("understands");
   const meets = first || !types;
   const coming = isComing(control.parts);
@@ -47,6 +47,16 @@ export function AssistantSettings() {
             wayland={t("settings.ask-wayland")}
           />
         </SettingsSection>
+      )}
+      {!meets && english !== null && (
+        <div className="surface-card p-2.5">
+          <Toggle
+            label={t("assistant.english-letters")}
+            note={t("assistant.english-letters-hint")}
+            checked={english}
+            onChange={(wanted) => void api.assistantEnglishLetters(wanted).catch(() => {})}
+          />
+        </div>
       )}
       {!coming && <UpdateCard control={control} />}
       {have.length > 0 && <Downloads control={control} onRemove={setRemoving} />}

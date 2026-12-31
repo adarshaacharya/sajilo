@@ -31,6 +31,7 @@ use std::time::{Duration, Instant};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
 use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone, AssistantPart};
+use sajilo_core::letters::Word;
 use serde::Deserialize;
 
 use super::spoken::{Sofar, Spoken, Sure};
@@ -47,7 +48,7 @@ const SHOW: Duration = Duration::from_millis(80);
 const AGAIN: Duration = Duration::from_millis(400);
 /// People press Send on their last word, and the microphone is a moment
 /// behind: how much longer it listens after that.
-const LAST_WORD: Duration = Duration::from_millis(200);
+const LAST_WORD: Duration = Duration::from_millis(300);
 /// To read the model. The first time on a Mac it builds what the graphics card
 /// runs, which takes about 20 seconds.
 const LOADING: Duration = Duration::from_secs(90);
@@ -142,15 +143,17 @@ impl Ears {
             match said.recv() {
                 Ok(Said::SoFar(sound)) => {
                     // Not worth a word when it fails: all of it still comes.
-                    if let Ok(AssistantHeard::Words { text }) = listener.words(&sound)
+                    if let Ok((AssistantHeard::Words { text }, _)) = listener.words(&sound)
                         && let Some(text) = sure.hear(&text)
                     {
                         let _ = words.send(text.to_owned());
                     }
                 }
                 Ok(Said::All(sound)) => {
+                    let (came_to, words) = listener.words(&sound)?;
                     return Ok(Heard {
-                        came_to: listener.words(&sound)?,
+                        came_to,
+                        words,
                         sound: Some(sound),
                     });
                 }
@@ -173,6 +176,9 @@ struct Answer {
     #[serde(default)]
     ready: bool,
     text: Option<String>,
+    /// Each word, and how sure it is of it, from 0 to 1.
+    #[serde(default)]
+    words: Vec<(String, f64)>,
     error: Option<String>,
 }
 
@@ -228,17 +234,21 @@ impl Listener {
         }
     }
 
-    fn words(&mut self, sound: &[f32]) -> Result<AssistantHeard> {
+    fn words(&mut self, sound: &[f32]) -> Result<(AssistantHeard, Vec<Word>)> {
         self.give(sound)
             .map_err(|_| "The listening program stopped working.")?;
-        let text = self.answer(HEARING)?.text.unwrap_or_default();
-        Ok(if text.chars().any(char::is_alphanumeric) {
-            AssistantHeard::Words {
-                text: text.trim().to_owned(),
-            }
-        } else {
-            AssistantHeard::Nothing
-        })
+        let answer = self.answer(HEARING)?;
+        let text = answer.text.unwrap_or_default();
+        if !text.chars().any(char::is_alphanumeric) {
+            return Ok((AssistantHeard::Nothing, Vec::new()));
+        }
+        let words = answer
+            .words
+            .into_iter()
+            .map(|(text, sure)| Word { text, sure })
+            .collect();
+        let text = text.trim().to_owned();
+        Ok((AssistantHeard::Words { text }, words))
     }
 
     fn give(&mut self, sound: &[f32]) -> std::io::Result<()> {
@@ -405,7 +415,7 @@ mod tests {
         let mut listener = listener(
             r#"echo '{"ready":true}'
             bytes=$(head -c 12 | wc -c)
-            echo "{\"text\":\" $* $((bytes)) \"}"
+            echo "{\"text\":\" $* $((bytes)) \",\"words\":[[\"names\",0.5]]}"
             head -c 4 >/dev/null
             echo '{"text":" . "}'
             head -c 4 >/dev/null
@@ -415,8 +425,15 @@ mod tests {
         let words = AssistantHeard::Words {
             text: "speech.gguf names.txt 12".to_owned(),
         };
-        assert_eq!(listener.words(&[0.5, -0.5]), Ok(words));
-        assert_eq!(listener.words(&[]), Ok(AssistantHeard::Nothing));
+        let sure = vec![Word {
+            text: "names".to_owned(),
+            sure: 0.5,
+        }];
+        assert_eq!(listener.words(&[0.5, -0.5]), Ok((words, sure)));
+        assert_eq!(
+            listener.words(&[]),
+            Ok((AssistantHeard::Nothing, Vec::new()))
+        );
         assert_eq!(listener.words(&[]), Err("too loud".to_owned()));
         // It has ended by now, as after a crash.
         assert!(listener.words(&vec![0.5; 100_000]).is_err());

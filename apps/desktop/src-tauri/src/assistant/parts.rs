@@ -116,6 +116,8 @@ pub enum Tried {
 pub struct Files {
     pub model: PathBuf,
     pub trained: Option<PathBuf>,
+    /// Only while the user wants what it does.
+    pub letters: Option<PathBuf>,
     pub words: Option<PathBuf>,
     pub names: Option<PathBuf>,
     pub settings: Option<PathBuf>,
@@ -147,6 +149,8 @@ struct Note {
     hidden: Vec<Release>,
     /// Small updates wait for a press too.
     updates_by_hand: bool,
+    /// English words are shown in English letters.
+    english_letters: bool,
 }
 
 impl Note {
@@ -331,7 +335,8 @@ impl Parts {
     /// The files of a part that is here.
     pub fn files(&self, part: AssistantPart) -> Option<Files> {
         let now = lock(&self.now);
-        now.note.here.get(&part).map(|one| self.files_of(one))
+        let release = now.note.here.get(&part)?;
+        Some(self.files_of(release, now.note.english_letters))
     }
 
     /// The files of the voice answers are spoken in, if it is here.
@@ -340,7 +345,7 @@ impl Parts {
         self.files(voice)
     }
 
-    fn files_of(&self, release: &Release) -> Files {
+    fn files_of(&self, release: &Release, english_letters: bool) -> Files {
         let at = |role| {
             release
                 .file(role)
@@ -349,6 +354,7 @@ impl Parts {
         Files {
             model: at(FileRole::Model).unwrap_or_default(),
             trained: at(FileRole::Trained),
+            letters: at(FileRole::Letters).filter(|_| english_letters),
             words: at(FileRole::Words),
             names: at(FileRole::Names),
             settings: at(FileRole::Settings),
@@ -470,6 +476,12 @@ impl Parts {
             version: note.here.get(&Understands).map(|one| one.version.clone()),
             update: self.update_shown(now),
             updates_itself: !note.updates_by_hand,
+            english_letters: note
+                .here
+                .get(&Understands)
+                .filter(|_| note.here.contains_key(&Hears))
+                .and_then(|release| release.file(FileRole::Letters))
+                .map(|_| note.english_letters),
             have,
         }
     }
@@ -987,6 +999,11 @@ impl Parts {
         Ok(())
     }
 
+    /// Whether English words are shown in English letters.
+    pub fn write_english_letters(&self, english: bool) -> Result<()> {
+        self.note(|note| note.english_letters = english)
+    }
+
     /// For whoever holds `files`.
     fn run_updates(&self) {
         let stop = Arc::clone(&lock(&self.now).stop_update);
@@ -1074,7 +1091,8 @@ impl Parts {
         }
         updating(true, false);
         self.tell();
-        let tried = (self.try_out)(part, &self.files_of(&release));
+        let letters = lock(&self.now).note.english_letters;
+        let tried = (self.try_out)(part, &self.files_of(&release, letters));
         if stop.load(Ordering::SeqCst) {
             return false;
         }
@@ -1666,6 +1684,37 @@ mod tests {
         again.run_updates();
         assert_eq!(version(&again.state()), "2.0");
         assert!(lock(&again.now).note.asked.is_empty());
+    }
+
+    #[test]
+    fn english_letters_are_offered_where_they_can_be_and_off_at_first() {
+        let it = Updates::new();
+        let hears = |note: &mut Note| {
+            note.here.insert(Hears, first());
+        };
+        it.parts.note(hears).unwrap();
+        assert_eq!(it.parts.state().english_letters, None, "not in 1.0");
+        let mut release = second();
+        release.files.push(ReleaseFile {
+            role: FileRole::Letters,
+            sha256: "letters".to_owned(),
+            size: 48 * MB,
+            urls: Vec::new(),
+        });
+        let state = it.offer(release, true);
+        assert_eq!(state.english_letters, Some(false));
+        let letters = || it.parts.files(Understands).unwrap().letters;
+        assert_eq!(letters(), None);
+        it.parts.write_english_letters(true).unwrap();
+        assert_eq!(it.parts.state().english_letters, Some(true));
+        assert_eq!(letters(), Some(it.folder.0.join("letters")));
+        // Nothing is spoken, so there is nothing to write.
+        it.parts
+            .note(|note| {
+                note.here.remove(&Hears);
+            })
+            .unwrap();
+        assert_eq!(it.parts.state().english_letters, None);
     }
 
     #[test]

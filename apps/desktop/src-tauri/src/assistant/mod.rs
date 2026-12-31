@@ -17,6 +17,7 @@
 #[cfg(feature = "speech")]
 pub mod clip;
 pub mod deeds;
+pub mod english;
 pub mod gate;
 pub mod meant;
 pub mod microphone;
@@ -36,6 +37,7 @@ use std::time::Duration;
 
 use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone, AssistantPart};
 use sajilo_core::NepaliDate;
+use sajilo_core::letters::{Word, Written};
 use sajilo_core::planner::{DayPlan, PlanTime};
 
 use parts::{Files, Tried};
@@ -81,6 +83,14 @@ pub trait Engine: Send + Sync {
 
     /// Sajilo is closing: let go of everything.
     fn rest(&self) {}
+
+    /// The English words of a spoken request in English letters, where the
+    /// user wants that and there are any. Takes a moment: called off the main
+    /// thread.
+    fn in_english_letters(&self, text: &str, heard: &[Word]) -> Option<Written> {
+        let _ = (text, heard);
+        None
+    }
 
     /// How it takes a spoken request, if it can.
     fn hearing(&self) -> Option<&dyn Hearing> {
@@ -131,6 +141,8 @@ pub trait Hearing: Send + Sync {
 #[derive(Debug)]
 pub struct Heard {
     pub came_to: AssistantHeard,
+    /// The words, each with how sure the listening model was of it.
+    pub words: Vec<Word>,
     /// The voice, 16,000 samples a second. Only ever in memory, and let go of
     /// at once unless the question may be shared; see [`sharing`].
     pub sound: Option<Vec<f32>>,
@@ -140,6 +152,7 @@ impl From<AssistantHeard> for Heard {
     fn from(came_to: AssistantHeard) -> Self {
         Self {
             came_to,
+            words: Vec::new(),
             sound: None,
         }
     }

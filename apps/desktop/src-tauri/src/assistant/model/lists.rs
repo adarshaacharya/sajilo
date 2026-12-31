@@ -214,7 +214,7 @@ mod tests {
     }
 
     fn asker() -> Asker {
-        Asker::new(Words::built_in().unwrap(), Duration::from_secs(5)).unwrap()
+        Asker::new(Words::built_in().unwrap(), false, Duration::from_secs(5)).unwrap()
     }
 
     fn paths(asked: &Mutex<Vec<Asked>>) -> Vec<String> {

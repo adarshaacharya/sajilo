@@ -2301,6 +2301,8 @@
   "assistant.update-stop": "Stop",
   "assistant.updates-itself": "Get better versions by itself",
   "assistant.updates-itself-hint": "On Wi-Fi. A large one asks you first.",
+  "assistant.english-letters": "English words in English letters",
+  "assistant.english-letters-hint": "When you speak: “office मा meeting”, not “अफिसमा मिटिङ”. It misses some words, and can change a Nepali one by mistake.",
   "assistant.keep": "Keep",
   "assistant.remove-all-ask": "Remove everything?",
   "assistant.remove-all-body": "Sajilo stops answering questions. Your notes and plans stay.",

@@ -487,6 +487,8 @@ pub fn run() {
             commands::assistant::assistant_update_stop,
             commands::assistant::assistant_update_hide,
             commands::assistant::assistant_updates_itself,
+            commands::assistant::assistant_english_letters,
+            commands::assistant::assistant_in_english_letters,
             commands::assistant::assistant_voice,
             commands::assistant::assistant_decline,
             commands::assistant::assistant_met,

@@ -19,6 +19,7 @@ use rig::providers::llamacpp::extension::LlamaCppOptions;
 use rig::providers::openai::OpenAIConfig;
 use rig::providers::openai::wire::{BodyRewrite, Chat, Dialect, LLAMACPP};
 use rig::rig_reqwest::{ReqwestClient, reqwest};
+use sajilo_core::letters::Reply;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::runtime::Runtime;
@@ -30,6 +31,13 @@ use crate::assistant::steps::{Call, Step};
 /// `data/assistant/README.md`.
 const INSTRUCTIONS: &str = include_str!("../../../../../../data/assistant/instructions.txt");
 pub const TOOLS: &str = include_str!("../../../../../../data/assistant/tools.json");
+/// What [`LETTERS`] was trained on, around the sentence. Not through the
+/// server's chat format, which adds things that the training never had.
+const WRITE_AGAIN: [&str; 2] = [
+    "<|turn>system\nWrite the sentence again. English words in English letters, \
+     everything else exactly as it is.<turn|>\n<|turn>user\n",
+    "<turn|>\n<|turn>model\n",
+];
 /// Far more than any answer needs. It only ends a reply that never would.
 const MOST_WORD_PIECES: u64 = 500;
 
@@ -163,7 +171,14 @@ impl Words {
     }
 }
 
+/// The files the server was given to put on top of the model, by their numbers
+/// there. With both, it puts both on unless a request says which.
+const TRAINED: usize = 0;
+const LETTERS: usize = 1;
+
 pub struct Asker {
+    /// The server has [`LETTERS`] too.
+    letters: bool,
     runtime: Runtime,
     http: reqwest::Client,
     instructions: String,
@@ -173,10 +188,11 @@ pub struct Asker {
 
 impl Asker {
     /// `patience` is how long an answer may take.
-    pub fn new(words: Words, patience: Duration) -> Result<Self, String> {
+    pub fn new(words: Words, letters: bool, patience: Duration) -> Result<Self, String> {
         // An error means that it was said already.
         let _ = rustls::crypto::ring::default_provider().install_default();
         Ok(Self {
+            letters,
             runtime: tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
@@ -246,6 +262,11 @@ impl Asker {
             .temperature(0.0)
             .max_tokens(MOST_WORD_PIECES)
             .provider_option(LlamaCppOptions::new().id_slot(i32::from(shown.list())));
+        let question = if self.letters {
+            question.additional_params(json!({ "lora": only(TRAINED) }))
+        } else {
+            question
+        };
         let question = match shown {
             Shown::AllAndOneIsRight => question.tool_choice(ToolChoice::Required),
             Shown::AllAndHowSure => {
@@ -303,13 +324,64 @@ impl Asker {
         )
     }
 
+    /// `sentence` once more, with its English words in English letters. Only
+    /// with [`LETTERS`], which was trained on nothing but this, and only words
+    /// from [`sajilo_core::letters::to_ask`]: signs in it could end it early.
+    pub fn in_english_letters(
+        &self,
+        patience: Duration,
+        at: &Address,
+        sentence: &str,
+    ) -> Result<Reply, Trouble> {
+        let [before, after] = WRITE_AGAIN;
+        let reply = self.send(
+            at,
+            "/completion",
+            &json!({
+                "prompt": format!("{before}{sentence}{after}"),
+                "n_predict": 40 + 12 * sentence.split(' ').count(),
+                "temperature": 0.0,
+                "top_k": 1,
+                "n_probs": 1,
+                "id_slot": Shown::LISTS,
+                "lora": only(LETTERS),
+            }),
+            patience,
+        )?;
+        Ok(Reply {
+            text: reply["content"].as_str().unwrap_or_default().to_owned(),
+            pieces: reply["completion_probabilities"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|piece| {
+                    let bytes = piece["bytes"].as_array()?.len();
+                    Some((bytes, piece["logprob"].as_f64()?.exp()))
+                })
+                .collect(),
+        })
+    }
+
     /// The shortest request there is.
     pub fn touch(&self, at: &Address, shown: Shown) -> Result<(), Trouble> {
-        let shortest = json!({ "prompt": "a", "n_predict": 1, "id_slot": shown.list() });
+        let mut shortest = json!({ "prompt": "a", "n_predict": 1, "id_slot": shown.list() });
+        if self.letters {
+            shortest["lora"] = only(TRAINED);
+        }
         self.tell(at, "/completion", &shortest)
     }
 
     fn tell(&self, at: &Address, path: &str, what: &Value) -> Result<(), Trouble> {
+        self.send(at, path, what, self.patience).map(drop)
+    }
+
+    fn send(
+        &self,
+        at: &Address,
+        path: &str,
+        what: &Value,
+        patience: Duration,
+    ) -> Result<Value, Trouble> {
         let sent = self
             .http
             .post(format!("{}{path}", at.url))
@@ -317,17 +389,27 @@ impl Asker {
             .header("content-type", "application/json")
             .body(what.to_string())
             .send();
-        let reply = self
+        let answered = async {
+            let reply = sent.await?;
+            let status = reply.status();
+            Ok::<_, reqwest::Error>((status, reply.bytes().await?))
+        };
+        let (status, body) = self
             .runtime
-            .block_on(async { tokio::time::timeout(self.patience, sent).await })
+            .block_on(async { tokio::time::timeout(patience, answered).await })
             .map_err(|_| Trouble::TooLong)?
             .map_err(|error| Trouble::Gone(error.to_string()))?;
-        if reply.status().is_success() {
-            Ok(())
+        if status.is_success() {
+            Ok(serde_json::from_slice(&body).unwrap_or_default())
         } else {
-            Err(Trouble::Refused(reply.status().to_string()))
+            Err(Trouble::Refused(status.to_string()))
         }
     }
+}
+
+/// With this file alone on top of the model.
+fn only(top: usize) -> Value {
+    json!([{ "id": top, "scale": 1.0 }])
 }
 
 /// The request, and after it each reply that named actions with what came of
@@ -369,7 +451,7 @@ mod tests {
     use super::*;
 
     fn asker() -> Asker {
-        Asker::new(Words::built_in().unwrap(), Duration::from_secs(5)).unwrap()
+        Asker::new(Words::built_in().unwrap(), false, Duration::from_secs(5)).unwrap()
     }
 
     fn said(answer: impl Fn() -> Answer + Send + 'static) -> Result<Said, Trouble> {
@@ -474,6 +556,57 @@ mod tests {
         assert_eq!(
             Value::Object(body.clone()),
             json!({ "temperature": 0.0, "max_tokens": 500, "id_slot": 0 })
+        );
+    }
+
+    /// Both files on top at once would be a model nobody trained.
+    #[test]
+    fn with_two_files_on_top_each_question_says_which_it_is_for() {
+        let words = || Words::built_in().unwrap();
+        let both = Asker::new(words(), true, Duration::from_secs(5)).unwrap();
+        let (at, asked) = on_a_thread(|_| word("none"));
+        let sent =
+            |at: usize| -> Value { serde_json::from_str(&asked.lock().unwrap()[at].body).unwrap() };
+        both.ask(&at, "namaste", &[], Shown::AllAndHowSure).unwrap();
+        both.touch(&at, Shown::NothingSaved).unwrap();
+        both.in_english_letters(Duration::from_secs(5), &at, "अफिस")
+            .unwrap();
+        let (trained, letters) = (
+            json!([{ "id": 0, "scale": 1.0 }]),
+            json!([{ "id": 1, "scale": 1.0 }]),
+        );
+        assert_eq!(sent(0)["lora"], trained);
+        assert_eq!(sent(0)["logprobs"], true, "and what was asked before");
+        assert_eq!(sent(1)["lora"], trained);
+        assert_eq!(sent(2)["lora"], letters);
+        assert_eq!(sent(2)["id_slot"], 2, "a place of its own");
+    }
+
+    /// One Nepali letter can be two pieces, so their bytes are what counts.
+    #[test]
+    fn a_sentence_in_english_letters_comes_with_how_sure_each_piece_is() {
+        let (at, asked) = on_a_thread(|_| {
+            let piece = |bytes: &[u8], sure: f64| json!({ "bytes": bytes, "logprob": sure.ln() });
+            let reply = json!({
+                "content": "office म",
+                "completion_probabilities": [
+                    piece(b"office", 1.0),
+                    piece(&[b' ', 0xe0, 0xa4], 0.5),
+                    piece(&[0xae], 1.0),
+                ],
+            });
+            Answer::Http(200, reply.to_string())
+        });
+        let said = asker().in_english_letters(Duration::from_secs(5), &at, "अफिस म");
+        let pieces = vec![(6, 1.0), (3, 0.5), (1, 1.0)];
+        let text = "office म".to_owned();
+        assert_eq!(said, Ok(Reply { text, pieces }));
+
+        let sent: Value = serde_json::from_str(&asked.lock().unwrap()[0].body).unwrap();
+        assert_eq!(
+            sent["prompt"],
+            "<|turn>system\nWrite the sentence again. English words in English letters, \
+             everything else exactly as it is.<turn|>\n<|turn>user\nअफिस म<turn|>\n<|turn>model\n"
         );
     }
 
@@ -646,7 +779,12 @@ mod tests {
             Err(Trouble::Gone(_))
         ));
         let (at, _) = on_a_thread(|_| Answer::Hang);
-        let hurried = Asker::new(Words::built_in().unwrap(), Duration::from_millis(200)).unwrap();
+        let hurried = Asker::new(
+            Words::built_in().unwrap(),
+            false,
+            Duration::from_millis(200),
+        )
+        .unwrap();
         assert_eq!(
             hurried.ask(&at, "namaste", &[], Shown::All),
             Err(Trouble::TooLong)

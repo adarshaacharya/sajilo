@@ -2301,6 +2301,8 @@
   "assistant.update-stop": "रोक्नुहोस्",
   "assistant.updates-itself": "राम्रो संस्करण आफैँ ल्याउने",
   "assistant.updates-itself-hint": "Wi-Fi मा। ठूलो भए पहिले सोध्छ।",
+  "assistant.english-letters": "अङ्ग्रेजी शब्द अङ्ग्रेजी अक्षरमा",
+  "assistant.english-letters-hint": "बोल्दा “अफिसमा मिटिङ” होइन, “office मा meeting”। कुनै शब्द छुट्छ, र कहिलेकाहीँ नेपाली शब्द पनि गल्तीले बदलिन सक्छ।",
   "assistant.keep": "राख्ने",
   "assistant.remove-all-ask": "सबै हटाउने?",
   "assistant.remove-all-body": "Sajilo ले प्रश्नको जवाफ दिन छाड्छ। तपाईंका नोट र योजना रहन्छन्।",

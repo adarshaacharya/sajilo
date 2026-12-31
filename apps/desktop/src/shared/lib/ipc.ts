@@ -974,6 +974,8 @@ export const api = {
   assistantUpdateHide: () => invoke<void>("assistant_update_hide"),
   /** Whether small updates come by themselves. */
   assistantUpdatesItself: (itself: boolean) => invoke<void>("assistant_updates_itself", { itself }),
+  assistantEnglishLetters: (english: boolean) =>
+    invoke<void>("assistant_english_letters", { english }),
   assistantVoice: (voice: AssistantPart) => invoke<void>("assistant_voice", { voice }),
   /** The offer to download it was turned down: it isn't made again. */
   assistantDecline: () => invoke<void>("assistant_decline"),
@@ -995,6 +997,9 @@ export const api = {
   /** Ends it early: keep what was said, or forget it. */
   assistantListenEnd: (keep: boolean) => invoke<void>("assistant_listen_end", { keep }),
   assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),
+  /** The spoken request on screen with its English words in English letters,
+   * or null when it stays as it is. */
+  assistantInEnglishLetters: () => invoke<string | null>("assistant_in_english_letters"),
   /** What comes after the thing on screen, now that this came of it; null when
    * that was all. */
   assistantNext: (results: string[]) =>
