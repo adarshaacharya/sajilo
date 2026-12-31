@@ -12,7 +12,7 @@
 
 use std::time::Instant;
 
-use sajilo_core::letters::{Word, Written};
+use sajilo_core::letters::{HEARD, Word, Written};
 use serde_json::Value;
 
 use super::Model;
@@ -26,7 +26,7 @@ fn write_the_recorded_sentences() {
     // Starts the program, which nobody waits three seconds for.
     let first = vec![Word {
         text: "फोन".to_owned(),
-        sure: 1.0,
+        clear: true,
     }];
     while model.in_english_letters("फोन", &first).is_none() {
         std::thread::sleep(std::time::Duration::from_secs(1));
@@ -41,7 +41,9 @@ fn write_the_recorded_sentences() {
             .enumerate()
             .map(|(at, word)| Word {
                 text: word.to_owned(),
-                sure: case["h"].get(at).map_or(1.0, |sure| sure.as_f64().unwrap()),
+                clear: case["h"]
+                    .get(at)
+                    .is_none_or(|sure| sure.as_f64().unwrap() >= HEARD),
             })
             .collect();
         let asked = Instant::now();

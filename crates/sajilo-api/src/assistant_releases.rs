@@ -62,7 +62,7 @@ pub struct ReleaseFile {
     pub urls: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Release {
     /// What people see, such as `1.1`. Nothing is worked out from it.
@@ -70,6 +70,11 @@ pub struct Release {
     /// The oldest Sajilo that can use it, inclusive.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_app: Option<String>,
+    /// For the listening model: how sure it has to be of a word, from 0 to 1,
+    /// before that is written in English letters. Measured for each model;
+    /// without it, [`sajilo_core::letters::HEARD`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sure_from: Option<f64>,
     pub files: Vec<ReleaseFile>,
 }
 
@@ -106,6 +111,13 @@ impl Release {
             && parse_version(min).is_none()
         {
             return Err(format!("{field}.minApp is not a version"));
+        }
+        // Less sure than that is a guess.
+        if self
+            .sure_from
+            .is_some_and(|sure| !(0.5..=1.0).contains(&sure))
+        {
+            return Err(format!("{field}.sureFrom is not between 0.5 and 1"));
         }
         if self.file(FileRole::Model).is_none() {
             return Err(format!("{field} has no model"));
@@ -146,7 +158,7 @@ impl Release {
 
 /// The releases of each part, the one to use first. After it come older ones,
 /// for a Sajilo that is too old for the first.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AssistantPack {
     pub understands: Vec<Release>,
@@ -307,6 +319,8 @@ mod tests {
         assert!(with(&|release| release["files"][0]["role"] = json!("trained")).is_err());
         assert!(with(&|release| release["minApp"] = json!("soon")).is_err());
         assert!(with(&|release| release["version"] = json!("")).is_err());
+        assert!(with(&|release| release["sureFrom"] = json!(0.9)).is_ok());
+        assert!(with(&|release| release["sureFrom"] = json!(90)).is_err());
         let letters = |first: &str| {
             let files = [file("model", 'a'), file(first, 'b'), file("letters", 'c')];
             pack(json!([{ "version": "1", "files": files }]))

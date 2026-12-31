@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
 use sajilo_api::assistant::{AssistantHeard, AssistantMicrophone, AssistantPart};
-use sajilo_core::letters::Word;
+use sajilo_core::letters::{HEARD, Word};
 use serde::Deserialize;
 
 use super::spoken::{Sofar, Spoken, Sure};
@@ -168,6 +168,8 @@ struct Listener {
     program: Child,
     to: BufWriter<ChildStdin>,
     answers: Receiver<String>,
+    /// From here on it heard a word clearly.
+    sure_from: f64,
 }
 
 /// A line of what the program says.
@@ -176,7 +178,8 @@ struct Answer {
     #[serde(default)]
     ready: bool,
     text: Option<String>,
-    /// Each word, and how sure it is of it, from 0 to 1.
+    /// Each word, and how sure it is of the piece of it that it is least sure
+    /// of, from 0 to 1.
     #[serde(default)]
     words: Vec<(String, f64)>,
     error: Option<String>,
@@ -211,6 +214,7 @@ impl Listener {
             program,
             to: BufWriter::new(to),
             answers,
+            sure_from: files.sure_from.unwrap_or(HEARD),
         };
         if listener.answer(LOADING)?.ready {
             Ok(listener)
@@ -245,7 +249,10 @@ impl Listener {
         let words = answer
             .words
             .into_iter()
-            .map(|(text, sure)| Word { text, sure })
+            .map(|(text, sure)| Word {
+                text,
+                clear: sure >= self.sure_from,
+            })
             .collect();
         let text = text.trim().to_owned();
         Ok((AssistantHeard::Words { text }, words))
@@ -404,6 +411,7 @@ mod tests {
         let files = Files {
             model: "speech.gguf".into(),
             names: Some("names.txt".into()),
+            sure_from: Some(0.6),
             ..Files::default()
         };
         Listener::load(&program, &files)
@@ -415,7 +423,7 @@ mod tests {
         let mut listener = listener(
             r#"echo '{"ready":true}'
             bytes=$(head -c 12 | wc -c)
-            echo "{\"text\":\" $* $((bytes)) \",\"words\":[[\"names\",0.5]]}"
+            echo "{\"text\":\" $* $((bytes)) \",\"words\":[[\"names\",0.5],[\"12\",0.6]]}"
             head -c 4 >/dev/null
             echo '{"text":" . "}'
             head -c 4 >/dev/null
@@ -425,11 +433,11 @@ mod tests {
         let words = AssistantHeard::Words {
             text: "speech.gguf names.txt 12".to_owned(),
         };
-        let sure = vec![Word {
-            text: "names".to_owned(),
-            sure: 0.5,
-        }];
-        assert_eq!(listener.words(&[0.5, -0.5]), Ok((words, sure)));
+        let clear = [("names", false), ("12", true)].map(|(text, clear)| Word {
+            text: text.to_owned(),
+            clear,
+        });
+        assert_eq!(listener.words(&[0.5, -0.5]), Ok((words, clear.to_vec())));
         assert_eq!(
             listener.words(&[]),
             Ok((AssistantHeard::Nothing, Vec::new()))

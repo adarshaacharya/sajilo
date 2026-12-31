@@ -46,9 +46,11 @@ fn words(list: &str) -> impl Iterator<Item = &str> {
         .flat_map(str::split_whitespace)
 }
 
-/// How likely each piece of a word has to be, from 0 to 1: as it was heard,
-/// and as it was written.
-const HEARD: f64 = 0.902;
+/// How sure the listening model has to be of each piece of a word, from 0 to
+/// 1, where its release doesn't say. Every model is sure in its own way, so
+/// this is measured anew for each.
+pub const HEARD: f64 = 0.902;
+/// How likely each piece of a word has to be as it was written.
 const WRITTEN: f64 = 0.5;
 
 /// What attaches to the end of a word, longer ones first.
@@ -124,12 +126,12 @@ const MORE_ENDINGS: [&str; 38] = [
     "नै",
 ];
 
-/// A word as it was heard, and how sure the listening model was of the piece of
-/// it that it was least sure of, from 0 to 1.
-#[derive(Debug, Clone, PartialEq)]
+/// A word as it was heard.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Word {
     pub text: String,
-    pub sure: f64,
+    /// The listening model was sure enough of every piece of it; see [`HEARD`].
+    pub clear: bool,
 }
 
 /// The sentence as the language model wrote it.
@@ -179,10 +181,10 @@ impl Written {
 /// sure the listening model was of it. `None` when no word of it could be
 /// changed whatever the reply is, so there is no need to ask.
 pub fn to_ask(text: &str, heard: &[Word]) -> Option<String> {
-    let words = with_sure(text, heard)?;
+    let words = with_clear(text, heard)?;
     words
         .iter()
-        .any(|(word, sure)| may_change(word, *sure))
+        .any(|(word, clear)| may_change(word, *clear))
         .then(|| {
             let words: Vec<_> = words.into_iter().map(|(word, _)| word).collect();
             words.join(" ")
@@ -209,12 +211,12 @@ pub fn same_word(one: &str, other: &str) -> bool {
 /// What is left of `reply` to the sentence `text` once every word was checked.
 /// `None` when nothing is.
 pub fn checked(text: &str, heard: &[Word], reply: &Reply) -> Option<Written> {
-    let heard = with_sure(text, heard)?;
+    let heard = with_clear(text, heard)?;
     let words: Vec<&str> = heard.iter().map(|(word, _)| word.as_str()).collect();
     let sure = sure_of_english(reply);
     let mut at = 0;
     let mut changed = Vec::with_capacity(words.len());
-    for ((word, sure_heard), english) in heard.iter().zip(english_for(&words, &reply.text)) {
+    for ((word, clear), english) in heard.iter().zip(english_for(&words, &reply.text)) {
         if english.is_empty() || !is_nepali(word) || ENDINGS.contains(&word.as_str()) {
             changed.push(None);
             continue;
@@ -226,7 +228,7 @@ pub fn checked(text: &str, heard: &[Word], reply: &Reply) -> Option<Written> {
             least = least.min(found.map_or(0.0, |n| sure[n].1));
             at = found.map_or(at, |n| n + 1);
         }
-        let holds = may_change(word, *sure_heard)
+        let holds = may_change(word, *clear)
             && least >= WRITTEN
             && english.iter().all(|part| ENGLISH.contains(part.as_str()));
         changed.push(holds.then(|| {
@@ -248,26 +250,26 @@ pub fn checked(text: &str, heard: &[Word], reply: &Reply) -> Option<Written> {
 }
 
 /// Whether the word itself and how it was heard allow a change.
-fn may_change(word: &str, sure: f64) -> bool {
-    is_nepali(word) && !ENDINGS.contains(&word) && sure >= HEARD && !NEPALI.contains(bare(word))
+fn may_change(word: &str, clear: bool) -> bool {
+    clear && is_nepali(word) && !ENDINGS.contains(&word) && !NEPALI.contains(bare(word))
 }
 
-/// The words of `text` with how sure of each the listening model was. `None`
+/// The words of `text` and whether each was heard clearly. `None`
 /// when `heard` isn't the same sentence: then nothing is known of it.
-fn with_sure(text: &str, heard: &[Word]) -> Option<Vec<(String, f64)>> {
-    let sure: Vec<f64> = heard
+fn with_clear(text: &str, heard: &[Word]) -> Option<Vec<(String, bool)>> {
+    let clear: Vec<bool> = heard
         .iter()
         .flat_map(|word| {
             let parts = clean(&word.text)
                 .split(' ')
                 .filter(|w| !w.is_empty())
                 .count();
-            std::iter::repeat_n(word.sure, parts)
+            std::iter::repeat_n(word.clear, parts)
         })
         .collect();
     let text = clean(text);
     let words: Vec<_> = text.split_whitespace().map(str::to_owned).collect();
-    (words.len() == sure.len()).then(|| words.into_iter().zip(sure).collect())
+    (words.len() == clear.len()).then(|| words.into_iter().zip(clear).collect())
 }
 
 fn with_ending(english: &str, ending: &str) -> String {
@@ -710,7 +712,7 @@ mod tests {
     fn sentence(text: &str, reply: &str) -> (Vec<Word>, Reply) {
         let heard = text.split_whitespace().map(|word| Word {
             text: word.to_owned(),
-            sure: 1.0,
+            clear: true,
         });
         let pieces = reply.split_inclusive(' ').map(|piece| (piece.len(), 0.99));
         (
@@ -782,7 +784,9 @@ mod tests {
                 .enumerate()
                 .map(|(at, word)| Word {
                     text: word.to_owned(),
-                    sure: case["h"].get(at).map_or(1.0, |sure| sure.as_f64().unwrap()),
+                    clear: case["h"]
+                        .get(at)
+                        .is_none_or(|sure| sure.as_f64().unwrap() >= HEARD),
                 })
                 .collect();
             let pieces = case["p"].as_str().unwrap_or_default().split(' ');
@@ -807,7 +811,7 @@ mod tests {
         assert!(checked(text, &heard, &reply).is_some());
 
         let mut unclear = heard.clone();
-        unclear[0].sure = 0.9;
+        unclear[0].clear = false;
         assert_eq!(checked(text, &unclear, &reply), None);
         assert_eq!(to_ask(text, &unclear), None, "no need to ask");
 

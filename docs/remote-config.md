@@ -376,6 +376,12 @@ which files make a release, their hashes, and where they are.
    | `settings` | For the voices: the `.json` beside the model |
    | `notices` | The licences and notices that the other files ask to be copied along, as one text file. Sajilo never reads it. Give one to every release with files from others |
 
+   A release under `hears` can also say `"sureFrom": 0.9`, beside its version:
+   how sure that listening model has to be of a word before the word is written
+   in English letters. Each model is sure in its own way, so measure it for a
+   new one. Without it, `HEARD` in `sajilo_core::letters` counts. It can be put
+   right later for files that users already have.
+
 4. Publish it like any other change.
 
 What users get: a file they already have is not downloaded again. Up to 200 MB

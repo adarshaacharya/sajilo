@@ -112,7 +112,7 @@ pub enum Tried {
 }
 
 /// The files of one release, by what they are for.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Files {
     pub model: PathBuf,
     pub trained: Option<PathBuf>,
@@ -121,6 +121,8 @@ pub struct Files {
     pub words: Option<PathBuf>,
     pub names: Option<PathBuf>,
     pub settings: Option<PathBuf>,
+    /// See [`Release::sure_from`].
+    pub sure_from: Option<f64>,
 }
 
 /// What outlives a restart.
@@ -335,8 +337,10 @@ impl Parts {
     /// The files of a part that is here.
     pub fn files(&self, part: AssistantPart) -> Option<Files> {
         let now = lock(&self.now);
-        let release = now.note.here.get(&part)?;
-        Some(self.files_of(release, now.note.english_letters))
+        let here = now.note.here.get(&part)?;
+        // What the list says of the same files may have been put right since.
+        let listed = self.source.release(part).filter(|new| new.is_same(here));
+        Some(self.files_of(listed.as_ref().unwrap_or(here), now.note.english_letters))
     }
 
     /// The files of the voice answers are spoken in, if it is here.
@@ -358,6 +362,7 @@ impl Parts {
             words: at(FileRole::Words),
             names: at(FileRole::Names),
             settings: at(FileRole::Settings),
+            sure_from: release.sure_from,
         }
     }
 
@@ -1533,6 +1538,7 @@ mod tests {
         Release {
             version: version.to_owned(),
             min_app: None,
+            sure_from: None,
             files: vec![
                 file(FileRole::Model, model),
                 file(FileRole::Trained, trained),
@@ -1605,6 +1611,26 @@ mod tests {
 
     fn step(state: &AssistantParts) -> Option<AssistantUpdateStep> {
         state.update.as_ref().map(|update| update.step)
+    }
+
+    #[test]
+    fn what_the_list_says_of_the_files_here_can_be_put_right() {
+        let it = Updates::new();
+        let sure_from = |release| {
+            it.offer(release, false);
+            it.parts.files(Understands).unwrap().sure_from
+        };
+        let with = |release: Release, sure| Release {
+            sure_from: Some(sure),
+            ..release
+        };
+        assert_eq!(sure_from(first()), None);
+        assert_eq!(sure_from(with(first(), 0.9)), Some(0.9));
+        assert!(it.fetched().is_empty());
+        // Of other files, only once they are here.
+        *lock(&it.shelf.offered) = Some(with(second(), 0.8));
+        assert_eq!(it.parts.files(Understands).unwrap().sure_from, None);
+        assert_eq!(sure_from(with(second(), 0.8)), Some(0.8));
     }
 
     #[test]

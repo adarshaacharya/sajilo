@@ -49,6 +49,7 @@ impl Source for StandIn {
         Some(Release {
             version: "1.0".to_owned(),
             min_app: None,
+            sure_from: None,
             files: vec![ReleaseFile {
                 role: FileRole::Model,
                 sha256: name.to_owned(),

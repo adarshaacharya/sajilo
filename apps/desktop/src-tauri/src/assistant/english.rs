@@ -99,7 +99,7 @@ mod tests {
     fn spoken() -> Spoken {
         let words = HEARD.split(' ').map(|word| Word {
             text: word.to_owned(),
-            sure: 1.0,
+            clear: true,
         });
         Spoken::new(HEARD, words.collect())
     }
