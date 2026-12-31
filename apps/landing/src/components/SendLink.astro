@@ -1,0 +1,16 @@
+---
+/** The button a phone gets where a computer gets the download: Sajilo doesn't
+ * run there, so it sends the page's link to the visitor's computer.
+ * PhoneDialog's script does the sending. */
+interface Props {
+  lang?: "en" | "ne";
+  class?: string;
+}
+const { lang = "en", class: className } = Astro.props;
+const label = { en: "Send it to my computer", ne: "मेरो कम्प्युटरमा पठाउनुहोस्" }[lang];
+const copied = { en: "Link copied", ne: "लिङ्क कपी भयो" }[lang];
+---
+
+<button class:list={["btn btn--accent", className]} type="button" lang={lang} data-on-phone data-send-link data-copied={copied}>
+  <span aria-live="polite">{label}</span>
+</button>

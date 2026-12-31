@@ -84,7 +84,7 @@ const Heading = level;
 </ul>
 
 <script>
-  import { detectPlatform } from "../scripts/platform";
+  import { detectPlatform, onPhone } from "../scripts/platform";
 
   document.querySelectorAll<HTMLAnchorElement>(".platform-copy").forEach((link) => {
     const label = link.querySelector("span")!;
@@ -115,7 +115,8 @@ const Heading = level;
     : detected.platform.startsWith("linux")
       ? "linux"
       : "windows";
-  document.querySelectorAll<HTMLElement>(`.platform[data-os="${os}"]`).forEach((card) => {
+  // None of them is a phone's.
+  if (!onPhone()) document.querySelectorAll<HTMLElement>(`.platform[data-os="${os}"]`).forEach((card) => {
     card.classList.add("is-yours");
     card.querySelector<HTMLElement>(".platform-yours")?.removeAttribute("hidden");
     // On Linux that is the command: its three files are equal choices.

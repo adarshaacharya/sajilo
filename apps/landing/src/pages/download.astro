@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import PlatformCards from "../components/PlatformCards.astro";
+import SendLink from "../components/SendLink.astro";
 ---
 
 <Base
@@ -12,11 +13,12 @@ import PlatformCards from "../components/PlatformCards.astro";
     <p class="download-kicker" lang="ne">डाउनलोड</p>
     <h1 class="download-title">Download Sajilo</h1>
     <p class="download-lede">
-      Free, with no account. Pick your system: yours is marked, and every other download is right
-      beside it. Beta builds aren't code-signed yet, so your system shows a warning the first time you
+      Free, with no account. <span data-at-computer>Pick your system: yours is marked, and every other download is right
+      beside it.</span><span data-on-phone>Sajilo runs on Mac, Windows and Linux, so open this page on your computer to get it.</span> Beta builds aren't code-signed yet, so your system shows a warning the first time you
       open Sajilo; each card says what to click.
     </p>
 
+    <SendLink class="mb-9" />
     <PlatformCards level="h2" />
 
     <p class="download-more">
