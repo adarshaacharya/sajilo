@@ -1,10 +1,13 @@
 ---
-// The social card of /assistant: a request in the assistant's own window, and
-// the app doing it. Drawn as a page like the site's own card beside it, from
-// the same two windows as /assistant. `bun run og assistant` renders it.
+// The social card of /assistant: what is new about it, in one line, over the
+// assistant's own window doing what it was just asked in Nepali. The Himalaya
+// is the one of the home page's desktop. Most people see it a third of this
+// size, in a chat or a feed, so it holds one line and one request, large.
+// `bun run og assistant` renders it.
+import Mountains from "../../components/Mountains.astro";
 import "../../styles/global.css";
 
-const REQUEST = "radio nepal bajau";
+const REQUEST = "रेडियो नेपाल बजाऊ";
 ---
 
 <!doctype html>
@@ -19,34 +22,33 @@ const REQUEST = "radio nepal bajau";
     />
   </head>
   <body class="m-0 bg-ink">
-    <main class="relative h-[630px] w-[1200px] overflow-hidden bg-ink text-paper">
-      <canvas class="absolute inset-0 size-full" data-threads></canvas>
-      <p class="absolute top-[50px] left-[60px] m-0 flex items-center gap-4 font-sans text-[40px] leading-none font-semibold tracking-[-0.03em]">
-        <img class="size-14 rounded-[14px]" src="/assets/icon.png" alt="" />
+    <main class="relative h-[630px] w-[1200px] overflow-hidden text-white [background:linear-gradient(180deg,#0a0d18_0%,#1b1c2c_26%,#4a2f31_48%,#a85a33_66%,#e9a94f_84%)]">
+      <div class="absolute inset-x-0 top-[220px] h-[600px] [--closed:0] [--px:0] [--sun:1]">
+        <Mountains id="og-assistant" top={180} bottom={900} sun />
+      </div>
+      <p class="absolute inset-x-0 top-[34px] m-0 flex items-center justify-center gap-3 font-sans text-[32px] leading-none font-semibold tracking-[-0.03em]">
+        <img class="size-11 rounded-[11px]" src="/assets/icon.png" alt="" />
         Sajilo Assistant
       </p>
-      <h1 class="absolute top-[128px] left-[50px] m-0 font-sans text-[176px] leading-none font-bold tracking-[-0.07em] whitespace-nowrap">Just ask.</h1>
-      <iframe
-        class="absolute top-[34px] left-[768px] h-[560px] w-[380px] rounded-[18px] border-0 shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_24px_60px_-8px_rgb(0_0_0/0.8)]"
-        title=""
-        scrolling="no"
-        data-window="app"
-      ></iframe>
+      <h1 class="absolute inset-x-0 top-[94px] m-0 bg-none text-center font-sans text-[96px] leading-[0.99] font-bold tracking-[-0.055em] text-white [-webkit-text-fill-color:#fff]">
+        Now your computer<br />understands Nepali.
+      </h1>
       <!-- Its foot runs off the card, so that the request is large enough to read. -->
       <iframe
-        class="absolute top-[356px] left-[60px] h-[200px] w-[384px] origin-top-left scale-[1.74] rounded-2xl border-0 shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_24px_60px_-8px_rgb(0_0_0/0.8)]"
+        class="absolute top-[318px] left-[108px] h-[330px] w-[384px] origin-top-left scale-[2.5625] rounded-2xl border-0 shadow-[0_0_0_0.5px_rgb(255_255_255/0.3),0_10px_50px_rgb(0_0_0/0.75)]"
         title=""
         scrolling="no"
         data-window="assistant"
         data-request={REQUEST}
       ></iframe>
+      <!-- Nothing plays without the app, which is out of the picture. -->
+      <iframe class="absolute top-[640px] left-0 h-[560px] w-[380px] border-0" title="" data-window="app"></iframe>
     </main>
   </body>
 </html>
 
 <script>
   import { askWindows } from "../../scripts/ask-windows";
-  import { ridgelines } from "../../scripts/ridgelines";
 
   const windowOf = (name: string) => document.querySelector<HTMLIFrameElement>(`[data-window="${name}"]`)!;
   const assistant = windowOf("assistant");
@@ -54,9 +56,4 @@ const REQUEST = "radio nepal bajau";
     ready: () => windows.ask({ ask: assistant.dataset.request! }, false),
   });
   windows.load({ theme: "dark" });
-
-  const threads = ridgelines(document.querySelector<HTMLCanvasElement>("[data-threads]")!);
-  threads.colours();
-  threads.measure();
-  threads.draw(0, { voice: 0.45, rise: 0 });
 </script>
