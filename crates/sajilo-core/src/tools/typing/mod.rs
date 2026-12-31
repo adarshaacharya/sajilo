@@ -143,6 +143,13 @@ pub fn is_english(word: &str) -> bool {
     words::all().is_english(word)
 }
 
+/// The word on the lists that `typed`, in small letters, most likely is.
+pub fn listed(typed: &str) -> Option<String> {
+    let words = words::all();
+    let first = words.find(typed).into_iter().next()?;
+    words.is_written(&first).then_some(first)
+}
+
 /// Whether `word`, in small letters of either script, is on the lists or
 /// close to one that is.
 pub fn is_known(word: &str) -> bool {
