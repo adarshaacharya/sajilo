@@ -24,7 +24,7 @@ const DIST = new URL("../dist/", import.meta.url);
 // `install.html` and `guide.html` only redirect into the docs now.
 const EXCLUDE = [
   /^404\.html$/,
-  /^og\.html$/,
+  /^og(\.html$|\/)/,
   /^assets\//,
   /^releases\//,
   /^install\.html$/,

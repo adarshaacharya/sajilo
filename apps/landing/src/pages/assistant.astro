@@ -12,6 +12,7 @@ import replies from "../../../showcase/src/ask/data/replies.json";
 import { TOGETHER } from "../../../showcase/src/ask/together";
 import { VOICES } from "../data/assistant-voices";
 import { ASSISTANT_IS_OUT } from "../data/release";
+import { ASSISTANT_CARD } from "../lib/seo";
 
 /** Only what is in the recording can be asked here. */
 const ask = (question: string): string => {
@@ -87,6 +88,7 @@ const key =
   title="Sajilo Assistant: just ask"
   description="Just ask. Sajilo gets it done. Play the radio, save a note, set a reminder or change the app itself, in Nepali, English or both. Try it on this page."
   path="/assistant"
+  card={ASSISTANT_CARD}
   hills={false}
 >
   <main id="main">

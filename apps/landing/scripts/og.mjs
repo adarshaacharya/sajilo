@@ -1,9 +1,10 @@
-// Renders src/pages/og.astro to public/assets/og-<hash>.png at 1200×630, from
-// the production build so no dev toolbar ends up in the picture.
+// Renders a page of src/pages/og/ to public/assets/ at 1200×630, from the
+// production build so no dev toolbar ends up in the picture: `bun run og` the
+// site's own card, `bun run og assistant` that of /assistant.
 //
 // The file is named by its contents because Twitter and others keep an image by
 // its address: a new picture under the old name goes on showing the old one.
-// Afterwards, point OG_IMAGE in src/lib/seo.ts at the new file. Older ones
+// Afterwards, point the card in src/lib/seo.ts at the new file. Older ones
 // stay, since posts already shared still load them.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -16,6 +17,9 @@ const SITE_PORT = 4399;
 const DEBUG_PORT = 9399;
 /** The app's screens fade in once their data is read; let them finish. */
 const SETTLE_MS = 5000;
+
+const card = process.argv[2];
+const page = card ? `og/${card}` : "og";
 
 const root = join(import.meta.dirname, "..");
 const profile = mkdtempSync(join(tmpdir(), "sajilo-og-"));
@@ -42,7 +46,7 @@ const chrome = spawn(
   { stdio: "ignore" },
 );
 try {
-  await Promise.all([answers(`http://localhost:${SITE_PORT}/og`), answers(`http://127.0.0.1:${DEBUG_PORT}/json/version`)]);
+  await Promise.all([answers(`http://localhost:${SITE_PORT}/${page}`), answers(`http://127.0.0.1:${DEBUG_PORT}/json/version`)]);
   const tab = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/new?about:blank`, { method: "PUT" })).json();
   const socket = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((resolve) => (socket.onopen = resolve));
@@ -60,13 +64,13 @@ try {
     });
 
   await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 630, deviceScaleFactor: 1, mobile: false });
-  await send("Page.navigate", { url: `http://localhost:${SITE_PORT}/og` });
+  await send("Page.navigate", { url: `http://localhost:${SITE_PORT}/${page}` });
   await sleep(SETTLE_MS);
   const { data } = await send("Page.captureScreenshot", { format: "png" });
   const png = Buffer.from(data, "base64");
-  const name = `og-${createHash("sha256").update(png).digest("hex").slice(0, 8)}.png`;
+  const name = `${card ? `og-${card}` : "og"}-${createHash("sha256").update(png).digest("hex").slice(0, 8)}.png`;
   await Bun.write(join(root, "public/assets", name), png);
-  console.log(`wrote public/assets/${name}; point OG_IMAGE in src/lib/seo.ts at it`);
+  console.log(`wrote public/assets/${name}; point its card in src/lib/seo.ts at it`);
 } finally {
   const closed = new Promise((resolve) => chrome.once("exit", resolve));
   chrome.kill();

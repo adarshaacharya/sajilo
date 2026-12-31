@@ -1,0 +1,80 @@
+---
+// The social card of /assistant: a request in the assistant's own window, and
+// the app doing it. Drawn as a page like the site's own card beside it, from
+// the same two windows as /assistant. `bun run og assistant` renders it.
+import "../../styles/global.css";
+
+const REQUEST = "radio nepal bajau";
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Sajilo Assistant social card</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&family=Noto+Sans+Devanagari:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="m-0 bg-ink">
+    <main class="relative h-[630px] w-[1200px] overflow-hidden bg-ink text-paper">
+      <canvas class="absolute inset-0 size-full" data-threads></canvas>
+      <p class="absolute top-[50px] left-[60px] m-0 flex items-center gap-4 font-sans text-[40px] leading-none font-semibold tracking-[-0.03em]">
+        <img class="size-14 rounded-[14px]" src="/assets/icon.png" alt="" />
+        Sajilo Assistant
+      </p>
+      <h1 class="absolute top-[128px] left-[50px] m-0 font-sans text-[176px] leading-none font-bold tracking-[-0.07em] whitespace-nowrap">Just ask.</h1>
+      <iframe
+        class="absolute top-[34px] left-[768px] h-[560px] w-[380px] rounded-[18px] border-0 shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_24px_60px_-8px_rgb(0_0_0/0.8)]"
+        title=""
+        scrolling="no"
+        data-window="app"
+      ></iframe>
+      <!-- Its foot runs off the card, so that the request is large enough to read. -->
+      <iframe
+        class="absolute top-[356px] left-[60px] h-[200px] w-[384px] origin-top-left scale-[1.74] rounded-2xl border-0 shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_24px_60px_-8px_rgb(0_0_0/0.8)]"
+        title=""
+        scrolling="no"
+        data-window="assistant"
+        data-request={REQUEST}
+      ></iframe>
+    </main>
+  </body>
+</html>
+
+<script>
+  import type { Tells, Wants } from "../../../../showcase/src/ask/page";
+  import { ridgelines } from "../../scripts/ridgelines";
+
+  // The windows talk as `apps/showcase/src/ask/page.ts` describes.
+  const MARK = "sajilo-ask";
+  const windowOf = (name: string) => document.querySelector<HTMLIFrameElement>(`[data-window="${name}"]`)!;
+  const assistant = windowOf("assistant");
+  const app = windowOf("app");
+  const want = (what: Wants, frame: HTMLIFrameElement) =>
+    frame.contentWindow?.postMessage({ [MARK]: what }, location.origin);
+
+  const ready = new Set<unknown>();
+  addEventListener("message", ({ origin, source, data }) => {
+    const what = (data as { [MARK]?: Tells } | null)?.[MARK];
+    if (origin !== location.origin || !what) return;
+    if (what.kind === "ready") {
+      ready.add(source);
+      if (ready.size === 2) want({ kind: "ask", text: assistant.dataset.request!, slowly: false }, assistant);
+    } else if (what.kind === "height" && source === assistant.contentWindow) {
+      assistant.style.height = `${what.height}px`;
+      // The window selects what was asked, for the next request. Not here.
+      setTimeout(() => (assistant.contentDocument?.activeElement as HTMLElement | null)?.blur(), 1500);
+    }
+    // What one does, the other shows.
+    else if (what.kind === "shell") want(what, source === assistant.contentWindow ? app : assistant);
+  });
+  for (const frame of [assistant, app]) frame.src = `/assets/ask/index.html?surface=${frame.dataset.window}&theme=dark`;
+
+  const threads = ridgelines(document.querySelector<HTMLCanvasElement>("[data-threads]")!);
+  threads.colours();
+  threads.measure();
+  threads.draw(0, { voice: 0.45, rise: 0 });
+</script>
