@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import { LETTERING_HREF } from "../lib/goodbye";
-import { OG_IMAGE, OG_IMAGE_ALT } from "../lib/seo";
+import { SITE_CARD, type Card } from "../lib/seo";
 import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import InstallDialog from "../components/InstallDialog.astro";
@@ -12,6 +12,8 @@ interface Props {
   path?: string;
   noindex?: boolean;
   ogTitle?: string;
+  /** The picture shown when the page is shared, if it has its own. */
+  card?: Card;
   /** The page's language, for `<html lang>` and og:locale. */
   lang?: "en" | "ne";
   /** The same page in each language, for hreflang. Pass the page itself too. */
@@ -20,7 +22,7 @@ interface Props {
   hills?: boolean;
 }
 
-const { title, description, path = "/", noindex = false, ogTitle = title, lang = "en", alternates = [], hills = true } = Astro.props;
+const { title, description, path = "/", noindex = false, ogTitle = title, card = SITE_CARD, lang = "en", alternates = [], hills = true } = Astro.props;
 const canonical = new URL(path, Astro.site).href;
 ---
 
@@ -52,19 +54,19 @@ const canonical = new URL(path, Astro.site).href;
     <meta property="og:title" content={ogTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content="Sajilo" />
-    <meta property="og:image" content={OG_IMAGE} />
+    <meta property="og:image" content={card.image} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={OG_IMAGE_ALT} />
+    <meta property="og:image:alt" content={card.alt} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={lang === "ne" ? "ne_NP" : "en_US"} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={OG_IMAGE} />
-    <meta name="twitter:image:alt" content={OG_IMAGE_ALT} />
+    <meta name="twitter:image" content={card.image} />
+    <meta name="twitter:image:alt" content={card.alt} />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

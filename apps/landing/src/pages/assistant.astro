@@ -7,11 +7,13 @@
 // Without the script the scenes are plain headings, one after another. With
 // motion off they still change with the scroll, but nothing plays by itself.
 import HearIt from "../components/HearIt.astro";
+import KarnaliName from "../components/KarnaliName.astro";
 import Base from "../layouts/Base.astro";
 import replies from "../../../showcase/src/ask/data/replies.json";
 import { TOGETHER } from "../../../showcase/src/ask/together";
 import { VOICES } from "../data/assistant-voices";
 import { ASSISTANT_IS_OUT } from "../data/release";
+import { ASSISTANT_CARD } from "../lib/seo";
 
 /** Only what is in the recording can be asked here. */
 const ask = (question: string): string => {
@@ -87,6 +89,7 @@ const key =
   title="Sajilo Assistant: just ask"
   description="Just ask. Sajilo gets it done. Play the radio, save a note, set a reminder or change the app itself, in Nepali, English or both. Try it on this page."
   path="/assistant"
+  card={ASSISTANT_CARD}
   hills={false}
 >
   <main id="main">
@@ -267,12 +270,8 @@ const key =
       </dl>
       <p class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]">
         <a class="text-gilt" href="/docs/sajilo-assistant">How to use it</a>
-        <a class="group/k inline-flex items-center gap-1.5 text-paper-2" href="https://karnali.adarsha.dev">
-          Powered by
-          <span class="inline-flex items-center gap-1.5 font-semibold text-paper group-hover/k:text-gilt">
-            <svg class="size-[1em]" viewBox="40 40 432 432" aria-hidden="true"><path fill="currentColor" d="M68 64H160V448H68ZM348 64H420C420 192 290 164 290 232C290 295 448 314 448 448H292C292 370 194 349 194 236C194 104 348 134 348 64Z"></path></svg>
-            Karnali
-          </span>
+        <a class="group/k text-paper-2" href="https://karnali.adarsha.dev">
+          Powered by <span class="font-semibold text-paper group-hover/k:text-gilt"><KarnaliName /></span>
         </a>
       </p>
     </section>
