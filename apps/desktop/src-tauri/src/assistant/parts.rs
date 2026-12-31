@@ -730,16 +730,17 @@ impl Parts {
     }
 
     fn halt(&self, then: impl FnOnce(&mut Now)) -> Result<()> {
-        let note = {
+        let kept = {
             let mut now = lock(&self.now);
             now.stop.store(true, Ordering::SeqCst);
             now.stop = Arc::default();
             then(&mut now);
-            now.note.clone()
+            // Before anyone else can change it: an update may be writing too.
+            self.keep(&now.note)
         };
         self.woken.notify_all();
         self.tell();
-        self.keep(&note)
+        kept
     }
 
     /// Removes a part. Without understanding the others do nothing, so they
@@ -1695,11 +1696,15 @@ mod tests {
         until(Some(AssistantUpdateStep::WaitsForInternet));
         it.parts.stop_update().unwrap();
         until(Some(AssistantUpdateStep::Waits));
+        // Until that one has ended, it could be taken for the next.
+        let ended = || drop(lock(&it.parts.files));
+        ended();
 
         // Asked for, and then the app is closed.
         it.parts.update_now().unwrap();
         until(Some(AssistantUpdateStep::WaitsForInternet));
         it.parts.halt_update();
+        ended();
         it.folder.mark("offline", false);
         let again = Arc::new(Parts::open(
             it.folder.0.clone(),
