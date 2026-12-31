@@ -19,7 +19,7 @@ import samples from "virtual:samples";
 import daysUrl from "./data/days.json?url";
 import repliesUrl from "./data/replies.json?url";
 import { emit } from "./event";
-import { empty, look, pressed, takeWhatIsSaid, tell } from "./page";
+import { empty, example, look, pressed, takeWhatIsSaid, tell, VOICE_STEP_MS, type Voice } from "./page";
 import { sounds } from "./spelling";
 import { TOGETHER } from "./together";
 
@@ -148,40 +148,56 @@ async function ask(text: string): Promise<AssistantReply> {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** How a sentence sounds to the microphone, moment by moment: no recording,
- * only something for the line to move with. */
-async function listen(microphone: Channel<unknown>) {
-  let said = takeWhatIsSaid();
-  if (!said) {
-    tell({ kind: "microphone" });
-    said = "आज कति गते हो?";
-  }
-  const words = said.split(" ");
-  let heard = 0;
-  const hears = (loudness: number, voice: boolean, pause = 0) => {
-    microphone.onmessage({ kind: "hears", loudness, voice, pause });
-    tell({ kind: "loud", loudness, heard });
-  };
-  for (let i = 0; i < 5; i++) {
-    hears(0.06, false);
-    await wait(60);
-  }
-  for (let at = 0; at < words.length; at++) {
-    heard = at + 1;
-    const long = 3 + Math.min(5, (words[at] ?? "").length);
+/** How a sentence nobody recorded might sound: only something for the line to
+ * move with. */
+function madeUp(words: string[]): Voice {
+  const voice: Voice = { loudness: Array(5).fill(0.06), words: [] };
+  for (const word of words) {
+    voice.words.push(voice.loudness.length * VOICE_STEP_MS);
+    const long = 3 + Math.min(5, word.length);
     for (let i = 0; i < long; i++) {
-      hears(0.25 + 0.75 * Math.sin((Math.PI * (i + 0.6)) / long) * (0.6 + Math.random() * 0.4), true);
-      if (i === 2) microphone.onmessage({ kind: "words", text: words.slice(0, at + 1).join(" ") });
-      await wait(60);
+      const swell = Math.sin((Math.PI * (i + 0.6)) / long);
+      voice.loudness.push(0.25 + 0.75 * swell * (0.6 + Math.random() * 0.4));
     }
   }
-  for (let i = 0; i <= 8; i++) {
-    hears(0.05, true, i / 8);
-    await wait(60);
+  return voice;
+}
+
+const PAUSE_STEPS = 9;
+
+/** Hears a sentence as the microphone would, by the clock: a page that plays
+ * the recording has to stay in time with it. */
+async function listen(microphone: Channel<unknown>) {
+  const asked = takeWhatIsSaid();
+  if (!asked) tell({ kind: "microphone" });
+  const { text, voice } = asked ?? example;
+  const words = text.split(" ");
+  const { loudness, words: starts } = voice ?? madeUp(words);
+  const began = performance.now();
+  let heard = 0;
+  for (;;) {
+    const passed = performance.now() - began;
+    const step = Math.floor(passed / VOICE_STEP_MS);
+    const after = step - loudness.length;
+    if (after >= PAUSE_STEPS) break;
+    const loud = loudness[step] ?? 0.05;
+    const now = starts.filter((start) => start <= passed).length;
+    if (now > heard) {
+      heard = now;
+      microphone.onmessage({ kind: "words", text: words.slice(0, heard).join(" ") });
+    }
+    microphone.onmessage({
+      kind: "hears",
+      loudness: loud,
+      voice: heard > 0,
+      pause: Math.max(0, after / PAUSE_STEPS),
+    });
+    tell({ kind: "loud", loudness: loud, heard });
+    await wait(VOICE_STEP_MS);
   }
   microphone.onmessage({ kind: "closed" });
-  tell({ kind: "loud", loudness: 0, heard });
-  return { kind: "words", text: said };
+  tell({ kind: "loud", loudness: 0, heard: words.length });
+  return { kind: "words", text };
 }
 
 /** How to take back each change, by its number. */

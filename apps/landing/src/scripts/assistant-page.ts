@@ -2,6 +2,7 @@
 // window is asked and where it stands. The window is the app's own, in a
 // frame, and the two talk as `apps/showcase/src/ask/page.ts` describes.
 import type { Tells, Wants } from "../../../showcase/src/ask/page";
+import { VOICES } from "../data/assistant-voices";
 import { ridgelines } from "./ridgelines";
 
 const MARK = "sajilo-ask";
@@ -70,6 +71,57 @@ function say(words: string | null, asks = false) {
   hintAsks.hidden = !asks;
 }
 
+/* -------------------------------------------------------------- The voices */
+
+const EXAMPLE = "date";
+const voices = new Map(
+  Object.keys(VOICES).map((name) => {
+    const sound = new Audio(`/assets/voices/${name}.mp3`);
+    sound.preload = "auto";
+    return [name, sound];
+  }),
+);
+/** The recording that starts with the window's next word of hearing. */
+let cued: HTMLAudioElement | undefined;
+
+/** Gets a recording ready while the press that asked for it still counts:
+ * browsers play sound only on a press. */
+function cue(name: string) {
+  hush();
+  const sound = voices.get(name);
+  if (!sound) return;
+  sound.muted = true;
+  void sound
+    .play()
+    .then(() => {
+      if (cued === sound) sound.pause();
+    })
+    .catch(() => {});
+  cued = sound;
+}
+
+function start() {
+  const sound = cued;
+  if (!sound) return;
+  cued = undefined;
+  sound.currentTime = 0;
+  sound.muted = false;
+  void sound.play().catch(() => {});
+}
+
+function hush() {
+  cued = undefined;
+  for (const sound of voices.values()) sound.pause();
+}
+
+/** Has the window hear a recording, aloud when the reader asked for it. */
+function hear(name: string) {
+  const { text, ...voice } = VOICES[name]!;
+  onlyIf(place, "away", false);
+  say(null);
+  want({ kind: "hear", text, voice });
+}
+
 /* -------------------------------------------------------------- The scenes */
 
 let at = -1;
@@ -108,8 +160,12 @@ function begin(scene: HTMLElement) {
       ask(says);
     } else {
       light(0);
-      onlyIf(place, "away", false);
-      want({ kind: "hear", text: says });
+      const recorded = scene.querySelector<HTMLElement>("[data-voice]")?.dataset.voice;
+      if (recorded) hear(recorded);
+      else {
+        onlyIf(place, "away", false);
+        want({ kind: "hear", text: says });
+      }
     }
   } else if (kind === "ask") ask(says ?? (theme() === "light" ? toDark : toLight));
   else if (kind === "wall") play([wall.querySelector("button")?.dataset.ask ?? ""]);
@@ -121,6 +177,7 @@ function show(next: number) {
   if (!scene || next === at) return;
   at = next;
   drop();
+  hush();
   theirs = false;
   say(null);
   scenes.forEach((each, i) => {
@@ -209,6 +266,7 @@ function told(what: Tells) {
     case "ready":
       ready = true;
       wantLook();
+      want({ kind: "example", text: VOICES[EXAMPLE]!.text, voice: VOICES[EXAMPLE]! });
       at = -1;
       look();
       break;
@@ -218,9 +276,11 @@ function told(what: Tells) {
     case "touched":
       theirs = true;
       drop();
+      hush();
       say(null);
       break;
     case "loud":
+      start();
       loud = what.loudness;
       if (scenes[at]?.dataset.scene === "hear" && !theirs) light(what.heard);
       break;
@@ -229,6 +289,7 @@ function told(what: Tells) {
       break;
     case "microphone":
       say("This page can’t hear you, so it plays an example.");
+      cue(EXAMPLE);
       break;
     case "opened":
       say("In the app, that opens the full page.");
@@ -324,6 +385,19 @@ for (const button of all("ask", stage)) {
     theirs = true;
     ask("otherTheme" in button.dataset ? otherTheme() : (button.dataset.ask ?? ""));
   });
+}
+for (const button of all("voice", stage)) {
+  const name = button.dataset.voice!;
+  const sound = voices.get(name)!;
+  button.addEventListener("click", () => {
+    drop();
+    theirs = false;
+    light(0);
+    cue(name);
+    hear(name);
+  });
+  sound.addEventListener("playing", () => onlyIf(button, "playing", !sound.muted));
+  for (const over of ["pause", "ended"]) sound.addEventListener(over, () => onlyIf(button, "playing", false));
 }
 function otherTheme(): string {
   const { light: toLight = "", dark: toDark = "" } = scenes.find((each) => each.dataset.light)!.dataset;

@@ -28,10 +28,22 @@ export type Tells =
 
 export type Wants =
   | { kind: "ask"; text: string; slowly: boolean }
-  | { kind: "hear"; text: string }
+  /** `voice` is the recording the page plays, for the line and the words to
+   * keep time with it. */
+  | { kind: "hear"; text: string; voice?: Voice }
+  /** What the visitor's own press of the microphone plays. */
+  | { kind: "example"; text: string; voice: Voice }
   | { kind: "theme"; theme: "light" | "dark"; accent: string }
   | { kind: "empty" }
   | { kind: "focus" };
+
+export interface Voice {
+  /** How loud it is at every `VOICE_STEP_MS`, 0 to 1. */
+  loudness: number[];
+  /** When each word begins, in milliseconds. */
+  words: number[];
+}
+export const VOICE_STEP_MS = 60;
 
 const MARK = "sajilo-ask";
 const KEY_MS = 42;
@@ -44,7 +56,9 @@ export function tell(what: Tells) {
 export let pressed: { x: number; y: number } | null = null;
 
 /** What the microphone is about to hear, when the page asks for it. */
-let toHear: string | null = null;
+let toHear: { text: string; voice?: Voice } | null = null;
+/** What it plays for a visitor, whom a page can't hear. */
+export let example: { text: string; voice?: Voice } = { text: "आज कति गते हो" };
 export const takeWhatIsSaid = () => {
   const said = toHear;
   toHear = null;
@@ -114,10 +128,11 @@ export function listenToPage() {
     if (wants.kind === "ask") void ask(wants.text, wants.slowly);
     else if (wants.kind === "hear") {
       typing += 1;
-      toHear = wants.text;
+      toHear = wants;
       // The same as its shortcut, pressed in it.
       void emit("sajilo://assistant-shown", true);
-    } else if (wants.kind === "empty") {
+    } else if (wants.kind === "example") example = wants;
+    else if (wants.kind === "empty") {
       typing += 1;
       void empty();
     } else if (wants.kind === "focus") {
