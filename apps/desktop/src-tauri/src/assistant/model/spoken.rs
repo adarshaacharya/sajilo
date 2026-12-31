@@ -20,6 +20,10 @@ const A_WORD: Duration = Duration::from_millis(120);
 /// A pause this long is the end. People stop to think for less.
 const PAUSE: Duration = Duration::from_millis(1300);
 const NOBODY: Duration = Duration::from_secs(7);
+/// A microphone that wakes up gives nothing but zeros at first, a wireless one
+/// for a second or two. Longer than this is one that gives zeros whenever it
+/// is quiet.
+const WAKING: Duration = Duration::from_secs(3);
 const LONGEST: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +37,8 @@ pub enum Sofar {
 /// Follows a request as it is spoken.
 pub struct Spoken {
     rate: u32,
+    /// What came before the microphone heard anything, in samples.
+    waking: usize,
     sound: Vec<f32>,
     /// Samples already looked at.
     judged: usize,
@@ -49,6 +55,7 @@ impl Spoken {
     pub fn new(rate: u32) -> Self {
         Self {
             rate,
+            waking: 0,
             sound: Vec::new(),
             judged: 0,
             heard: Vec::new(),
@@ -59,6 +66,14 @@ impl Spoken {
     }
 
     pub fn add(&mut self, samples: &[f32]) {
+        // Left out: a room is never that quiet, and would seem loud after it.
+        if !self.is_awake()
+            && self.time(self.waking) < WAKING
+            && samples.iter().all(|sample| *sample == 0.0)
+        {
+            self.waking += samples.len();
+            return;
+        }
         self.sound.extend_from_slice(samples);
         at_rate(&self.sound, self.rate, &mut self.heard, false);
         let block = (self.rate as usize * BLOCK.as_millis() as usize / 1000).max(1);
@@ -75,10 +90,19 @@ impl Spoken {
         }
     }
 
+    /// Whether the microphone hears: what is said before that is lost.
+    pub fn is_awake(&self) -> bool {
+        !self.sound.is_empty()
+    }
+
+    fn time(&self, samples: usize) -> Duration {
+        Duration::from_secs_f64(samples as f64 / f64::from(self.rate))
+    }
+
     pub fn so_far(&self) -> Sofar {
-        let long = Duration::from_secs_f64(self.sound.len() as f64 / f64::from(self.rate));
+        let long = self.time(self.sound.len());
         if !self.has_words() {
-            return if long >= NOBODY {
+            return if self.time(self.waking) + long >= NOBODY {
                 Sofar::Nobody
             } else {
                 Sofar::Listening
@@ -280,6 +304,26 @@ mod tests {
             assert_eq!(spoken.so_far(), Sofar::Nobody);
             assert!(!spoken.has_words());
         }
+    }
+
+    #[test]
+    fn it_hears_once_there_is_more_than_zeros() {
+        let zeros = |millis| tone(200.0, 0.0, millis);
+        let hum = || tone(50.0, 0.009, 500);
+        assert!(!after(&[]).is_awake());
+        assert!(!after(&[zeros(1500)]).is_awake());
+        let awake = after(&[zeros(1500), hum()]);
+        assert!(awake.is_awake());
+        assert!(
+            !awake.has_words(),
+            "a hum is no voice after the zeros either"
+        );
+        let word = after(&[zeros(600), hum(), tone(200.0, 0.1, 500)]);
+        assert!(word.has_words());
+        // Some microphones give zeros whenever it is quiet.
+        let gated = after(&[zeros(3500), tone(200.0, 0.1, 500), zeros(1500)]);
+        assert_eq!(gated.so_far(), Sofar::Finished);
+        assert!(after(&[zeros(3500)]).is_awake());
     }
 
     #[test]

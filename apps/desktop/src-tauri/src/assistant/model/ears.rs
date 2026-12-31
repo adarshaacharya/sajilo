@@ -316,7 +316,7 @@ impl Hearing for Ears {
                         understanding = Some((say, thread));
                     }
                 }
-                if understanding.is_some() && shown.elapsed() >= SHOW {
+                if spoken.is_awake() && shown.elapsed() >= SHOW {
                     shown = Instant::now();
                     now(AssistantMicrophone::Hears {
                         loudness: spoken.loudness(),
