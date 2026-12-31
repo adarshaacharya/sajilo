@@ -12,14 +12,15 @@
  */
 import directoryUrl from "../../../../data/config/directory.json?url";
 import type { AssistantReply } from "../../../desktop/src/types/api/AssistantReply";
-import type { AssistantSetting } from "../../../desktop/src/types/api/AssistantSetting";
 import type { AssistantYes } from "../../../desktop/src/types/api/AssistantYes";
 import type { NepaliDate } from "../../../desktop/src/types/api/NepaliDate";
 import samples from "virtual:samples";
-import daysUrl from "./data/days.json?url";
+import { calendar, dayOn, daysFrom, type From, on, read, same, todayIso } from "./calendar";
 import repliesUrl from "./data/replies.json?url";
 import { emit } from "./event";
-import { empty, example, look, pressed, takeWhatIsSaid, tell, VOICE_STEP_MS, type Voice } from "./page";
+import { kept, set, setNote, setPlans } from "./kept";
+import { empty, example, pressed, takeWhatIsSaid, tell, VOICE_STEP_MS, type Voice } from "./page";
+import { asItIs, isSo, writes } from "./settings";
 import { sounds } from "./spelling";
 import { TOGETHER } from "./together";
 
@@ -29,27 +30,11 @@ export class Channel<T> {
 }
 export const isTauri = () => false;
 
-type Args = Record<string, unknown> | undefined;
+export type Args = Record<string, unknown> | undefined;
 
-interface Day {
-  conversion: { nepali: NepaliDate; gregorian: string };
-  event: unknown;
-  tithi: { en: string; ne: string } | null;
-}
-interface From {
-  from: string;
-  answer: unknown;
-}
-interface Days {
-  days: Day[];
-  festivals: Record<string, From[]>;
-  festivalOf: Record<string, string>;
-  nextHoliday: From[];
-  places: Record<string, unknown[]>;
-}
+/** The app itself, beside the assistant's window. */
+const isApp = new URLSearchParams(window.location.search).get("surface") === "app";
 
-const read = <T>(url: string): Promise<T> => fetch(url).then((response) => response.json());
-const calendar = read<Days>(daysUrl);
 const replies = read<Record<string, AssistantReply[]>>(repliesUrl).then((all) => {
   const bySound = new Map<string, AssistantReply[]>();
   for (const [text, reply] of Object.entries(all)) bySound.set(sounds(text), reply);
@@ -61,20 +46,6 @@ const replies = read<Record<string, AssistantReply[]>>(repliesUrl).then((all) =>
 
 /** The day the model was asked on. */
 const ASKED_ON: NepaliDate = { year: 2083, month: 9, day: 14 };
-
-const KATHMANDU = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" });
-const todayIso = () => KATHMANDU.format(new Date());
-const DAY_MS = 86_400_000;
-const daysFrom = (from: string, to: string) =>
-  Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
-
-const same = (a: NepaliDate, b: NepaliDate) =>
-  a.year === b.year && a.month === b.month && a.day === b.day;
-
-async function dayOn(iso: string): Promise<Day | undefined> {
-  const { days } = await calendar;
-  return days.find(({ conversion }) => conversion.gregorian === iso);
-}
 
 /** The same reply, had it been asked today: "tomorrow" is tomorrow's date. */
 async function asOfToday<T>(value: T): Promise<T> {
@@ -107,26 +78,22 @@ function since(changes: From[] | undefined, today: string): unknown {
   return counted(changes?.filter(({ from }) => from <= today).at(-1)?.answer ?? null);
 }
 
-/** A change to one of the window's own settings, as it is on this page now. */
+/** A change to how the app is set, from how it is on this page now. */
 function fromHere(reply: AssistantReply): AssistantReply {
   if (reply.kind !== "act" || reply.action.kind !== "change") return reply;
   const { change } = reply.action;
-  if (change.kind !== "changeSetting" || change.setting.kind !== "set") return reply;
-  const { name, to } = change.setting;
-  const now = { theme: look.theme, accent: look.accent }[name as string];
-  if (!now) return reply;
-  const setting: AssistantSetting = {
-    ...change.setting,
-    from: { kind: "choice", choice: now },
-  };
-  if (to.kind === "choice" && to.choice === now) {
-    return {
-      kind: "act",
-      action: { kind: "look", look: { kind: "already", setting, page: "/settings?tab=display" } as never },
-      missing: null,
-    };
-  }
-  return { ...reply, action: { kind: "change", change: { ...change, setting } } };
+  if (change.kind !== "changeSetting") return reply;
+  const setting = asItIs(change.setting);
+  return isSo(setting)
+    ? {
+        kind: "act",
+        action: {
+          kind: "look",
+          look: { kind: "already", setting, page: "/settings?tab=display" } as never,
+        },
+        missing: null,
+      }
+    : { ...reply, action: { kind: "change", change: { ...change, setting } } };
 }
 
 /** What is left of the last request. */
@@ -200,32 +167,52 @@ async function listen(microphone: Channel<unknown>) {
   return { kind: "words", text };
 }
 
+/** What the page itself wears too. */
+const LOOKS = ["theme", "accent"];
+
 /** How to take back each change, by its number. */
 const undo: (() => void)[] = [];
 
-function set(name: string, to: string) {
-  const was = look[name as "theme" | "accent"];
-  const put = (value: string, at: typeof pressed) => {
-    look[name as "theme" | "accent"] = value;
-    void emit("sajilo://settings-changed");
-    tell({ kind: "changed", name, to: value, at });
-  };
-  put(to, pressed);
-  return () => put(was, pressed);
+/** Makes the change, and answers with what takes it back. */
+function make(yes: AssistantYes): () => void {
+  switch (yes.kind) {
+    case "changeSetting": {
+      const changes = writes(yes.setting);
+      const put = (to: Record<string, unknown>) => {
+        set(to);
+        for (const name of LOOKS) {
+          if (name in to) tell({ kind: "changed", name, to: String(to[name]), at: pressed });
+        }
+      };
+      const before = Object.fromEntries(
+        Object.keys(changes).map((name) => [name, kept.settings[name] ?? null]),
+      );
+      put(changes);
+      return () => put(before);
+    }
+    case "savePlan": {
+      const { title, date, time, recurrence, reminder } = yes.plan;
+      const id = crypto.randomUUID();
+      const createdAt = new Date().toISOString();
+      setPlans((plans) => [
+        ...plans,
+        { id, title, date, time, recurrence, reminder, note: "", createdAt, done: [] },
+      ]);
+      tell({ kind: "saved", plan: { title, time } });
+      return () => setPlans((plans) => plans.filter((plan) => plan.id !== id));
+    }
+    case "addNote": {
+      const { text } = yes;
+      setNote((lines) => [...lines, text]);
+      return () => setNote((lines) => lines.filter((line) => line !== text));
+    }
+    default:
+      return () => {};
+  }
 }
 
 function confirm(yes: AssistantYes): number {
-  let back = () => {};
-  if (yes.kind === "changeSetting" && yes.setting.kind === "set") {
-    const { name, to } = yes.setting;
-    if (to.kind === "choice" && (name === "theme" || name === "accent")) back = set(name, to.choice);
-  }
-  if (yes.kind === "savePlan") {
-    const { title, time } = yes.plan;
-    tell({ kind: "saved", plan: { title, time } });
-  }
-  undo.push(back);
-  return undo.length - 1;
+  return undo.push(make(yes)) - 1;
 }
 
 /** The card of a plan the page asks for, `?title=…&at=17:00`, worded as
@@ -303,6 +290,7 @@ async function answer(command: string, args: Args): Promise<unknown> {
       tell({ kind: "undone" });
       return null;
     case "open_screen":
+      void emit("sajilo://navigate", args?.route);
       tell({ kind: "opened" });
       return null;
     case "assistant_hide":
@@ -314,8 +302,7 @@ async function answer(command: string, args: Args): Promise<unknown> {
     }
     case "bs_to_ad": {
       const date = { year: args?.year, month: args?.monthNumber, day: args?.day } as NepaliDate;
-      const { days } = await calendar;
-      return days.find(({ conversion }) => same(conversion.nepali, date))?.conversion;
+      return (await on(date))?.conversion;
     }
     case "ad_to_bs": {
       const pad = (part: unknown) => String(part).padStart(2, "0");
@@ -326,8 +313,7 @@ async function answer(command: string, args: Args): Promise<unknown> {
     }
     case "events_for": {
       const date = { year: args?.year, month: args?.monthNumber, day: args?.day } as NepaliDate;
-      const { days } = await calendar;
-      return days.find(({ conversion }) => same(conversion.nepali, date))?.event ?? null;
+      return (await on(date))?.event ?? null;
     }
     case "panchanga_for": {
       const day = await dayOn(String(args?.isoDate));
@@ -344,13 +330,16 @@ async function answer(command: string, args: Args): Promise<unknown> {
     case "config_directory":
       return { directory: await read(directoryUrl) };
     case "get_setting":
-      if (args?.key === "theme") return look.theme;
-      if (args?.key === "accent") return look.accent;
-      if (args?.key === "language") return "en";
-      if (args?.key === "numeralStyle") return "latin";
+      return kept.settings[String(args?.key)] ?? null;
+    case "set_setting": {
+      const [name, to] = [String(args?.key), args?.value];
+      set({ [name]: to });
+      // Picked in the app's own Settings: the page follows that as well.
+      if (LOOKS.includes(name)) tell({ kind: "changed", name, to: String(to), at: pressed });
       return null;
+    }
     default:
-      return sample(command);
+      return isApp ? (await import("./app")).answer(command, args) : sample(command);
   }
 }
 

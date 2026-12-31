@@ -4,4 +4,5 @@ export const TOGETHER: Record<string, string[]> = {
     "aaja kati gate ho",
     "kathmandu ma pani parcha aaja",
   ],
+  "आज कति गते हो अनि काठमाडौंको मौसम कस्तो छ": ["आज कति गते हो", "kathmandu ma pani parcha aaja"],
 };

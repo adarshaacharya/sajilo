@@ -3,7 +3,8 @@
  * visitor's place, by the same keys and buttons a visitor would press; the
  * window tells what came of it.
  */
-import { emit } from "./event";
+import { emitHere, passOn } from "./event";
+import { askHowThingsStand, set, startAfresh } from "./kept";
 
 export type Tells =
   /** The window is up and can be asked. */
@@ -22,8 +23,10 @@ export type Tells =
   | { kind: "changed"; name: string; to: string; at: { x: number; y: number } | null }
   | { kind: "saved"; plan: { title: string; time: { hour: number; minute: number } | null } }
   | { kind: "undone" }
-  /** A screen of the app was asked for, which the site doesn't have. */
+  /** A screen of the app was asked for. */
   | { kind: "opened" }
+  /** An event of the shell, for the page's other windows. */
+  | { kind: "shell"; name: string; payload: unknown }
   | { kind: "closed" };
 
 export type Wants =
@@ -34,6 +37,13 @@ export type Wants =
   /** What the visitor's own press of the microphone plays. */
   | { kind: "example"; text: string; voice: Voice }
   | { kind: "theme"; theme: "light" | "dark"; accent: string }
+  /** Presses the yes of the card on show, or of the one on its way. */
+  | { kind: "yes" }
+  /** Puts back all that was changed here. */
+  | { kind: "afresh" }
+  /** Has the app open this screen. */
+  | { kind: "go"; route: string }
+  | { kind: "shell"; name: string; payload: unknown }
   | { kind: "empty" }
   | { kind: "focus" };
 
@@ -65,12 +75,6 @@ export const takeWhatIsSaid = () => {
   return said;
 };
 
-/** What the page picked for the window, for the settings it reads. */
-export const look = {
-  theme: new URLSearchParams(window.location.search).get("theme") ?? "dark",
-  accent: "marigold",
-};
-
 const box = () => document.querySelector("textarea");
 let typing = 0;
 
@@ -82,7 +86,7 @@ function write(into: HTMLTextAreaElement, text: string) {
 }
 
 /** Back to the bar alone. */
-export const empty = () => emit("sajilo://assistant-hidden");
+export const empty = () => emitHere("sajilo://assistant-hidden");
 
 async function ask(text: string, slowly: boolean) {
   typing += 1;
@@ -106,6 +110,38 @@ async function ask(text: string, slowly: boolean) {
   if (mine === typing) into.form?.requestSubmit();
 }
 
+/** How long a card is read before its yes is pressed, and how long that is
+ * waited for. */
+const READ_MS = 900;
+const PATIENCE_MS = 4000;
+/** The only gold button with words on it; see `TONES` in the assistant. */
+const YES = "button.bg-accent-fill.font-semibold";
+
+/** Presses the gold button in the visitor's place, with a finger to see. */
+async function sayYes() {
+  const mine = typing;
+  const until = performance.now() + PATIENCE_MS;
+  let button: HTMLButtonElement | null = null;
+  while (!button && performance.now() < until) {
+    await wait(80);
+    button = document.querySelector<HTMLButtonElement>(YES);
+  }
+  await wait(READ_MS);
+  if (mine !== typing || !button?.isConnected) return;
+  const { left, top, width, height } = button.getBoundingClientRect();
+  pressed = { x: left + width / 2, y: top + height / 2 };
+  const finger = document.createElement("span");
+  finger.className = "finger";
+  finger.style.left = `${pressed.x}px`;
+  finger.style.top = `${pressed.y}px`;
+  document.body.append(finger);
+  await wait(420);
+  finger.remove();
+  if (mine === typing) button.click();
+}
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 let inUse = false;
 
 /** The window always takes the keyboard. In a frame that would pull the page
@@ -117,10 +153,17 @@ export function keepTheKeyboard() {
   };
 }
 
+/** The page scrolls under the pointer until the window is used: what is in it
+ * would otherwise catch the wheel on the way. */
+function use(on: boolean) {
+  inUse = on;
+  document.documentElement.toggleAttribute("data-in-use", on);
+}
+
 export function listenToPage() {
-  window.addEventListener("blur", () => {
-    inUse = false;
-  });
+  passOn((name, payload) => tell({ kind: "shell", name, payload }));
+  void askHowThingsStand();
+  window.addEventListener("blur", () => use(false));
   window.addEventListener("message", ({ origin, data }) => {
     if (origin !== window.location.origin) return;
     const wants = (data as { [MARK]?: Wants } | null)?.[MARK];
@@ -130,19 +173,19 @@ export function listenToPage() {
       typing += 1;
       toHear = wants;
       // The same as its shortcut, pressed in it.
-      void emit("sajilo://assistant-shown", true);
+      void emitHere("sajilo://assistant-shown", true);
     } else if (wants.kind === "example") example = wants;
     else if (wants.kind === "empty") {
       typing += 1;
       void empty();
     } else if (wants.kind === "focus") {
-      inUse = true;
+      use(true);
       box()?.focus();
-    } else {
-      look.theme = wants.theme;
-      look.accent = wants.accent;
-      void emit("sajilo://settings-changed");
-    }
+    } else if (wants.kind === "yes") void sayYes();
+    else if (wants.kind === "afresh") startAfresh();
+    else if (wants.kind === "go") void emitHere("sajilo://navigate", wants.route);
+    else if (wants.kind === "shell") void emitHere(wants.name, wants.payload);
+    else set({ theme: wants.theme, accent: wants.accent });
   });
   for (const press of ["pointerdown", "keydown"] as const) {
     window.addEventListener(
@@ -150,7 +193,7 @@ export function listenToPage() {
       (event) => {
         if (!event.isTrusted) return;
         typing += 1;
-        inUse = true;
+        use(true);
         if (event instanceof PointerEvent) pressed = { x: event.clientX, y: event.clientY };
         else pressed = null;
         tell({ kind: "touched" });

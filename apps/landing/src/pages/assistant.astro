@@ -6,9 +6,11 @@
 //
 // Without the script the scenes are plain headings, one after another. With
 // motion off they still change with the scroll, but nothing plays by itself.
+import HearIt from "../components/HearIt.astro";
 import Base from "../layouts/Base.astro";
 import replies from "../../../showcase/src/ask/data/replies.json";
 import { TOGETHER } from "../../../showcase/src/ask/together";
+import { VOICES } from "../data/assistant-voices";
 
 /** Only what is in the recording can be asked here. */
 const ask = (question: string): string => {
@@ -16,9 +18,39 @@ const ask = (question: string): string => {
   return question;
 };
 
-const FIRST = ["aaja kati gate ho", "aaja sun ko bhau kati cha", "maghe sankranti kaile parcha", "dubai ko time"].map(ask);
+/** What the page asks by itself: `go` is the screen the app is on meanwhile,
+ * and `yes` presses the button of a change. */
+interface Step {
+  ask: string;
+  go?: string;
+  yes?: boolean;
+}
+const steps = (all: Step[]): string => {
+  all.forEach((step) => ask(step.ask));
+  return JSON.stringify(all);
+};
+
+const RADIO = "radio nepal bajau";
+const REMINDER = "aaja beluka 6 baje tarkari kinna samjhau";
+const NOTE = "note ma lekha chiya patti ra chini kinne";
+const FIRST = steps([
+  { ask: RADIO, go: "/" },
+  { ask: REMINDER, go: "/", yes: true },
+  { ask: NOTE, go: "/notes", yes: true },
+]);
+const TO_NEPALI = "app nepali ma dekhau";
+const TO_BAR = "radio lai tala ko tab ma rakha";
+const LARGER = "make the text bigger";
+const STOPWATCH = "start a stopwatch";
+const STOPWATCH_PAGE = "/tools?tab=stopwatch";
+const DO: Step[] = [
+  { ask: TO_NEPALI, go: "/", yes: true },
+  { ask: TO_BAR, yes: true },
+  { ask: STOPWATCH, go: STOPWATCH_PAGE },
+  { ask: LARGER, go: "/", yes: true },
+];
 const IN_NEPALI = ask("कतारमा अहिले कति बज्यो");
-const TWO = ask("aaja kati gate ho ani kathmandu ko mausam kasto cha");
+const TWO = ask("आज कति गते हो अनि काठमाडौंको मौसम कस्तो छ");
 const PLAN = ask("bholi 5 baje aama lai phone garnu xa");
 const TO_LIGHT = ask("change the theme to light");
 const TO_DARK = ask("dark mode on gara");
@@ -26,15 +58,11 @@ const BLUE = ask("rang nilo gara");
 const FROM_ANYWHERE = ask("dollar ko rate aaja");
 
 const WALL = [
-  ["arko bida kahile ho", "आज कुन तिथि हो", "petrol kati pugyo", "is tomorrow a holiday", "japan ma kati bajyo", "शिवरात्री कहिले हो"],
-  ["5 ropani kati aana ho", "nepse kati cha aaja", "आज सुनको भाउ कति छ", "lhosar kati gate ho", "ambulance ko number", "what time is it in london"],
-  ["kanya rashi ko aaja ko rashifal", "दुई सय पचास युरोको नेपाली कति", "bholi office bida cha ki chaina", "nabil ko share price", "भोलि कुन बार हो"],
-  ["remind me to call the bank tomorrow at 11 am", "chandi ko price", "प्रहरीको नम्बर", "holi kaile ho", "एक लाख पचास हजार रुपैयाँको कति डलर आउँछ"],
+  ["arko bida kahile ho", "आज कुन तिथि हो", "रेडियो नेपाल बजाऊ", "is tomorrow a holiday", "japan ma kati bajyo", "शिवरात्री कहिले हो"],
+  ["notes lai tala bar ma rakha", "nepse kati cha aaja", "आज सुनको भाउ कति छ", "lhosar kati gate ho", "ambulance ko number", "what time is it in london"],
+  ["kanya rashi ko aaja ko rashifal", "दुई सय पचास युरोको नेपाली कति", "bholi office bida cha ki chaina", "भोलि बिहान ८ बजे ग्यास मगाउन सम्झाइदेऊ", "भोलि कुन बार हो"],
+  ["remind me to call the bank tomorrow at 11 am", "नोटमा लेख, चियापत्ती र चिनी किन्ने", "प्रहरीको नम्बर", "holi kaile ho", "एक लाख पचास हजार रुपैयाँको कति डलर आउँछ"],
 ].map((row) => row.map(ask));
-
-/** Plays the recording of a scene's question into the window. */
-const hearIt =
-  "mx-auto mt-[2.2svh] hidden cursor-pointer items-center gap-2 rounded-full border border-line-2 bg-ink-2 py-2 pr-4.5 pl-3.5 font-sans text-[15px] leading-6 font-medium text-paper transition-colors duration-200 ease-site group-data-live:inline-flex hover:border-gilt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt data-playing:border-gilt data-playing:text-gilt";
 
 const nepali = (text: string) => (/[ऀ-ॿ]/.test(text) ? "ne" : undefined);
 
@@ -44,57 +72,62 @@ const scene =
   "px-gutter py-10 text-center group-data-live:py-0 group-data-live:absolute group-data-live:inset-x-0 group-data-live:top-(--head) group-data-live:invisible group-data-live:translate-y-7 group-data-live:opacity-0 transition-[opacity,translate,visibility] duration-500 ease-site data-on:visible! data-on:translate-y-0! data-on:opacity-100! motion-reduce:transition-none";
 const huge = "font-bold tracking-[-0.06em] leading-[0.95] text-balance";
 const large = `${huge} mx-auto max-w-[1100px] text-[min(11.5vw,12.5svh,112px)]`;
+/** Smaller, to leave the app its room. */
+const beside = `${huge} mx-auto max-w-[1200px] text-[min(11.5vw,10svh,92px)]`;
 const said = "mx-auto max-w-[1180px] font-bold leading-[1.08] tracking-[-0.045em] text-balance text-[min(9.6vw,10.4svh,96px)]";
 const chip =
   "cursor-pointer rounded-full border border-line-2 bg-ink-2 px-4 py-2 font-sans text-[15px] leading-6 text-paper-2 transition-colors duration-200 ease-site hover:border-gilt hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt";
+const chips = "mx-auto mt-[2.6svh] hidden max-w-[1000px] flex-wrap justify-center gap-2 group-data-live:flex";
 const key =
   "grid h-[clamp(64px,11svh,104px)] place-items-center rounded-[22%/30%] border border-line-2 bg-ink-3 font-sans font-medium text-paper shadow-[inset_0_-7px_0_var(--ink-4)] transition-[translate,box-shadow,color,border-color] duration-150 ease-site data-down:translate-y-1 data-down:border-gilt data-down:text-gilt data-down:shadow-[inset_0_-2px_0_var(--ink-4)]";
 ---
 
 <Base
   title="Sajilo Assistant: just ask"
-  description="Just ask. Sajilo gets it done. Type or speak in Nepali, English or both, and the free Nepali desktop app answers. Try it on this page."
+  description="Just ask. Sajilo gets it done. Play the radio, save a note, set a reminder or change the app itself, in Nepali, English or both. Try it on this page."
   path="/assistant"
   hills={false}
 >
   <main id="main">
-    <div class="group" data-track data-first={JSON.stringify(FIRST)}>
+    <div class="group" data-track>
       <div
         class="relative overflow-clip bg-ink [--head:calc(60px+4.5svh)] group-data-live:sticky group-data-live:top-0 group-data-live:-mt-[60px] group-data-live:h-svh"
         data-stage
       >
         <canvas class="absolute inset-0 hidden size-full transition-opacity duration-700 data-dim:opacity-30 group-data-live:block" aria-hidden="true" data-threads></canvas>
 
-        <section class={scene} data-scene="open">
+        <section class={scene} data-scene="open" data-app data-steps={FIRST}>
           <h1>
             <span class="block text-[clamp(18px,1.7vw,24px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant</span>
-            <span class="mt-[0.04em] block text-[min(20vw,25svh,230px)] leading-[0.95] font-bold tracking-[-0.07em]">Just ask.</span>
+            <span class="mt-[0.04em] block text-[min(19vw,18svh,190px)] leading-[0.95] font-bold tracking-[-0.07em]">Just ask.</span>
           </h1>
-          <button class={hearIt} type="button" data-voice="date">
-            <svg class="size-[18px] fill-none stroke-gilt stroke-2 [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path class="fill-gilt" d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"></path></svg>
-            Hear it
-          </button>
+          <HearIt voice="date" />
+        </section>
+
+        <section class={scene} data-scene="do" data-app data-steps={steps(DO)}>
+          <h2 class={beside}>You say it.<br class="sm:hidden" /> Sajilo does it.</h2>
+          <div class={`${chips} max-sm:hidden!`}>
+            {DO.map(({ ask: question, go }) => <button class={chip} type="button" data-ask={question} data-go={go}>{question}</button>)}
+          </div>
         </section>
 
         <section class={scene} data-scene="hear" data-says={IN_NEPALI}>
           <h2 class={`${said} leading-[1.3]! tracking-[-0.02em]!`} lang="ne">
             {IN_NEPALI.split(" ").map((word) => <><span class="inline-block opacity-100 transition-[opacity,translate] duration-300 ease-site group-data-live:translate-y-[0.16em] group-data-live:opacity-12 data-heard:translate-y-0! data-heard:opacity-100!">{word}</span>{" "}</>)}
           </h2>
-          <button class={hearIt} type="button" data-voice="qatar">
-            <svg class="size-[18px] fill-none stroke-gilt stroke-2 [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path class="fill-gilt" d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"></path></svg>
-            Hear it
-          </button>
+          <HearIt voice="qatar" />
         </section>
 
         <section class={scene} data-scene="hear" data-says={TWO}>
-          <h2 class={said} lang="ne-Latn">
-            {TWO.split(" ").map((word) => <><span class:list={["inline-block transition-[opacity,translate] duration-300 ease-site group-data-live:translate-y-[0.16em] group-data-live:opacity-12 data-heard:translate-y-0! data-heard:opacity-100!", word === "ani" && "text-gilt"]}>{word}</span>{" "}</>)}
+          <h2 class={`${said} leading-[1.3]! tracking-[-0.02em]!`} lang="ne">
+            {TWO.split(" ").map((word) => <><span class:list={["inline-block transition-[opacity,translate] duration-300 ease-site group-data-live:translate-y-[0.16em] group-data-live:opacity-12 data-heard:translate-y-0! data-heard:opacity-100!", word === "अनि" && "text-gilt"]}>{word}</span>{" "}</>)}
           </h2>
+          {"both" in VOICES && <HearIt voice="both" />}
         </section>
 
-        <section class={scene} data-scene="ask" data-light={TO_LIGHT} data-dark={TO_DARK}>
-          <h2 class={large}>Nothing changes until you say yes.</h2>
-          <div class="mt-[2.6svh] hidden flex-wrap justify-center gap-2 group-data-live:flex">
+        <section class={scene} data-scene="ask" data-app data-light={TO_LIGHT} data-dark={TO_DARK}>
+          <h2 class={beside}>Nothing changes until you say yes.</h2>
+          <div class={chips}>
             <button class={chip} type="button" data-ask={TO_LIGHT} data-other-theme>{TO_LIGHT}</button>
             <button class={chip} type="button" data-ask={BLUE}>{BLUE}</button>
           </div>
@@ -151,7 +184,15 @@ const key =
           </button>
         </section>
 
-        <!-- The app's own window; the script gives it its size. -->
+        <!-- The app itself, whole, doing what the window beside it was asked. -->
+        <iframe
+          class="absolute top-0 left-0 hidden h-[560px] w-[380px] origin-top-left rounded-[14px] border-0 bg-ink-2 shadow-[0_0_0_1px_light-dark(rgb(70_50_15/0.16),rgb(255_255_255/0.1)),0_34px_80px_-12px_light-dark(rgb(70_50_15/0.3),rgb(0_0_0/0.6))] transition-[translate,opacity,scale,visibility] duration-700 ease-site group-data-live:block data-away:invisible data-away:opacity-0 motion-reduce:transition-none"
+          title="Sajilo, to try"
+          data-app-frame
+          data-away
+        ></iframe>
+
+        <!-- The assistant's own window; the script gives it its size. -->
         <div
           class="absolute top-0 left-1/2 hidden w-[min(500px,calc(100vw-28px))] -translate-x-1/2 transition-[translate,opacity,scale,visibility] duration-700 ease-site group-data-live:block data-away:invisible data-away:scale-90 data-away:opacity-0 motion-reduce:transition-none"
           data-window-place
@@ -165,8 +206,8 @@ const key =
           <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-center text-[15px] text-paper-2 opacity-0 transition-opacity duration-300 data-on:opacity-100" data-hint inert>
             <p class="rounded-full bg-ink px-4 py-1.5" role="status" data-hint-words></p>
             <span class="flex basis-full flex-wrap justify-center gap-2 [&[hidden]]:hidden" data-hint-asks>
-              {[FIRST[0], "arko bida kahile ho", "1 dollar kati ho"].map((question) => (
-                <button class={chip} type="button" data-ask={ask(question!)}>{question}</button>
+              {["aaja kati gate ho", RADIO, "1 dollar kati ho"].map((question) => (
+                <button class={chip} type="button" data-ask={ask(question)}>{question}</button>
               ))}
             </span>
           </div>
@@ -189,7 +230,7 @@ const key =
         </section>
 
         <button
-          class="invisible absolute inset-x-0 bottom-[clamp(38px,6.5svh,64px)] mx-auto hidden size-11 animate-nudge cursor-pointer place-items-center rounded-full border border-line-2 bg-ink text-gilt opacity-0 transition-[opacity,visibility] duration-500 group-data-live:grid data-on:visible data-on:opacity-100 motion-reduce:animate-none"
+          class="invisible absolute inset-x-0 bottom-[clamp(38px,6.5svh,64px)] mx-auto hidden size-11 animate-nudge cursor-pointer place-items-center rounded-full border border-line-2 bg-ink text-gilt opacity-0 transition-[opacity,visibility] duration-500 group-data-live:sm:grid data-on:visible data-on:opacity-100 motion-reduce:animate-none"
           type="button"
           aria-label="Scroll on"
           data-further
@@ -201,7 +242,7 @@ const key =
           class="absolute bottom-[clamp(10px,2svh,20px)] left-1/2 hidden w-max max-w-[calc(100%-28px)] -translate-x-1/2 rounded-full bg-ink px-4 py-1.5 text-center text-[13px] leading-snug text-paper-3 transition-opacity duration-500 group-data-live:block data-off:opacity-0"
           data-note
         >
-          The app’s own window, with saved answers. Prices and weather are samples.
+          The real app, with saved answers. Prices and weather are samples, and the radio is silent.
         </p>
       </div>
     </div>
