@@ -1,5 +1,5 @@
 ---
-import { ASSISTANT_IS_OUT, ASSISTANT_OUT_ON } from "../data/release";
+import { ASSISTANT_IS_OUT } from "../data/release";
 import Policy from "../layouts/Policy.astro";
 ---
 
@@ -15,7 +15,7 @@ import Policy from "../layouts/Policy.astro";
   <Fragment slot="updated">
     {
       ASSISTANT_IS_OUT
-        ? `Last updated ${ASSISTANT_OUT_ON}, when Sajilo Assistant came.`
+        ? "Last updated 1 January 2027, with how to copy your ID."
         : "Last updated 30 December 2026, with what Sajilo Assistant will share when it comes."
     } From version 0.1.52, Sajilo also counts what kind of computers people use, sends a report when something
     breaks, and no longer has a switch in Settings for what it sends. All of it is described below.
@@ -79,11 +79,18 @@ import Policy from "../layouts/Policy.astro";
     </p>
     <p>
       To stop, remove Sajilo Assistant’s downloads in Settings › System › Sajilo Assistant. Nothing
-      more is sent, and what was waiting is deleted. To have what you already sent deleted, write to
-      <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>. We can’t tell which questions are
-      yours, so we will show you where to find that random id on your computer. Deleted questions
-      are gone from Cloudflare’s own backups a week later. A model that is already trained can’t
-      unlearn them, but they are left out of the next one.
+      more is sent, and what was waiting is deleted.
+    </p>
+    <p>
+      To have what you already sent deleted, press <strong>Copy my ID</strong> in the same place and
+      email the ID to <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>. It is the random
+      id from the list above, and without it we can’t tell which questions are yours. The button is
+      there from version 1.0.1, also after you remove the downloads. Copy the ID before you
+      uninstall Sajilo, because only your computer knows it is yours.
+    </p>
+    <p>
+      Deleted questions are gone from Cloudflare’s own backups a week later. A model that is already
+      trained can’t unlearn them, but they are left out of the next one.
     </p>
   </section>
 
