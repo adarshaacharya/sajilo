@@ -7,7 +7,7 @@
 // Without the script the scenes are plain headings, one after another. With
 // motion off they still change with the scroll, but nothing plays by itself.
 import HearIt from "../components/HearIt.astro";
-import KarnaliName from "../components/KarnaliName.astro";
+import KarnaliBridge from "../components/KarnaliBridge.astro";
 import Base from "../layouts/Base.astro";
 import replies from "../../../showcase/src/ask/data/replies.json";
 import { TOGETHER } from "../../../showcase/src/ask/together";
@@ -268,13 +268,12 @@ const key =
         <dt>Mistakes</dt>
         <dd>It can misunderstand you. That is why it asks before it changes anything.</dd>
       </dl>
-      <p class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]">
+      <p class="mt-6 text-[17px]">
         <a class="text-gilt" href="/docs/sajilo-assistant">How to use it</a>
-        <a class="group/k text-paper-2" href="https://karnali.adarsha.dev">
-          Powered by <span class="font-semibold text-paper group-hover/k:text-gilt"><KarnaliName /></span>
-        </a>
       </p>
     </section>
+
+    <KarnaliBridge />
   </main>
 </Base>
 
