@@ -1,10 +1,12 @@
 import { motion } from "motion/react";
 import { useState } from "react";
-import { Icon } from "../../shared/components/icon";
+import { Icon, type IconName } from "../../shared/components/icon";
 import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
 import { spring, useMotionEnabled } from "../../shared/lib/motion";
 import { digits } from "../../shared/lib/numerals";
+import { isLinux, isWindows } from "../../shared/lib/platform";
+import type { AssistantDownload } from "../../types/api/AssistantDownload";
 import type { AssistantPart } from "../../types/api/AssistantPart";
 import {
   type Abilities,
@@ -14,11 +16,10 @@ import {
   sizeFor,
 } from "./_components/abilities";
 import { Agree } from "./_components/agree";
-import { DOWNLOAD_NOTES, ProgressLine } from "./_components/download-progress";
+import { ProgressLine } from "./_components/download-progress";
 import { Note, NoteButton, RINGS } from "./_components/note";
 import { OwnKeys } from "./_components/own-keys";
 import { PoweredBy } from "./_components/powered-by";
-import { QuietButton } from "./_components/quiet-button";
 import { Stage } from "./_components/stage";
 import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
@@ -44,7 +45,7 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
   const chooses = choosing && !types && !coming && !refused;
   const ready = types && !coming;
   const [says, more] = ready
-    ? (["assistant.ask-first", "assistant.like-these"] as const)
+    ? (["assistant.ask-first", null] as const)
     : named
       ? (["assistant.name", "assistant.tagline"] as const)
       : (["assistant.tagline", "assistant.languages"] as const);
@@ -54,7 +55,7 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
       <div className={`my-auto ${named ? "pb-2" : "pt-2 pb-[18px]"}`}>
         <div className="mb-4 text-center">
           <h2 className="text-[19px] leading-7 font-semibold tracking-[-0.01em]">{t(says)}</h2>
-          <p className="mt-0.5 text-[13px] leading-5 text-text-secondary">{t(more)}</p>
+          {more && <p className="mt-0.5 text-[13px] leading-5 text-text-secondary">{t(more)}</p>}
         </div>
         {/* In the same room, so that nothing moves and nothing scrolls. */}
         {chooses ? (
@@ -109,23 +110,35 @@ function Get({
   const size = sizeFor(abilities, control.parts.toGet);
   if (control.parts.download === "noSpace") return <NoSpace control={control} part={part} />;
   if (control.parts.download === "cantRun") return <CantRun control={control} part={part} />;
+  const options = t(choosing ? "assistant.options-done" : "assistant.more-options");
   return (
     <div>
+      <div className="flex gap-2">
+        <MainButton onClick={() => control.get(part, true)}>
+          {t("assistant.download")}
+          {size !== null && (
+            <span className="text-[12px] font-medium tabular-nums opacity-60">
+              {sizeText(size, numerals)}
+            </span>
+          )}
+        </MainButton>
+        <button
+          type="button"
+          aria-expanded={choosing}
+          aria-label={options}
+          title={options}
+          onClick={() => onChoosing(!choosing)}
+          className={`grid size-[42px] shrink-0 place-items-center rounded-[11px] inset-ring inset-ring-border hover:bg-surface-hover ${choosing ? "bg-surface-hover text-text" : "text-text-secondary"}`}
+        >
+          <Icon name={choosing ? "checkmark" : "sliders"} className="size-4" />
+        </button>
+      </div>
       <Agree />
-      <MainButton onClick={() => control.get(part, true)}>{t("assistant.download")}</MainButton>
-      <Note>
-        {size !== null && (
-          <span aria-live="polite">
-            {t("assistant.about-size").replace("{size}", sizeText(size, numerals))}
-          </span>
-        )}
-        <NoteButton aria-expanded={choosing} onClick={() => onChoosing(!choosing)}>
-          {t(choosing ? "assistant.options-done" : "assistant.more-options")}
-        </NoteButton>
-      </Note>
     </div>
   );
 }
+
+const NEEDS = isWindows ? "Windows 10 (2004)" : isLinux ? "Ubuntu 22.04" : "macOS 13.3";
 
 /** Its programs don't start here. */
 function CantRun({ control, part }: { control: PartsControl; part: AssistantPart | null }) {
@@ -134,7 +147,8 @@ function CantRun({ control, part }: { control: PartsControl; part: AssistantPart
   return (
     <div>
       <p className="mb-2.5 text-center text-[12px] leading-[19px]" role="alert">
-        {t(some ? "assistant.cant-run-rest" : "assistant.cant-run")} {t("assistant.cant-run-needs")}
+        {t(some ? "assistant.cant-run-rest" : "assistant.cant-run")}{" "}
+        {t("assistant.cant-run-needs").replace("{system}", NEEDS)}
       </p>
       <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
     </div>
@@ -147,7 +161,6 @@ function NoSpace({ control, part }: { control: PartsControl; part: AssistantPart
   return (
     <div>
       <p className="mb-2.5 text-center text-[12px] leading-[19px]" role="alert">
-        {t("assistant.no-space")}.{" "}
         {t("assistant.no-space-body").replace(
           "{size}",
           sizeText(parts.shortMb ?? 0, numerals, Math.ceil),
@@ -165,54 +178,86 @@ function NoSpace({ control, part }: { control: PartsControl; part: AssistantPart
   );
 }
 
+/** What is said beside the bar: one thing, and only what isn't seen from it. */
+const SAYS = {
+  paused: "assistant.paused-short",
+  failed: "assistant.stopped",
+  offline: "assistant.offline",
+} as const satisfies Partial<Record<AssistantDownload, string>>;
+
 /** The download, and meanwhile the one thing there is to choose. */
 export function OnItsWay({ control }: { control: PartsControl }) {
   const { t, numerals } = useWords();
   const { parts } = control;
-  const stopped = parts.download === "paused" || parts.download === "failed";
+  const { download } = parts;
+  const says =
+    download === "paused" || download === "failed" || download === "offline"
+      ? SAYS[download]
+      : parts.have.includes("understands") && !parts.complete
+        ? "assistant.can-type"
+        : "assistant.downloading";
+  const stopped = download === "paused" || download === "failed";
+  const goOn = () => void api.assistantPartsResume().catch(() => {});
   return (
     <div>
       <Voices control={control} />
-      <div className="flex min-h-[30px] items-center gap-1.5 text-[13px]">
+      <div className="mb-1 flex min-h-[30px] items-center gap-1 text-[13px]">
         <span className="min-w-0 flex-1" aria-live="polite">
-          {t(DOWNLOAD_NOTES[parts.download] ?? "assistant.getting-it")}
+          {t(says)}
         </span>
-        {stopped && (
-          <QuietButton onClick={() => void api.assistantPartsCancel().catch(() => {})}>
-            {t("assistant.cancel")}
-          </QuietButton>
+        {download === "failed" && (
+          <button type="button" className="settings-btn mr-1.5" onClick={goOn}>
+            {t("assistant.try-again")}
+          </button>
         )}
-        <QuietButton
-          onClick={() =>
-            void (stopped ? api.assistantPartsResume() : api.assistantPartsPause()).catch(() => {})
-          }
-        >
-          {t(
-            parts.download === "failed"
-              ? "assistant.try-again"
-              : stopped
-                ? "assistant.resume"
-                : "assistant.pause",
-          )}
-        </QuietButton>
-        <b className="min-w-[34px] text-right font-semibold tabular-nums">
-          {digits(parts.percent, numerals)}%
-        </b>
+        <b className="mr-1 font-semibold tabular-nums">{digits(parts.percent, numerals)}%</b>
+        {download === "paused" && (
+          <SmallButton icon="play" label={t("assistant.resume")} onClick={goOn} />
+        )}
+        {stopped ? (
+          <SmallButton
+            icon="close"
+            label={t("assistant.cancel")}
+            onClick={() => void api.assistantPartsCancel().catch(() => {})}
+          />
+        ) : (
+          <SmallButton
+            icon="pause"
+            label={t("assistant.pause")}
+            onClick={() => void api.assistantPartsPause().catch(() => {})}
+          />
+        )}
       </div>
       <ProgressLine
         label={t("assistant.downloads")}
         percent={parts.percent}
-        moves={parts.download === "running"}
+        moves={download === "running"}
         thick
       />
-      <Note>
-        {t(
-          parts.have.includes("understands") && !parts.complete
-            ? "assistant.typing-ready"
-            : "assistant.goes-on",
-        )}
-      </Note>
     </div>
+  );
+}
+
+/** A mark to press, with its name for whoever points at it or can't see it. */
+function SmallButton({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="grid size-7 shrink-0 place-items-center rounded-md text-text-secondary last:-mr-1.5 hover:bg-surface-hover hover:text-text"
+    >
+      <Icon name={icon} className="size-3" />
+    </button>
   );
 }
 

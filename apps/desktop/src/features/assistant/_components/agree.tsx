@@ -1,12 +1,12 @@
 import { openExternalLink, TERMS_URL } from "../../../shared/lib/external-link";
 import { useWords } from "../_lib/use-words";
 
-/** What pressing the button under it agrees to. */
+/** What pressing the button above it agrees to. */
 export function Agree() {
   const { t } = useWords();
   const [before, after] = t("assistant.agree").split("{terms}");
   return (
-    <p className="mb-2.5 text-center text-[12px] leading-5 text-text-secondary">
+    <p className="mt-2 text-center text-[12px] leading-5 text-text-secondary">
       {before}
       <button
         type="button"
