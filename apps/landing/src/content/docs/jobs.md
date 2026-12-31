@@ -5,6 +5,7 @@ description: Open vacancies from Lok Sewa, the Teacher Service Commission, all s
 section: features
 order: 9.5
 screen: /jobs
+also: [loksewa]
 ---
 
 The **Jobs** tab lists **government and public-sector vacancies** in one place, newest deadline first. Find it on the tab bar or under **More**.

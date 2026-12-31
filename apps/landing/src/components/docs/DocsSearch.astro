@@ -1,0 +1,196 @@
+---
+/** The docs search: one per page, opened by any `SearchButton` or ⌘K / Ctrl K.
+ * `scripts/docs-search.ts` fills it in. */
+---
+
+<dialog class="search" id="docs-search" aria-label="Search docs">
+  <div class="search-bar">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM10 10l3.5 3.5" /></svg>
+    <input
+      type="text"
+      placeholder="Search docs"
+      aria-label="Search docs"
+      role="combobox"
+      aria-expanded="false"
+      aria-controls="docs-search-results"
+      aria-autocomplete="list"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="go"
+      maxlength="120"
+    />
+    <button type="button" class="search-x" aria-label="Close">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+    </button>
+  </div>
+  <div class="search-results" id="docs-search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-note" role="status" hidden></p>
+</dialog>
+
+<script>
+  import "../../scripts/docs-search";
+</script>
+
+<style>
+  .search {
+    /* Held near the top, so the field stays still as the results change. */
+    margin: min(12dvh, 110px) auto auto;
+    width: min(640px, calc(100vw - 24px));
+    max-height: min(560px, 76dvh);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: var(--ink-2);
+    color: var(--paper);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+  }
+  .search[open] {
+    display: flex;
+    flex-direction: column;
+    animation: search-in 0.18s var(--ease);
+  }
+  .search::backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+  @keyframes search-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .search[open] {
+      animation: none;
+    }
+  }
+  :global(html:has(.search[open])) {
+    overflow: hidden;
+  }
+
+  .search-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px 0 18px;
+  }
+  .search svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--paper-3);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+  }
+  .search-bar input {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: inherit;
+    font-size: 17px;
+    color: var(--paper);
+    caret-color: var(--accent);
+  }
+  .search-bar input::placeholder {
+    color: var(--paper-3);
+    opacity: 1;
+  }
+  .search-x {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    transition: background 0.15s;
+  }
+  .search-x:hover {
+    background: var(--ink-4);
+  }
+
+  .search-results {
+    min-height: 0;
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+    border-top: 1px solid var(--line);
+  }
+  .search-results:empty {
+    display: none;
+  }
+  .search-note {
+    padding: 22px 18px 24px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--paper-2);
+    overflow-wrap: anywhere;
+  }
+  .search-note[hidden] {
+    display: none;
+  }
+
+  /* Made by the script, so global. */
+  .search :global(.search-hit) {
+    display: block;
+    padding: 9px 12px 10px;
+    border-radius: 10px;
+    scroll-margin: 8px;
+  }
+  .search :global(.search-hit[aria-selected="true"]) {
+    background: var(--ink-4);
+  }
+  .search :global(.search-where) {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--paper);
+  }
+  .search :global(.search-page) {
+    font-weight: 400;
+    color: var(--paper-2);
+  }
+  .search :global(.search-page)::after {
+    content: "›";
+    margin-inline: 7px;
+    color: var(--paper-3);
+  }
+  .search :global(.search-text) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+    margin-top: 1px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--paper-2);
+    word-break: break-word;
+  }
+  .search :global(mark) {
+    background: none;
+    color: var(--gilt);
+    font-weight: 500;
+  }
+  .search-note :global(:is(a, button)) {
+    color: var(--gilt);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 640px) {
+    .search {
+      margin-top: 12px;
+      max-height: calc(100dvh - 24px);
+    }
+    .search :global(.search-text) {
+      -webkit-line-clamp: 2;
+    }
+  }
+</style>

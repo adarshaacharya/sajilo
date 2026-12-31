@@ -11,6 +11,8 @@
  * Rendered once per page by Base. Anything marked `data-for` is shown only for
  * the downloads it names.
  */
+import { MOMO_URL } from "../lib/support";
+
 interface Props {
   lang?: "en" | "ne";
 }
@@ -62,7 +64,7 @@ const copy = {
       {
         for: MAC,
         title: "Your Mac will block it the first time",
-        why: "Sajilo doesn’t have an Apple certificate yet, so macOS asks you to allow it.",
+        why: `Honestly: Apple charges $99 a year for a developer account, and I’m too broke for that right now. So you have to allow Sajilo by hand. Want to help? <a href="${MOMO_URL}" target="_blank" rel="noopener">Buy me a momo</a>.`,
       },
     ],
     source: `It’s open source: <a href="${REPO}" target="_blank" rel="noopener">read all the code on GitHub</a>.`,
@@ -112,7 +114,7 @@ const copy = {
       {
         for: MAC,
         title: "पहिलो पटक Mac ले यसलाई रोक्छ",
-        why: "Sajilo सँग अहिले Apple को सर्टिफिकेट छैन, त्यसैले macOS ले तपाईंको अनुमति माग्छ।",
+        why: `साँचो भन्नुपर्दा, Apple ले डेभलपर खाताको वर्षको $99 लिन्छ, र अहिले त्यो तिर्ने पैसा मसँग छैन। त्यसैले Sajilo लाई तपाईं आफैँले अनुमति दिनुपर्छ। सघाउन मन छ? <a href="${MOMO_URL}" target="_blank" rel="noopener">मम खुवाउनुहोस्</a>।`,
       },
     ],
     source: `यो खुला स्रोत हो: <a href="${REPO}" target="_blank" rel="noopener">सबै कोड GitHub मा हेर्नुहोस्</a>।`,
@@ -167,7 +169,7 @@ const guides = [
     {copy.warnings.map((w) => (
       <div class="install-why" data-for={w.for}>
         <h3>{w.title}</h3>
-        <p>{w.why} <Fragment set:html={copy.source} /></p>
+        <p><Fragment set:html={w.why} /> <Fragment set:html={copy.source} /></p>
       </div>
     ))}
 

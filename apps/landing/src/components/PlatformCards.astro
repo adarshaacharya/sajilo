@@ -1,4 +1,6 @@
 ---
+import { COPY_ICON, DONE_ICON } from "../lib/code-blocks.mjs";
+
 /**
  * Every download, for every system, side by side. The visitor's own system
  * gets a "For you" mark and, on a phone-width screen, the first place, but
@@ -28,7 +30,7 @@ const platforms = [
   {
     id: "linux",
     name: "Linux",
-    step: "One command picks the right package and installs it. Or download the .deb, .rpm or AppImage yourself.",
+    step: "One command in your terminal installs the right package. Or download one yourself.",
     command: "curl -fsSL https://sajilo.fyi/install/linux | sh",
     find: "In your top bar. No top bar, or nothing there? Open Sajilo from your apps menu.",
     link: { href: "/docs/install-linux", label: "Commands and tray setup" },
@@ -57,21 +59,24 @@ const Heading = level;
       </div>
       <p class="platform-step">{p.step}</p>
       <p class="platform-find"><span>Where it lives</span>{p.find}</p>
-      {p.command && (
-        <div class="platform-cmd">
-          <code>{p.command}</code>
-          <button type="button" class="platform-copy" data-copy={p.command} aria-label="Copy the install command">
-            Copy
-          </button>
-        </div>
-      )}
-      <div class="platform-dl">
-        {p.dl.map((d) => (
-          <a class="btn btn--ghost btn--sm" href={`/dl/${d.id}`} data-platform={d.id}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
-            {d.label}
+      <div class="platform-get">
+        {p.command && (
+          <!-- The command is too long to read in a card. Without a clipboard
+               this is what it says it is: a link to the command in the docs. -->
+          <a class="btn btn--ghost btn--sm platform-copy" href={`${p.link.href}#quick-install`} data-copy={p.command}>
+            <svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true">{COPY_ICON.map((d) => <path {d} />)}</svg>
+            <svg class="icon-done" viewBox="0 0 16 16" aria-hidden="true">{DONE_ICON.map((d) => <path {d} />)}</svg>
+            <span aria-live="polite">Copy install command</span>
           </a>
-        ))}
+        )}
+        <div class="platform-dl">
+          {p.dl.map((d) => (
+            <a class="btn btn--ghost btn--sm" href={`/dl/${d.id}`} data-platform={d.id}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
+              {d.label}
+            </a>
+          ))}
+        </div>
       </div>
       {p.link && <a class="platform-link" href={p.link.href}>{p.link.label} →</a>}
     </li>
@@ -81,20 +86,29 @@ const Heading = level;
 <script>
   import { detectPlatform } from "../scripts/platform";
 
-  document.querySelectorAll<HTMLButtonElement>(".platform-copy").forEach((button) => {
-    button.addEventListener("click", async () => {
+  document.querySelectorAll<HTMLAnchorElement>(".platform-copy").forEach((link) => {
+    const label = link.querySelector("span")!;
+    const idle = label.textContent;
+    link.addEventListener("click", async (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
       try {
-        await navigator.clipboard.writeText(button.dataset.copy ?? "");
-        button.textContent = "Copied";
+        await navigator.clipboard.writeText(link.dataset.copy!);
       } catch {
-        button.textContent = "Select it";
+        location.assign(link.href);
+        return;
       }
-      window.setTimeout(() => (button.textContent = "Copy"), 1600);
+      link.dataset.copied = "";
+      label.textContent = "Copied";
+      window.setTimeout(() => {
+        delete link.dataset.copied;
+        label.textContent = idle;
+      }, 1600);
     });
   });
 
   // A guess marks, it never hides: the visitor's card gets "For you" and its
-  // likeliest file is filled in, and every other button stays as it was.
+  // likeliest button is filled in, and every other button stays as it was.
   const detected = detectPlatform();
   const os = detected.platform.startsWith("macos")
     ? "macos"
@@ -104,10 +118,9 @@ const Heading = level;
   document.querySelectorAll<HTMLElement>(`.platform[data-os="${os}"]`).forEach((card) => {
     card.classList.add("is-yours");
     card.querySelector<HTMLElement>(".platform-yours")?.removeAttribute("hidden");
-    // Linux has no single likeliest file; the three are equal choices.
-    if (os === "linux") return;
+    // On Linux that is the command: its three files are equal choices.
     card
-      .querySelector<HTMLElement>(`[data-platform="${detected.platform}"]`)
+      .querySelector<HTMLElement>(os === "linux" ? ".platform-copy" : `[data-platform="${detected.platform}"]`)
       ?.classList.replace("btn--ghost", "btn--accent");
   });
 </script>
@@ -137,10 +150,10 @@ const Heading = level;
   .platform-step {
     color: var(--paper-2);
     font-size: 15px;
-    min-height: 3lh;
   }
   .platform-find {
     display: grid;
+    align-content: start;
     gap: 4px;
     padding: 12px 14px;
     border-radius: 10px;
@@ -156,35 +169,30 @@ const Heading = level;
     text-transform: uppercase;
     color: var(--gilt);
   }
-  .platform-cmd {
-    display: flex;
-    align-items: center;
+  .platform-get {
+    display: grid;
     gap: 8px;
-    padding: 8px 8px 8px 12px;
-    border-radius: 10px;
-    background: var(--ink);
-    border: 1px solid var(--line);
-  }
-  .platform-cmd code {
-    flex: 1;
-    min-width: 0;
-    overflow-x: auto;
-    white-space: nowrap;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12.5px;
-    color: var(--paper);
+    align-content: start;
   }
   .platform-copy {
-    flex-shrink: 0;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--line-2);
-    color: var(--gilt);
-    font-size: 12px;
-    font-weight: 600;
+    justify-self: start;
+    /* As wide saying "Copied" as before, so nothing jumps. */
+    min-width: 197px;
+    justify-content: flex-start;
   }
-  .platform-copy:hover {
-    border-color: var(--gilt);
+  .platform-copy svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .platform-copy .icon-done,
+  .platform-copy[data-copied] .icon-copy {
+    display: none;
+  }
+  .platform-copy[data-copied] .icon-done {
+    display: block;
   }
   .platform-dl {
     display: flex;
@@ -199,9 +207,18 @@ const Heading = level;
   .platform-link:hover {
     color: var(--gilt-2);
   }
+  /* Side by side, the cards share their rows, so the same part of each sits on
+     the same line however long the text above it runs. */
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 761px) {
+      .platform {
+        grid-row: span 5;
+        grid-template-rows: subgrid;
+      }
+    }
+  }
   @media (max-width: 760px) {
     .platform-grid { grid-template-columns: minmax(0, 1fr); }
-    .platform-step { min-height: 0; }
   }
   .platform-head {
     display: flex;

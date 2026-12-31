@@ -10,12 +10,14 @@
 - Source code: https://github.com/adarshaacharya/sajilo
 - Made by Adarsha Acharya.
 
+Every page under https://sajilo.fyi/docs/ is also plain Markdown: add `.md` to its address.
+
 ## Get it
 
 - [Download](https://sajilo.fyi/download): every installer on one page
 - [Install on macOS](https://sajilo.fyi/docs/install-macos)
 - [Install on Windows](https://sajilo.fyi/docs/install-windows)
-- [Install on Linux](https://sajilo.fyi/docs/install-linux)
+- [Install on Linux](https://sajilo.fyi/docs/install-linux), and on [tiling window managers](https://sajilo.fyi/docs/tiling-window-managers)
 - [Release notes](https://sajilo.fyi/releases)
 
 ## Nepali calendar online
@@ -25,6 +27,7 @@
 
 ## Features
 
+- [Sajilo Assistant](https://sajilo.fyi/docs/sajilo-assistant): ask by typing or speaking, in Nepali, English or both (optional download, from Sajilo 1.0 on)
 - [The Nepali calendar](https://sajilo.fyi/docs/calendar): BS months, tithi, panchang, holidays
 - [Nepali date converter](https://sajilo.fyi/docs/date-converter): Bikram Sambat ↔ Gregorian
 - [Festivals and holidays](https://sajilo.fyi/docs/events)

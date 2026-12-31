@@ -15,7 +15,7 @@ export function motion(): { gsap: typeof gsap; ScrollTrigger: typeof ScrollTrigg
   if (!ready) {
     gsap.registerPlugin(ScrollTrigger);
     // Fonts and the embedded app change heights after load; measure again
-    // once they settle so pinned sections start and end where they should.
+    // once they settle so scroll-linked sections start and end where they should.
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
     addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
     ready = true;

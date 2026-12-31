@@ -111,7 +111,7 @@ const description =
     </header>
 
     <!-- The month, Sunday first, as a Nepali wall calendar lays it out. -->
-    <div class="grid">
+    <div class="month-grid">
       <div class="grid-week" aria-hidden="true">
         {WEEKDAYS_SHORT.map((w, i) => (
           <span class:list={["wk", { sat: i === 6 }]}>
@@ -204,7 +204,7 @@ const description =
 
 <style>
   /* ---------- The grid ---------- */
-  .grid {
+  .month-grid {
     border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
   }

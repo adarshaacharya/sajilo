@@ -1,5 +1,7 @@
 ---
 import AppFrame from "../components/AppFrame.astro";
+import DocsSearch from "../components/docs/DocsSearch.astro";
+import SearchButton from "../components/docs/SearchButton.astro";
 import Base from "../layouts/Base.astro";
 import { docHref, orderedDocs, SECTIONS } from "../lib/docs";
 
@@ -15,6 +17,7 @@ const groups = SECTIONS.map((section) => ({
   description="How to install Sajilo on Windows, macOS and Linux, and how to use every part of it: the calendar, reminders, news, Bazar, radio, Routine and more."
   path="/docs"
 >
+  <DocsSearch />
   <main class="wrap docs-index" id="main">
     <div class="docs-index-head">
       <div>
@@ -24,6 +27,7 @@ const groups = SECTIONS.map((section) => ({
           Installing on Windows, macOS and Linux, keeping it up to date, and a page for every part of the
           app, each with the real app open beside it.
         </p>
+        <div class="docs-index-search"><SearchButton /></div>
         <div class="docs-index-cta">
           <a class="btn btn--accent btn--sm" href="/docs/install-windows">Install on Windows</a>
           <a class="btn btn--ghost btn--sm" href="/docs/install-macos">macOS</a>
@@ -84,11 +88,15 @@ const groups = SECTIONS.map((section) => ({
     font-size: 18px;
     color: var(--paper-2);
   }
+  .docs-index-search {
+    max-width: 420px;
+    margin-top: 26px;
+  }
   .docs-index-cta {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 26px;
+    margin-top: 16px;
   }
   .docs-index-group {
     margin-top: clamp(44px, 6vw, 72px);

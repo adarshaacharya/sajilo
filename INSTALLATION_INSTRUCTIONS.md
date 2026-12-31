@@ -127,10 +127,9 @@ Sajilo puts a Nepal flag in your panel through the StatusNotifier
 
 Click the flag to open Sajilo, and right-click it for **Open Sajilo** and
 **Quit Sajilo**. On GNOME (Ubuntu, Fedora) a single click opens that menu
-instead, so choose **Open Sajilo** there. i3bar and polybar only take
-older-style tray icons and won't show it; run
-[snixembed](https://git.sr.ht/~steef/snixembed), or open Sajilo with a
-`sajilo-desktop --toggle` keybinding.
+instead, so choose **Open Sajilo** there. i3bar and polybar show the flag
+too, without the date beside it, as long as their tray is turned on. You can
+also open Sajilo with a `sajilo-desktop --toggle` keybinding.
 
 To close it, click anywhere outside it, press **Esc**, or click the tray icon
 again. To keep it on screen instead, press the pin at the top: it then stays

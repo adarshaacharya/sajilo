@@ -5,6 +5,7 @@ description: Where Sajilo lives on your computer, how to open and close it, and 
 section: start
 order: 4
 screen: /
+also: [autostart]
 ---
 
 Sajilo is a small window that opens from your **menu bar** (Mac), **system tray** (Windows) or **top bar** (Linux). It doesn't sit on your taskbar or in the Dock; it waits in the tray and opens when you want it.
@@ -23,7 +24,7 @@ On every system, **Esc** closes it too, unless it's pinned. Closing only hides t
 
 > **Opening it from the Start menu, Launchpad or your applications menu** also works, any time. If Sajilo is already running, its window just comes to the front.
 
-On Linux you can also bind a key to `sajilo-desktop --toggle`, which opens and closes Sajilo; see [tiling window managers](/docs/install-linux#on-a-tiling-window-manager).
+On Linux you can also bind a key to `sajilo-desktop --toggle`, which opens and closes Sajilo; see [tiling window managers](/docs/tiling-window-managers).
 
 ## Keeping it open
 

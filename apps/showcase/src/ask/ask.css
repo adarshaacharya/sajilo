@@ -1,0 +1,50 @@
+/* The app's stylesheet, whole; see `../showcase.css`. The page behind the
+ * window shows around its rounded corners, as the desktop does. */
+@import "../../../desktop/src/index.css";
+@source "../../../desktop/src";
+
+html,
+body {
+  background: transparent !important;
+}
+
+/* The app, in the frame the page gives it; as in `../showcase.css`. */
+[data-surface="app"] .app-window {
+  border: 0;
+  border-radius: 0;
+  clip-path: none;
+}
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+/* The wheel is the page's until someone presses something in here. */
+[data-surface="app"]:not([data-in-use]) main {
+  overflow: hidden;
+}
+
+/* Where the page says yes in the visitor's place. */
+.finger {
+  position: fixed;
+  z-index: 100;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 32%, transparent);
+  pointer-events: none;
+  animation: finger 420ms ease-out both;
+}
+@keyframes finger {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+  60% {
+    opacity: 1;
+    scale: 1;
+  }
+  80% {
+    scale: 0.78;
+  }
+}

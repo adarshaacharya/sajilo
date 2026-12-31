@@ -1,11 +1,17 @@
 ---
 import Mountains from "./Mountains.astro";
 import { BINDU, PAINTED } from "../lib/goodbye";
+
+interface Props {
+  /** Off on a page that ends on mountains of its own. */
+  hills?: boolean;
+}
+const { hills = true } = Astro.props;
 ---
 
-<footer class="footer">
+<footer class:list={["footer", { bare: !hills }]}>
   <!-- The page ends on the hills: the nearest is the footer's own ground. -->
-  <div class="footer-hills"><Mountains id="foot" top={256} bottom={812} mist sun tempo /></div>
+  {hills && <div class="footer-hills"><Mountains id="foot" top={256} bottom={812} mist sun tempo /></div>}
   <div class="footer-ground">
     <div class="wrap footer-grid">
       <div class="footer-brand">
@@ -13,6 +19,9 @@ import { BINDU, PAINTED } from "../lib/goodbye";
         <p class="footer-line">Bikram Sambat calendar and Nepali daily information in the menu bar.</p>
         <p class="footer-contact">
           <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>
+        </p>
+        <p class="footer-by">
+          By <a href="https://adarsha.dev" target="_blank" rel="noopener">Adarsha Acharya</a>
         </p>
       </div>
       <nav class="footer-col" aria-label="Product">
@@ -32,11 +41,9 @@ import { BINDU, PAINTED } from "../lib/goodbye";
         <a href="/report">Report an issue</a>
         <a href="/support">Support Sajilo</a>
         <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
         <a href="/license">MIT licence</a>
       </nav>
-    </div>
-    <div class="wrap footer-bottom">
-      <p>By <a href="https://adarsha.dev" target="_blank" rel="noopener">Adarsha Acharya</a></p>
     </div>
     <!-- What the back of a truck says as it pulls away. -->
     <div class="tailgate">
@@ -54,6 +61,9 @@ import { BINDU, PAINTED } from "../lib/goodbye";
     position: relative;
     z-index: 1;
     margin-top: clamp(24px, 3vw, 48px);
+  }
+  .bare {
+    margin-top: 0;
   }
   .footer-hills {
     display: flex;
@@ -92,12 +102,17 @@ import { BINDU, PAINTED } from "../lib/goodbye";
     color: var(--paper-2);
     max-width: 34ch;
   }
-  .footer-contact {
+  .footer-contact,
+  .footer-by {
     margin-top: 10px;
     color: var(--paper-3);
     font-size: 14px;
   }
-  .footer-contact a {
+  .footer-by {
+    margin-top: 4px;
+  }
+  .footer-contact a,
+  .footer-by a {
     color: var(--gilt);
   }
   .footer-col {
@@ -116,28 +131,6 @@ import { BINDU, PAINTED } from "../lib/goodbye";
   }
   .footer-col a:hover {
     color: var(--paper);
-  }
-  .footer-bottom {
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    flex-wrap: wrap;
-    padding-block: 20px 28px;
-    border-top: 1px solid var(--line);
-    color: var(--paper-3);
-    font-size: 13px;
-  }
-  .footer-bottom a {
-    font-weight: 500;
-    color: var(--gilt-2);
-    text-decoration: underline;
-    text-decoration-color: rgb(240 198 106 / 0.45);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.2s;
-  }
-  .footer-bottom a:hover {
-    text-decoration-color: currentColor;
   }
   /* Sign-painter's lettering: marigold, with its shade painted down and right. */
   .tailgate {

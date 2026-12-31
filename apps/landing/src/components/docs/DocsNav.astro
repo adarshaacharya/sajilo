@@ -1,0 +1,96 @@
+---
+/** Every docs page, grouped; each group folds. */
+import { type Doc, docHref, orderedDocs, SECTIONS } from "../../lib/docs";
+
+interface Props {
+  current: Doc;
+}
+const { current } = Astro.props;
+const all = await orderedDocs();
+const groups = SECTIONS.map((section) => ({
+  ...section,
+  pages: all.filter((page) => page.data.section === section.id),
+}));
+---
+
+<nav class="docs-nav" aria-label="Docs">
+  {groups.map((group) => (
+    <details open>
+      <summary>
+        {group.label}
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+      </summary>
+      <ul>
+        {group.pages.map((page) => (
+          <li>
+            <a href={docHref(page)} aria-current={page.id === current.id ? "page" : undefined}>
+              {page.data.nav ?? page.data.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  ))}
+</nav>
+
+<style>
+  .docs-nav {
+    display: grid;
+    gap: 20px;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--paper);
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--paper-3);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s var(--ease);
+  }
+  details[open] summary svg {
+    transform: rotate(90deg);
+  }
+  summary:hover svg {
+    stroke: var(--paper);
+  }
+  ul {
+    list-style: none;
+    margin: 2px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+  }
+  a {
+    display: block;
+    padding: 6px 10px 6px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--paper-2);
+    transition: color 0.15s, background 0.15s;
+  }
+  a:hover {
+    color: var(--paper);
+  }
+  a[aria-current="page"] {
+    color: var(--paper);
+    font-weight: 500;
+    background: var(--ink-4);
+  }
+</style>

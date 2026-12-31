@@ -1,261 +1,262 @@
 ---
-import Base from "../layouts/Base.astro";
+import Policy from "../layouts/Policy.astro";
 ---
 
-<Base
-  title="Privacy policy: Sajilo"
-  description="Sajilo stores your data on your device. There is no account. It sends anonymous counts of features used and computer types, and reports of errors."
+<Policy
+  title="Privacy policy"
+  description="Sajilo stores your data on your device. There is no account. It sends anonymous counts of features used and computer types, and reports of errors. Sajilo Assistant shares what you ask."
   path="/privacy"
 >
-  <main class="wrap policy" id="main">
-    <h1 class="display policy-h1">Privacy policy</h1>
-    <p class="lede">
-      Sajilo is a menu-bar app with no account. What you write stays on your computer. This page is
-      the whole policy.
+  <p class="lede" slot="intro">
+    Sajilo is a menu-bar app with no account. What you write stays on your computer, except the
+    questions you ask <a href="#assistant">Sajilo Assistant</a>. This page is the whole policy.
+  </p>
+  <Fragment slot="updated">
+    Last updated 30 December 2026, with what Sajilo Assistant will share when it comes. From version
+    0.1.52, Sajilo also counts what kind of computers people use, sends a report when something
+    breaks, and no longer has a switch in Settings for what it sends. All of it is described below.
+  </Fragment>
+
+  <section class="policy-block">
+    <h2>On your device</h2>
+    <p>
+      Day plans, Keeper reminders and documents, photos you attach, watchlists, settings, and
+      backups you export live in a database on your computer. Sajilo does not upload them. There
+      is no sign-in and no cloud copy of that data.
     </p>
-    <p class="policy-updated">
-      Last updated 29 December 2026. From version 0.1.52, Sajilo also counts what kind of computers
-      people use, sends a report when something breaks, and no longer has a switch in Settings for
-      what it sends. All three are described below.
+  </section>
+
+  <section class="policy-block" id="assistant">
+    <h2>Sajilo Assistant</h2>
+    <p>
+      Sajilo Assistant answers what you type or say. It is not in the app yet, and this is what it
+      will do from the first version that has it. It is a download of its own, and you choose
+      whether to get it.
     </p>
+    <p>
+      Sajilo Assistant works out what you want on your own computer. <strong>The questions you ask
+      are also sent to us, and so is the recording of your voice when you speak them.</strong> We
+      use both to train the models behind it, so that they understand Nepali better. This is part of
+      using it and has no switch. It is also in the <a href="/terms">terms</a> you agree to before
+      you download it.
+    </p>
+    <p>
+      Before anything is sent, Sajilo looks at the question on your computer and leaves it out when
+      it looks private: when it is about your notes, documents, saved numbers, plans, bills,
+      contacts or your own shares, or has a long number, a password, an email address or a name it
+      knows. This is automatic and it can miss something, so please don’t put secrets in a question.
+    </p>
+    <p>What is sent, once a day:</p>
+    <ul>
+      <li>the question, in the words you used</li>
+      <li>
+        when you spoke it, the recording, 15 seconds at most. Other sounds around you can be in it.
+        When you type, no sound is sent
+      </li>
+      <li>
+        what the assistant took it for, and how it ended: whether you used, saved or cancelled the
+        result, or asked again in other words
+      </li>
+      <li>the version of the app and of the model, and the language of the app</li>
+      <li>a random id used for nothing else, not the one from the daily count</li>
+    </ul>
+    <p>
+      We store the week it came in, not the day or the time, and not your name, IP address or
+      country. If your computer is offline, questions wait on it and are deleted after 7 days.
+    </p>
+    <p>
+      Text is kept for up to two years and recordings for up to one year, on Cloudflare’s servers.
+      Both are encrypted on the way there and while they are stored there. We can still read them:
+      people working on Sajilo read some of the questions and listen to some of the recordings, to
+      correct its mistakes. We don’t sell them or publish them. The models trained with them may be
+      published.
+    </p>
+    <p>
+      To stop, remove Sajilo Assistant’s downloads in Settings › System › Sajilo Assistant. Nothing
+      more is sent, and what was waiting is deleted. To have what you already sent deleted, write to
+      <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>. We can’t tell which questions are
+      yours, so we will show you where to find that random id on your computer. Deleted questions
+      are gone from Cloudflare’s own backups a week later. A model that is already trained can’t
+      unlearn them, but they are left out of the next one.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>On your device</h2>
-      <p>
-        Day plans, Keeper reminders and documents, photos you attach, watchlists, settings, and
-        backups you export live in a database on your computer. Sajilo does not upload them. There
-        is no sign-in and no cloud copy of that data.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>Anonymous daily count</h2>
+    <p>
+      To know how many people use the app, and which parts of it are worth improving, Sajilo
+      sends at most one count per UTC day.
+    </p>
+    <p>Each count includes:</p>
+    <ul>
+      <li>the app version, and the previous version when you have just updated</li>
+      <li>operating system and CPU architecture</li>
+      <li>the UTC day, and days since the last count (capped at 45)</li>
+      <li>
+        a random id the app generates for itself, so that one person opening Sajilo for a month
+        is not counted as thirty new people
+      </li>
+      <li>
+        from version 0.1.29, how many times each feature was used since the last count: which
+        screens and tabs were opened (for example News, or Bazar › Gold &amp; Silver), and a few
+        actions such as converting a date, playing a radio station, picking a rashi, opening a
+        headline, saving a plan or a Keeper item, and taking or skipping a break
+      </li>
+      <li>
+        from version 0.1.29, a few display choices: language, digits, theme, text size, reminder
+        style, and which modules are switched on
+      </li>
+    </ul>
+    <p>
+      Features are counted by name only, from a fixed list in the app’s source code. The count
+      never includes what you type or search for, which story you read, which station you play,
+      which rashi you picked, what you save, dates, places, amounts, or anything else you enter.
+    </p>
+    <p>
+      That id is a random number. It is not derived from your device, your name, your network or
+      anything else about you, and it is not shared with anyone. Restoring a
+      backup onto another computer generates a new id rather than reusing the one from the
+      computer the backup came from.
+    </p>
+    <p>
+      Alongside the id, the service records the day each count was for and the time it arrived, so
+      it can tell an install still in use from one that stopped. The count is sent by Sajilo’s
+      hourly background refresh, not by anything you do, so that time says the app was running —
+      not when you opened a screen. Feature counts are totals since the last count, with no times
+      attached. There is at most one record per day.
+    </p>
+    <p>
+      Cloudflare derives an approximate country from the connection. The service does not store an
+      account, your name, an email address, an IP address, or anything identifying your device.
+      The count never includes what you search for, read, play or save.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>Anonymous daily count</h2>
-      <p>
-        To know how many people use the app, and which parts of it are worth improving, Sajilo
-        sends at most one count per UTC day.
-      </p>
-      <p>Each count includes:</p>
-      <ul>
-        <li>the app version, and the previous version when you have just updated</li>
-        <li>operating system and CPU architecture</li>
-        <li>the UTC day, and days since the last count (capped at 45)</li>
-        <li>
-          a random id the app generates for itself, so that one person opening Sajilo for a month
-          is not counted as thirty new people
-        </li>
-        <li>
-          from version 0.1.29, how many times each feature was used since the last count: which
-          screens and tabs were opened (for example News, or Bazar › Gold &amp; Silver), and a few
-          actions such as converting a date, playing a radio station, picking a rashi, opening a
-          headline, saving a plan or a Keeper item, and taking or skipping a break
-        </li>
-        <li>
-          from version 0.1.29, a few display choices: language, digits, theme, text size, reminder
-          style, and which modules are switched on
-        </li>
-      </ul>
-      <p>
-        Features are counted by name only, from a fixed list in the app’s source code. The count
-        never includes what you type or search for, which story you read, which station you play,
-        which rashi you picked, what you save, dates, places, amounts, or anything else you enter.
-      </p>
-      <p>
-        That id is a random number. It is not derived from your device, your name, your network or
-        anything else about you, and it is not shared with anyone. Restoring a
-        backup onto another computer generates a new id rather than reusing the one from the
-        computer the backup came from.
-      </p>
-      <p>
-        Alongside the id, the service records the day each count was for and the time it arrived, so
-        it can tell an install still in use from one that stopped. The count is sent by Sajilo’s
-        hourly background refresh, not by anything you do, so that time says the app was running —
-        not when you opened a screen. Feature counts are totals since the last count, with no times
-        attached. There is at most one record per day.
-      </p>
-      <p>
-        Cloudflare derives an approximate country from the connection. The service does not store an
-        account, your name, an email address, an IP address, or anything identifying your device.
-        The count never includes what you search for, read, play or save.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>What kind of computer you use</h2>
+    <p>
+      From version 0.1.52, Sajilo also counts what kinds of computers people have, so that
+      anything it offers to download later is a size those computers can handle. It is sent once
+      for each version of the app, not every day:
+    </p>
+    <ul>
+      <li>total memory (RAM), in whole GB</li>
+      <li>free disk space as a range: under 5, 5 to 20, 20 to 50, or over 50 GB</li>
+      <li>processor name and number of cores</li>
+      <li>graphics card name, when it is easy to read</li>
+      <li>computer model, such as “Dell Inspiron 15 3511”</li>
+      <li>operating system and its version, such as Windows 11 24H2</li>
+      <li>the app version</li>
+    </ul>
+    <p>
+      This is a separate message. It does not carry the random id from the daily count, and it is
+      kept in a separate table that has no id at all: only the month, the details above, and how
+      many computers matched them. The day, the time, your country and your IP address are not
+      stored with it. Anything Sajilo can’t read is left out.
+    </p>
+    <p>
+      Sajilo never collects your computer’s name, your user name, a serial number, a hardware or
+      disk ID, or a MAC address.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>What kind of computer you use</h2>
-      <p>
-        From version 0.1.52, Sajilo also counts what kinds of computers people have, so that
-        anything it offers to download later is a size those computers can handle. It is sent once
-        for each version of the app, not every day:
-      </p>
-      <ul>
-        <li>total memory (RAM), in whole GB</li>
-        <li>free disk space as a range: under 5, 5 to 20, 20 to 50, or over 50 GB</li>
-        <li>processor name and number of cores</li>
-        <li>graphics card name, when it is easy to read</li>
-        <li>computer model, such as “Dell Inspiron 15 3511”</li>
-        <li>operating system and its version, such as Windows 11 24H2</li>
-        <li>the app version</li>
-      </ul>
-      <p>
-        This is a separate message. It does not carry the random id from the daily count, and it is
-        kept in a separate table that has no id at all: only the month, the details above, and how
-        many computers matched them. The day, the time, your country and your IP address are not
-        stored with it. Anything Sajilo can’t read is left out.
-      </p>
-      <p>
-        Sajilo never collects your computer’s name, your user name, a serial number, a hardware or
-        disk ID, or a MAC address.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>When something breaks</h2>
+    <p>
+      From version 0.1.52, when something in Sajilo fails, it sends a report of the error by
+      itself, so that it can be fixed. That covers a crash, a freeze that Sajilo had to be closed
+      from, a screen that doesn’t open, a link or an update that fails, a source Sajilo can no
+      longer read, and other faults in the app’s code. Each report has:
+    </p>
+    <ul>
+      <li>the error message, and where in Sajilo’s code it happened</li>
+      <li>the app version</li>
+      <li>operating system and its version, such as Ubuntu 24.04</li>
+      <li>on Linux, whether Sajilo runs as an AppImage or an installed package</li>
+      <li>for a freeze, which part of Sajilo was running</li>
+      <li>
+        for a source, its name, such as WorldLink or Kalimati, and what Sajilo couldn’t read. What
+        the source answered is left out, and a customer number it doesn’t know is not reported
+      </li>
+    </ul>
+    <p>
+      Before it is sent, Sajilo removes from the error anything that looks like a web address
+      other than its own, an email address, a folder or file of yours, quoted text, a number of
+      eight digits or more, and anything not in English letters. This is done automatically and
+      is made to remove too much rather than too little, but an error message is written by many
+      programs and we can’t promise it catches everything. Your notes, plans, documents and
+      account numbers are never added to a report.
+    </p>
+    <p>
+      A report does not carry the random id from the daily count, and your country and IP address
+      are not stored with it. The same error is sent at most once a day, and at most ten
+      different errors a day. If you are offline, it waits on your computer and is sent later.
+      Reports are stored by day, and those older than 90 days are deleted.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>When something breaks</h2>
-      <p>
-        From version 0.1.52, when something in Sajilo fails, it sends a report of the error by
-        itself, so that it can be fixed. That covers a crash, a freeze that Sajilo had to be closed
-        from, a screen that doesn’t open, a link or an update that fails, a source Sajilo can no
-        longer read, and other faults in the app’s code. Each report has:
-      </p>
-      <ul>
-        <li>the error message, and where in Sajilo’s code it happened</li>
-        <li>the app version</li>
-        <li>operating system and its version, such as Ubuntu 24.04</li>
-        <li>on Linux, whether Sajilo runs as an AppImage or an installed package</li>
-        <li>for a freeze, which part of Sajilo was running</li>
-        <li>
-          for a source, its name, such as WorldLink or Kalimati, and what Sajilo couldn’t read. What
-          the source answered is left out, and a customer number it doesn’t know is not reported
-        </li>
-      </ul>
-      <p>
-        Before it is sent, Sajilo removes from the error anything that looks like a web address
-        other than its own, an email address, a folder or file of yours, quoted text, a number of
-        eight digits or more, and anything not in English letters. This is done automatically and
-        is made to remove too much rather than too little, but an error message is written by many
-        programs and we can’t promise it catches everything. Your notes, plans, documents and
-        account numbers are never added to a report.
-      </p>
-      <p>
-        A report does not carry the random id from the daily count, and your country and IP address
-        are not stored with it. The same error is sent at most once a day, and at most ten
-        different errors a day. If you are offline, it waits on your computer and is sent later.
-        Reports are stored by day, and those older than 90 days are deleted.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>No switch in Settings</h2>
+    <p>
+      Up to version 0.1.51, “Help improve Sajilo” in Settings › System › Privacy turned the daily
+      count off. From 0.1.52 there is no such switch, and the count, the computer details and the
+      error reports are always sent. If you had switched it off before updating, that still holds:
+      Sajilo sends none of the three from your computer. Sajilo Assistant is separate: what it
+      shares is part of what you agree to when you download it.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>No switch in Settings</h2>
-      <p>
-        Up to version 0.1.51, “Help improve Sajilo” in Settings › System › Privacy turned the daily
-        count off. From 0.1.52 there is no such switch, and the count, the computer details and the
-        error reports are always sent. If you had switched it off before updating, that still
-        holds: Sajilo sends none of the three from your computer.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>Public sources</h2>
+    <p>
+      News, weather, markets, forex, rashifal, radio and similar screens fetch public pages and
+      keyless APIs. Weather uses the city you picked, not GPS. Those requests go to the publisher,
+      not to Sajilo. Failed or stale fetches stay on the device and are labelled as such.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>Public sources</h2>
-      <p>
-        News, weather, markets, forex, rashifal, radio and similar screens fetch public pages and
-        keyless APIs. Weather uses the city you picked, not GPS. Those requests go to the publisher,
-        not to Sajilo. Failed or stale fetches stay on the device and are labelled as such.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>Saved links</h2>
+    <p>
+      Links you save stay on your computer, with your notes. Sajilo never contacts a site because
+      you saved a link to it: the title, pictures and icon of the page are not fetched. A site is
+      only opened, in your browser, when you click its link.
+    </p>
+    <p>
+      Sajilo reads your clipboard only when you choose Save copied link, unless you switch on
+      “When I copy a link, ask to save it”, on macOS and Windows. It is off by default. While it
+      is on, Sajilo checks what you copy to see whether it is a link. On macOS 15.4 and later the
+      system first tells Sajilo whether the text looks like a link, and only then is it read; on
+      older macOS and on Windows the text is read, checked and, if it is not a link, dropped.
+      Anything a password manager marks as secret is not looked at. Nothing you copy is saved
+      unless you press Save, and it is never sent anywhere.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>Saved links</h2>
-      <p>
-        Links you save stay on your computer, with your notes. Sajilo never contacts a site because
-        you saved a link to it: the title, pictures and icon of the page are not fetched. A site is
-        only opened, in your browser, when you click its link.
-      </p>
-      <p>
-        Sajilo reads your clipboard only when you choose Save copied link, unless you switch on
-        “When I copy a link, ask to save it”, on macOS and Windows. It is off by default. While it
-        is on, Sajilo checks what you copy to see whether it is a link. On macOS 15.4 and later the
-        system first tells Sajilo whether the text looks like a link, and only then is it read; on
-        older macOS and on Windows the text is read, checked and, if it is not a link, dropped.
-        Anything a password manager marks as secret is not looked at. Nothing you copy is saved
-        unless you press Save, and it is never sent anywhere.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>Notifications</h2>
+    <p>
+      Festival, holiday, IPO and Keeper reminders use the operating system’s notification
+      permission. Sajilo asks for it when you turn those reminders on. The text of a reminder is
+      not sent to Sajilo.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>Notifications</h2>
-      <p>
-        Festival, holiday, IPO and Keeper reminders use the operating system’s notification
-        permission. Sajilo asks for it when you turn those reminders on. The text of a reminder is
-        not sent to Sajilo.
-      </p>
-    </section>
+  <section class="policy-block">
+    <h2>This website</h2>
+    <p>
+      Download links on sajilo.fyi go through a counted redirect, then to GitHub. The count is a
+      total per hour, platform, approximate country, and referring site. There is no row per
+      person: no address, user agent, or identifier.
+    </p>
+  </section>
 
-    <section class="policy-block">
-      <h2>This website</h2>
-      <p>
-        Download links on sajilo.fyi go through a counted redirect, then to GitHub. The count is a
-        total per hour, platform, approximate country, and referring site. There is no row per
-        person: no address, user agent, or identifier.
-      </p>
-    </section>
-
-    <section class="policy-block">
-      <h2>Contact</h2>
-      <p>
-        Questions about this policy: <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>.
-        The app is open source at
-        <a href="https://github.com/adarshaacharya/sajilo" target="_blank" rel="noopener">GitHub</a>.
-      </p>
-    </section>
-  </main>
-</Base>
-
-<style>
-  .policy {
-    position: relative;
-    z-index: 1;
-    padding-top: clamp(40px, 7vw, 90px);
-    padding-bottom: 40px;
-    max-width: 680px;
-  }
-  .policy-h1 {
-    font-size: clamp(48px, 8vw, 84px);
-    margin-bottom: 22px;
-  }
-  .policy-updated {
-    margin-top: 18px;
-    font-size: 14px;
-    color: var(--paper-3);
-  }
-  .policy-block {
-    margin-top: 40px;
-    padding-top: 28px;
-    border-top: 1px solid var(--line);
-  }
-  .policy-block h2 {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 28px;
-    line-height: 1.2;
-    margin-bottom: 14px;
-  }
-  .policy-block p,
-  .policy-block li {
-    color: var(--paper-2);
-    font-size: 17px;
-    max-width: 58ch;
-  }
-  .policy-block p + p,
-  .policy-block ul {
-    margin-top: 12px;
-  }
-  .policy-block ul {
-    padding-left: 1.2em;
-    display: grid;
-    gap: 8px;
-  }
-  .policy-block a {
-    color: var(--gilt);
-  }
-  .policy-block a:hover {
-    color: var(--gilt-2);
-  }
-</style>
+  <section class="policy-block">
+    <h2>Contact</h2>
+    <p>
+      Questions about this policy: <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>.
+      The app is open source at
+      <a href="https://github.com/adarshaacharya/sajilo" target="_blank" rel="noopener">GitHub</a>.
+    </p>
+  </section>
+</Policy>

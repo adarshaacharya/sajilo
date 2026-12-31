@@ -1,0 +1,16 @@
+---
+/** Copies the whole page as Markdown; wired up in `scripts/docs.ts`. */
+import { COPY_ICON, DONE_ICON } from "../../lib/code-blocks.mjs";
+
+interface Props {
+  /** The page's Markdown, from `docMarkdownHref`. */
+  href: string;
+}
+const { href } = Astro.props;
+---
+
+<button type="button" class="copy copy--page" data-copy-page={href} aria-label="Copy page as Markdown">
+  <svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true">{COPY_ICON.map((d) => <path {d} />)}</svg>
+  <svg class="icon-done" viewBox="0 0 16 16" aria-hidden="true">{DONE_ICON.map((d) => <path {d} />)}</svg>
+  <span class="copy-tip" aria-live="polite" data-idle="Copy as Markdown">Copy as Markdown</span>
+</button>

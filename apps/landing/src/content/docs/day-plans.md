@@ -4,6 +4,7 @@ description: Add a note or a to-do to any day, with an optional time, a reminder
 section: features
 order: 3
 screen: /
+also: [anniversary]
 ---
 
 A **day plan** is anything you want to remember on a date: a meeting, a bill, a birthday, a puja. Plans are kept on your computer only.

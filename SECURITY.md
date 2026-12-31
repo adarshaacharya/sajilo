@@ -4,8 +4,9 @@ Sajilo is designed to be local-first and account-free.
 
 ## What Sajilo sends
 
-Both messages below are on by default. Switching off "Help improve Sajilo" in
-Settings › System › Privacy stops them: nothing is read, counted or sent.
+The three messages below are always sent from version 0.1.52. Up to 0.1.51 a
+switch in Settings, "Help improve Sajilo", stopped the daily count, and an
+install where it was switched off still sends none of them.
 The [privacy policy](https://sajilo.fyi/privacy) lists every field.
 
 **Daily count.** At most one per UTC day: the app version, the previous version
@@ -22,9 +23,20 @@ without the random id. It is stored as a count per month, with no id, day, time
 or country, in a table that keeps no arrival order, so it cannot be matched to
 the daily count.
 
-Neither message contains an account, the computer's name, the user's name, a
-serial number, a hardware or disk ID, a MAC address, or anything typed, read or
-saved. IP addresses are not stored or logged.
+**Error reports.** From 0.1.52, when something fails: the error message and
+where in the code it happened, the app version and the system version, without
+the random id. Addresses, paths, quoted text and long numbers are taken out
+first. Deleted after 90 days.
+
+**Sajilo Assistant, not released yet.** An optional download. Whoever gets it agrees
+that their questions, and the recording of their voice when they speak them, are
+sent once a day to train its models. Questions that look private are left out on
+the computer first, and no name, IP address, country or time is stored. See the
+[terms](https://sajilo.fyi/terms).
+
+The daily count and the computer specs never contain an account, the computer's
+name, the user's name, a serial number, a hardware or disk ID, a MAC address, or
+anything typed, read or saved. IP addresses are not stored or logged.
 
 ## Rules for contributors
 

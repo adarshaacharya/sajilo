@@ -1,0 +1,78 @@
+---
+import Base from "./Base.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+}
+
+const { title, description, path } = Astro.props;
+---
+
+<Base title={`${title}: Sajilo`} description={description} path={path}>
+  <main class="wrap policy" id="main">
+    <h1 class="display policy-h1">{title}</h1>
+    <slot name="intro" />
+    <p class="policy-updated"><slot name="updated" /></p>
+    <slot />
+  </main>
+</Base>
+
+<style is:global>
+  .policy {
+    position: relative;
+    z-index: 1;
+    padding-top: clamp(40px, 7vw, 90px);
+    padding-bottom: 40px;
+    max-width: 680px;
+  }
+  .policy-h1 {
+    font-size: clamp(48px, 8vw, 84px);
+    margin-bottom: 22px;
+  }
+  .policy-updated {
+    margin-top: 18px;
+    font-size: 14px;
+    color: var(--paper-3);
+  }
+  .policy-block {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .policy-block h2 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 28px;
+    line-height: 1.2;
+    margin-bottom: 14px;
+  }
+  .policy-block p,
+  .policy-block li {
+    color: var(--paper-2);
+    font-size: 17px;
+    max-width: 58ch;
+  }
+  .policy-block p + p,
+  .policy-block ul + p,
+  .policy-block ul {
+    margin-top: 12px;
+  }
+  .policy-block ul {
+    padding-left: 1.2em;
+    display: grid;
+    gap: 8px;
+  }
+  .policy-block strong {
+    color: var(--paper);
+  }
+  .policy .lede a,
+  .policy-block a {
+    color: var(--gilt);
+  }
+  .policy .lede a:hover,
+  .policy-block a:hover {
+    color: var(--gilt-2);
+  }
+</style>

@@ -3,15 +3,16 @@ title: Troubleshooting
 description: Fixes for the most common problems, from Sajilo seeming not to open to reminders that never arrive.
 section: help
 order: 2
+also: [crash]
 ---
 
 ## I opened Sajilo and nothing happened
 
 Sajilo is a tray app, so it doesn't open a big window. Look for it:
 
-- **Windows:** a **Nepal flag** next to the clock. If you can't see it, click the **^** arrow; new icons hide there. Drag the flag onto the taskbar to keep it visible. See [Install on Windows](/docs/install-windows#put-sajilo-on-your-taskbar).
+- **Windows:** a **Nepal flag** next to the clock. If you can't see it, click the **^** arrow; new icons hide there. Drag the flag onto the taskbar to keep it visible. See [Install on Windows](/docs/install-windows#find-sajilo).
 - **macOS:** the **Nepali date** in the menu bar at the top right. On a Mac with a notch, crowded menu bar icons can hide behind it; quit a few menu bar apps, or use a menu bar manager.
-- **Linux:** the **Nepal flag** in your panel's tray, with the date beside it on Ubuntu. On GNOME outside Ubuntu you may need the AppIndicator extension; see [Install on Linux](/docs/install-linux#finding-sajilo-in-your-top-bar).
+- **Linux:** the **Nepal flag** in your panel's tray, with the date beside it on Ubuntu. On GNOME outside Ubuntu you may need the AppIndicator extension; see [Install on Linux](/docs/install-linux#find-sajilo).
 
 Opening Sajilo again from the Start menu, Launchpad or your applications menu brings its window to the front.
 
@@ -36,7 +37,7 @@ sudo pacman -S fuse2
 curl -fsSL https://sajilo.fyi/install/linux | sh
 ```
 
-See [Install on Arch](/docs/install-linux#on-arch-manjaro-and-endeavouros).
+See [Install on Arch](/docs/install-linux#arch).
 
 ## The browser says the file “isn't commonly downloaded”
 

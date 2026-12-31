@@ -1,7 +1,13 @@
 ---
 import type { MarkdownHeading } from "astro";
 import AppFrame from "../components/AppFrame.astro";
-import { type Doc, docHref, orderedDocs, SECTIONS } from "../lib/docs";
+import CopyPage from "../components/docs/CopyPage.astro";
+import DocsNav from "../components/docs/DocsNav.astro";
+import DocsSearch from "../components/docs/DocsSearch.astro";
+import PageLinks from "../components/docs/PageLinks.astro";
+import SearchButton from "../components/docs/SearchButton.astro";
+import Toc from "../components/docs/Toc.astro";
+import { type Doc, docHref, docMarkdownHref, docSoon, INSTALL_GUIDES, orderedDocs, SECTIONS, tocOf } from "../lib/docs";
 import Base from "./Base.astro";
 
 interface Props {
@@ -15,13 +21,11 @@ const index = all.findIndex((page) => page.id === doc.id);
 const previous = index > 0 ? all[index - 1] : undefined;
 const next = index < all.length - 1 ? all[index + 1] : undefined;
 const section = SECTIONS.find((s) => s.id === doc.data.section);
-const toc = headings.filter((heading) => heading.depth === 2);
+const toc = tocOf(headings);
+const soon = docSoon(doc);
 const screen = doc.data.screen;
+const installing = INSTALL_GUIDES.some((guide) => guide.id === doc.id);
 const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
-const groups = SECTIONS.map((s) => ({
-  ...s,
-  pages: all.filter((page) => page.data.section === s.id),
-}));
 ---
 
 <Base
@@ -29,53 +33,41 @@ const groups = SECTIONS.map((s) => ({
   description={doc.data.description}
   path={docHref(doc)}
 >
-  <div class="docs wrap" id="main">
+  <DocsSearch />
+  <div class="docs wrap" id="main" data-moved={doc.data.moved && JSON.stringify(doc.data.moved)}>
     <!-- Two copies of one list: a disclosure on narrow screens, a column on
          wide ones. Rendering both keeps it working without JavaScript. -->
-    <details class="docs-menu">
-      <summary>Docs menu</summary>
-      <nav aria-label="Docs">
-        {groups.map((group) => (
-          <div class="docs-group">
-            <p class="docs-group-label">{group.label}</p>
-            <ul>
-              {group.pages.map((page) => (
-                <li>
-                  <a href={docHref(page)} aria-current={page.id === doc.id ? "page" : undefined}>
-                    {page.data.nav ?? page.data.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </details>
-
+    <div class="docs-top">
+      <SearchButton />
+      <details class="docs-menu">
+        <summary>Docs menu</summary>
+        <DocsNav current={doc} />
+      </details>
+    </div>
     <aside class="docs-side">
-      <nav aria-label="Docs">
-        <a class="docs-home" href="/docs">Sajilo docs</a>
-        {groups.map((group) => (
-          <div class="docs-group">
-            <p class="docs-group-label">{group.label}</p>
-            <ul>
-              {group.pages.map((page) => (
-                <li>
-                  <a href={docHref(page)} aria-current={page.id === doc.id ? "page" : undefined}>
-                    {page.data.nav ?? page.data.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      <div class="docs-side-search"><SearchButton /></div>
+      <div class="docs-side-nav"><DocsNav current={doc} /></div>
     </aside>
 
     <main class="docs-main">
-      <p class="docs-kicker">{section?.label}</p>
-      <h1 class="docs-title">{doc.data.title}</h1>
+      <p class="docs-crumbs">
+        <a href="/docs">Docs</a>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+        <span>{section?.label}</span>
+      </p>
+      <div class="docs-head">
+        <h1 class="docs-title">{doc.data.title}</h1>
+        <CopyPage href={docMarkdownHref(doc)} />
+      </div>
       <p class="docs-lede">{doc.data.description}</p>
+
+      {installing && (
+        <nav class="tabs docs-systems" aria-label="Your system">
+          {INSTALL_GUIDES.map((guide) => (
+            <a href={`/docs/${guide.id}`} aria-current={guide.id === doc.id ? "page" : undefined}>{guide.label}</a>
+          ))}
+        </nav>
+      )}
 
       {screen && (
         <div class="docs-frame-inline">
@@ -84,17 +76,14 @@ const groups = SECTIONS.map((s) => ({
       )}
 
       {toc.length > 1 && (
-        <nav class="docs-toc" aria-label="On this page">
-          <p>On this page</p>
-          <ul>
-            {toc.map((heading) => (
-              <li><a href={`#${heading.slug}`}>{heading.text}</a></li>
-            ))}
-          </ul>
-        </nav>
+        <details class="docs-toc-inline">
+          <summary>On this page</summary>
+          <nav aria-label="On this page"><Toc entries={toc} /></nav>
+        </details>
       )}
 
       <div class="prose">
+        {soon && <blockquote><p><strong>{soon.lead}</strong> {soon.text}</p></blockquote>}
         <slot />
       </div>
 
@@ -116,16 +105,23 @@ const groups = SECTIONS.map((s) => ({
         Still stuck? <a href="/report">Tell us</a>, or write to
         <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>.
       </p>
+      <div class="docs-links-foot"><PageLinks doc={doc} /></div>
     </main>
 
-    {screen && (
-      <aside class="docs-aside" aria-label="The app">
-        <div class="docs-aside-sticky">
+    <aside class="docs-rail" aria-label="This page">
+      {toc.length > 1 && (
+        <nav class="docs-rail-toc" aria-labelledby="toc-title">
+          <p id="toc-title">On this page</p>
+          <Toc entries={toc} />
+        </nav>
+      )}
+      <div class="docs-links"><PageLinks doc={doc} /></div>
+      {screen && (
+        <div class="docs-rail-app">
           <AppFrame route={screen} title={frameTitle} />
-          <p class="docs-aside-note">The real app, on this screen.</p>
         </div>
-      </aside>
-    )}
+      )}
+    </aside>
   </div>
 </Base>
 
@@ -134,138 +130,242 @@ const groups = SECTIONS.map((s) => ({
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr) 280px;
-    gap: clamp(28px, 4vw, 56px);
+    grid-template-columns: 224px minmax(0, 1fr) 240px;
+    gap: clamp(32px, 4vw, 56px);
     align-items: start;
-    padding-top: clamp(28px, 5vw, 56px);
+    padding-top: 40px;
     padding-bottom: 64px;
   }
-  .docs:not(:has(.docs-aside)) {
-    grid-template-columns: 220px minmax(0, 1fr);
-  }
 
-  /* Sidebar ---------------------------------------------------------- */
-  .docs-side {
+  /* The columns either side ------------------------------------------- */
+  .docs-side,
+  .docs-rail {
     position: sticky;
-    top: 88px;
-    max-height: calc(100dvh - 110px);
+    top: 84px;
+    max-height: calc(100dvh - 108px);
+  }
+  /* Search stays put above the list, which scrolls under it. */
+  .docs-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .docs-side-search {
+    flex: none;
+  }
+  .docs-side-nav {
+    /* The links' text, not their hover boxes, lines up with the page. */
+    margin-left: -10px;
     overflow-y: auto;
-    padding-right: 6px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
   }
-  .docs-home {
-    display: block;
-    margin-bottom: 18px;
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 20px;
-    color: var(--paper);
-  }
-  .docs-group + .docs-group {
-    margin-top: 20px;
-  }
-  .docs-group-label {
-    margin-bottom: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--paper-3);
-  }
-  .docs-group ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 1px;
-  }
-  .docs-group a {
-    display: block;
-    padding: 5px 10px;
-    border-radius: 7px;
-    font-size: 14.5px;
-    color: var(--paper-2);
-    transition: color 0.15s, background 0.15s;
-  }
-  .docs-group a:hover {
-    color: var(--paper);
-    background: var(--ink-3);
-  }
-  .docs-group a[aria-current="page"] {
-    color: var(--ink);
-    background: var(--gilt);
-    font-weight: 600;
+  .docs-top {
+    display: none;
   }
 
-  .docs-menu {
-    display: none;
+  .docs-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .docs-rail-toc {
+    position: relative;
+    min-height: 120px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .docs-rail-toc p {
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--paper);
+  }
+  .docs-links {
+    flex: none;
+  }
+  .docs-rail-toc + .docs-links {
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  /* The app takes the height the list leaves, and fades out where that ends:
+     it gives way long before the list does. */
+  .docs-rail-app {
+    flex: 0 1000 auto;
+    min-height: 200px;
+    padding: 1px;
+    overflow: hidden;
+    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
   }
 
   /* Article ---------------------------------------------------------- */
   .docs-main {
     min-width: 0;
-    max-width: 700px;
+    max-width: 720px;
   }
-  .docs-kicker {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--gilt);
+  .docs-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--paper);
+  }
+  .docs-crumbs a {
+    color: var(--paper-3);
+    transition: color 0.15s;
+  }
+  .docs-crumbs a:hover {
+    color: var(--paper);
+  }
+  .docs-crumbs svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--paper-4);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .docs-head {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 14px;
   }
   .docs-title {
-    margin-top: 8px;
     font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(34px, 5vw, 52px);
-    line-height: 1.08;
+    font-weight: 600;
+    font-size: clamp(32px, 4vw, 42px);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
   .docs-lede {
     margin-top: 14px;
-    font-size: 18px;
-    line-height: 1.55;
+    font-size: 17px;
+    line-height: 1.6;
     color: var(--paper-2);
     text-wrap: pretty;
   }
-  .docs-frame-inline {
+  .docs-frame-inline,
+  .docs-toc-inline,
+  .docs-links-foot {
     display: none;
   }
 
-  .docs-toc {
-    margin-top: 26px;
-    padding: 14px 18px;
-    border-radius: 12px;
-    background: var(--ink-2);
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-  .docs-toc p {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  /* Copy buttons: the page's, beside the title, and each code block's.
+     Global because the code blocks are made from Markdown. */
+  .docs :global(.copy) {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
     color: var(--paper-3);
+    transition: color 0.15s, background 0.15s;
   }
-  .docs-toc ul {
-    list-style: none;
-    margin: 8px 0 0;
-    padding: 0;
+  .docs :global(.copy:hover) {
+    color: var(--paper);
+    background: var(--ink-4);
+  }
+  .docs :global(.copy svg) {
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 0.15s, scale 0.2s var(--ease);
+  }
+  .docs :global(.copy .icon-done),
+  .docs :global(.copy[data-copied] .icon-copy) {
+    opacity: 0;
+    scale: 0.6;
+  }
+  .docs :global(.copy[data-copied] .icon-done) {
+    opacity: 1;
+    scale: 1;
+    color: var(--leaf);
+  }
+  .docs :global(.copy--page) {
+    width: 38px;
+    height: 38px;
+    margin-top: 5px;
+    border-radius: 10px;
+    background: var(--ink-2);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    color: var(--paper);
+  }
+  .docs :global(.copy--page svg) {
+    width: 18px;
+    height: 18px;
+  }
+  .docs :global(.copy-tip) {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 2;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .docs :global(.copy--page:is(:hover, :focus-visible, [data-copied]) .copy-tip) {
+    opacity: 1;
+  }
+
+  /* Tabs: links between the install guides, and the buttons `scripts/docs.ts`
+     makes for a choice inside a page. */
+  .docs :global(.tabs) {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
+    gap: 4px 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    box-shadow: inset 0 -1px 0 var(--line-2);
   }
-  .docs-toc a {
+  .docs :global(.tabs > *) {
+    flex: none;
+    padding: 9px 0;
+    border-bottom: 2px solid transparent;
     font-size: 14.5px;
-    color: var(--paper-2);
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--paper-3);
+    text-decoration: none;
+    transition: color 0.15s;
   }
-  .docs-toc a:hover {
-    color: var(--gilt-2);
+  .docs :global(.tabs > *:hover) {
+    color: var(--paper);
+  }
+  .docs :global(.tabs > :is([aria-current="page"], [aria-selected="true"])) {
+    border-color: var(--accent);
+    color: var(--paper);
+  }
+  .docs :global(.tabs > *:focus-visible) {
+    outline-offset: -2px;
+  }
+  .docs-systems {
+    margin-top: 26px;
   }
 
   .docs-pager {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
-    margin-top: 56px;
+    margin-top: 64px;
     padding-top: 24px;
     border-top: 1px solid var(--line);
   }
@@ -275,13 +375,13 @@ const groups = SECTIONS.map((s) => ({
     padding: 12px 16px;
     border-radius: 12px;
     box-shadow: inset 0 0 0 1px var(--line-2);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--paper);
     transition: background 0.15s;
   }
   .docs-pager-link span {
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 400;
     color: var(--paper-3);
   }
   .docs-pager-link:hover {
@@ -299,25 +399,12 @@ const groups = SECTIONS.map((s) => ({
     color: var(--gilt);
   }
 
-  /* The app beside the page -------------------------------------------- */
-  .docs-aside-sticky {
-    position: sticky;
-    top: 88px;
-  }
-  .docs-aside-note {
-    margin-top: 10px;
-    font-size: 12.5px;
-    color: var(--paper-3);
-    text-align: center;
-  }
-
   /* Narrower screens ---------------------------------------------------- */
   @media (max-width: 1180px) {
-    .docs,
-    .docs:not(:has(.docs-aside)) {
-      grid-template-columns: 200px minmax(0, 1fr);
+    .docs {
+      grid-template-columns: 208px minmax(0, 1fr);
     }
-    .docs-aside {
+    .docs-rail {
       display: none;
     }
     .docs-frame-inline {
@@ -325,29 +412,52 @@ const groups = SECTIONS.map((s) => ({
       width: min(100%, 300px);
       margin-top: 24px;
     }
+    .docs-links-foot {
+      display: flex;
+      width: fit-content;
+      margin-top: 14px;
+    }
+    .docs-toc-inline {
+      display: block;
+      margin-top: 24px;
+      border-radius: 12px;
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .docs-toc-inline summary {
+      padding: 11px 16px;
+      font-size: 14.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .docs-toc-inline nav {
+      padding: 2px 16px 14px;
+    }
   }
   @media (max-width: 860px) {
-    .docs,
-    .docs:not(:has(.docs-aside)) {
+    .docs {
       grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
+      gap: 24px;
+      padding-top: 24px;
     }
     .docs-side {
       display: none;
     }
+    .docs-top {
+      display: grid;
+      gap: 10px;
+    }
     .docs-menu {
-      display: block;
       border-radius: 12px;
       background: var(--ink-2);
       box-shadow: inset 0 0 0 1px var(--line);
     }
-    .docs-menu summary {
+    .docs-menu > summary {
       padding: 12px 16px;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
     }
-    .docs-menu nav {
-      padding: 4px 12px 16px;
+    .docs-menu :global(.docs-nav) {
+      padding: 4px 6px 14px;
     }
     .docs-pager {
       grid-template-columns: 1fr;
@@ -363,28 +473,29 @@ const groups = SECTIONS.map((s) => ({
 
   /* Markdown ------------------------------------------------------------- */
   .prose {
-    margin-top: 12px;
-    font-size: 17px;
-    line-height: 1.65;
+    margin-top: 28px;
+    font-size: 16px;
+    line-height: 1.75;
     color: var(--paper-2);
   }
   .prose :global(h2) {
-    margin-top: 44px;
-    padding-top: 22px;
-    border-top: 1px solid var(--line);
+    margin-top: 52px;
     font-family: var(--display);
-    font-weight: 700;
-    font-size: 27px;
-    line-height: 1.2;
+    font-weight: 600;
+    font-size: 25px;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
     color: var(--paper);
-    scroll-margin-top: 88px;
+    scroll-margin-top: 24px;
   }
   .prose :global(h3) {
-    margin-top: 28px;
-    font-size: 18px;
+    margin-top: 36px;
+    font-size: 19px;
     font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
     color: var(--paper);
-    scroll-margin-top: 88px;
+    scroll-margin-top: 24px;
   }
   /* The "#" after a heading (src/lib/heading-anchors.mjs): quiet until the
      heading is hovered, always faintly there where nothing can hover. A click
@@ -424,8 +535,8 @@ const groups = SECTIONS.map((s) => ({
   .prose :global(ol),
   .prose :global(table),
   .prose :global(blockquote),
-  .prose :global(pre) {
-    margin-top: 14px;
+  .prose :global(.code) {
+    margin-top: 18px;
   }
   /* A download is a button, not a word in a sentence: `[Download …](/dl/…)`
      in any page downloads the file right there, and reads as the thing to
@@ -450,12 +561,13 @@ const groups = SECTIONS.map((s) => ({
     font-weight: 700;
   }
   .prose :global(a[href^="/dl/"]:hover) {
+    color: var(--accent-ink);
     filter: brightness(1.08);
     transform: translateY(-1px);
   }
   .prose :global(h2 + p),
   .prose :global(h3 + p) {
-    margin-top: 10px;
+    margin-top: 12px;
   }
   /* The site's reset strips list markers; the docs need them back, or a
      list reads as a run of indented paragraphs. */
@@ -473,7 +585,7 @@ const groups = SECTIONS.map((s) => ({
     list-style: circle;
   }
   .prose :global(li + li) {
-    margin-top: 6px;
+    margin-top: 8px;
   }
   .prose :global(li::marker) {
     color: var(--paper-3);
@@ -492,24 +604,72 @@ const groups = SECTIONS.map((s) => ({
     color: var(--gilt-2);
   }
   .prose :global(code) {
-    padding: 1px 6px;
+    padding: 2px 6px;
     border-radius: 6px;
     background: var(--ink-3);
+    box-shadow: inset 0 0 0 1px var(--line);
     font-family: var(--mono);
-    font-size: 0.86em;
+    font-size: 0.85em;
     color: var(--paper);
+    overflow-wrap: break-word;
   }
-  .prose :global(pre) {
+  /* A code block and the bar that names it (src/lib/code-blocks.mjs). */
+  .prose :global(.code) {
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--ink-2);
+    overflow: hidden;
+  }
+  .prose :global(.code-bar) {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 6px 5px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .prose :global(.icon-kind) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--paper-3);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .prose :global(.code-title) {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--paper-3);
+  }
+  .prose :global(.code pre) {
+    margin: 0;
     overflow-x: auto;
     padding: 14px 16px;
-    border-radius: 12px;
-    background: var(--ink-2) !important;
-    box-shadow: inset 0 0 0 1px var(--line);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
   }
-  .prose :global(pre code) {
+  .prose :global(.code code) {
     padding: 0;
     background: none;
-    font-size: 14px;
+    box-shadow: none;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .prose :global(.code pre span) {
+    color: var(--shiki-dark);
+  }
+  :global(:root[data-theme="light"]) .prose :global(.code pre span) {
+    color: var(--shiki-light);
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme="dark"])) .prose :global(.code pre span) {
+      color: var(--shiki-light);
+    }
   }
   .prose :global(kbd) {
     padding: 1px 7px;
@@ -522,14 +682,139 @@ const groups = SECTIONS.map((s) => ({
   }
   /* A blockquote is a note: "> **Tip:** ...". */
   .prose :global(blockquote) {
-    margin-left: 0;
+    margin-inline: 0;
     padding: 12px 16px;
-    border-left: 3px solid var(--gilt);
-    border-radius: 0 10px 10px 0;
-    background: color-mix(in srgb, var(--gilt) 8%, transparent);
+    border-radius: 12px;
+    background: var(--ink-2);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    font-size: 15px;
+    line-height: 1.65;
   }
   .prose :global(blockquote p) {
     margin-top: 0;
+  }
+  .prose :global(blockquote p + p) {
+    margin-top: 8px;
+  }
+  /* Steps: `<div class="steps">` around a run of "###" headings. Each heading
+     is a step, numbered on through the page, with a line running down to the
+     next. */
+  .prose {
+    counter-reset: step;
+  }
+  .prose :global(.steps) {
+    position: relative;
+    margin-top: 24px;
+    padding-left: 48px;
+  }
+  .prose :global(.steps)::before {
+    content: "";
+    position: absolute;
+    inset: 4px auto 0 14px;
+    width: 1px;
+    background: var(--line-2);
+  }
+  .prose :global(.steps h3) {
+    position: relative;
+    counter-increment: step;
+    margin-top: 38px;
+    font-size: 18px;
+    line-height: 29px;
+  }
+  .prose :global(.steps > h3:first-child) {
+    margin-top: 0;
+  }
+  .prose :global(.steps h3)::before {
+    content: counter(step);
+    position: absolute;
+    top: 0;
+    left: -48px;
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    /* The page's own ground around it breaks the line above and below. */
+    box-shadow: inset 0 0 0 1px var(--line-2), 0 0 0 5px var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--paper);
+  }
+  .prose :global(.steps + p) {
+    margin-top: 32px;
+  }
+  .prose :global(.steps img) {
+    width: auto;
+    max-height: 340px;
+  }
+
+  /* Folded: what only some readers need, behind the words they would
+     recognise it by. */
+  .prose :global(details) {
+    margin-top: 16px;
+    scroll-margin-top: 24px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+  .prose :global(details + details) {
+    margin-top: 8px;
+  }
+  .prose :global(summary) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--paper);
+    cursor: pointer;
+    list-style: none;
+  }
+  .prose :global(summary)::-webkit-details-marker {
+    display: none;
+  }
+  .prose :global(summary)::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-right: 2px;
+    border: solid var(--paper-3);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: -45deg;
+    transition: rotate 0.2s var(--ease);
+  }
+  .prose :global(details[open] > summary)::before {
+    rotate: 45deg;
+  }
+  .prose :global(details > :not(summary)) {
+    margin-inline: 16px;
+  }
+  .prose :global(details > summary + *) {
+    margin-top: 0;
+  }
+  .prose :global(details[open]) {
+    padding-bottom: 16px;
+  }
+
+  /* One of several: `<div class="pick">` holding a `<section>` for each
+     choice, named by its "####" heading. `scripts/docs.ts` turns the names
+     into tabs; without it every choice is there, one under another. */
+  .prose :global(.pick) {
+    margin-top: 18px;
+  }
+  .prose :global(.pick section > h4) {
+    margin-top: 28px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--paper);
+  }
+  .prose :global(.pick[data-ready] section > h4),
+  .prose :global(.pick section[hidden]) {
+    display: none;
   }
   .prose :global(table) {
     width: 100%;
@@ -538,37 +823,26 @@ const groups = SECTIONS.map((s) => ({
   }
   .prose :global(th),
   .prose :global(td) {
-    padding: 8px 10px;
+    padding: 10px 16px 10px 0;
     border-bottom: 1px solid var(--line);
     text-align: left;
     vertical-align: top;
   }
   .prose :global(th) {
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--paper);
   }
   .prose :global(img) {
     display: block;
     max-width: 100%;
     height: auto;
-    margin-top: 14px;
+    margin-top: 18px;
     border-radius: 12px;
     box-shadow: 0 0 0 1px var(--line-2);
   }
 </style>
 
 <script>
-  // A heading's "#": go to the section as any link does, and copy its
-  // address, so sharing a section is one click.
-  for (const anchor of document.querySelectorAll<HTMLAnchorElement>(".prose .heading-anchor")) {
-    anchor.addEventListener("click", () => {
-      navigator.clipboard?.writeText(anchor.href).then(
-        () => {
-          anchor.dataset.copied = "";
-          setTimeout(() => delete anchor.dataset.copied, 1600);
-        },
-        () => {},
-      );
-    });
-  }
+  import "../scripts/docs";
 </script>

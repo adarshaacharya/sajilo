@@ -4,6 +4,7 @@ description: The date converter, world clocks, a stopwatch and calculators for l
 section: features
 order: 13
 screen: /tools
+also: [time zone]
 ---
 
 The **Tools** tab has everyday helpers in two groups. Click one to open it, and the back arrow to return. Results update as you type; in the calculators, **click any result to copy it**.

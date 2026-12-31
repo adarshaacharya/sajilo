@@ -5,6 +5,7 @@ description: Emergency and government phone numbers, official websites and apps,
 section: features
 order: 13.5
 screen: /directory
+also: [ambulance]
 ---
 
 **Public Services** has emergency and public phone numbers, official websites and apps and every government office in one place. Find it under **More**.

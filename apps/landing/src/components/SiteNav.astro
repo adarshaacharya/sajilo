@@ -17,6 +17,7 @@ const links = [
   // The Nepali homepage's own feature list, rather than the English page's.
   { href: lang === "ne" ? "#everything" : "/#features", label: "Features" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/assistant", label: "Assistant" },
   { href: "/download", label: "Install" },
   { href: "/docs", label: "Docs" },
   { href: "/releases", label: "Releases" },
@@ -56,7 +57,7 @@ const links = [
     </div>
   </nav>
 
-  <!-- Phones only: the same links, which the row above hides below 880px. -->
+  <!-- Phones only: the same links, which the row above hides below 940px. -->
   <div class="nav-menu" id="nav-menu" hidden>
     <ul class="wrap">
       {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
@@ -223,7 +224,7 @@ const links = [
     color: var(--paper);
   }
 
-  @media (max-width: 880px) {
+  @media (max-width: 940px) {
     .nav-links {
       display: none;
     }

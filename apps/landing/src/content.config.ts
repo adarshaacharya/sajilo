@@ -24,6 +24,15 @@ const docs = defineCollection({
      * computer rather than the app, like installing.
      */
     screen: z.string().optional(),
+    /**
+     * Sections that used to be on this page, by the "#" they had, and where
+     * each one is now, so links people already shared still arrive.
+     */
+    moved: z.record(z.string(), z.string()).optional(),
+    /** About Sajilo Assistant: says so while the released app doesn't have it. */
+    assistant: z.boolean().optional(),
+    /** Words people search for that the page answers but doesn't use. */
+    also: z.array(z.string()).optional(),
   }),
 });
 

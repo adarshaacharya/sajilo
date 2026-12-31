@@ -59,6 +59,10 @@ What Sajilo shows, and where.
 
 How reminders appear (**Card** or **Notification**), and switches for **Public holiday tomorrow**, **Festival tomorrow**, **IPO closing day** and **SIP payment due**. See [Reminders](/docs/reminders).
 
+### Sajilo Assistant
+
+Its download, voice and shortcut, from **Sajilo 1.0** on. See [Sajilo Assistant](/docs/sajilo-assistant).
+
 ### Backup
 
 - **Export Sajilo data…** saves one file with your day plans, Keeper (including photos) and settings.
