@@ -1,1 +1,135 @@
-{ "understands": [], "hears": [], "manVoice": [], "womanVoice": [] }
+{
+  "understands": [
+    {
+      "version": "1.0",
+      "files": [
+        {
+          "role": "model",
+          "sha256": "f537c2eae6d800b0743259fe11c9b66ac31be0a1d3b6599b39070b22d87e7b45",
+          "size": 1852766432,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-action/resolve/0e8c0d0af165896ef69aa6135ca7d04c15f58bdf/gemma-4-e2b-nepali-english-q6.gguf"
+          ]
+        },
+        {
+          "role": "trained",
+          "sha256": "d8ea8823af476994df3126440596cdfa28b2ecef7350ac56891c7211a236079f",
+          "size": 96661792,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-action/resolve/0e8c0d0af165896ef69aa6135ca7d04c15f58bdf/karnali-action-1.0-lora.gguf"
+          ]
+        },
+        {
+          "role": "letters",
+          "sha256": "9322cb2ded25a6c5550bb7bf40c78051663afbcc3612cd93e6601db5cd2b2717",
+          "size": 48345536,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-action/resolve/0e8c0d0af165896ef69aa6135ca7d04c15f58bdf/english-letters-1.0-lora.gguf"
+          ]
+        },
+        {
+          "role": "notices",
+          "sha256": "ee0f0ec7e481c8e047b0d2ddb82520be2964fd10b28ad8c96fcf55ea8ada21ef",
+          "size": 55538,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-action/resolve/0e8c0d0af165896ef69aa6135ca7d04c15f58bdf/karnali-action-1.0-notices.txt"
+          ]
+        }
+      ]
+    }
+  ],
+  "hears": [
+    {
+      "version": "1.0",
+      "sureFrom": 0.902,
+      "files": [
+        {
+          "role": "model",
+          "sha256": "9cf243f113b985260e638efb08ee72762f43e07dd6a81627363f8c9644b57bb5",
+          "size": 388814400,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-speech/resolve/a01afa92226be2df54ec6952c6203a68829c52c3/karnali-speech-1.0-q5.gguf"
+          ]
+        },
+        {
+          "role": "names",
+          "sha256": "80df907cbc2708b3b8f13254e64a6e5624179a266cb5604829f4a01a366a92d3",
+          "size": 53029,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-speech/resolve/a01afa92226be2df54ec6952c6203a68829c52c3/nepali-names.txt"
+          ]
+        },
+        {
+          "role": "notices",
+          "sha256": "5ff6334808a57274397c82910ad985757b7889f961f077ab216e80cac1896c94",
+          "size": 67981,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-speech/resolve/a01afa92226be2df54ec6952c6203a68829c52c3/karnali-speech-1.0-notices.txt"
+          ]
+        }
+      ]
+    }
+  ],
+  "manVoice": [
+    {
+      "version": "1.0",
+      "files": [
+        {
+          "role": "model",
+          "sha256": "093c497b0cbe9385bb3af2f2cf3fbc400fe1e07803b2ab43e369c49991ba7e82",
+          "size": 63221984,
+          "urls": [
+            "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/ne/ne_NP/chitwan/medium/ne_NP-chitwan-medium.onnx"
+          ]
+        },
+        {
+          "role": "settings",
+          "sha256": "809d4d4b8656e85d9cb3aa48c716f3459e2c585609a22918558f2367e627e7b3",
+          "size": 6224,
+          "urls": [
+            "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/ne/ne_NP/chitwan/medium/ne_NP-chitwan-medium.onnx.json"
+          ]
+        },
+        {
+          "role": "notices",
+          "sha256": "b81616d37e777c39777565b59c53c259375e19d25a7dd3d60cd8a498fb4a621d",
+          "size": 9202,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-speech/resolve/a01afa92226be2df54ec6952c6203a68829c52c3/piper-ne-chitwan-notices.txt"
+          ]
+        }
+      ]
+    }
+  ],
+  "womanVoice": [
+    {
+      "version": "1.0",
+      "files": [
+        {
+          "role": "model",
+          "sha256": "4c917f2346a79d2f8d66eac1ecf5e7ca88777036e5930564d514c1e01f1e833c",
+          "size": 76786611,
+          "urls": [
+            "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/ne/ne_NP/google/medium/ne_NP-google-medium.onnx"
+          ]
+        },
+        {
+          "role": "settings",
+          "sha256": "c4cb91feaa283cb56527ae47b4737eadc518e8d5c6e310d6eb6addb711ffe355",
+          "size": 6447,
+          "urls": [
+            "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/ne/ne_NP/google/medium/ne_NP-google-medium.onnx.json"
+          ]
+        },
+        {
+          "role": "notices",
+          "sha256": "9373e700554d98def8493e50682975f7d9c005f6f7b62804d52162aa01e5e394",
+          "size": 41465,
+          "urls": [
+            "https://huggingface.co/adarshaacharya/karnali-speech/resolve/a01afa92226be2df54ec6952c6203a68829c52c3/piper-ne-google-notices.txt"
+          ]
+        }
+      ]
+    }
+  ]
+}
