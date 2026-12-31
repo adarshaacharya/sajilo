@@ -14,7 +14,8 @@ export function PoweredBy() {
         onClick={() => void openExternalLink(MODELS_URL)}
       >
         {before}
-        <span className="mx-0.5 font-semibold text-accent underline decoration-current/35 underline-offset-[3px] group-hover:decoration-current">
+        {/* A border, because an underline leaves out the river. */}
+        <span className="mx-0.5 border-current/35 border-b pb-px font-semibold text-accent group-hover:border-current">
           <Karnali />
         </span>
         {after}
@@ -23,13 +24,14 @@ export function PoweredBy() {
   );
 }
 
-/** A name, and so the same in both languages. */
+/** A name, and so the same in both languages. The river of its logo is the
+ * first letter, never a mark beside it, as tall as the capitals around it. */
 function Karnali() {
   return (
-    <>
+    <span className="whitespace-nowrap" role="img" aria-label="Karnali">
       <svg
-        viewBox="40 40 432 432"
-        className="mr-1 inline size-[1em] align-[-0.125em]"
+        viewBox="68 64 380 384"
+        className="mr-[0.045em] inline-block h-[0.71em] w-auto align-baseline"
         aria-hidden="true"
       >
         <path
@@ -37,7 +39,7 @@ function Karnali() {
           d="M68 64H160V448H68ZM348 64H420C420 192 290 164 290 232C290 295 448 314 448 448H292C292 370 194 349 194 236C194 104 348 134 348 64Z"
         />
       </svg>
-      Karnali
-    </>
+      arnali
+    </span>
   );
 }
