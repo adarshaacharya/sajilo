@@ -3,6 +3,7 @@ title: Sajilo Assistant
 description: Just ask, in Nepali, English or both together. How to get Sajilo Assistant, open it from any app, and what you can ask it.
 section: features
 order: 1.5
+assistant: true
 also: [ask, ai, voice, microphone, speak, chatbot, karnali, language model]
 ---
 

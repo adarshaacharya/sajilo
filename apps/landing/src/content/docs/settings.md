@@ -61,7 +61,7 @@ How reminders appear (**Card** or **Notification**), and switches for **Public h
 
 ### Sajilo Assistant
 
-Its download, voice and shortcut. See [Sajilo Assistant](/docs/sajilo-assistant).
+Its download, voice and shortcut, from **Sajilo 1.0** on. See [Sajilo Assistant](/docs/sajilo-assistant).
 
 ### Backup
 
