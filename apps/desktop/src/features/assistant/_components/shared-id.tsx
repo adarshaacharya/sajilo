@@ -42,9 +42,12 @@ export function SharedId({ has }: { has: boolean }) {
           onClick={() => void copy(id)}
           className={`min-h-7 shrink-0 rounded-md border border-control-border px-2.5 text-[11px] transition-colors duration-120 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent-mark ${copied ? "text-positive" : "text-text"}`}
         >
-          <span role="status">{t(copied ? "assistant.copied" : "assistant.shared-copy")}</span>
+          {t(copied ? "assistant.copied" : "assistant.shared-copy")}
         </button>
       )}
+      <span className="sr-only" role="status">
+        {copied ? t("assistant.copied") : ""}
+      </span>
     </div>
   );
 }
