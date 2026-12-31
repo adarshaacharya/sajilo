@@ -22,7 +22,7 @@ use sajilo_core::config::kalimati::KalimatiPack;
 use sajilo_core::figures::in_figures;
 use sajilo_core::numerals::to_ascii_digits;
 use sajilo_core::places;
-use sajilo_core::plan_move::any_called;
+use sajilo_core::plan_move::{MoveTo, Put, any_called};
 use sajilo_core::planner::{PlanTime, Recurrence, Reminder};
 use sajilo_core::said_day::{ReadTime, Wanted, read_day, read_length, read_time};
 use sajilo_core::sound::sound_key;
@@ -35,7 +35,7 @@ use serde_json::Value;
 
 use super::asking::{ON_SAVED, Said, Shown};
 use super::{changes, deeds};
-use crate::assistant::meant::{Meant, MoveTo, Understood};
+use crate::assistant::meant::{Meant, Understood};
 use crate::assistant::numbers;
 use crate::assistant::steps::{Call, Part, Reading as Made, Step};
 use crate::assistant::{Request, Result};
@@ -1056,6 +1056,16 @@ fn save_plan(call: &Call, request: &Request) -> Option<Meant> {
     }
     check.sort();
     check.dedup();
+    let times = said_time
+        .as_deref()
+        .map_or(Some(Vec::new()), |value| new_times(value, request));
+    let or_put = times
+        .filter(|times| recurrence == Recurrence::None && !(named.is_none() && times.is_empty()))
+        .map(|times| Put {
+            to: named.map(MoveTo::On),
+            times,
+            asked_at: request.time,
+        });
     Some(Meant::SavePlan {
         plan: AssistantPlan {
             title: with_amount(title, call, request),
@@ -1065,6 +1075,7 @@ fn save_plan(call: &Call, request: &Request) -> Option<Meant> {
             reminder: time.map(|_| reminder.unwrap_or(0)),
         },
         check,
+        or_put,
     })
 }
 
@@ -1095,24 +1106,64 @@ fn after(date: NepaliDate, days: u32) -> Option<NepaliDate> {
     nepali_date_from(day.checked_add_days(chrono::Days::new(days.into()))?).ok()
 }
 
-/// A plan put on another day. Any other change is made on the plan's own
-/// page, and so is this one when the new day can't be made out.
+/// A plan put on another day or time. Any other change is made on the plan's
+/// own page, and so is this one when the new day or time can't be made out.
 fn change_plan(call: &Call, request: &Request) -> Meant {
-    let only_the_day = ["new_time", "new_title", "repeat", "remind_before"]
+    let more = ["new_title", "repeat", "remind_before"]
         .iter()
-        .all(|detail| call.text(detail).is_none());
-    let to = new_day(call, request)
-        .filter(|_| only_the_day)
-        .and_then(|value| {
-            let day = read_day(&value, request.text, request.today, Wanted::Save)?;
-            read_length(&value)
-                .map(MoveTo::By)
-                .or_else(|| day.is_one().then_some(MoveTo::On(day.first)))
-        });
-    match (call.text("title"), to) {
-        (Some(title), Some(to)) => Meant::MovePlan { title, to },
-        _ => see_plan(call),
+        .any(|detail| call.text(detail).is_some());
+    let put = || {
+        let to = match new_day(call, request) {
+            None => None,
+            Some(value) => {
+                let day = read_day(&value, request.text, request.today, Wanted::Save)?;
+                let by = read_length(&value).map(MoveTo::By);
+                Some(by.or_else(|| day.is_one().then_some(MoveTo::On(day.first)))?)
+            }
+        };
+        let times = match call.text("new_time") {
+            None => Vec::new(),
+            Some(value) => new_times(&value, request)?,
+        };
+        (to.is_some() || !times.is_empty()).then_some(Put {
+            to,
+            times,
+            asked_at: request.time,
+        })
+    };
+    let title = call.text("title");
+    match (title, (!more).then(put).flatten()) {
+        (Some(title), Some(put)) => Meant::MovePlan { title, put },
+        (title, _) => Meant::SeePlan { title },
     }
+}
+
+/// The time a plan is to be put at, or both it can be where morning or evening
+/// wasn't said and people do things at either: six to nine. `None` where it
+/// can't be made out, or counts from another time: an hour later than what?
+fn new_times(value: &str, request: &Request) -> Option<Vec<PlanTime>> {
+    let read = read_time(value, request.text, request.time)?;
+    let time = read.time.filter(|_| !read.from_now && read.days_on == 0)?;
+    if read.sure {
+        return Some(vec![time]);
+    }
+    let PlanTime { hour, minute } = time;
+    // As it would be read with the evening said, so that only an hour nobody
+    // named is left out.
+    let named = |hour| read_time(&format!("{hour}:{minute:02}"), request.text, request.time);
+    let open = value.trim().ends_with('?') && named(hour % 12 + 12)?.sure;
+    if !open {
+        return None;
+    }
+    // The more usual one first.
+    let other = PlanTime {
+        hour: (hour + 12) % 24,
+        minute,
+    };
+    Some(match hour % 12 {
+        6..=9 => vec![time, other],
+        _ => vec![time],
+    })
 }
 
 /// Where a plan is to go. The model has a detail for the day the plan is on
@@ -1171,12 +1222,6 @@ fn log_water(call: &Call) -> Option<Meant> {
         None => 1,
     };
     Some(Meant::LogWater { glasses })
-}
-
-/// Where the user can change a plan by hand.
-fn see_plan(call: &Call) -> Meant {
-    call.text("title")
-        .map_or_else(|| open("/events"), |title| Meant::SeePlan { title })
 }
 
 #[cfg(test)]
@@ -1269,7 +1314,9 @@ mod tests {
         Vec<AssistantPlanPart>,
     ) {
         match one(text, "add_plan", args) {
-            Some(Meant::SavePlan { plan, check }) => (plan.date, plan.time, plan.recurrence, check),
+            Some(Meant::SavePlan { plan, check, .. }) => {
+                (plan.date, plan.time, plan.recurrence, check)
+            }
             other => panic!("{text}: {other:?}"),
         }
     }
@@ -1459,7 +1506,7 @@ mod tests {
         let moved = |to| {
             Some(Meant::MovePlan {
                 title: "doctor".into(),
-                to,
+                put: Put::on(to, NOON),
             })
         };
         assert_eq!(
@@ -1470,15 +1517,88 @@ mod tests {
             to("doctor bholi sarnu", "bholi = tomorrow"),
             moved(MoveTo::On(poush(13)))
         );
-        // Not a day, or more than the day: done by hand on the plan's page.
+        // Not a day, or more than that: done by hand on the plan's page.
         let see = Some(Meant::SeePlan {
-            title: "doctor".into(),
+            title: Some("doctor".into()),
         });
         assert_eq!(to("doctor sarnu", "bholi = tomorrow"), see);
+        let daily = json!({
+            "title": "doctor", "new_date": "bholi = tomorrow", "repeat": "daily",
+        });
+        assert_eq!(one("doctor bholi dekhi sadhai", "change_plan", daily), see);
+    }
+
+    #[test]
+    fn a_plan_is_put_at_the_time_that_was_said() {
+        let hours = |text: &str, args: Value| match one(text, "change_plan", args) {
+            Some(Meant::MovePlan { put, .. }) => {
+                let hours: Vec<u32> = put.times.iter().map(|time| time.hour).collect();
+                Some((put.to, hours))
+            }
+            _ => None,
+        };
+        let at = |text: &str, time: &str| {
+            hours(text, json!({ "title": "doctor", "new_time": time })).map(|(_, hours)| hours)
+        };
+        for (text, time, hours) in [
+            ("doctor 4 baje sara", "4:00?", Some(vec![16])),
+            ("doctor 2 baje sara", "2:00?", Some(vec![14])),
+            ("doctor 12 baje sara", "12:00?", Some(vec![12])),
+            ("doctor 11 baje sara", "11:00?", Some(vec![11])),
+            // Either is a time to do things.
+            ("doctor 6 baje sara", "6:00?", Some(vec![18, 6])),
+            ("doctor 5 baje sara", "5:00?", Some(vec![17])),
+            ("doctor 9 baje sara", "9:00?", Some(vec![9, 21])),
+            ("doctor beluka 6 baje sara", "18:00", Some(vec![18])),
+            // Nobody said that hour, or it isn't one.
+            ("doctor 6 baje sara", "7:00?", None),
+            ("doctor 6 baje sara", "16:00", None),
+            ("doctor beluka sara", "evening", None),
+            // Later than now, or than the plan?
+            ("doctor 2 ghanta pachi sara", "+2h", None),
+        ] {
+            assert_eq!(at(text, time), hours, "{text} {time}");
+        }
         let both = json!({
             "title": "doctor", "new_date": "bholi = tomorrow", "new_time": "10:00",
         });
-        assert_eq!(one("doctor bholi 10 baje sarnu", "change_plan", both), see);
+        assert_eq!(
+            hours("doctor bholi 10 baje sarnu", both),
+            Some((Some(MoveTo::On(poush(13))), vec![10]))
+        );
+    }
+
+    /// Where a saved plan by the name would go; see [`Meant::SavePlan`].
+    #[test]
+    fn a_new_plan_says_where_a_saved_one_would_go() {
+        let or_put = |text: &str, args: Value| match one(text, "add_plan", args) {
+            Some(Meant::SavePlan { or_put, .. }) => {
+                or_put.map(|put| (put.to, put.times.iter().map(|time| time.hour).collect()))
+            }
+            other => panic!("{text}: {other:?}"),
+        };
+        let tomorrow = Some(MoveTo::On(poush(13)));
+        for (text, args, put) in [
+            (
+                "dentist lai bholi 6 baje sara",
+                json!({ "title": "dentist", "date": "bholi = tomorrow", "time": "6:00?" }),
+                Some((tomorrow, vec![18, 6])),
+            ),
+            // On its own day, and not on today, which nobody said.
+            (
+                "dentist 4 baje banaideu",
+                json!({ "title": "dentist", "time": "4:00?" }),
+                Some((None, vec![16])),
+            ),
+            ("dentist", json!({ "title": "dentist" }), None),
+            (
+                "dentist sadhai 4 baje",
+                json!({ "title": "dentist", "time": "4:00?", "repeat": "daily" }),
+                None,
+            ),
+        ] {
+            assert_eq!(or_put(text, args), put, "{text}");
+        }
     }
 
     /// Asked again without the actions that need a plan, and only then.
@@ -1880,12 +2000,12 @@ mod tests {
             on("bholi = tomorrow"),
             Some(Meant::MovePlan {
                 title: "doctor".into(),
-                to: MoveTo::On(poush(13)),
+                put: Put::on(MoveTo::On(poush(13)), NOON),
             })
         );
         // The day it is on: where to is still to be said.
         let see = Some(Meant::SeePlan {
-            title: "doctor".into(),
+            title: Some("doctor".into()),
         });
         assert_eq!(on("20 gate = BS day 20"), see);
     }

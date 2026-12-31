@@ -21,10 +21,10 @@ use sajilo_api::assistant_releases::{FileRole, Release, ReleaseFile};
 use sajilo_api::rashifal::RashiSign;
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
-use sajilo_core::plan_move::Length;
+use sajilo_core::plan_move::{Length, MoveTo, Put};
 use sajilo_core::planner::{PlanTime, Recurrence};
 
-use super::meant::{Meant, MoveTo, Understood};
+use super::meant::{Meant, Understood};
 use super::model::voice::Voice;
 use super::own::Wanted;
 use super::parts::{Broke, Source};
@@ -501,7 +501,8 @@ fn open(route: &str) -> Meant {
 fn put_off(title: &str) -> Meant {
     Meant::MovePlan {
         title: title.to_owned(),
-        to: MoveTo::By(Length::Days(4)),
+        // The time only counts beside another one.
+        put: Put::on(MoveTo::By(Length::Days(4)), PlanTime { hour: 0, minute: 0 }),
     }
 }
 
@@ -524,6 +525,7 @@ fn call_mother(today: NepaliDate, title: &str) -> Result<Meant> {
             reminder: Some(0),
         },
         check: Vec::new(),
+        or_put: None,
     })
 }
 

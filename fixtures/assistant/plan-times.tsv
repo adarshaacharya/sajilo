@@ -1,0 +1,25 @@
+# Saved plans put on another time, another day or both, and new ones by the
+# same names, on Tuesday, 14 Poush 2083, nine in the morning. The plans are in
+# `everyday.rs`: Meeting tomorrow, Phone ama, Interview, Dentist, and Yoga every
+# day. The third column is what comes out for now.
+dentist lai bholi 6 baje sara	move Dentist +1 at 18:00 / +1 at 06:00	asks: plan +1 18:00, or move Dentist +1 at 18:00 / +1 at 06:00?
+move the phone plan to 6 o'clock	move Phone ama at 18:00	no such plan
+dentist ko time 4 baje banaideu	move Dentist at 16:00	asks: plan today 16:00, or move Dentist at 16:00?
+dentist lai beluka 5 baje sarideu	move Dentist at 17:00	asks: plan today 17:00, or move Dentist at 17:00?
+डेन्टिस्टको समय ११ बजे बनाइदेऊ	move Dentist at 11:00
+भोलिको मिटिङ ३ बजे सार	move Meeting at 15:00
+meeting lai parsi 2 baje sara	move Meeting +2 at 14:00
+move my dentist appointment to friday at 10 am	move Dentist +3 at 10:00
+reschedule the meeting to 4 pm	move Meeting at 16:00
+interview 12 baje bata 1 baje sarideu	move Interview at 13:00
+interview bholi bihana 10 baje sareko cha	move Interview +1 at 10:00	asks: plan +1 10:00, or move Interview +1 at 10:00?
+dentist sanibar bihana 8 baje lagau na	move Dentist +4 at 08:00	asks: plan +4 08:00, or move Dentist +4 at 08:00?
+meeting ek ghanta pachi sara	page /day?y=2083&m=9&d=15	plan today 10:00
+yoga bihana 6 baje sara	page /day?y=2083&m=9&d=14	page /settings?tab=display
+डेन्टिस्टलाई पर्सि बिहान १० बजे सारिदेऊ	move Dentist +2 at 10:00
+change the interview time to 11:30 am	move Interview at 11:30
+dentist ko lagi bholi 6 baje reminder rakha	plan +1 18:00	asks: plan +1 18:00, or move Dentist +1 at 18:00 / +1 at 06:00?
+naya meeting parsi 3 baje rakhdeu	plan +2 15:00	asks: plan +2 15:00, or move Meeting +2 at 15:00?
+bholi 6 baje dentist kaha janu cha	plan +1 18:00	asks: plan +1 18:00, or move Dentist +1 at 18:00 / +1 at 06:00?
+add a dentist appointment tomorrow at 4 pm	plan +1 16:00	asks: plan +1 16:00, or move Dentist +1 at 16:00?
+shyam sanga bholi 5 baje meeting cha	plan +1 17:00	asks: plan +1 17:00, or move Meeting at 17:00?

@@ -351,6 +351,7 @@ pub fn saved(
         return AssistantLook::OpenScreen {
             route: "/keeper".to_owned(),
             asked: false,
+            to_change: false,
         };
     }
     AssistantLook::Numbers {

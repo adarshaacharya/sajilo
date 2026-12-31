@@ -21,4 +21,4 @@ tala ko tab bata games hatau	tab /games=More
 remove weather from the today page	set WeatherCard=off
 aaja ko page bata nepse hatau	set NepseCard=off
 remove gold from the pinned cards	set GoldCard=off
-सुनको भाउ आजको पेजबाट हटाऊ	set GoldCard=off	asks which of 2
+सुनको भाउ आजको पेजबाट हटाऊ	set GoldCard=off	asks: set GoldCard=off, or set SilverCard=off?

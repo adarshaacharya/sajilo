@@ -75,7 +75,8 @@ type Step =
   | { kind: "listening" }
   | { kind: "working" }
   | { kind: "answer"; look: AssistantLook }
-  | { kind: "page"; route: string }
+  /** `toChange`: something is changed there by hand, rather than looked up. */
+  | { kind: "page"; route: string; toChange: boolean }
   | { kind: "time"; place: WorldPlace; look: AssistantLook }
   | { kind: "together"; looks: AssistantLook[] }
   | { kind: "chooseBill" }
@@ -267,13 +268,13 @@ export function AssistantWindow() {
         goes.current = false;
         return false;
       }
-      const before: Step = page ? { kind: "page", route: page } : latest.current;
+      const before: Step = page ? { kind: "page", route: page, toChange: false } : latest.current;
       if (STAYS.includes(before.kind)) setPast((all) => [...all, before]);
       if (reply.kind === "act") {
         setMissing(reply.missing);
         // Even one that was asked for: the answers before it are being read.
-        const route = pageFor(reply.action);
-        if (route) setStep({ kind: "page", route });
+        const page = pageStep(reply.action);
+        if (page) setStep(page);
         else show(reply.action);
       } else if (reply.kind === "unsure") setStep({ kind: "choose", actions: reply.choices });
       else if (reply.kind === "together" || reply.kind === "noPlan") setStep(reply);
@@ -322,7 +323,7 @@ export function AssistantWindow() {
           const page = reply.action.kind === "look" && reply.action.look;
           // Another window in place of an answer, unasked, is a surprise.
           if (page && page.kind === "openScreen" && !page.asked) {
-            setStep({ kind: "page", route: page.route });
+            setStep({ kind: "page", route: page.route, toChange: page.to_change });
           } else void act(reply.action);
         } else if (reply.kind === "perhaps" && isAnswered(reply.look)) {
           setGuess(true);
@@ -501,7 +502,7 @@ export function AssistantWindow() {
 
   const aloud = Boolean(info?.speaks && request?.spoken);
   useEffect(() => {
-    const line = LINES[step.kind];
+    const line = step.kind === "page" && step.toChange ? spoken.changedOnPage : LINES[step.kind];
     if (aloud && line) say(line);
   }, [step, aloud, say]);
 
@@ -809,12 +810,16 @@ export function AssistantWindow() {
         return first && one && <OpenPage key={request?.text} look={first} />;
       }
       case "noPlan":
-        return <OpenPage look={{ kind: "openScreen", route: "/events", asked: true }} />;
+        return (
+          <OpenPage
+            look={{ kind: "openScreen", route: "/events", asked: true, to_change: false }}
+          />
+        );
       case "page":
         return (
           <OpenPage
             key={request?.text}
-            look={{ kind: "openScreen", route: step.route, asked: true }}
+            look={{ kind: "openScreen", route: step.route, asked: true, to_change: false }}
           />
         );
       case "done":
@@ -936,7 +941,7 @@ export function AssistantWindow() {
         return (
           <Told
             title={t("assistant.on-page").replace("{screen}", screenName(step.route, t))}
-            hint={t("assistant.on-page-hint")}
+            hint={t(step.toChange ? "assistant.on-page-change" : "assistant.on-page-hint")}
           />
         );
       case "noPlan":
@@ -1071,6 +1076,14 @@ export function AssistantWindow() {
 }
 
 const ACTIONS = "flex min-w-0 flex-1 items-center justify-end gap-1.5 empty:hidden";
+
+/** The step that says which page has what `action` would open. */
+function pageStep(action: AssistantAction): Step | null {
+  const route = pageFor(action);
+  if (!route || action.kind !== "look") return null;
+  const toChange = action.look.kind === "openScreen" && action.look.to_change;
+  return { kind: "page", route, toChange };
+}
 
 /** The page to open, for what isn't answered in this window. */
 function pageFor(action: AssistantAction): string | null {

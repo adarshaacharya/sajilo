@@ -46,4 +46,8 @@ page: string, } | { "kind": "land", value: number, from: LandUnit, to: LandUnit,
  * The screen itself was asked for, so it opens at once. Otherwise
  * it only has what was asked, and the user is told so.
  */
-asked: boolean, };
+asked: boolean, 
+/**
+ * Something was to be changed, which is done by hand there.
+ */
+to_change: boolean, };

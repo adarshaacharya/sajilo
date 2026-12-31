@@ -1,0 +1,22 @@
+# Like plan-times.tsv, written before any of it was tried. What is wanted of two
+# with nine and ten o'clock was put right afterwards.
+dentist bholi 4 baje sarnu paryo	move Dentist +1 at 16:00
+meeting lai 5 baje sardeu	move Meeting at 17:00
+ama lai phone garne plan 7 baje belukako banau	move Phone ama at 19:00	asks: plan today 19:00, or move Phone ama at 19:00?
+मिटिङ पर्सि ११ बजे सारिदिनु	move Meeting +2 at 11:00
+interview ko samaya bihana 11 baje gara	move Interview at 11:00
+push the interview to thursday 2 pm	move Interview +2 at 14:00
+can you move the dentist to 3 pm	move Dentist at 15:00
+अन्तर्वार्ता होइन डेन्टिस्ट बेलुका ४ बजे सार	move Dentist at 16:00
+dentist aba sukrabar diuso 1 baje huncha	move Dentist +3 at 13:00
+meeting postpone garera parsi bihana 10 baje rakha	move Meeting +2
+dentist lai 20 gate bata 18 gate 9 baje sara	move Dentist +4 / +4 at 21:00
+yoga ko time beluka 5 baje gara	page /day?y=2083&m=9&d=14
+मिटिङको समय दिउँसो १ बजे बनाऊ	move Meeting at 13:00
+bholi ko meeting bihana 11 baje sarideu	move Meeting at 11:00
+phone ama plan aaja beluka 8 baje sara	move Phone ama today at 20:00
+parsi 4 baje dentist jana parcha	plan +2 16:00	asks: plan +2 16:00, or move Dentist +2 at 16:00?
+sukrabar 2 baje arko meeting thapa	plan +3 14:00	move Meeting +3 at 14:00
+remind me about the interview tomorrow at 8 am	plan +1 08:00	asks: plan +1 08:00, or move Interview +1 at 08:00?
+भोलि ३ बजे डेन्टिस्टकोमा जानु छ	plan +1 15:00
+meeting for budget on saturday 11 am	plan +4 11:00	asks: plan +4 11:00, or move Meeting +4 at 11:00?

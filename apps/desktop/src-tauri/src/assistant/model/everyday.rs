@@ -19,8 +19,8 @@ use std::path::PathBuf;
 
 use chrono::DateTime;
 use sajilo_api::assistant::{
-    AssistantAction, AssistantBill, AssistantChange, AssistantDeed, AssistantLook, AssistantReply,
-    AssistantSetting, AssistantValue, AssistantVolume,
+    AssistantAction, AssistantBill, AssistantChange, AssistantDeed, AssistantLook, AssistantMove,
+    AssistantReply, AssistantSetting, AssistantValue, AssistantVolume,
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
@@ -62,8 +62,9 @@ struct Question {
 /// to see that nothing is made of nothing, and two each for saving a number,
 /// changing Sajilo itself, and what is done at once or by a price. Of each two
 /// the second was written before it was tried, and nothing was fitted to it.
-/// The last is for numbers said in words.
-const LISTS: [(&str, &str); 10] = [
+/// One is for numbers said in words. The last two are for plans put on another
+/// time, or on another day and time, with the plans of [`more_plans`].
+const LISTS: [(&str, &str); 12] = [
     ("everyday.tsv", "everyday-said.json"),
     ("everyday-new.tsv", "everyday-new-said.json"),
     ("everyday-bare.tsv", "everyday-bare-said.json"),
@@ -74,7 +75,17 @@ const LISTS: [(&str, &str); 10] = [
     ("deeds.tsv", "deeds-said.json"),
     ("deeds-new.tsv", "deeds-new-said.json"),
     ("spoken-numbers.tsv", "spoken-numbers-said.json"),
+    ("plan-times.tsv", "plan-times-said.json"),
+    ("plan-times-new.tsv", "plan-times-new-said.json"),
 ];
+
+fn plans_beside(list: &str) -> Vec<DayPlan> {
+    if list.starts_with("plan-times") {
+        more_plans()
+    } else {
+        plans()
+    }
+}
 
 fn questions(list: &str) -> Vec<Question> {
     std::fs::read_to_string(fixture(list))
@@ -106,6 +117,24 @@ pub(super) fn plans() -> Vec<DayPlan> {
     }]
 }
 
+fn more_plans() -> Vec<DayPlan> {
+    let plan = |id: &str, title: &str, day, hour, recurrence| DayPlan {
+        id: id.into(),
+        title: title.into(),
+        date: NepaliDate { day, ..TODAY },
+        time: Some(PlanTime { hour, minute: 0 }),
+        recurrence,
+        ..plans().remove(0)
+    };
+    vec![
+        plan("1", "Dentist", 20, 9, Recurrence::None),
+        plan("2", "Phone ama", 16, 17, Recurrence::None),
+        plan("3", "Meeting", 15, 10, Recurrence::None),
+        plan("4", "Interview", 17, 12, Recurrence::None),
+        plan("5", "Yoga", 14, 7, Recurrence::Daily),
+    ]
+}
+
 /// Every station of the directory, as it was when it was recorded.
 fn stations() -> Vec<Named> {
     let page = std::fs::read_to_string(fixture("../ratopati/radio.html")).unwrap();
@@ -114,8 +143,11 @@ fn stations() -> Vec<Named> {
 }
 
 /// All of it after the model, whose answers come from `ask`.
-fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> String {
-    let plans = plans();
+fn outcome(
+    question: &str,
+    plans: &[DayPlan],
+    ask: impl FnMut(&str, Shown) -> Result<Said>,
+) -> String {
     let own = Own {
         stations: stations(),
         ..Own::default()
@@ -124,12 +156,12 @@ fn outcome(question: &str, ask: impl FnMut(&str, Shown) -> Result<Said>) -> Stri
         text: question,
         today: TODAY,
         time: NOW,
-        plans: &plans,
+        plans,
     };
     match reading::understood(&request, ask) {
         Ok(made) => {
             let saved = meant::Saved {
-                plans: &plans,
+                plans,
                 own: Some(&own),
                 ..meant::Saved::default()
             };
@@ -157,7 +189,7 @@ pub(super) fn in_short(reply: &AssistantReply) -> String {
                         .unwrap_or_default();
                     format!("plan {}{time}", days_from_today(plan.date))
                 }
-                AssistantChange::MovePlan { .. } => "move".into(),
+                AssistantChange::MovePlan { moving } => move_in_short(moving),
                 AssistantChange::RemovePlan { plan } => format!("remove {}", plan.title),
                 AssistantChange::TickPlan { plan } => format!("tick {}", plan.title),
                 AssistantChange::AddNote { .. } => "note".into(),
@@ -185,13 +217,45 @@ pub(super) fn in_short(reply: &AssistantReply) -> String {
             all.join(" and ")
         }
         AssistantReply::Perhaps { look } => format!("perhaps {}", look_in_short(look)),
-        AssistantReply::Unsure { choices } => format!("asks which of {}", choices.len()),
+        AssistantReply::Unsure { choices } => {
+            let changes: Vec<String> = choices
+                .iter()
+                .filter(|action| matches!(action, AssistantAction::Change { .. }))
+                .map(|action| {
+                    in_short(&AssistantReply::Act {
+                        action: action.clone(),
+                        missing: None,
+                    })
+                })
+                .collect();
+            if changes.len() == choices.len() {
+                format!("asks: {}?", changes.join(", or "))
+            } else {
+                format!("asks which of {}", choices.len())
+            }
+        }
         AssistantReply::NoPlan { .. } => "no such plan".into(),
         AssistantReply::Several => "one at a time".into(),
         AssistantReply::Help => "help".into(),
         // Two ways of saying so, and nothing happens in either.
         AssistantReply::Unclear | AssistantReply::Beyond => "nothing".into(),
     }
+}
+
+/// `move Dentist +2 at 10:00`: the day only where it is another, and then the
+/// time only where it is.
+fn move_in_short(moving: &AssistantMove) -> String {
+    let places: Vec<String> = moving
+        .days
+        .iter()
+        .map(|to| {
+            let day = (to.date != moving.date).then(|| days_from_today(to.date));
+            let time = to.time.filter(|_| to.time != moving.time);
+            let time = time.map(|time| format!("at {:02}:{:02}", time.hour, time.minute));
+            day.into_iter().chain(time).collect::<Vec<_>>().join(" ")
+        })
+        .collect();
+    format!("move {} {}", moving.title, places.join(" / "))
 }
 
 fn deed_in_short(deed: &AssistantDeed) -> String {
@@ -378,8 +442,9 @@ fn what_the_model_said_comes_to_the_right_thing() {
     for (list, said) in LISTS {
         let said: Value =
             serde_json::from_str(&std::fs::read_to_string(fixture(said)).unwrap()).unwrap();
+        let plans = plans_beside(list);
         for question in questions(list) {
-            let came_to = outcome(&question.text, |text, shown| {
+            let came_to = outcome(&question.text, &plans, |text, shown| {
                 let which = which(&question.text, text, shown);
                 let answer = &said[&question.text][&which];
                 // Until the lists are asked again with it.
@@ -418,10 +483,10 @@ fn ask_the_real_model() {
 fn ask_all(model: &Model, list: &str, file: &str) {
     let (mut right, mut table) = (0, String::new());
     let mut recorded = BTreeMap::new();
-    let questions = questions(list);
+    let (questions, plans) = (questions(list), plans_beside(list));
     for question in &questions {
         let mut said = Map::new();
-        let came_to = outcome(&question.text, |text, shown| {
+        let came_to = outcome(&question.text, &plans, |text, shown| {
             let answer = model.ask(text, &[], shown)?;
             let which = which(&question.text, text, shown);
             said.insert(which, to_json(&answer));
@@ -462,7 +527,7 @@ fn ask_the_real_model_what_was_heard() {
         .unwrap_or_default();
     let model = Model::here().expect("SAJILO_ASSISTANT_SERVER and SAJILO_ASSISTANT_MODEL");
     for text in texts {
-        let came_to = outcome(&text, |text, shown| model.ask(text, &[], shown));
+        let came_to = outcome(&text, &plans(), |text, shown| model.ask(text, &[], shown));
         came.insert(text, came_to);
     }
     model.rest();

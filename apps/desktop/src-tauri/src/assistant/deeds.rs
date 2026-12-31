@@ -51,6 +51,7 @@ fn page(route: &str) -> Vec<AssistantAction> {
         look: AssistantLook::OpenScreen {
             route: route.to_owned(),
             asked: false,
+            to_change: true,
         },
     }]
 }

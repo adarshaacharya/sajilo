@@ -1,4 +1,5 @@
-//! Moving a saved plan by a number of days, from words like "चार दिन पछि सार".
+//! Moving a saved plan to another day or time, or by a number of days, from
+//! words like "चार दिन पछि सार".
 //!
 //! "Four days later" can count from today or from the day the plan is on, and
 //! people mean both. Where the two come to different days, both are offered.
@@ -9,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use crate::calendar::nepali_date::NepaliDate;
 use crate::called::titled;
-use crate::planner::{DayPlan, Recurrence};
+use crate::planner::{DayPlan, PlanTime, Recurrence};
 use crate::said_day::months_on;
 
 /// Further than this is a misheard number, not a plan being put off.
@@ -32,7 +33,7 @@ pub enum CountedFrom {
     Named,
 }
 
-/// A day a plan could be moved to.
+/// A day and time a plan could be moved to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(
@@ -42,7 +43,37 @@ pub enum CountedFrom {
 )]
 pub struct MovedDay {
     pub date: NepaliDate,
+    /// Its own when no other was said.
+    pub time: Option<PlanTime>,
     pub counted_from: CountedFrom,
+}
+
+/// Where a plan is to be put, as it was said.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Put {
+    /// `None` leaves it on its day.
+    pub to: Option<MoveTo>,
+    /// None leaves it at its time. Two where morning or evening wasn't said.
+    pub times: Vec<PlanTime>,
+    pub asked_at: PlanTime,
+}
+
+impl Put {
+    pub const fn on(to: MoveTo, asked_at: PlanTime) -> Self {
+        Self {
+            to: Some(to),
+            times: Vec::new(),
+            asked_at,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveTo {
+    /// So much later, or earlier: from today or from its own day.
+    By(Length),
+    /// A day that was named.
+    On(NepaliDate),
 }
 
 /// How far a plan is moved: later, or earlier when below zero.
@@ -73,37 +104,68 @@ impl Length {
     }
 }
 
+/// Where `put` can mean for `plan`. Empty when it is there already, or when
+/// that is over or no day at all.
+pub fn moved(plan: &DayPlan, put: &Put, today: NepaliDate) -> Vec<MovedDay> {
+    let own = |from| vec![(plan.date, from)];
+    let days = match put.to {
+        None => own(CountedFrom::Plan),
+        Some(MoveTo::On(date)) if date == plan.date && !put.times.is_empty() => {
+            own(CountedFrom::Named)
+        }
+        Some(MoveTo::On(date)) => moved_to(plan.date, today, date),
+        Some(MoveTo::By(length)) => moved_by(plan.date, today, length),
+    };
+    let times: Vec<Option<PlanTime>> = if put.times.is_empty() {
+        vec![plan.time]
+    } else {
+        put.times.iter().copied().map(Some).collect()
+    };
+    let is_over = |moved: &MovedDay| {
+        let at = (!put.times.is_empty()).then_some(moved.time).flatten();
+        moved.date < today || moved.date == today && at.is_some_and(|at| at <= put.asked_at)
+    };
+    days.into_iter()
+        .flat_map(|(date, counted_from)| {
+            times.iter().map(move |time| MovedDay {
+                date,
+                time: *time,
+                counted_from,
+            })
+        })
+        .filter(|moved| (moved.date, moved.time) != (plan.date, plan.time) && !is_over(moved))
+        .collect()
+}
+
 /// The days "that much later" can mean for a plan on `plan`, soonest first.
 /// Only days after the one it is on and not in the past, since "later" is
 /// neither. "Earlier" only ever counts from the plan: nothing is moved to
 /// before today. Empty when it comes to nothing, or too much.
-pub fn moved_by(plan: NepaliDate, today: NepaliDate, length: Length) -> Vec<MovedDay> {
+fn moved_by(plan: NepaliDate, today: NepaliDate, length: Length) -> Vec<(NepaliDate, CountedFrom)> {
     let starts: &[(NepaliDate, CountedFrom)] = match length.is_later() {
         None => &[],
         Some(true) => &[(today, CountedFrom::Today), (plan, CountedFrom::Plan)],
         Some(false) => &[(plan, CountedFrom::Plan)],
     };
-    let mut found: Vec<MovedDay> = starts
+    let mut found: Vec<_> = starts
         .iter()
-        .filter_map(|&(start, counted_from)| {
-            length
-                .after(start)
-                .map(|date| MovedDay { date, counted_from })
-        })
-        .filter(|moved| moved.date >= today)
-        .filter(|moved| length.is_later() == Some(moved.date > plan))
+        .filter_map(|&(start, from)| length.after(start).map(|date| (date, from)))
+        .filter(|(date, _)| *date >= today && length.is_later() == Some(*date > plan))
         .collect();
-    found.sort_by_key(|moved| moved.date);
-    found.dedup_by_key(|moved| moved.date);
+    found.sort_by_key(|(date, _)| *date);
+    found.dedup_by_key(|(date, _)| *date);
     found
 }
 
 /// The one day that was named, unless the plan is on it already or it has
 /// gone by.
-pub fn moved_to(plan: NepaliDate, today: NepaliDate, date: NepaliDate) -> Vec<MovedDay> {
-    let counted_from = CountedFrom::Named;
+fn moved_to(
+    plan: NepaliDate,
+    today: NepaliDate,
+    date: NepaliDate,
+) -> Vec<(NepaliDate, CountedFrom)> {
     (date != plan && date >= today && gregorian_date_from(date).is_ok())
-        .then_some(MovedDay { date, counted_from })
+        .then_some((date, CountedFrom::Named))
         .into_iter()
         .collect()
 }
@@ -145,7 +207,7 @@ mod tests {
     fn meant(plan: NepaliDate, today: NepaliDate, days: i32) -> Vec<(u32, CountedFrom)> {
         moved_by(plan, today, Length::Days(days))
             .into_iter()
-            .map(|moved| (moved.date.day, moved.counted_from))
+            .map(|(date, from)| (date.day, from))
             .collect()
     }
 
@@ -174,7 +236,7 @@ mod tests {
 
     #[test]
     fn days_run_on_into_the_next_month() {
-        let last = moved_by(poush(29), poush(12), Length::Days(4))[0].date;
+        let last = moved_by(poush(29), poush(12), Length::Days(4))[0].0;
         assert_eq!((last.month, last.day), (10, 3));
     }
 
@@ -198,7 +260,7 @@ mod tests {
         let moved = moved_by(poush(13), poush(12), Length::Months(1));
         let days: Vec<_> = moved
             .iter()
-            .map(|to| (to.date.month, to.date.day))
+            .map(|(date, _)| (date.month, date.day))
             .collect();
         assert_eq!(days, [(10, 12), (10, 13)]);
     }
@@ -222,6 +284,40 @@ mod tests {
             created_at: DateTime::UNIX_EPOCH,
             done: std::collections::BTreeSet::default(),
         }
+    }
+
+    #[test]
+    fn a_plan_is_put_at_a_time_that_is_new_and_not_over() {
+        let at = |hour| PlanTime { hour, minute: 0 };
+        let put = |day, to: Option<u32>, times: &[u32]| -> Vec<(u32, u32)> {
+            let plan = DayPlan {
+                time: Some(at(10)),
+                ..plan("a", "Doctor", day)
+            };
+            let put = Put {
+                to: to.map(|day| MoveTo::On(poush(day))),
+                times: times.iter().copied().map(at).collect(),
+                asked_at: at(9),
+            };
+            moved(&plan, &put, poush(12))
+                .iter()
+                .map(|moved| (moved.date.day, moved.time.unwrap().hour))
+                .collect()
+        };
+        assert_eq!(put(13, None, &[18]), [(13, 18)]);
+        assert_eq!(put(13, Some(14), &[18]), [(14, 18)]);
+        assert_eq!(put(13, Some(13), &[18]), [(13, 18)], "the day it is on");
+        assert_eq!(put(13, Some(14), &[]), [(14, 10)], "keeps its time");
+        assert_eq!(put(13, None, &[6, 18]), [(13, 6), (13, 18)]);
+        assert_eq!(
+            put(12, None, &[6, 18]),
+            [(12, 18)],
+            "six this morning is over"
+        );
+        assert_eq!(put(13, None, &[10]), [], "it is there already");
+        assert_eq!(put(5, None, &[18]), [], "its day is over");
+        assert_eq!(put(5, Some(12), &[]), [(12, 10)], "only the day was said");
+        assert_eq!(put(13, None, &[]), []);
     }
 
     fn ids(plans: &[DayPlan], title: &str) -> Vec<String> {

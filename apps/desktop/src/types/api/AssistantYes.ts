@@ -4,12 +4,13 @@ import type { AssistantNumber } from "./AssistantNumber";
 import type { AssistantPlan } from "./AssistantPlan";
 import type { AssistantSetting } from "./AssistantSetting";
 import type { NepaliDate } from "./NepaliDate";
+import type { PlanTime } from "./PlanTime";
 
 /**
  * The user's yes to an [`AssistantChange`] they were shown, with whatever
  * they put right on the card.
  */
-export type AssistantYes = { "kind": "savePlan", plan: AssistantPlan, } | { "kind": "movePlan", id: string, date: NepaliDate, } | { "kind": "removePlan", id: string, } | { "kind": "tickPlan", id: string, date: NepaliDate, } | { "kind": "addNote", text: string, to: string | null, } | { "kind": "payBill", id: string, } | { "kind": "logWater", glasses: number, } | { "kind": "saveNumber", number: AssistantNumber, 
+export type AssistantYes = { "kind": "savePlan", plan: AssistantPlan, } | { "kind": "movePlan", id: string, date: NepaliDate, time: PlanTime | null, } | { "kind": "removePlan", id: string, } | { "kind": "tickPlan", id: string, date: NepaliDate, } | { "kind": "addNote", text: string, to: string | null, } | { "kind": "payBill", id: string, } | { "kind": "logWater", glasses: number, } | { "kind": "saveNumber", number: AssistantNumber, 
 /**
  * How long before it runs out to remind the user, once they add
  * the day: what the page of documents begins with.

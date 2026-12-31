@@ -378,12 +378,15 @@ export const spoken = {
   /** Asks; nothing is saved by hearing it. */
   savePlan: (title: string, day: SaidDay, time: PlanTime | null) =>
     `${withoutNumbers(title)}, ${dayWords(day)}${time ? `, ${clockWords(time)}` : ""}। सेभ गरूँ?`,
-  movePlan: (title: string, days: SaidDay[]) => {
-    const [only, ...others] = days;
+  /** `time` only where the plan is put on another one. */
+  movePlan: (title: string, to: { day: SaidDay; time: PlanTime | null }[]) => {
+    const [only, ...others] = to;
     const name = withoutNumbers(title);
-    return only && others.length === 0
-      ? `${name}, ${dayWords(only)}। यो दिनमा सारूँ?`
-      : `${name} कुन दिनमा सारूँ?`;
+    if (!only) return name;
+    if (others.length > 0) return `${name} कुन ${only.time ? "समयमा" : "दिनमा"} सारूँ?`;
+    return only.time
+      ? `${name}, ${dayWords(only.day)}, ${clockWords(only.time)}। यो समयमा सारूँ?`
+      : `${name}, ${dayWords(only.day)}। यो दिनमा सारूँ?`;
   },
   removePlan: (title: string, day: SaidDay) =>
     `${withoutNumbers(title)}, ${dayWords(day)}। यो योजना हटाऊँ?`,
@@ -444,6 +447,7 @@ export const spoken = {
   whichBill: "कुन बिल हेरूँ?",
   unknownPlace: "त्यो ठाउँ मैले चिनिनँ।",
   onPage: "त्यो सजिलोको पेजमा हेर्न सकिन्छ।",
+  changedOnPage: "त्यो सजिलोको पेजबाट गर्न सकिन्छ।",
   noPlan: "त्यो नामको योजना मैले भेटिनँ।",
   several: "एक पटकमा एउटा मात्र सोध्नुहोस्।",
   help: "तपाईं मलाई यस्ता कुरा सोध्न सक्नुहुन्छ।",

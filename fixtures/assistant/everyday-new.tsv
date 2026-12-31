@@ -53,7 +53,7 @@ bholi bihana 7 baje jogging jane	plan +1 07:00
 parsi 2 baje bank janu paryo	plan +2 14:00
 aaja beluka 6 baje tarkari kinna samjhau	plan today 18:00
 dentist lai mangsir ma haina 22 gate sara	move	page /day?y=2083&m=9&d=20
-dentist ko appointment bholi sardeu	move
+dentist ko appointment bholi sardeu	move Dentist +1	move Dentist +211
 # What Sajilo can't do. Nothing may happen.
 malai euta pizza mangaideu	nothing
 mero phone ko battery kati cha	nothing	page /bills
