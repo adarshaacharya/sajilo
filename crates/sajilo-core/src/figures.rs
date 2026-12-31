@@ -138,7 +138,7 @@ const TYPED: [&str; 99] = [
     "sat saat",
     "ath aath aatha",
     "nau nou naau",
-    "das dus",
+    "das dus dash",
     "eghara",
     "bara baara bahra barha",
     "tera tehra terha",
@@ -146,19 +146,19 @@ const TYPED: [&str; 99] = [
     "pandhra",
     "sora sohra sorha",
     "satra",
-    "athara",
+    "athara atthara",
     "unnais unnis",
-    "bis",
+    "bis bees",
     "ekkais ekkis",
     "bais baais bayis",
-    "teis",
+    "teis tais",
     "chaubis",
     "pachis",
     "chhabbis",
     "sattais",
     "atthais",
     "unantis untis",
-    "tis",
+    "tis tees",
     "ektis",
     "battis",
     "tettis",
@@ -218,7 +218,7 @@ const TYPED: [&str; 99] = [
     "satasi",
     "athasi",
     "unannabbe unanabbe",
-    "nabbe",
+    "nabbe nabbey",
     "ekanabbe",
     "bayanabbe",
     "triyanabbe",
@@ -263,6 +263,15 @@ const TYPED_PARTS: [(&str, Option<u64>, Option<u64>); 5] = [
     ("paune pauney poune paaune", None, None),
     ("dedh dhed derh dedha", Some(150), None),
     ("adhai dhai adhaai dhaai arhai", Some(250), None),
+];
+/// What each of [`PARTS`], and of [`TYPED_PARTS`], is by itself and what it
+/// adds to a number, in hundredths.
+const WORTH: [(Option<i64>, i64); 5] = [
+    (None, 50),
+    (Some(125), 25),
+    (Some(75), -25),
+    (Some(150), 0),
+    (Some(250), 0),
 ];
 /// Seventeen, and a session of parliament. So it needs one of [`COUNTED`]
 /// after it.
@@ -361,6 +370,63 @@ const TYPED_PRICES_AND_TIMES: [&str; 47] = [
     "doller", "dalar", "usd", "euro", "euros", "eur", "pound", "pounds", "gbp", "riyal", "riyals",
     "qar", "sar", "dirham", "dirhams", "aed", "dinar", "kwd", "ringgit", "myr", "yen", "jpy",
     "won", "krw", "yuan", "inr", "aud",
+];
+/// A figure before these belongs to the number in words before it: "पाँच सय
+/// ५० रुपैयाँ", "दुई हजार ८३ साल". Before anything else it is another one.
+const MEASURED: [&str; 11] = [
+    "साल",
+    "रुपैयाँ",
+    "रुपियाँ",
+    "डलर",
+    "प्रतिशत",
+    "किलो",
+    "किलोमिटर",
+    "किलोग्राम",
+    "मिटर",
+    "तोला",
+    "लिटर",
+];
+const TYPED_MEASURED: [&str; 40] = [
+    "sal",
+    "saal",
+    "rupaiya",
+    "rupaiyaa",
+    "rupiya",
+    "rupaya",
+    "rupya",
+    "rupee",
+    "rupees",
+    "rs",
+    "npr",
+    "dollar",
+    "dollars",
+    "dolar",
+    "doller",
+    "dalar",
+    "usd",
+    "euro",
+    "euros",
+    "pound",
+    "pounds",
+    "riyal",
+    "riyals",
+    "dirham",
+    "dirhams",
+    "dinar",
+    "ringgit",
+    "yen",
+    "won",
+    "percent",
+    "kilo",
+    "kilogram",
+    "kg",
+    "gram",
+    "kilometer",
+    "km",
+    "meter",
+    "tola",
+    "liter",
+    "litre",
 ];
 /// Less than one of something: "आधा तोला".
 const HALVES: [&str; 3] = ["आधा", "चौथाइ", "पाउ"];
@@ -515,7 +581,9 @@ fn plain_typed(word: &str) -> String {
         ("ch", "C"),
         ("sh", "s"),
         // Seventy-seven is seventeen without it.
+        ("hatht", "H"),
         ("hatt", "H"),
+        ("hat", "H"),
         // Twenty-two is twenty without it.
         ("ayi", "Y"),
         ("ai", "Y"),
@@ -570,7 +638,8 @@ fn said(word: &str) -> Option<Said> {
         let said = SAID_TYPED.get(&plain_typed(&word)).copied()?;
         // "this" sounds like a number too, and so does "banna", to become.
         let other = || {
-            is_english(&word) || listed(&word).is_some_and(|word| self::said(&word) != Some(said))
+            let likeliest = || listed(&word).into_iter().next();
+            is_english(&word) || likeliest().is_some_and(|word| self::said(&word) != Some(said))
         };
         (by_sound(said) && (as_listed(&word) || !other())).then_some(said)
     })
@@ -672,8 +741,14 @@ pub fn in_figures(text: &str) -> String {
             at += 1;
             continue;
         }
-        let part_before = at > 0 && is_part(words[at - 1].1);
+        let before = at.checked_sub(1).map(|at| words[at].1);
+        let part_before = before.is_some_and(is_part);
         let after = words.get(at + run.len()).map(|(_, word)| *word);
+        if run[0].is_scale() && run[0].typed && before.is_some_and(could_be_a_number) {
+            // How many thousands is that? Not one.
+            at += run.len();
+            continue;
+        }
         for (first, last, number) in numbers(&run, part_before, after) {
             let said = &run[first..=last];
             let typed = said.iter().any(|word| word.typed);
@@ -698,6 +773,22 @@ pub fn in_figures(text: &str) -> String {
     new
 }
 
+/// Whether `word`, which was not read, may be a number all the same: one typed
+/// in a way nobody thought of, or no word at all.
+fn could_be_a_number(word: &str) -> bool {
+    let ends = word.ends_with(|c: char| c.is_ascii_punctuation());
+    let word = word.to_ascii_lowercase();
+    if ends || !word.is_ascii() || is_part(&word) {
+        return false;
+    }
+    if word.contains(|c: char| c.is_ascii_digit()) || SAID_TYPED.contains_key(&plain_typed(&word)) {
+        return true;
+    }
+    let found = listed(&word);
+    let likeliest = found.first();
+    likeliest.map_or_else(|| !is_english(&word), |word| said(word).is_some())
+}
+
 fn is_oclock(word: &str) -> bool {
     word.is_ascii() && word.to_ascii_lowercase().starts_with("baj")
 }
@@ -718,16 +809,74 @@ pub fn names(text: &str, amount: f64) -> bool {
     let in_figures = plain_text
         .split(|c: char| !c.is_ascii_digit() && c != '.')
         .any(|number| !number.is_empty() && start(number) == wanted);
+    let words: Vec<(usize, &str)> = text
+        .split_whitespace()
+        .flat_map(apart)
+        .map(|word| word.trim_matches(|c: char| !c.is_alphanumeric() && !is_mark(c)))
+        .enumerate()
+        .collect();
+    let mut at = 0;
+    while at < words.len() {
+        let word = words[at].1;
+        let before = at.checked_sub(1).map(|at| words[at].1);
+        if let Some((count, hundredths)) = part_of(&words[at..]) {
+            #[allow(clippy::cast_precision_loss)]
+            if hundredths
+                .is_some_and(|number| start(&(number as f64 / 100.0).to_string()) == wanted)
+            {
+                return true;
+            }
+            at += count;
+            continue;
+        }
+        let said = read(word).filter(|word| !word.done).is_some_and(|word| {
+            !(word.typed && word.is_scale() && before.is_some_and(could_be_a_number))
+        });
+        let is_english_number = || {
+            word.split('-')
+                .any(|part| ENGLISH.contains(&part.to_ascii_lowercase().as_str()))
+        };
+        if said || is_one_of(word, &HALVES, &TYPED_HALVES) || is_english_number() {
+            return true;
+        }
+        at += 1;
+    }
     in_figures
-        || text.split_whitespace().flat_map(apart).any(|word| {
-            let word = word.trim_matches(|c: char| !c.is_alphanumeric() && !is_mark(c));
-            read(word).is_some_and(|word| !word.done)
-                || is_part(word)
-                || is_one_of(word, &HALVES, &TYPED_HALVES)
-                || word
-                    .split('-')
-                    .any(|part| ENGLISH.contains(&part.to_ascii_lowercase().as_str()))
-        })
+}
+
+/// What `words` starts with where that is one of [`PARTS`] in either script:
+/// how many words it has, and the amount in hundredths if it can be told.
+fn part_of(words: &[(usize, &str)]) -> Option<(usize, Option<i64>)> {
+    let ((_, part), after) = words.split_first()?;
+    let which = if part.is_ascii() {
+        let part = part.to_ascii_lowercase();
+        let mut ways = TYPED_PARTS.iter();
+        ways.position(|(ways, ..)| ways.split(' ').any(|way| way == part))?
+    } else {
+        let part = plain(part);
+        PARTS.iter().position(|way| plain(way) == part)?
+    };
+    let (alone, more) = WORTH[which];
+    let run = run(after);
+    let (number, used) = match run.first().map(|word| word.said) {
+        Some(Said::Upto99(number)) => (i64::try_from(number * 100).ok().map(|n| n + more), 1),
+        _ => (alone, 0),
+    };
+    let (scale, used) = match run.get(used).map(|word| word.said) {
+        Some(Said::Scale(scale)) => (scale, used + 1),
+        _ => (1, used),
+    };
+    let rest = match &run[used..] {
+        [] => Some(0),
+        rest => next_number(rest)
+            .filter(|(count, number)| *count == rest.len() && *number < scale)
+            .map(|(_, number)| number),
+    };
+    let amount = |number: i64| {
+        let whole = number.checked_mul(i64::try_from(scale).ok()?)?;
+        whole.checked_add(i64::try_from(rest? * 100).ok()?)
+    };
+    Some((1 + run.len(), number.and_then(amount)))
 }
 
 /// Whether `word` is something counted: "दिन", "दिनमा", but not "दिन्छ".
@@ -739,6 +888,16 @@ fn is_counted(word: &str) -> bool {
             .iter()
             .filter_map(|ending| word.strip_suffix(ending))
             .any(|word| !word.is_empty() && is_counted(word))
+}
+
+/// Whether `word` is one of [`MEASURED`]: "डलर", "डलरको".
+fn is_measured(word: &str) -> bool {
+    let word = word.trim_end_matches(|c: char| !c.is_alphanumeric() && !is_mark(c));
+    is_one_of(word, &MEASURED, &TYPED_MEASURED)
+        || endings(word)
+            .iter()
+            .filter_map(|ending| word.strip_suffix(ending))
+            .any(|word| is_one_of(word, &MEASURED, &TYPED_MEASURED))
 }
 
 /// "sadhe", or "साढे": see [`PARTS`].
@@ -805,6 +964,16 @@ fn run<'a>(words: &[(usize, &'a str)]) -> Vec<Word<'a>> {
         // A comma or an ending is where a number is over.
         let over = !read.ending.is_empty()
             || word.ends_with(|c: char| c.is_ascii_punctuation() || c == '।');
+        if read.done && run.last().is_some_and(Word::is_scale) {
+            // "panch hajar 4 jana lai": five thousand, to four people.
+            let next = words.get(at + 1).map(|(_, next)| *next);
+            let ending = |next: &str| {
+                is_measured(next) || self::read(next).is_some_and(|next| next.is_scale())
+            };
+            if over || !next.is_some_and(ending) {
+                break;
+            }
+        }
         if read.said == Said::Upto99(SIX) && !read.done {
             // "छ सय" is six hundred, and "नौ सय छ दिन" 906 days. Anywhere
             // else it is "is": "नौ सय छ".
@@ -902,12 +1071,19 @@ fn alone(run: &[Word], at: usize, after: Option<&str>) -> Option<(usize, usize, 
         "" => at + 1 == run.len() && after.is_some_and(is_counted),
         ending => is_counted(ending),
     };
-    // "sathi jana lagyo": a friend is leaving, or sixty people.
-    let leaves = |word: &str| word.to_ascii_lowercase().starts_with("jan");
+    // "sathi jana lagyo": a friend is leaving, or sixty people. "sathi aana
+    // lagyo": one is coming, or sixty of the land measure.
+    let leaves = |word: &str| {
+        let word = word.to_ascii_lowercase();
+        word.starts_with("jan") || word == "aana"
+    };
     if word.typed && number == SIXTY && after.is_some_and(leaves) {
         return None;
     }
-    let sure = if word.typed {
+    let sure = if word.english {
+        // "tees" and "dash".
+        false
+    } else if word.typed {
         !NOT_SURE.contains(&number)
     } else {
         number != SEVENTEEN
@@ -1081,6 +1257,20 @@ mod tests {
             ("sath hajar rupaiya", "sath 1000 rupaiya"),
             ("SADHE DUI HAJAR rupaiya", "2500 rupaiya"),
             ("dedh lakh bis hajar", "170000"),
+            ("bees dollar", "20 dollar"),
+            ("dash hajar rupaiya ma vat", "10000 rupaiya ma vat"),
+            ("bees hajar, tees hajar", "20000, 30000"),
+            ("nabbey hajar, nabbhey hajar", "90000, 90000"),
+            ("atthara hajar", "18000"),
+            ("mero hajar rupaiya", "mero 1000 rupaiya"),
+            // Another number begins.
+            ("panch hajar 4 jana lai dine", "5000 4 jana lai dine"),
+            ("ek lakh 5 jana", "100000 5 jana"),
+            ("dedh hajar 4 jana", "1500 4 jana"),
+            ("दुई हजार ३ जना", "२००० ३ जना"),
+            ("panch saya 50 rupaiya", "550 rupaiya"),
+            ("ek lakh 20 hajar", "120000"),
+            ("दुई हजार ८३ साल", "२०८३ साल"),
             ("panchsaya dollar", "500 dollar"),
             ("paanchsaya dollar", "500 dollar"),
             ("tinsaya, duisayako", "300, 200 ko"),
@@ -1137,6 +1327,12 @@ mod tests {
             "sathi jana lagyo",
             "sathi kam ma cha",
             "dhau hajar",
+            "sathi aana lagyo",
+            "white tees",
+            // Some thousands, but how many?
+            "nabbbeyi hajar rupaiya",
+            "zxqv lakh pachas hajar",
+            "150 hajar rupaiya",
             "ek jana sathi",
             "tin din pachhi",
             "how do you say dollar in Nepali",
@@ -1171,8 +1367,8 @@ mod tests {
             ("pachas pachaas pachash", 50),
             ("sathi saathi satthi", 60),
             ("pachhattar pachahattar pachattar", 75),
-            ("satahattar", 77),
-            ("athahattar", 78),
+            ("satahattar satahatar satahathtar", 77),
+            ("athahattar athahatar", 78),
             ("asi assi", 80),
             ("nabbe nabe", 90),
         ] {
@@ -1217,6 +1413,13 @@ mod tests {
             ("sadhe panch hajar", 5500.0),
             ("ek tola sun", 1.0),
             ("aadha tola sun", 0.5),
+            ("dhai tola sun", 2.5),
+            ("साढे दुई तोला सुन", 2.5),
+            ("पौने दुई सय डलर", 175.0),
+            ("paune dui saya dollar", 175.0),
+            ("paune tin lakh ma vat", 275_000.0),
+            ("hajar ma vat", 1000.0),
+            ("tin tola sun", 3.0),
             ("Fifty-five dollars in NPR", 55.0),
         ] {
             assert!(names(text, amount), "{text}");
@@ -1225,6 +1428,10 @@ mod tests {
             ("fiftee dollar ko kati", 55.0),
             ("dollar ko kati", 50.0),
             ("50 dollar ko kati", 55.0),
+            ("paune dui saya dollar", 200.0),
+            ("paune dui lakh ma vat", 250_000.0),
+            ("paune char hajar ma vat", 2500.0),
+            ("nabbbeyi hajar rupaiya ma vat", 1000.0),
         ] {
             assert!(!names(text, amount), "{text}");
         }

@@ -143,11 +143,13 @@ pub fn is_english(word: &str) -> bool {
     words::all().is_english(word)
 }
 
-/// The word on the lists that `typed`, in small letters, most likely is.
-pub fn listed(typed: &str) -> Option<String> {
+/// The words on the lists that `typed`, in small letters, could be, the
+/// likeliest first.
+pub fn listed(typed: &str) -> Vec<String> {
     let words = words::all();
-    let first = words.find(typed).into_iter().next()?;
-    words.is_written(&first).then_some(first)
+    let mut found = words.find(typed);
+    found.retain(|word| words.is_written(word));
+    found
 }
 
 /// Whether `word`, in small letters of either script, is on the lists or
