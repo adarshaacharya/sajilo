@@ -28,3 +28,10 @@ export function detectPlatform(): Detected {
     ? { platform: "macos-arm64", label: "Download for macOS" }
     : { platform: "macos-x64", label: "Download for macOS (Intel)" };
 }
+
+/** A phone or a tablet, which Sajilo doesn't run on. An iPad says that it is a
+ * Mac, but no Mac has a touch screen. */
+export function onPhone(): boolean {
+  const ua = navigator.userAgent;
+  return /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
