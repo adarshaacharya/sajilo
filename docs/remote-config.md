@@ -374,6 +374,7 @@ which files make a release, their hashes, and where they are.
    | `words` | The instructions and actions it was trained with, `{"instructions": "…", "tools": […]}`. Without it, those built into Sajilo |
    | `names` | For `hears`: names it may hear, one a line |
    | `settings` | For the voices: the `.json` beside the model |
+   | `notices` | The licences and notices that the other files ask to be copied along, as one text file. Sajilo never reads it. Give one to every release with files from others |
 
 4. Publish it like any other change.
 

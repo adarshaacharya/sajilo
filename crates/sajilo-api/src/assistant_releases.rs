@@ -44,6 +44,9 @@ pub enum FileRole {
     Names,
     /// What the voice needs to know about its model.
     Settings,
+    /// The licences and notices of the other files, as text: whoever gets
+    /// those gets this. Sajilo itself never reads it.
+    Notices,
     /// From a later Sajilo. This one leaves such a release alone.
     #[serde(other)]
     Unknown,
@@ -247,6 +250,14 @@ mod tests {
         ]))
         .unwrap();
         assert_eq!(version(&pack, "0.2.0").as_deref(), Some("1.0"));
+    }
+
+    #[test]
+    fn the_notices_of_a_release_come_with_it() {
+        let files = json!([file("model", 'a'), file("notices", 'b')]);
+        let pack = pack(json!([{ "version": "1.0", "files": files }])).unwrap();
+        let release = pack.release(AssistantPart::Understands, "0.2.0").unwrap();
+        assert!(release.file(FileRole::Notices).is_some());
     }
 
     #[test]
