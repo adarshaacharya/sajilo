@@ -5,6 +5,7 @@ import { SITE_CARD, type Card } from "../lib/seo";
 import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import InstallDialog from "../components/InstallDialog.astro";
+import PhoneDialog from "../components/PhoneDialog.astro";
 
 interface Props {
   title: string;
@@ -49,6 +50,12 @@ const canonical = new URL(path, Astro.site).href;
         const saved = localStorage.getItem("sajilo-theme");
         if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
       } catch {}
+      // A phone or a tablet, which Sajilo doesn't run on: what shows there
+      // instead of a download is decided before first paint too. An iPad says
+      // that it is a Mac, but no Mac has a touch screen.
+      if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+        document.documentElement.dataset.phone = "";
+      }
     </script>
 
     <meta property="og:title" content={ogTitle} />
@@ -84,6 +91,7 @@ const canonical = new URL(path, Astro.site).href;
     <slot />
     <SiteFooter hills={hills} />
     <InstallDialog lang={lang} />
+    <PhoneDialog lang={lang} />
 
     <script>
       // Reveal-on-scroll. Anything already in view is shown at once; the rest

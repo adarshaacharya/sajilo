@@ -11,6 +11,7 @@ import { MOMO_URL } from "../../lib/support";
 import MomoPlate from "../MomoPlate.astro";
 import Mountains from "../Mountains.astro";
 import NepalFlag from "../NepalFlag.astro";
+import SendLink from "../SendLink.astro";
 
 interface Props {
   /** Which language the copy is in: the English homepage or the Nepali one at /ne. */
@@ -30,6 +31,7 @@ const copy = {
     kathmandu: "Kathmandu",
     otherPlatforms: "Other platforms",
     meta: "Free and open source. No account.",
+    phone: "Open this page on your Mac, Windows or Linux computer to get it.",
     guideBefore: "How to install on ",
     guideAfter: " →",
     momoWhy: "Sajilo is free, and I make it alone. One plate is Rs. 100.",
@@ -52,6 +54,7 @@ const copy = {
     kathmandu: "काठमाडौं",
     otherPlatforms: "अन्य प्लेटफर्म",
     meta: "निःशुल्क र खुला स्रोत। खाता चाहिँदैन।",
+    phone: "आफ्नो Mac, Windows वा Linux कम्प्युटरमा यो पेज खोलेर डाउनलोड गर्नुहोस्।",
     guideBefore: "",
     guideAfter: " मा कसरी इन्स्टल गर्ने →",
     momoWhy: "सजिलो निःशुल्क छ, म एक्लै बनाउँछु। एक प्लेट रु. १००।",
@@ -114,13 +117,15 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
           <a
             id="primary-download"
             class="btn btn--accent"
+            data-at-computer
             href="/dl/macos-arm64"
             data-labels={JSON.stringify(copy.download)}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
             <span id="primary-download-label">{copy.download["macos-arm64"]}</span>
           </a>
-          <details class="platforms">
+          <SendLink lang={lang} class="max-[520px]:w-full" />
+          <details class="platforms" data-at-computer>
             <summary class="btn btn--ghost">
               {copy.otherPlatforms}
               <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"/></svg>
@@ -137,7 +142,8 @@ const clockTime = new Date(recordedAt).toLocaleTimeString("en-GB", {
              points it at Windows or Linux, and follows a pick from the menu. -->
         <p class="hero-meta">
           {copy.meta}
-          <a id="install-guide" class="hero-guide" href="/docs/install-macos"
+          <span data-on-phone>{copy.phone}</span>
+          <a id="install-guide" class="hero-guide" data-at-computer href="/docs/install-macos"
             >{copy.guideBefore}<span id="install-guide-os">macOS</span>{copy.guideAfter}</a
           >
         </p>

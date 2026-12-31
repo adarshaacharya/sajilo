@@ -2,6 +2,8 @@
 /** The way to get Sajilo from a page people land on: the file for the computer
  * they are at, by the same link as the home page's. There is nothing to install
  * on a phone, so there it sends the page's link to their computer instead. */
+import SendLink from "./SendLink.astro";
+
 interface Props {
   /** Says under the button what it costs and what comes after. */
   note?: boolean;
@@ -10,25 +12,25 @@ interface Props {
 const { note = false, class: className } = Astro.props;
 ---
 
-<div class:list={["flex flex-col items-center text-center", className]} data-get>
+<div class:list={["flex flex-col items-center text-center", className]}>
   <div class="flex flex-wrap items-center justify-center gap-3">
-    <a class="btn btn--accent [&[hidden]]:hidden!" href="/#download" data-download data-get-file>
+    <a class="btn btn--accent" href="/#download" data-download data-at-computer>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
       <span data-get-label>Download Sajilo</span>
     </a>
-    <button class="btn btn--accent [&[hidden]]:hidden!" type="button" hidden data-get-link><span aria-live="polite">Send it to my computer</span></button>
+    <SendLink />
     <slot />
   </div>
   {note && (
     <p class="mt-3 mb-0 max-w-[62ch] text-balance text-[15px] leading-[1.45] text-paper-2">
-      <span data-get-at-computer>Free for Mac, Windows and Linux. Install Sajilo, then get the assistant inside it, about 2.5 GB.</span>
-      <span hidden data-get-on-phone>Sajilo is a free app for Mac, Windows and Linux. Open this page there to get it.</span>
+      <span data-at-computer>Free for Mac, Windows and Linux. Install Sajilo, then get the assistant inside it, about 2.5 GB.</span>
+      <span data-on-phone>Sajilo is a free app for Mac, Windows and Linux. Open this page there to get it.</span>
     </p>
   )}
 </div>
 
 <script>
-  import { detectPlatform, onPhone } from "../scripts/platform";
+  import { detectPlatform } from "../scripts/platform";
 
   const NAMES: Record<string, string> = {
     "macos-arm64": "Mac",
@@ -36,27 +38,8 @@ const { note = false, class: className } = Astro.props;
     windows: "Windows",
     "linux-appimage": "Linux",
   };
-  const phone = onPhone();
   const name = NAMES[detectPlatform().platform];
-
-  for (const get of document.querySelectorAll<HTMLElement>("[data-get]")) {
-    const part = (what: string) => get.querySelector<HTMLElement>(`[data-get-${what}]`);
-    if (!phone) {
-      if (name) part("label")!.textContent = `Download Sajilo for ${name}`;
-      continue;
-    }
-    for (const what of ["file", "at-computer"]) part(what)?.setAttribute("hidden", "");
-    for (const what of ["link", "on-phone"]) part(what)?.removeAttribute("hidden");
-    const button = part("link")!;
-    button.addEventListener("click", async () => {
-      const url = location.origin + location.pathname;
-      if (navigator.share) {
-        // Closing the phone's own sheet without a choice is an answer too.
-        await navigator.share({ title: document.title, url }).catch(() => {});
-        return;
-      }
-      const said = await navigator.clipboard.writeText(url).then(() => "Link copied", () => url);
-      button.querySelector("span")!.textContent = said;
-    });
+  if (name) {
+    document.querySelectorAll("[data-get-label]").forEach((label) => (label.textContent = `Download Sajilo for ${name}`));
   }
 </script>

@@ -496,6 +496,13 @@ main {
   flex: none;
 }
 
+/* What only a computer or only a phone gets, such as a download and the button
+ * that sends the link to a computer. Base.astro's head finds out which it is. */
+:root[data-phone] [data-at-computer],
+:root:not([data-phone]) [data-on-phone] {
+  display: none !important;
+}
+
 /* ---------- Panels ---------- */
 
 /* The one card on the page: a lit surface with a hairline edge. A light

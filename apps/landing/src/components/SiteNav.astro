@@ -268,12 +268,11 @@ const links = [
   // `/dl/auto` ("the latest Sajilo for this computer"), which has no way to
   // know the visitor's system on its own.
   const detected = detectPlatform();
-  // On a phone, a page that can send its link to a computer does that instead.
-  const here = onPhone() && document.getElementById("get");
-  document
+  // On a phone there is no such file; PhoneDialog answers those clicks.
+  if (!onPhone()) document
     .querySelectorAll<HTMLAnchorElement>('[data-download], a[href="/dl/auto"]')
     .forEach((download) => {
-      download.href = here ? "#get" : `/dl/${detected.platform}`;
+      download.href = `/dl/${detected.platform}`;
     });
 
   // The theme switch: flips whichever theme is showing now, remembers the
