@@ -1009,6 +1009,9 @@ export const api = {
   assistantConfirm: (yes: AssistantYes) => invoke<number>("assistant_confirm", { yes }),
   /** An answer was of use: it was copied, or its page opened. */
   assistantUsed: () => invoke<void>("assistant_used"),
+  /** The id this computer's questions are shared under; null when none ever
+   * was. */
+  assistantSharedId: () => invoke<string | null>("assistant_shared_id"),
   assistantUndo: (id: number) => invoke<void>("assistant_undo", { id }),
   assistantHide: () => invoke<void>("assistant_hide"),
   /** `true` when the window opens upwards, with its bar at the bottom. */

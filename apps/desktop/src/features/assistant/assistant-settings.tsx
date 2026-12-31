@@ -11,6 +11,7 @@ import { PartList, ROW } from "./_components/part-list";
 import { PoweredBy } from "./_components/powered-by";
 import { QuietButton } from "./_components/quiet-button";
 import { RemoveSheet, type Removing } from "./_components/remove-sheet";
+import { SharedId } from "./_components/shared-id";
 import { UpdateCard } from "./_components/update-card";
 import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
@@ -61,6 +62,7 @@ export function AssistantSettings() {
       )}
       {!coming && <UpdateCard control={control} />}
       {have.length > 0 && <Downloads control={control} onRemove={setRemoving} />}
+      <SharedId has={types} />
       {removing && (
         <RemoveSheet parts={control.parts} removing={removing} onClose={() => setRemoving(null)} />
       )}

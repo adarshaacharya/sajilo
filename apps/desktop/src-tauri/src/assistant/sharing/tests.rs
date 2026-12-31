@@ -131,6 +131,17 @@ fn one_batch_goes_a_day_and_is_gone_from_here_once_it_arrived() {
 }
 
 #[test]
+fn the_sender_is_made_with_the_first_batch_and_kept_when_all_is_thrown_away() {
+    let folder = Folder::new();
+    let mut outbox = with(&folder, [turn(WEATHER, &["get_weather"])]);
+    assert_eq!(outbox.sender(), None);
+    let ready = outbox.batch(day(20)).unwrap();
+    outbox.clear().unwrap();
+    assert!(!folder.holds("mausam"));
+    assert_eq!(folder.outbox().sender(), Some(&*ready.sender));
+}
+
+#[test]
 fn a_batch_that_may_have_arrived_is_tried_again_as_it_was() {
     let folder = Folder::new();
     let mut outbox = with(&folder, [spoken(WEATHER, &["get_weather"])]);

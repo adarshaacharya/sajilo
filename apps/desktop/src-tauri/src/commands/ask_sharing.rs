@@ -118,6 +118,13 @@ pub fn assistant_used() {
     ended(Ending::Used);
 }
 
+/// The id this computer's questions are shared under, for someone who wants
+/// them deleted. It outlives the assistant's download, and is never made here.
+#[tauri::command]
+pub fn assistant_shared_id(app: AppHandle<Wry>) -> Option<String> {
+    outbox(&app).and_then(|outbox| lock(outbox).sender().map(str::to_owned))
+}
+
 /// The window went away.
 pub fn closed(app: &AppHandle<Wry>) {
     *lock(&HEARD) = None;
