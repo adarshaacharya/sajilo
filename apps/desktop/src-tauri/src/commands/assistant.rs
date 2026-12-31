@@ -852,12 +852,18 @@ fn carry_out(app: &AppHandle<Wry>, yes: AssistantYes) -> Result<Undo> {
             )?;
             Ok(Undo::Remove(id))
         }
-        AssistantYes::MovePlan { id, date } => {
+        AssistantYes::MovePlan { id, date, time } => {
             let before = plan_with(app, &id)?;
+            // One that had no time had nothing to be reminded at.
+            let reminder = before
+                .reminder
+                .or_else(|| (before.time.is_none() && time.is_some()).then_some(Reminder(0)));
             plans::save(
                 app,
                 &DayPlan {
                     date,
+                    time,
+                    reminder,
                     ..before.clone()
                 },
             )?;

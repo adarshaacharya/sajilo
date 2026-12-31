@@ -4,7 +4,7 @@ import type { NepaliDate } from "./NepaliDate";
 import type { PlanTime } from "./PlanTime";
 
 /**
- * A saved plan that was asked to be moved, and the days that can mean.
+ * A saved plan that was asked to be moved, and where to that can mean.
  */
 export type AssistantMove = { id: string, title: string, time: PlanTime | null, 
 /**
@@ -12,6 +12,7 @@ export type AssistantMove = { id: string, title: string, time: PlanTime | null,
  */
 date: NepaliDate, 
 /**
- * One day, or two where the words can be read both ways. Never none.
+ * One, or more where the words can be read in several ways. Never
+ * none.
  */
 days: Array<MovedDay>, };

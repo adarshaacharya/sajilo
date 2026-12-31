@@ -260,14 +260,15 @@ dto! {
         pub reminder: Option<u32>,
     }
 
-    /// A saved plan that was asked to be moved, and the days that can mean.
+    /// A saved plan that was asked to be moved, and where to that can mean.
     pub struct AssistantMove {
         pub id: String,
         pub title: String,
         pub time: Option<PlanTime>,
         /// The day it is on now.
         pub date: NepaliDate,
-        /// One day, or two where the words can be read both ways. Never none.
+        /// One, or more where the words can be read in several ways. Never
+        /// none.
         pub days: Vec<MovedDay>,
     }
 
@@ -425,6 +426,8 @@ dto! {
             /// The screen itself was asked for, so it opens at once. Otherwise
             /// it only has what was asked, and the user is told so.
             asked: bool,
+            /// Something was to be changed, which is done by hand there.
+            to_change: bool,
         },
     }
 
@@ -549,7 +552,8 @@ dto! {
     #[serde(tag = "kind")]
     pub enum AssistantYes {
         SavePlan { plan: AssistantPlan },
-        MovePlan { id: String, date: NepaliDate },
+        /// One of the days and times on its card.
+        MovePlan { id: String, date: NepaliDate, time: Option<PlanTime> },
         RemovePlan { id: String },
         TickPlan { id: String, date: NepaliDate },
         AddNote { text: String, to: Option<String> },

@@ -1,0 +1,296 @@
+{
+  "ama lai phone garne plan 7 baje belukako banau": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "time": "19:00",
+            "title": "ama lai phone garne"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "bholi ko meeting bihana 11 baje sarideu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "bholi = tomorrow",
+            "new_time": "11:00",
+            "title": "meeting"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "can you move the dentist to 3 pm": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_time": "15:00",
+            "title": "dentist"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dentist aba sukrabar diuso 1 baje huncha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_date": "sukrabar = fri",
+            "new_time": "13:00",
+            "title": "dentist"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dentist bholi 4 baje sarnu paryo": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "bholi = tomorrow",
+            "new_time": "4:00?",
+            "title": "dentist"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "dentist lai 20 gate bata 18 gate 9 baje sara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "20 gate = BS day 20",
+            "new_date": "18 gate = BS day 18",
+            "new_time": "9:00?",
+            "title": "dentist"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "interview ko samaya bihana 11 baje gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_time": "11:00",
+            "title": "interview"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "meeting for budget on saturday 11 am": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "saturday = sat",
+            "time": "11:00?",
+            "title": "meeting for budget"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "meeting lai 5 baje sardeu": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_time": "5:00?",
+            "title": "meeting"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "meeting postpone garera parsi bihana 10 baje rakha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "parsi = +2d",
+            "new_time": "10:00",
+            "title": "meeting"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "parsi 4 baje dentist jana parcha": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "parsi = +2d",
+            "time": "4:00?",
+            "title": "dentist jane"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "phone ama plan aaja beluka 8 baje sara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "aaja = today",
+            "new_time": "20:00",
+            "title": "phone"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "push the interview to thursday 2 pm": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_date": "thursday = thu",
+            "new_time": "14:00",
+            "title": "interview"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "remind me about the interview tomorrow at 8 am": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "tomorrow = tomorrow",
+            "time": "08:00",
+            "title": "interview"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "sukrabar 2 baje arko meeting thapa": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "sukrabar = fri",
+            "new_time": "14:00",
+            "title": "meeting"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "yoga ko time beluka 5 baje gara": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_time": "17:00",
+            "title": "yoga"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "अन्तर्वार्ता होइन डेन्टिस्ट बेलुका ४ बजे सार": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_time": "16:00",
+            "title": "डेन्टिस्ट"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "भोलि ३ बजे डेन्टिस्टकोमा जानु छ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "भोलि = tomorrow",
+            "time": "3:00?",
+            "title": "डेन्टिस्टकोमा जाने"
+          },
+          "name": "add_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मिटिङ पर्सि ११ बजे सारिदिनु": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "date": "पर्सि = +2d",
+            "new_time": "11:00?",
+            "title": "मिटिङ"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  },
+  "मिटिङको समय दिउँसो १ बजे बनाऊ": {
+    "first": {
+      "calls": [
+        {
+          "args": {
+            "new_time": "13:00",
+            "title": "मिटिङ"
+          },
+          "name": "change_plan"
+        }
+      ],
+      "word": ""
+    }
+  }
+}

@@ -15,7 +15,7 @@ use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
 use sajilo_core::called::titled;
 use sajilo_core::focus::WATER_STEP_ML;
 use sajilo_core::limits::{NOTE, TITLE, clip};
-use sajilo_core::plan_move::{Length, any_called, moved_by, moved_to, plans_called};
+use sajilo_core::plan_move::{Put, any_called, moved, plans_called};
 use sajilo_core::planner::{DayPlan, Recurrence, Reminder, upcoming_plans};
 use sajilo_core::world_places::places_called;
 
@@ -108,15 +108,6 @@ pub enum Understood {
     Beyond,
 }
 
-/// Where a plan is to be put.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MoveTo {
-    /// So much later, or earlier: from today or from its own day.
-    By(Length),
-    /// A day that was named.
-    On(NepaliDate),
-}
-
 /// One thing a request can mean, in the engine's words.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Meant {
@@ -139,18 +130,23 @@ pub enum Meant {
         /// The screen itself was asked for; see [`AssistantLook::OpenScreen`].
         asked: bool,
     },
-    /// Opens the day of a saved plan, where anything can be done with it.
+    /// Opens the day of a saved plan, where anything can be done with it, or
+    /// all of them when none was named.
     SeePlan {
-        title: String,
+        title: Option<String>,
     },
     SavePlan {
         plan: AssistantPlan,
         /// Lines the user should look at twice.
         check: Vec<AssistantPlanPart>,
+        /// Where a saved plan by this name would go, if it was that one the
+        /// user meant: "dentist lai bholi 6 baje sara" is easily taken for a
+        /// new one.
+        or_put: Option<Put>,
     },
     MovePlan {
         title: String,
-        to: MoveTo,
+        put: Put,
     },
     RemovePlan {
         title: String,
@@ -371,21 +367,18 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
         }),
         Meant::Bill { bill } => look(AssistantLook::Bill { bill }),
         Meant::Shows(shown) => look(shown),
-        Meant::OpenScreen { route, asked } => {
-            let screen = route.split('?').next().unwrap_or_default();
-            if !SCREENS.contains(&screen) {
-                return Err(Refused::Senseless);
-            }
-            look(AssistantLook::OpenScreen { route, asked })
-        }
-        Meant::SeePlan { title } => look(see_plan(named(&title)?, plans, today)?),
-        Meant::SavePlan { plan, check } => {
+        Meant::OpenScreen { route, asked } => look(screen(route, asked)?),
+        Meant::SeePlan { title: None } => look(change_on("/events".to_owned())),
+        Meant::SeePlan { title: Some(title) } => look(see_plan(named(&title)?, plans, today)?),
+        Meant::SavePlan {
+            plan,
+            check,
+            or_put,
+        } => {
             let plan = sound_plan(plan).ok_or(Refused::Senseless)?;
-            Ok(vec![AssistantAction::Change {
-                change: AssistantChange::SavePlan { plan, check },
-            }])
+            Ok(save_plan(plan, check, or_put.as_ref(), plans, today))
         }
-        Meant::MovePlan { title, to } => move_plan(named(&title)?, to, plans, today),
+        Meant::MovePlan { title, put } => move_plan(named(&title)?, &put, plans, today),
         Meant::RemovePlan { title, on } => remove(named(&title)?, on, plans, today),
         Meant::TickPlan { title, on } => tick(named(&title)?, on, plans, today),
         Meant::AddNote { text, to } => add_note(&text, to, notes),
@@ -444,20 +437,56 @@ fn check(meant: Meant, saved: Saved, today: NepaliDate) -> Result<Vec<AssistantA
     }
 }
 
+/// A card for the new plan, and one for each that is saved by that name and
+/// still to come, to be put there instead.
+fn save_plan(
+    plan: AssistantPlan,
+    check: Vec<AssistantPlanPart>,
+    or_put: Option<&Put>,
+    plans: &[DayPlan],
+    today: NepaliDate,
+) -> Vec<AssistantAction> {
+    let saved = or_put.map(|put| {
+        let coming = plans_called(plans, &plan.title)
+            .into_iter()
+            .filter(|plan| plan.date >= today);
+        moves(coming, put, today)
+    });
+    let new = AssistantAction::Change {
+        change: AssistantChange::SavePlan { plan, check },
+    };
+    std::iter::once(new)
+        .chain(saved.into_iter().flatten())
+        .collect()
+}
+
 /// A card for each plan by that name that can go there.
 fn move_plan(
     title: String,
-    to: MoveTo,
+    put: &Put,
     plans: &[DayPlan],
     today: NepaliDate,
 ) -> Result<Vec<AssistantAction>, Refused> {
-    let moves: Vec<AssistantAction> = plans_called(plans, &title)
+    let moves = moves(plans_called(plans, &title), put, today);
+    if moves.is_empty() {
+        // It repeats, is done, or is there already: no card can move it, and
+        // its own page shows why.
+        let look = see_plan(title, plans, today)?;
+        return Ok(vec![AssistantAction::Look { look }]);
+    }
+    Ok(moves)
+}
+
+/// A card for each of `plans` that can go there.
+fn moves<'a>(
+    plans: impl IntoIterator<Item = &'a DayPlan>,
+    put: &Put,
+    today: NepaliDate,
+) -> Vec<AssistantAction> {
+    plans
         .into_iter()
         .filter_map(|plan| {
-            let days = match to {
-                MoveTo::By(length) => moved_by(plan.date, today, length),
-                MoveTo::On(date) => moved_to(plan.date, today, date),
-            };
+            let days = moved(plan, put, today);
             (!days.is_empty()).then(|| AssistantAction::Change {
                 change: AssistantChange::MovePlan {
                     moving: AssistantMove {
@@ -470,14 +499,28 @@ fn move_plan(
                 },
             })
         })
-        .collect();
-    if moves.is_empty() {
-        // It repeats, is done, or is on that day already: no card can move
-        // it, and its own page shows why.
-        let look = see_plan(title, plans, today)?;
-        return Ok(vec![AssistantAction::Look { look }]);
+        .collect()
+}
+
+fn screen(route: String, asked: bool) -> Result<AssistantLook, Refused> {
+    let screen = route.split('?').next().unwrap_or_default();
+    if !SCREENS.contains(&screen) {
+        return Err(Refused::Senseless);
     }
-    Ok(moves)
+    Ok(AssistantLook::OpenScreen {
+        route,
+        asked,
+        to_change: false,
+    })
+}
+
+/// A page where something is changed by hand.
+const fn change_on(route: String) -> AssistantLook {
+    AssistantLook::OpenScreen {
+        route,
+        asked: false,
+        to_change: true,
+    }
 }
 
 /// A card for each thing it can be; or that it is so already; or, where there
@@ -512,6 +555,7 @@ fn change_setting(
         _ => AssistantLook::OpenScreen {
             route: page,
             asked: false,
+            to_change: true,
         },
     };
     vec![AssistantAction::Look { look }]
@@ -553,6 +597,7 @@ fn pay(service: &str, title: Option<&str>, bills: &[SavedBill]) -> Vec<Assistant
         _ => AssistantLook::OpenScreen {
             route: "/bills".to_owned(),
             asked: false,
+            to_change: true,
         },
     };
     vec![AssistantAction::Look { look }]
@@ -701,10 +746,7 @@ fn see_plan(title: String, plans: &[DayPlan], today: NepaliDate) -> Result<Assis
         }
         _ => "/events".to_owned(),
     };
-    Ok(AssistantLook::OpenScreen {
-        route,
-        asked: false,
-    })
+    Ok(change_on(route))
 }
 
 fn named(name: &str) -> Result<String, Refused> {
@@ -735,6 +777,7 @@ pub fn sound_plan(mut plan: AssistantPlan) -> Option<AssistantPlan> {
 #[cfg(test)]
 mod tests {
     use chrono::DateTime;
+    use sajilo_core::plan_move::{Length, MoveTo};
     use sajilo_core::planner::PlanTime;
 
     use super::*;
@@ -788,13 +831,16 @@ mod tests {
         Meant::SavePlan {
             plan,
             check: Vec::new(),
+            or_put: None,
         }
     }
+
+    const NOW: PlanTime = PlanTime { hour: 9, minute: 0 };
 
     fn putting_off(title: &str, days: i32) -> Meant {
         Meant::MovePlan {
             title: title.to_owned(),
-            to: MoveTo::By(Length::Days(days)),
+            put: Put::on(MoveTo::By(Length::Days(days)), NOW),
         }
     }
 
@@ -996,7 +1042,7 @@ mod tests {
             },
             saving(planned("Call", TODAY, 17)),
             Meant::SeePlan {
-                title: "Doctor".into(),
+                title: Some("Doctor".into()),
             },
             putting_off("Doctor", 4),
             removing("Doctor", None),
@@ -1129,17 +1175,67 @@ mod tests {
 
         let there = Meant::MovePlan {
             title: "Doctor".into(),
-            to: MoveTo::On(NepaliDate::new(2083, 9, 13)),
+            put: Put::on(MoveTo::On(NepaliDate::new(2083, 9, 13)), NOW),
         };
         let reply = act(there, &[saved("a", "Doctor", 13)]);
         assert_eq!(page(&reply), Some("/day?y=2083&m=9&d=13"));
+    }
+
+    /// "dentist lai bholi 6 baje sara" is easily taken for a new plan.
+    #[test]
+    fn a_new_plan_by_the_name_of_a_saved_one_is_asked_about() {
+        let new = |title: &str| Meant::SavePlan {
+            plan: planned(title, NepaliDate::new(2083, 9, 14), 18),
+            check: Vec::new(),
+            or_put: Some(Put {
+                to: Some(MoveTo::On(NepaliDate::new(2083, 9, 14))),
+                times: vec![PlanTime {
+                    hour: 18,
+                    minute: 0,
+                }],
+                asked_at: NOW,
+            }),
+        };
+        let kinds = |title: &str, plans: &[DayPlan]| -> Vec<&'static str> {
+            let reply = act(new(title), plans);
+            let actions = match &reply {
+                AssistantReply::Act { action, .. } => std::slice::from_ref(action),
+                AssistantReply::Unsure { choices } => choices,
+                other => panic!("{other:?}"),
+            };
+            let kind = |action: &AssistantAction| match action {
+                AssistantAction::Change { change } => match change {
+                    AssistantChange::SavePlan { .. } => "new",
+                    AssistantChange::MovePlan { .. } => "move",
+                    other => panic!("{other:?}"),
+                },
+                other => panic!("{other:?}"),
+            };
+            actions.iter().map(kind).collect()
+        };
+        let doctor = saved("a", "Doctor", 20);
+        assert_eq!(
+            kinds("doctor", std::slice::from_ref(&doctor)),
+            ["new", "move"]
+        );
+        assert_eq!(kinds("dentist", std::slice::from_ref(&doctor)), ["new"]);
+        // Over, done, or every week: not one to be put elsewhere.
+        assert_eq!(kinds("doctor", &[saved("a", "Doctor", 5)]), ["new"]);
+        let mut done = doctor.clone();
+        done.set_done_on(done.date, true);
+        assert_eq!(kinds("doctor", &[done]), ["new"]);
+        let weekly = DayPlan {
+            recurrence: Recurrence::Weekly,
+            ..doctor
+        };
+        assert_eq!(kinds("doctor", &[weekly]), ["new"]);
     }
 
     #[test]
     fn plans_of_one_name_are_looked_for_on_the_page_of_all() {
         let plans = [saved("a", "Doctor", 13), saved("b", "Doctor", 20)];
         let see = Meant::SeePlan {
-            title: "doctor".into(),
+            title: Some("doctor".into()),
         };
         assert_eq!(page(&act(see, &plans)), Some("/events"));
     }

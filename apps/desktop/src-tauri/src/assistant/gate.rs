@@ -6,6 +6,7 @@
 //! nothing here and changes nothing.
 
 use sajilo_api::assistant::{AssistantAction, AssistantChange, AssistantReply, AssistantYes};
+use sajilo_core::plan_move::MovedDay;
 
 /// The changes on screen, waiting for a yes.
 #[derive(Default)]
@@ -66,8 +67,9 @@ impl Gate {
 fn answers(yes: &AssistantYes, change: &AssistantChange) -> bool {
     match (yes, change) {
         (AssistantYes::SavePlan { .. }, AssistantChange::SavePlan { .. }) => true,
-        (AssistantYes::MovePlan { id, date }, AssistantChange::MovePlan { moving }) => {
-            moving.id == *id && moving.days.iter().any(|day| day.date == *date)
+        (AssistantYes::MovePlan { id, date, time }, AssistantChange::MovePlan { moving }) => {
+            let there = |day: &MovedDay| day.date == *date && day.time == *time;
+            moving.id == *id && moving.days.iter().any(there)
         }
         (AssistantYes::RemovePlan { id }, AssistantChange::RemovePlan { plan }) => plan.id == *id,
         (AssistantYes::TickPlan { id, date }, AssistantChange::TickPlan { plan }) => {
@@ -105,8 +107,8 @@ mod tests {
         AssistantSetting, AssistantSettingName, AssistantValue,
     };
     use sajilo_core::NepaliDate;
-    use sajilo_core::plan_move::{CountedFrom, MovedDay};
-    use sajilo_core::planner::Recurrence;
+    use sajilo_core::plan_move::CountedFrom;
+    use sajilo_core::planner::{PlanTime, Recurrence};
 
     use super::*;
 
@@ -149,6 +151,7 @@ mod tests {
                         date: NepaliDate::new(2083, 9, 13),
                         days: vec![MovedDay {
                             date: DAY,
+                            time: None,
                             counted_from: CountedFrom::Today,
                         }],
                     },
@@ -162,6 +165,7 @@ mod tests {
         AssistantYes::MovePlan {
             id: id.to_owned(),
             date,
+            time: None,
         }
     }
 
@@ -187,6 +191,15 @@ mod tests {
             gate.take(&move_to("a", NepaliDate::new(2083, 9, 17)))
                 .is_none()
         );
+        let at_night = AssistantYes::MovePlan {
+            id: "a".to_owned(),
+            date: DAY,
+            time: Some(PlanTime {
+                hour: 23,
+                minute: 0,
+            }),
+        };
+        assert!(gate.take(&at_night).is_none());
         assert!(gate.take(&move_to("a", DAY)).is_some());
     }
 
