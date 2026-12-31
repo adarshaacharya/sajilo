@@ -4,6 +4,10 @@ description: Just ask, in Nepali, English or both together. How to get Sajilo As
 section: features
 order: 1.5
 assistant: true
+tryAsking:
+  - aaja kati gate ho
+  - bholi 5 baje aama lai phone garnu xa
+  - holi kaile ho
 also: [ask, ai, voice, microphone, speak, chatbot, karnali, language model]
 ---
 
@@ -42,7 +46,7 @@ What you ask aloud is also answered aloud, in Nepali. What you type is answered 
 | Ask | You get |
 |---|---|
 | “aaja kati gate ho” | Today's date |
-| “dashain kahile ho” | When the festival is |
+| “holi kaile ho” | When the festival is |
 | “aaja sun ko bhau kati cha” | The price of gold |
 | “nabil ko share price” | The share's price |
 | “भोलि पानी पर्छ” | Tomorrow's weather |
