@@ -39,10 +39,34 @@ newest one as "up to date" regardless of what the tag said. Always use the
 script rather than tagging by hand, so the tag can never drift from the
 version it's supposed to match.
 
+The workflow leaves the release as a **draft**; nobody gets it before it is
+published on GitHub. Wait until every job is green, "Check the updates" too: it
+signs the AppImage again after its repair, and checks that installed copies
+will accept each file. A job that failed because GitHub had no Mac to give can
+be run again on its own ("Re-run failed jobs").
+
+Write the notes into the draft before publishing it. sajilo.fyi/releases shows
+them, and takes them over at its next deploy.
+
 Every GitHub release should be published as **"Latest"**, not "Pre-release"
 — GitHub excludes anything flagged pre-release from `/releases/latest/`,
 which is the URL the updater polls, so a pre-release build is invisible to
 it no matter how new it is.
+
+### Taking a release back
+
+- **Not published yet:** delete the draft and its tag. Nobody had it.
+- **Published:** installed copies look every half hour, so be quick. Open the
+  release before it on GitHub, choose **Edit** and tick **Set as the latest
+  release**. From then on nobody else gets the bad one, by update or by the
+  site's download buttons. Whoever has it already stays on it, because a lower
+  number never counts as an update: they need a fixed version with a higher
+  one. The AUR package is published along with the release and has to be put
+  right by a higher version too.
+- **Only the assistant is at fault:** no release is needed. Put an earlier model
+  first in `data/config/assistant.json`, or empty its four lists: then Sajilo no
+  longer offers the assistant after its next start, and whoever has it keeps it.
+  See [docs/remote-config.md](docs/remote-config.md).
 
 ## The updater
 
