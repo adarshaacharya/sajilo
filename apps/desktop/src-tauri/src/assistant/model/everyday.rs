@@ -24,6 +24,7 @@ use sajilo_api::assistant::{
 };
 use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::gregorian_date_from;
+use sajilo_core::figures::in_figures;
 use sajilo_core::planner::{DayPlan, PlanTime, Recurrence};
 use sajilo_providers::ratopati;
 use serde_json::{Map, Value, json};
@@ -61,7 +62,8 @@ struct Question {
 /// to see that nothing is made of nothing, and two each for saving a number,
 /// changing Sajilo itself, and what is done at once or by a price. Of each two
 /// the second was written before it was tried, and nothing was fitted to it.
-const LISTS: [(&str, &str); 9] = [
+/// The last is for numbers said in words.
+const LISTS: [(&str, &str); 10] = [
     ("everyday.tsv", "everyday-said.json"),
     ("everyday-new.tsv", "everyday-new-said.json"),
     ("everyday-bare.tsv", "everyday-bare-said.json"),
@@ -71,6 +73,7 @@ const LISTS: [(&str, &str); 9] = [
     ("settings-new.tsv", "settings-new-said.json"),
     ("deeds.tsv", "deeds-said.json"),
     ("deeds-new.tsv", "deeds-new-said.json"),
+    ("spoken-numbers.tsv", "spoken-numbers-said.json"),
 ];
 
 fn questions(list: &str) -> Vec<Question> {
@@ -309,7 +312,7 @@ fn which(question: &str, text: &str, shown: Shown) -> String {
         Shown::AllAndHowSure => return format!("sounding like {text}"),
         Shown::NothingSaved => "without the saved",
         Shown::AllAndOneIsRight => "the closest",
-        Shown::All if text == question => "first",
+        Shown::All if text == question || text == in_figures(question) => "first",
         Shown::All => "in Devanagari",
     };
     which.to_owned()

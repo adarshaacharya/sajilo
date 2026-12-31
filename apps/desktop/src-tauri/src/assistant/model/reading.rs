@@ -19,6 +19,7 @@ use sajilo_core::NepaliDate;
 use sajilo_core::calendar::bikram_sambat::{gregorian_date_from, nepali_date_from};
 use sajilo_core::config::Pack;
 use sajilo_core::config::kalimati::KalimatiPack;
+use sajilo_core::figures::in_figures;
 use sajilo_core::numerals::to_ascii_digits;
 use sajilo_core::places;
 use sajilo_core::plan_move::any_called;
@@ -63,6 +64,9 @@ const LOOKING_FOR: Duration = Duration::from_secs(2);
 
 /// What `request` comes to, asking with `ask`.
 ///
+/// Numbers said in words are given to the model in figures: it mixes up the
+/// words. See [`in_figures`].
+///
 /// When the model wants to change a plan that isn't there, it is asked the
 /// same thing once more without the actions that need one: most often it was
 /// a new plan. It isn't told that the first answer failed, because a small
@@ -90,6 +94,11 @@ pub fn understood(
         text: request.text.to_owned(),
         parts,
     };
+    let text = in_figures(request.text);
+    let request = &Request {
+        text: &text,
+        ..*request
+    };
     let mut first = ask(request.text, Shown::All)?;
     // It was taught to turn down two things in one request, and still does now
     // and then. Made to name one, it begins, and the rest follows.
@@ -100,7 +109,7 @@ pub fn understood(
         }
     }
     if first.calls.is_empty() && first.word != SEVERAL {
-        let turned = in_devanagari(request.text);
+        let turned = in_devanagari(request.text).map(|text| in_figures(&text));
         let request = Request {
             text: turned.as_deref().unwrap_or(request.text),
             ..*request

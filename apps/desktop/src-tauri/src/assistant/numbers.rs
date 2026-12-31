@@ -180,7 +180,10 @@ fn left_out(before: &str, label: &str) -> bool {
 /// Where the word begins, and `text` between two places, with what is written onto it: `sunaulo#4521`,
 /// but not `no.4521` or the ending in `४५२१को`.
 fn whole_words(text: &str, first: usize, last: usize) -> (usize, String) {
-    let onto = |c: char| c.is_ascii_graphic() && !matches!(c, '.' | ':' | '=' | '(' | '"' | '\'');
+    let onto = |c: char| {
+        c.is_ascii_graphic() && !matches!(c, '.' | ':' | '=' | '(' | '"' | '\'')
+            || ('०'..='९').contains(&c)
+    };
     let before: usize = text[..first]
         .chars()
         .rev()
@@ -430,6 +433,16 @@ mod tests {
     fn figures_far_apart_are_not_one_number() {
         let request = "5 gate samma 300 tirnu cha";
         assert_eq!(as_said(request, "", "5300"), ("5300".to_owned(), false));
+    }
+
+    #[test]
+    fn a_figure_the_model_dropped_is_put_back() {
+        for request in ["mero number 202 ho", "मेरो नम्बर २०२ हो", "नम्बर २०२को"]
+        {
+            for copied in ["20", "02", "202"] {
+                assert_eq!(as_said(request, "number", copied).0, "202", "{request}");
+            }
+        }
     }
 
     #[test]

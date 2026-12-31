@@ -24,5 +24,5 @@ stopwatch roka	stopwatch Pause
 reset the stopwatch	stopwatch Reset
 tell me when nabil goes below 500	alert stock.NABIL Below 500
 nabil 520 pugyo bhane khabar gara	alert stock.NABIL Above 520
-सुन ३ लाख नाघ्यो भने खबर गर	alert metal.fineGold Above 300000, to check
+सुन ३ लाख नाघ्यो भने खबर गर	alert metal.fineGold Above 300000
 silver 4000 bhanda tala aayo bhane bhana	alert metal.silver Below 4000

@@ -10,6 +10,7 @@ pub mod called;
 pub mod config;
 pub mod electricity;
 pub mod error;
+pub mod figures;
 pub mod focus;
 pub mod games;
 pub mod internet;
