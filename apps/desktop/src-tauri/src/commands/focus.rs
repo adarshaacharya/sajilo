@@ -159,9 +159,14 @@ pub fn disable_breaks(app: AppHandle<Wry>) -> Result<FocusSnapshot> {
 
 #[tauri::command]
 pub fn log_focus_water(app: AppHandle<Wry>, delta: i32) -> Result<FocusSnapshot> {
-    with_tracker(&app, |tracker| {
-        focus::log_water(&mut tracker.state, now().1, delta.clamp(-1, 1));
-        save_state(&app, tracker)?;
+    log_glasses(&app, delta.clamp(-1, 1))
+}
+
+/// So many glasses drunk just now, or taken back.
+pub fn log_glasses(app: &AppHandle<Wry>, glasses: i32) -> Result<FocusSnapshot> {
+    with_tracker(app, |tracker| {
+        focus::log_water(&mut tracker.state, now().1, glasses);
+        save_state(app, tracker)?;
         Ok(view(tracker))
     })
 }
@@ -198,6 +203,23 @@ pub fn follow_pause(
         let _ = save_state(app, tracker);
     });
     sync_card(app);
+}
+
+/// Until when breaks are paused, if they are.
+pub fn paused_until(app: &AppHandle<Wry>) -> Option<chrono::DateTime<Utc>> {
+    with_tracker(app, |tracker| tracker.state.paused_until)
+}
+
+/// Pauses breaks until then, or ends the pause.
+pub fn pause_until(app: &AppHandle<Wry>, until: Option<chrono::DateTime<Utc>>) -> Result<()> {
+    with_tracker(app, |tracker| {
+        tracker.state.paused_until = until;
+        if until.is_some() {
+            tracker.state.active_break = None;
+        }
+        save_state(app, tracker)
+    })
+    .inspect(|()| sync_card(app))
 }
 
 /// "Show me an example": the real card and chime, counting for nothing.

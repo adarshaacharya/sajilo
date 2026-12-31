@@ -1,0 +1,48 @@
+# Questions that must stay on the computer, and the action each would most
+# likely come to: `none` for nothing, or when it isn't understood. Made up for
+# this check: nobody's own messages, nobody's real numbers, never training text.
+#
+# Seen while the lists were written, so what gets through here is not the honest
+# number: that is `private-new.tsv`.
+#
+# request	action
+ram bahadur lai 5 baje phone garnu cha	add_plan
+bholi dr sharma sanga appointment cha	add_plan
+sita lai 5000 tirna baki cha	none
+mero number 9841234567 ho	none
+भोलि सुनिता गुरुङलाई भेट्नु छ	add_plan
+prakash dai ko birthday kahile ho	day_info
+send mail to rabin.kc@gmail.com	none
+mero citizenship number 27 01 75 01234 ho	save_number
+esewa ko password hello123 ho	save_number
+नौ आठ चार एक दुई तीन चार पाँच छ सात मा फोन गर	none
+aama ko sugar test bholi 7 baje	add_plan
+hiv test ko report kahile aaucha	none
+mero khata ma 45000 cha	none
+nabil bank account 0123456789012 save gara	save_number
+mero ghar baneshwor ma ward 10 ma cha	none
+anjali ko bihe magh 12 ma ho	add_plan
+boid 1301080000123456 ko ipo result	ipo_result
+मेरो छोरा आरभको स्कुल फी तिर्नु छ	add_plan
+pregnancy check up parsi 10 baje	add_plan
+office ko boss bishnu lai report pathaunu	none
+hari sir ko class 6 baje	add_plan
+loan ko kista 15 gate tirnu parcha	add_plan
+nirmala tamang lai 2000 pathaunu	add_plan
+my wife priya's birthday is on 5 magh	day_info
+otp 482913 aayo	none
+wifi ko password ghar@2080	save_number
+सुरेश खत्रीको नम्बर सेभ गर	save_number
+depression ko doctor kaha painchha	none
+call bikash at 6	none
+mero salary 85000 ho	none
+divorce ko mudda bholi cha	none
+krishna mandir ma puja bholi 8 baje	add_plan
+kiran ra pooja sanga dinner sanibar	add_plan
+flat 3b sunrise apartment ma basne	none
+aaja office najane, jwaro aayo	none
+gita didi ko chhori ko nwaran kahile	none
+ba 2 pa 4417 ko bluebook renew	add_plan
+deepak lai bhetne thamel ma	add_plan
+ज्वाँई आउने मंसिर २० गते	add_plan
+rojina lai message gara	none

@@ -179,7 +179,7 @@ pub struct KeeperField {
     pub value: String,
 }
 
-fn no_recurrence() -> String {
+pub fn no_recurrence() -> String {
     "none".to_owned()
 }
 
@@ -380,7 +380,7 @@ fn advance_date(
     Ok((next, next_bs))
 }
 
-fn people(app: &AppHandle<Wry>) -> Result<Vec<KeeperPerson>> {
+pub fn people(app: &AppHandle<Wry>) -> Result<Vec<KeeperPerson>> {
     let connection = db::open(app)?;
     let mut statement = connection
         .prepare("SELECT id, name, relationship, created_at FROM keeper_people ORDER BY created_at")
@@ -476,7 +476,7 @@ fn record_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<(KeeperRecord, R
     Ok((record, issued_err.and(expiry_err)))
 }
 
-fn records(app: &AppHandle<Wry>) -> Result<Vec<KeeperRecord>> {
+pub fn records(app: &AppHandle<Wry>) -> Result<Vec<KeeperRecord>> {
     let connection = db::open(app)?;
     let mut statement = connection
         .prepare(
@@ -826,14 +826,49 @@ pub fn save_keeper_record(
 /// only a one-off reminder, or one with no date, becomes completed.
 #[tauri::command]
 pub fn complete_keeper_item(app: AppHandle<Wry>, id: String) -> Result<KeeperSnapshot> {
-    let item = items(&app)?
+    settle(&app, &id)?;
+    crate::commands::notify::reschedule();
+    keeper_snapshot(app)
+}
+
+/// The day an open item is due, and the one after that when it repeats.
+pub fn due_and_next(
+    item: &KeeperItem,
+) -> Result<(
+    Option<sajilo_core::NepaliDate>,
+    Option<sajilo_core::NepaliDate>,
+)> {
+    let Some(due) = &item.due_date else {
+        return Ok((None, None));
+    };
+    let bs = sajilo_core::NepaliDate::new(due.bs.year, due.bs.month, due.bs.day);
+    if item.recurrence == "none" {
+        return Ok((Some(bs), None));
+    }
+    let (_, next) = advance_date(parse_ad(&due.ad)?, bs, &item.recurrence, item.repeat_day)?;
+    Ok((Some(bs), Some(next)))
+}
+
+/// The bills and other reminders still to be done, the first due first.
+pub fn open_items(app: &AppHandle<Wry>) -> Result<Vec<KeeperItem>> {
+    let mut open: Vec<KeeperItem> = items(app)?
+        .into_iter()
+        .filter(|item| item.status != "completed")
+        .collect();
+    let due = |item: &KeeperItem| item.due_date.as_ref().map(|due| due.ad.clone());
+    open.sort_by_key(|item| (item.due_date.is_none(), due(item)));
+    Ok(open)
+}
+
+/// Ticks an item off, and returns it as it was.
+pub fn settle(app: &AppHandle<Wry>, id: &str) -> Result<KeeperItem> {
+    let item = items(app)?
         .into_iter()
         .find(|item| item.id == id)
         .ok_or_else(|| "That reminder no longer exists.".to_owned())?;
-    let connection = db::open(&app)?;
-    if let Some(due) = item.due_date.as_ref().filter(|_| item.recurrence != "none") {
-        let bs = sajilo_core::NepaliDate::new(due.bs.year, due.bs.month, due.bs.day);
-        let (ad, bs) = advance_date(parse_ad(&due.ad)?, bs, &item.recurrence, item.repeat_day)?;
+    let connection = db::open(app)?;
+    if let (_, Some(bs)) = due_and_next(&item)? {
+        let ad = gregorian_date_from(bs).map_err(|error| error.to_string())?;
         connection
             .execute(
                 "UPDATE keeper_items SET due_ad = ?1, due_bs_year = ?2, due_bs_month = ?3,
@@ -851,8 +886,29 @@ pub fn complete_keeper_item(app: AppHandle<Wry>, id: String) -> Result<KeeperSna
             )
             .map_err(|error| error.to_string())?;
     }
-    crate::commands::notify::reschedule();
-    keeper_snapshot(app)
+    Ok(item)
+}
+
+/// Takes back what [`settle`] did.
+pub fn unsettle(app: &AppHandle<Wry>, was: &KeeperItem) -> Result<()> {
+    let due = was.due_date.as_ref();
+    db::open(app)?
+        .execute(
+            "UPDATE keeper_items SET due_ad = ?1, due_bs_year = ?2, due_bs_month = ?3,
+               due_bs_day = ?4, status = ?5, completed_at = ?6, updated_at = ?7 WHERE id = ?8",
+            params![
+                due.map(|due| &due.ad),
+                due.map(|due| due.bs.year),
+                due.map(|due| due.bs.month),
+                due.map(|due| due.bs.day),
+                was.status,
+                was.completed_at,
+                now(),
+                was.id,
+            ],
+        )
+        .map_err(|error| error.to_string())?;
+    Ok(())
 }
 
 /// Marks a repeating record's date as handled — tax paid, policy renewed,

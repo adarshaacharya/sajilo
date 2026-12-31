@@ -15,6 +15,13 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[features]
+default = ["speech"]
+# Lets the assistant listen; see `src/assistant/model/ears.rs`. It needs CMake
+# and, on Linux, ALSA's headers. Without both, a development build does with
+# `--no-default-features`.
+speech = ["dep:cpal", "dep:opus", "dep:ogg"]
+
 [dependencies]
 sajilo-api.workspace = true
 sajilo-core.workspace = true
@@ -25,6 +32,7 @@ futures-util = "0.3"
 # The random usage id, and nothing else. `v4` only: no node id, no MAC address,
 # no timestamp — a v1 uuid would embed both and stop being anonymous.
 regex = "1"
+dunce = "1"
 uuid = { version = "1", default-features = false, features = ["v4", "std"] }
 # Memory, processor and core count for `system::computer`. Only `system`: the
 # parts that list processes, users, networks and disks are left out.
@@ -33,6 +41,18 @@ sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 fs4 = "1"
 serde.workspace = true
 serde_json.workspace = true
+# Asks the assistant's model on this computer; only `assistant::model::asking`
+# touches it. Held to one version: every 0.x of it renames things.
+rig = { version = "=0.47.2", default-features = false, features = ["reqwest"] }
+# Only to say which cryptography reqwest should use, as the updater does. The
+# model is asked without any, but reqwest won't build a client without knowing.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+# The microphone. What was said is worked out by a program of its own; see
+# `engine/listener`.
+cpal = { version = "0.16", optional = true }
+# Makes the voice behind a question small enough to send; see `assistant::clip`.
+opus = { version = "0.4", optional = true }
+ogg = { version = "0.9", optional = true }
 rusqlite.workspace = true
 # 2.12 at least: it brings tray-icon 0.25.1, without which a left click on the
 # macOS 27 tray opens the menu instead of the popover.
@@ -78,6 +98,8 @@ objc2-app-kit = { version = "0.3.2", features = ["NSApplication", "NSColor", "NS
 # which answers through a block. Both are already in the build through Tauri.
 objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSError", "NSSet", "NSString"] }
 block2 = "0.6"
+# Whether the user lets Sajilo listen; see `assistant::microphone`.
+objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat", "block2"] }
 # Keeps a card from bringing the whole app to the front as it opens; see
 # `system::front`. Already in the build through Tauri.
 objc2 = "0.6"
@@ -90,6 +112,10 @@ window-vibrancy = "0.6"
 # the build through Tauri.
 [target."cfg(target_os = \"windows\")".dependencies]
 winreg = "0.55"
+# Whether the internet connection is metered (`system::limited`), and ending the
+# assistant's programs with Sajilo (`assistant::programs`). The version the
+# notifications already bring.
+windows = { version = "0.61", features = ["Networking_Connectivity", "Win32_Foundation", "Win32_Security", "Win32_System_Diagnostics_Debug", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 # Focus asks the desktop session how long input has been idle. Already in the
 # Linux build through the notification plugin, so this adds no new crates.

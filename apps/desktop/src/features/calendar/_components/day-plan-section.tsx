@@ -17,7 +17,7 @@ import {
 import { LIMITS } from "../../../shared/lib/limits";
 import { digits } from "../../../shared/lib/numerals";
 import { track } from "../../../shared/lib/usage";
-import { WEEKDAYS_NE_LONG } from "./date-summary-panel";
+import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
 
 /**
  * A day's plans as a to-do list you type into.
@@ -30,7 +30,7 @@ import { WEEKDAYS_NE_LONG } from "./date-summary-panel";
  * to change, with no separate form.
  */
 
-const REMINDERS = [
+export const REMINDERS = [
   { id: 0, labelKey: "planner.reminder.at-time" as const },
   { id: 5, labelKey: "planner.reminder.five-minutes" as const },
   { id: 10, labelKey: "planner.reminder.ten-minutes" as const },
@@ -43,7 +43,7 @@ const REMINDERS = [
 /** The few a tap offers while adding; the rest are in the plan's own editor. */
 const QUICK_REMINDERS = [0, 15, 60, 1440];
 
-const REPEATS = [
+export const REPEATS = [
   { id: "none", labelKey: "planner.repeat.none" as const },
   { id: "daily", labelKey: "planner.repeat.daily" as const },
   { id: "weekly", labelKey: "planner.repeat.weekly" as const },

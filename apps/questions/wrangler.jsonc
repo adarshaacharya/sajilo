@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sajilo-questions",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-14",
+  // No database_id: the database doesn't exist yet, see the README.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sajilo-questions",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Once a day, to delete what is past keeping.
+  "triggers": {
+    "crons": ["17 20 * * *"]
+  },
+  // Nothing that arrives may end up in a log.
+  "observability": {
+    "enabled": false
+  }
+}

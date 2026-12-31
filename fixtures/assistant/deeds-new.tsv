@@ -1,0 +1,26 @@
+# More of the same, written before any of it was tried. Never fit words or code
+# to these: they are here to say how well it works.
+hits fm lagau	play hits-fm
+कालिका एफएम सुनाऊ	play kalika-fm
+radio sagarmatha play gara	play radio-sagarmatha
+i want to listen to ujyaalo	play ujyaalo-radio-network
+रेडियो अन्नपूर्ण लगाइदेऊ	play radio-annapurna-nepal
+fm kholdeu na	asks which of 4
+gaana sunna man lagyo radio lagau	asks which of 4
+radio nepal ma k aairacha sunau	play radio-nepal
+yo radio banda garideu aba	stop radio
+रेडियो रोक	stop radio
+turn off the fm	stop radio
+awaj alik thulo gara radio ko	volume Up
+रेडियो अलि ठूलो स्वरमा बजाऊ	volume Up
+radio volume 70 percent	volume 70
+radio ko awaj ekdam banda gara	volume Mute
+start a stopwatch	stopwatch Start
+samaya napna suru gara stopwatch le	stopwatch Start
+स्टपवाच रोक	stopwatch Pause
+stopwatch ma lap hana	stopwatch Lap
+स्टपवाच शून्यमा फर्काऊ	stopwatch Reset
+nica 400 bhanda mathi gayo bhane malai bhana	alert stock.NICA Above 400
+alert me if gold drops under 280000	alert metal.fineGold Below 280000
+चाँदी ५००० पुगेपछि खबर गर	alert metal.silver Above 5000
+hdl ko share 1100 bhanda tala jhare notify gara	alert stock.HDL Below 1100

@@ -9,7 +9,7 @@ pkgdesc="Nepali calendar and daily essentials in your tray: Bikram Sambat, festi
 arch=('x86_64')
 url="https://sajilo.fyi"
 license=('MIT')
-depends=('gtk3' 'webkit2gtk-4.1' 'libayatana-appindicator')
+depends=('gtk3' 'webkit2gtk-4.1' 'libayatana-appindicator' 'alsa-lib')
 optdepends=(
   'gst-plugins-good: FM radio (MP3 and HLS streams)'
   'gst-plugins-bad: FM radio (HLS streams)'

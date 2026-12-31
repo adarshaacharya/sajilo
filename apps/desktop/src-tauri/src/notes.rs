@@ -1158,6 +1158,105 @@ pub fn add_line(
     tx.commit().map_err(sql)
 }
 
+/// The live notes with a name of their own, newest first: the daily ones go by
+/// their date, and saved links aren't notes.
+pub fn names(connection: &Connection) -> Result<Vec<(String, String)>> {
+    let mut statement = connection
+        .prepare(&format!(
+            "SELECT n.id, n.title FROM notes n JOIN note_folders f ON f.id = n.folder_id
+             WHERE n.deleted_at IS NULL AND f.deleted_at IS NULL AND n.daily_bs IS NULL
+               AND n.title <> '' AND NOT {IN_LINKS}
+             ORDER BY n.updated_at DESC"
+        ))
+        .map_err(sql)?;
+    statement
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .map_err(sql)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(sql)
+}
+
+/// What adding to a note changed, so that it can be taken back.
+pub struct Added {
+    pub id: String,
+    revision: u32,
+    before: Before,
+}
+
+enum Before {
+    /// There was no such note.
+    None,
+    /// It was in the Trash, with this in it.
+    Trashed(String),
+    Live(String),
+}
+
+/// Adds `text` to the end of the note `to`, or else to today's under the time,
+/// and remembers what was there.
+pub fn add_to(
+    connection: &mut Connection,
+    to: Option<&str>,
+    text: &str,
+    date: NepaliDate,
+    minutes: u32,
+    language: Language,
+    now: DateTime<Utc>,
+) -> Result<Added> {
+    let day = core::daily_stem(date);
+    let (column, key) = to.map_or(("daily_bs", day.as_str()), |id| ("id", id));
+    let before = connection
+        .query_row(
+            &format!("SELECT body, deleted_at IS NOT NULL FROM notes WHERE {column} = ?1"),
+            [key],
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?)),
+        )
+        .optional()
+        .map_err(sql)?
+        .map_or(Before::None, |(body, trashed)| {
+            if trashed {
+                Before::Trashed(body)
+            } else {
+                Before::Live(body)
+            }
+        });
+    let id = if let Some(id) = to {
+        add_line(connection, id, text, now)?;
+        id.to_owned()
+    } else {
+        jot(connection, text, date, minutes, language, now)?
+    };
+    let revision = revision(connection, &id).ok_or("This note was deleted.")?;
+    Ok(Added {
+        id,
+        revision,
+        before,
+    })
+}
+
+/// Puts a note back as it was before [`add_to`], unless it was written in
+/// since.
+pub fn take_back(connection: &mut Connection, added: &Added, now: DateTime<Utc>) -> Result<()> {
+    let Added {
+        id,
+        revision: wrote,
+        before,
+    } = added;
+    match before {
+        Before::Live(body) => save_note(connection, id, body, *wrote, now).map(|_| ()),
+        Before::Trashed(body) => {
+            save_note(connection, id, body, *wrote, now)?;
+            trash_note(connection, id, now)
+        }
+        Before::None => {
+            if revision(connection, id) != Some(*wrote) {
+                return Err("This note changed since.".to_owned());
+            }
+            trash_note(connection, id, now)?;
+            delete_forever(connection, Some(id))
+        }
+    }
+}
+
 /// A note's revision, or `None` once it's gone or in the Trash.
 pub fn revision(connection: &Connection, id: &str) -> Option<u32> {
     connection
@@ -2013,6 +2112,56 @@ mod tests {
             today: NaiveDate::from_ymd_opt(2026, 9, 30).unwrap(),
             language: Language::En,
         }
+    }
+
+    #[test]
+    fn what_was_added_to_a_note_can_be_taken_back() {
+        let mut connection = fresh();
+        let day = NepaliDate::new(2083, 6, 14);
+        let add = |connection: &mut Connection, to: Option<&str>, text: &str| {
+            add_to(connection, to, text, day, 540, Language::En, now()).unwrap()
+        };
+        let body = |connection: &Connection, id: &str| -> Option<String> {
+            connection
+                .query_row(
+                    "SELECT body FROM notes WHERE id = ?1 AND deleted_at IS NULL",
+                    [id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .unwrap()
+        };
+
+        // Today's note, made for it: gone again.
+        let milk = add(&mut connection, None, "Milk");
+        assert!(body(&connection, &milk.id).unwrap().contains("Milk"));
+        take_back(&mut connection, &milk, now()).unwrap();
+        assert!(body(&connection, &milk.id).is_none());
+        assert!(trash(&connection, now()).unwrap().is_empty());
+
+        // There already: as it was.
+        let milk = add(&mut connection, None, "Milk");
+        let before = body(&connection, &milk.id);
+        let eggs = add(&mut connection, None, "Eggs");
+        take_back(&mut connection, &eggs, now()).unwrap();
+        assert_eq!(body(&connection, &milk.id), before);
+
+        // In the Trash: back there, with what it held.
+        trash_note(&connection, &milk.id, now()).unwrap();
+        let rice = add(&mut connection, None, "Rice");
+        assert_eq!(rice.id, milk.id);
+        take_back(&mut connection, &rice, now()).unwrap();
+        assert!(body(&connection, &milk.id).is_none());
+        let trashed = trash(&connection, now()).unwrap();
+        assert_eq!(trashed.len(), 1);
+        restore_note(&mut connection, &milk.id, now()).unwrap();
+        assert_eq!(body(&connection, &milk.id), before);
+
+        // Written in since: left alone.
+        let bread = add(&mut connection, Some(&milk.id), "Bread");
+        add(&mut connection, Some(&milk.id), "Butter");
+        assert!(take_back(&mut connection, &bread, now()).is_err());
+        assert!(body(&connection, &milk.id).unwrap().contains("Butter"));
     }
 
     fn folder(connection: &Connection, name: &str) -> String {

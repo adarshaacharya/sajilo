@@ -5,11 +5,14 @@
 //! Nepali words that sound like what was typed and takes the likeliest,
 //! falling back to the letters when no word fits. Offline, no model.
 
+mod alike;
 mod sound;
 mod verbs;
 mod words;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+
+pub use alike::sounding_like;
 
 use super::nepali::word_to_devanagari;
 
@@ -133,6 +136,18 @@ impl Reader {
             word: Some(word),
         });
     }
+}
+
+/// Whether `word`, in small letters, is an English word on the lists.
+pub fn is_english(word: &str) -> bool {
+    words::all().is_english(word)
+}
+
+/// Whether `word`, in small letters of either script, is on the lists or
+/// close to one that is.
+pub fn is_known(word: &str) -> bool {
+    let words = words::all();
+    words.is_english(word) || words.is_written(word) || !words.find(word).is_empty()
 }
 
 /// Whether a choice for `typed` should be remembered. Not for a word its

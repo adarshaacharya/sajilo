@@ -1,18 +1,10 @@
 import { useSettings } from "../../../shared/context/settings-context";
 import type { CalendarEvent, Conversion } from "../../../shared/lib/ipc";
 import { digits } from "../../../shared/lib/numerals";
+import { WEEKDAYS_NE_LONG } from "../../../shared/lib/weekdays";
 import { gregorianLongText } from "../_lib/copy-formats";
 import { CompactCopyRow } from "./compact-copy-row";
 
-export const WEEKDAYS_NE_LONG = [
-  "आइतबार",
-  "सोमबार",
-  "मंगलबार",
-  "बुधबार",
-  "बिहिबार",
-  "शुक्रबार",
-  "शनिबार",
-];
 const WEEKDAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /**

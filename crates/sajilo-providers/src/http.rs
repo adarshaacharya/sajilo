@@ -277,6 +277,29 @@ impl HttpClient {
 
         Ok(())
     }
+
+    /// Sends bytes to a first-party endpoint, and says which status it answered
+    /// with: some mean trying again tomorrow, and some never.
+    pub async fn post_bytes(
+        &self,
+        source_name: &'static str,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: Vec<u8>,
+    ) -> Result<u16> {
+        let mut request = self.inner.post(url).body(body);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|error| ProviderError::Transport {
+                source_name,
+                message: error.to_string(),
+            })?;
+        Ok(response.status().as_u16())
+    }
 }
 
 impl Default for HttpClient {

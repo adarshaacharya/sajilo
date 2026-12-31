@@ -1,0 +1,47 @@
+name: The assistant's programs
+
+# Builds them for every system when something about them changes, and tries
+# them with small public models. The installers take them from the same action.
+on:
+  pull_request:
+    paths: ["engine/**", ".github/actions/engine/**", ".github/workflows/engine.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: macos-arm64, arch: arm64 }
+          - { os: macos-15, target: macos-x64, arch: x86_64 }
+          # The oldest Ubuntu still supported; see release-desktop.yml.
+          - { os: ubuntu-22.04, target: linux-x64 }
+          - { os: windows-latest, target: windows-x64 }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Test the listening program's own code
+        if: matrix.target == 'linux-x64'
+        working-directory: engine/listener
+        run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+      - name: Build or fetch them
+        uses: ./.github/actions/engine
+        with:
+          arch: ${{ matrix.arch }}
+      - name: Let them answer and speak
+        shell: bash
+        run: engine/check.sh --for-real
+      - name: Keep them, to try by hand
+        uses: actions/upload-artifact@v5
+        with:
+          name: engine-${{ matrix.target }}
+          path: engine/out
+          retention-days: 14
+          if-no-files-found: error

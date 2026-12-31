@@ -11,6 +11,7 @@ use sajilo_core::calendar::month::{CalendarMonth, month};
 use sajilo_core::calendar::panchanga::{self, Panchanga};
 use sajilo_core::calendar::upcoming::{self, UpcomingEvent};
 use sajilo_core::calendar::weekly_holiday::{WeeklyHoliday, weekly_holiday};
+use sajilo_core::world_places::{WorldPlace, places_called};
 use sajilo_core::{NepaliDate, nepal_time};
 use serde::Serialize;
 
@@ -131,6 +132,19 @@ pub fn upcoming_events(
 pub fn find_festival(name: String) -> Result<FestivalAnswer> {
     let today = bs::nepali_date_from(nepal_time::today()).map_err(|e| e.to_string())?;
     Ok(festivals::find_festival(&name, today))
+}
+
+/// The English name of the festival a day is called after in the almanac,
+/// which has only Nepali ones; `None` for a day that isn't one we know.
+#[tauri::command]
+pub fn festival_of(name: String) -> Option<&'static str> {
+    festivals::festival_of(&name).map(|festival| festival.name.as_str())
+}
+
+/// The places in the world with that English name, larger ones first.
+#[tauri::command]
+pub fn world_places(name: String) -> Vec<WorldPlace> {
+    places_called(&name)
 }
 
 /// The next public holiday that isn't simply a Saturday, or `None` when the

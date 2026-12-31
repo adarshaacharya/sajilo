@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, Wry};
 
+use crate::assistant::own::Named;
 use crate::feed::Feed;
 use crate::prefs::{STOCKS_KEY, STOCKS_LIVE_KEY};
 
@@ -84,6 +85,22 @@ const FUNDAMENTALS_MAX_AGE_SECS: i64 = 24 * 60 * 60;
 const FUNDAMENTALS_REFETCH_AFTER_SECS: i64 = 6 * 60 * 60;
 
 /// One company's EPS, P/E, book value, dividends and the rest.
+/// The shares there are, by the table that was last fetched.
+pub fn names(app: &AppHandle<Wry>) -> Vec<Named> {
+    let Some((market, _)) = app.state::<StocksCache>().feed.peek(app) else {
+        return Vec::new();
+    };
+    let quotes = market.quotes.into_iter();
+    quotes
+        .map(|quote| Named {
+            names: std::iter::once(quote.symbol.clone())
+                .chain(quote.company_name)
+                .collect(),
+            id: quote.symbol,
+        })
+        .collect()
+}
+
 #[tauri::command]
 pub async fn get_stock_fundamentals(
     app: AppHandle<Wry>,

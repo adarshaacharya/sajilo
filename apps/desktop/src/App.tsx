@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { SWRConfig } from "swr";
+import { AssistantSettings } from "./features/assistant/assistant-settings";
+import { AssistantWindow } from "./features/assistant/assistant-window";
 import { Bazar } from "./features/bazar/bazar";
 import { Bills } from "./features/bills/bills";
 import { Converter } from "./features/calendar/converter";
@@ -46,6 +48,7 @@ import { UpdaterProvider } from "./shared/context/updater-context";
 import type { translate } from "./shared/lib/i18n";
 import { api } from "./shared/lib/ipc";
 import { isKept, isMini, setMini, useMini } from "./shared/lib/popover-kept";
+import { useRadioOrders } from "./shared/lib/radio-remote";
 import { persistentCacheProvider } from "./shared/lib/swr-cache";
 import { track } from "./shared/lib/usage";
 
@@ -78,6 +81,11 @@ const ROUTES = [
   { path: "/more", titleKey: "screen.more", element: <More /> },
   { path: "/settings", titleKey: "screen.settings", element: <Settings /> },
   {
+    path: "/settings/assistant",
+    titleKey: "assistant.name",
+    element: <AssistantSettings />,
+  },
+  {
     path: "/settings/notifications",
     titleKey: "screen.notifications",
     element: <Notifications />,
@@ -95,7 +103,9 @@ function TrayNavigation() {
           // A screen was asked for (a reminder's Open, the tray menu): the
           // mini strip has no screens, so it opens the full view first.
           if (isMini()) setMini(false);
-          navigate(event.payload);
+          // Asked for again, so a screen that is open already goes to the
+          // part that was asked for now; see `PARTS`.
+          navigate(event.payload, { state: { asked: Date.now() } });
         }),
       )
       .then((stop) => {
@@ -108,6 +118,9 @@ function TrayNavigation() {
 
   return null;
 }
+
+/** Screens that read which part of them to open once, when they are opened. */
+const PARTS: readonly string[] = ["/bazar", "/tools", "/bills", "/games"];
 
 /** Tells the shell when the pointer enters or leaves the popover. The page
  * always knows, even where the shell cannot read the pointer (a Wayland
@@ -162,9 +175,17 @@ function DismissOnEscape() {
   return null;
 }
 
+/** Plays what another window asks for; the radio itself lives here. */
+function RadioOrders() {
+  useRadioOrders();
+  return null;
+}
+
 function Shell() {
   const { t } = useSettings();
   const location = useLocation();
+  const screenKey = (path: string) =>
+    PARTS.includes(path) ? `${path} ${location.state?.asked ?? ""}` : path;
   const mini = useMini();
 
   return (
@@ -173,6 +194,7 @@ function Shell() {
       <DismissOnEscape />
       <ReportPointer />
       <TrackScreens />
+      <RadioOrders />
       <ResizeEdges />
       {mini && <MiniView />}
       {/* Hidden rather than unmounted while mini, like the window itself:
@@ -188,7 +210,10 @@ function Shell() {
                   element={
                     // Keyed so each screen gets its own scroll box: otherwise React
                     // reuses one, and a tab opens as far down as the last was left.
-                    <div key={route.path} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <div
+                      key={screenKey(route.path)}
+                      className="flex min-h-0 min-w-0 flex-1 flex-col"
+                    >
                       {route.path !== "/" && <Header title={t(route.titleKey)} />}
                       <main
                         className={`min-w-0 flex-1 overflow-x-hidden overflow-y-auto ${
@@ -266,6 +291,17 @@ export function App({ initialEntries }: { initialEntries?: string[] } = {}) {
           ) : (
             <QuickNote />
           )}
+        </SettingsProvider>
+      </ErrorBoundary>
+    );
+  }
+
+  // A request, typed or spoken, over any app; see `commands::assistant`.
+  if (surface === "assistant") {
+    return (
+      <ErrorBoundary>
+        <SettingsProvider>
+          <AssistantWindow />
         </SettingsProvider>
       </ErrorBoundary>
     );

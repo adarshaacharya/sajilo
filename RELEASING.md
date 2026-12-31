@@ -12,6 +12,12 @@ tagging, no publishing, and no signing secrets touched — trigger it manually
 verify-build.yml`) to catch a build break before spending a real version
 number and release on finding out.
 
+Both also build the assistant's programs (`engine/`), or take them from the
+cache when nothing in that folder changed, put them in the installers with
+`tauri.engine.conf.json`, and unpack each installer to see that they still run.
+The assistant itself stays out of sight until the signed list
+`data/config/assistant.json` names a model; see `docs/remote-config.md`.
+
 ## Cutting a release
 
 ```bash

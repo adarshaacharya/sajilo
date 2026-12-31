@@ -1,12 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "./ipc";
+import { SETTINGS_CHANGED } from "./settings-changed";
 
 /**
  * The stopwatch, kept as timestamps rather than ticks: time since `startedAt`
  * plus what earlier runs added up to. So it stays exact while the popover is
  * hidden, and carries on across a restart, because nothing has to keep
  * counting. One stopwatch for the whole app: Tools shows it, and the mini
- * view does too while it has time on it.
+ * view does too while it has time on it, and so does the assistant's window:
+ * whatever starts it in one window tells the others.
  */
 export interface StopwatchState {
   /** When the current run began (epoch ms), or null while stopped. */
@@ -18,36 +20,64 @@ export interface StopwatchState {
 }
 
 const KEY = "stopwatch.v1";
+/** Tells every window how it stands, whenever one of them starts or stops it. */
+const CHANGED = "sajilo://stopwatch";
 const EMPTY: StopwatchState = { startedAt: null, banked: 0, laps: [] };
 
 let state: StopwatchState = EMPTY;
-let loaded = false;
+let loading: Promise<void> | null = null;
+/** Told by this window, and on its way back to it. */
+const told = new Set<string>();
 const listeners = new Set<() => void>();
 
 function publish(next: StopwatchState, save = true) {
   state = next;
   for (const listener of listeners) listener();
-  if (save) api.setSetting(KEY, next).catch(() => {});
+  if (!save) return;
+  api.setSetting(KEY, next).catch(() => {});
+  told.add(JSON.stringify(next));
+  import("@tauri-apps/api/event").then(({ emit }) => emit(CHANGED, next)).catch(() => {});
+}
+
+function accept(saved: unknown) {
+  const next = saved as StopwatchState | null | undefined;
+  if (next === null) publish(EMPTY, false);
+  else if (
+    next &&
+    typeof next.banked === "number" &&
+    Array.isArray(next.laps) &&
+    (next.startedAt === null || typeof next.startedAt === "number")
+  ) {
+    publish(next, false);
+  }
+}
+
+async function follow() {
+  const { listen } = await import("@tauri-apps/api/event");
+  await listen(CHANGED, ({ payload }) => {
+    if (!told.delete(JSON.stringify(payload))) accept(payload);
+  });
+  // Reset, or put back, by the shell.
+  await listen<Record<string, unknown>>(SETTINGS_CHANGED, ({ payload }) => {
+    if (payload && KEY in payload) accept(payload[KEY]);
+  });
+}
+
+/** Reads how it was left, once. Nothing may start or stop it before that. */
+export function ready(): Promise<void> {
+  loading ??= api
+    .getSetting(KEY)
+    .then(accept)
+    .catch(() => {})
+    .then(() => {
+      follow().catch(() => {});
+    });
+  return loading;
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  if (!loaded) {
-    loaded = true;
-    api
-      .getSetting<StopwatchState>(KEY)
-      .then((saved) => {
-        if (
-          saved &&
-          typeof saved.banked === "number" &&
-          Array.isArray(saved.laps) &&
-          (saved.startedAt === null || typeof saved.startedAt === "number")
-        ) {
-          publish(saved, false);
-        }
-      })
-      .catch(() => {});
-  }
+  void ready();
   return () => listeners.delete(listener);
 }
 

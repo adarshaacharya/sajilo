@@ -191,25 +191,40 @@ pub async fn set_price_alert(
         }
         metal @ AlertItem::Metal { .. } => metal,
     };
-    let stock = matches!(item, AlertItem::Stock { .. });
-    let quote = quotes(&app, stock, !stock).await;
-    let waiting_cross =
-        quote(&item).is_some_and(|(price, _)| input.direction.reached(price, input.price));
+    let now = price_now(&app, &item).await;
+    put(&app, PriceAlertInput { item, ..input }, now)?;
+    Ok(shown(&load(&app)))
+}
 
-    let mut alerts = load(&app);
-    let id = input
+/// Where an item stands today, as far as that is known.
+pub async fn price_now(app: &AppHandle<Wry>, item: &AlertItem) -> Option<f64> {
+    let stock = matches!(item, AlertItem::Stock { .. });
+    quotes(app, stock, !stock).await(item).map(|(price, _)| price)
+}
+
+/// Stores an alert, for something that stands at `price_now`. Answers with its
+/// id.
+pub fn put(
+    app: &AppHandle<Wry>,
+    input: PriceAlertInput,
+    price_now: Option<f64>,
+) -> Result<String, String> {
+    let waiting_cross = price_now.is_some_and(|now| input.direction.reached(now, input.price));
+    let mut alerts = load(app);
+    let old = input
         .id
         .filter(|id| alerts.iter().any(|stored| stored.alert.id == *id));
-    if id.is_none() && alerts.len() >= MAX_ALERTS {
+    if old.is_none() && alerts.len() >= MAX_ALERTS {
         return Err(format!("up to {MAX_ALERTS} alerts"));
     }
     let now = Utc::now();
+    let id = old
+        .clone()
+        .unwrap_or_else(|| now.timestamp_millis().to_string());
     let alert = Stored {
         alert: PriceAlert {
-            id: id
-                .clone()
-                .unwrap_or_else(|| now.timestamp_millis().to_string()),
-            item,
+            id: id.clone(),
+            item: input.item,
             direction: input.direction,
             price: input.price,
             active: true,
@@ -218,17 +233,17 @@ pub async fn set_price_alert(
         },
         waiting_cross,
     };
-    match id {
-        Some(id) => {
-            if let Some(slot) = alerts.iter_mut().find(|stored| stored.alert.id == id) {
+    match old {
+        Some(old) => {
+            if let Some(slot) = alerts.iter_mut().find(|stored| stored.alert.id == old) {
                 *slot = alert;
             }
         }
         None => alerts.push(alert),
     }
-    save(&app, &alerts)?;
+    save(app, &alerts)?;
     super::notify::reschedule();
-    Ok(shown(&alerts))
+    Ok(id)
 }
 
 #[tauri::command]

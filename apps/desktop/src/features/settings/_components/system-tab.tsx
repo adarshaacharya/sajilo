@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { Icon } from "../../../shared/components/icon";
 import { useSettings } from "../../../shared/context/settings-context";
 import { DOWNLOAD_URL, STALLED, useUpdater } from "../../../shared/context/updater-context";
+import { useAssistant } from "../../../shared/lib/assistant";
 import { openExternalLink } from "../../../shared/lib/external-link";
 import { api, type NotificationOptions } from "../../../shared/lib/ipc";
 import { progressLabel } from "../../../shared/lib/update-progress";
@@ -15,6 +16,7 @@ import { TypingSection } from "./typing-section";
 export function SystemTab() {
   const { t, numerals } = useSettings();
   const navigate = useNavigate();
+  const assistant = useAssistant();
   const {
     enabled: updaterEnabled,
     installKind,
@@ -172,6 +174,19 @@ export function SystemTab() {
           <Icon name="chevronRight" className="size-3 shrink-0 text-text-muted" />
         </button>
       </SettingsSection>
+
+      {assistant && (
+        <SettingsSection title={t("assistant.name")}>
+          <button
+            type="button"
+            onClick={() => navigate("/settings/assistant")}
+            className="flex w-full items-center justify-between gap-3 text-left"
+          >
+            <span className="text-[12px]">{t("assistant.settings-row")}</span>
+            <Icon name="chevronRight" className="size-3 shrink-0 text-text-muted" />
+          </button>
+        </SettingsSection>
+      )}
 
       <TypingSection />
 

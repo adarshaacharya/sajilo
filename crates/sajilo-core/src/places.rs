@@ -8,6 +8,8 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::sound::sound_key;
+
 /// Where the app points when nothing has been chosen, and what an id this build
 /// does not know (from a newer backup, say) falls back to.
 pub const DEFAULT_PLACE: &str = "kathmandu";
@@ -48,6 +50,24 @@ pub fn find(id: &str) -> Option<&'static Place> {
     all().iter().find(|place| place.id == id)
 }
 
+/// The place someone means by a name in either script, however it is spelled:
+/// a town, or the first one listed of a district.
+pub fn called(name: &str) -> Option<&'static Place> {
+    let key = sound_key(name);
+    let is = |other: &str| sound_key(other) == key;
+    if key.is_empty() {
+        return None;
+    }
+    all()
+        .iter()
+        .find(|place| is(&place.name) || is(&place.name_ne))
+        .or_else(|| {
+            all()
+                .iter()
+                .find(|place| is(&place.district) || is(&place.district_ne))
+        })
+}
+
 /// The place for an id, or Kathmandu for one this build does not know.
 pub fn find_or_default(id: &str) -> &'static Place {
     find(id).unwrap_or_else(|| find(DEFAULT_PLACE).expect("Kathmandu is in the list"))
@@ -58,6 +78,21 @@ mod tests {
     use std::collections::HashSet;
 
     use super::*;
+
+    #[test]
+    fn a_place_is_found_by_its_name_in_either_script() {
+        let id = |name| called(name).map(|place| place.id.as_str());
+        assert_eq!(id("Pokhara"), Some("pokhara"));
+        assert_eq!(id("पोखरा"), Some("pokhara"));
+        assert_eq!(id("kathmandu"), Some("kathmandu"));
+        assert_eq!(id("Doha"), None);
+        assert_eq!(id(" "), None);
+        // A district is its first town, and the answer says which.
+        assert_eq!(
+            called("Chitwan").map(|place| &*place.district),
+            Some("Chitwan")
+        );
+    }
 
     #[test]
     fn every_district_has_a_place() {

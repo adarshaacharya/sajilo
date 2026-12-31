@@ -178,12 +178,16 @@ pub fn quick_plan(line: String, ignore: Vec<QuickKind>) -> Result<QuickPlan> {
     Ok(sajilo_core::quick_plan::quick_plan(&line, &ignore, today))
 }
 
+pub(crate) fn delete(app: &AppHandle<Wry>, id: &str) -> Result<()> {
+    db::open(app)?
+        .execute("DELETE FROM day_plans WHERE id = ?1", [id])
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 pub fn delete_plan(app: AppHandle<Wry>, id: String) -> Result<Vec<DayPlan>> {
-    let connection = db::open(&app)?;
-    connection
-        .execute("DELETE FROM day_plans WHERE id = ?1", [id])
-        .map_err(|error| error.to_string())?;
+    delete(&app, &id)?;
     crate::commands::notify::reschedule();
     load(&app)
 }

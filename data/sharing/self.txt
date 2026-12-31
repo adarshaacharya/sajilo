@@ -1,0 +1,5 @@
+# Words for oneself. A question the assistant made nothing of may be about
+# anything, so with one of these in it, it is not sent. In one it understood
+# they say little: `mero rashifal`. See README.md.
+mero mera meri malai ma maile hamro hami hamilai my me mine i we our us myself
+मेरो मेरी मेरा मलाई म मैले हाम्रो हामी हामीलाई

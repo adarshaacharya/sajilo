@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useNavigate } from "react-router";
+import { AskButton } from "../../../shared/components/ask-button";
 import { Icon } from "../../../shared/components/icon";
 import { KeepOpenButton } from "../../../shared/components/keep-open-button";
 import { MiniViewButton } from "../../../shared/components/mini-view-button";
@@ -77,6 +78,7 @@ export function DateHeader({ today }: { today: Today }) {
 
       <div className="flex shrink-0 gap-0.5 pt-0.5">
         <UpdateHeaderButton compact />
+        <AskButton />
         <MiniViewButton />
         <KeepOpenButton />
         <button

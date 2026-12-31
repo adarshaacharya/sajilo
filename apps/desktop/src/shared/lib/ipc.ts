@@ -1,5 +1,12 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import type { AnnouncementResponse } from "../../types/api/AnnouncementResponse";
+import type { AssistantHeard } from "../../types/api/AssistantHeard";
+import type { AssistantInfo } from "../../types/api/AssistantInfo";
+import type { AssistantMicrophone } from "../../types/api/AssistantMicrophone";
+import type { AssistantPart } from "../../types/api/AssistantPart";
+import type { AssistantParts } from "../../types/api/AssistantParts";
+import type { AssistantReply } from "../../types/api/AssistantReply";
+import type { AssistantYes } from "../../types/api/AssistantYes";
 import type { BaghLevel } from "../../types/api/BaghLevel";
 import type { BaghPiece } from "../../types/api/BaghPiece";
 import type { BaghView } from "../../types/api/BaghView";
@@ -17,6 +24,7 @@ import type { ElectricityStatement } from "../../types/api/ElectricityStatement"
 import type { ForexHistory } from "../../types/api/ForexHistory";
 import type { ForexSnapshot } from "../../types/api/ForexSnapshot";
 import type { FuelPriceSnapshot } from "../../types/api/FuelPriceSnapshot";
+import type { GlobalShortcut } from "../../types/api/GlobalShortcut";
 import type { IndexIntraday } from "../../types/api/IndexIntraday";
 import type { InternetAccount } from "../../types/api/InternetAccount";
 import type { InternetStatus } from "../../types/api/InternetStatus";
@@ -28,6 +36,7 @@ import type { JobSourceInfo } from "../../types/api/JobSourceInfo";
 import type { JobVacancy } from "../../types/api/JobVacancy";
 import type { KataLevel } from "../../types/api/KataLevel";
 import type { KataView } from "../../types/api/KataView";
+import type { LandUnit } from "../../types/api/LandUnit";
 import type { LinkCardView } from "../../types/api/LinkCardView";
 import type { LinkSaved } from "../../types/api/LinkSaved";
 import type { LinksList } from "../../types/api/LinksList";
@@ -52,22 +61,24 @@ import type { NoteTask } from "../../types/api/NoteTask";
 import type { NoteTrashed } from "../../types/api/NoteTrashed";
 import type { OfficesResponse } from "../../types/api/OfficesResponse";
 import type { Place } from "../../types/api/Place";
+import type { PlanTime } from "../../types/api/PlanTime";
 import type { PriceAlert } from "../../types/api/PriceAlert";
 import type { PriceAlertInput } from "../../types/api/PriceAlertInput";
 import type { QuickLink } from "../../types/api/QuickLink";
-import type { QuickNoteShortcut } from "../../types/api/QuickNoteShortcut";
 import type { QuizCategory } from "../../types/api/QuizCategory";
 import type { QuizDaily } from "../../types/api/QuizDaily";
 import type { QuizView } from "../../types/api/QuizView";
 import type { RadioDirectory } from "../../types/api/RadioDirectory";
 import type { RashifalPeriod } from "../../types/api/RashifalPeriod";
 import type { RashifalSnapshot } from "../../types/api/RashifalSnapshot";
+import type { Recurrence } from "../../types/api/Recurrence";
 import type { RemoteConfigStatus } from "../../types/api/RemoteConfigStatus";
 import type { RpsHand } from "../../types/api/RpsHand";
 import type { RpsLevel } from "../../types/api/RpsLevel";
 import type { RpsView } from "../../types/api/RpsView";
 import type { SaapView } from "../../types/api/SaapView";
 import type { ShabdaView } from "../../types/api/ShabdaView";
+import type { ShortcutTarget } from "../../types/api/ShortcutTarget";
 import type { SipStatus } from "../../types/api/SipStatus";
 import type { StockAcquisitionSource } from "../../types/api/StockAcquisitionSource";
 import type { StockChart } from "../../types/api/StockChart";
@@ -82,7 +93,9 @@ import type { SudokuView } from "../../types/api/SudokuView";
 import type { TypingPiece } from "../../types/api/TypingPiece";
 import type { VegetableMarketSnapshot } from "../../types/api/VegetableMarketSnapshot";
 import type { WeatherSnapshot } from "../../types/api/WeatherSnapshot";
+import type { WeightUnit } from "../../types/api/WeightUnit";
 import type { WorldLinkAccount } from "../../types/api/WorldLinkAccount";
+import type { WorldPlace } from "../../types/api/WorldPlace";
 
 /** `auto`: installs quietly. `prompt`: a Linux package that asks for the
  * admin password, so it installs only when clicked. `manual`: the app can't
@@ -224,17 +237,8 @@ export interface Panchanga {
   chaughadiyaNight?: Chaughadiya[];
 }
 
-export interface PlanTime {
-  hour: number;
-  minute: number;
-}
-
-export type PlanRecurrence =
-  | "none"
-  | "daily"
-  | "weekly"
-  | "monthlyBikramSambat"
-  | "yearlyBikramSambat";
+export type { PlanTime };
+export type PlanRecurrence = Recurrence;
 
 export interface DayPlan {
   id: string;
@@ -683,19 +687,7 @@ export interface KeeperSnapshot {
 /** Mirrors `sajilo_core::tools::PreetiMode`. */
 export type PreetiMode = "preetiToUnicode" | "unicodeToPreeti";
 
-/** Mirrors `sajilo_core::tools::land::LandUnit`. */
-export type LandUnit =
-  | "ropani"
-  | "aana"
-  | "paisa"
-  | "daam"
-  | "bigha"
-  | "kattha"
-  | "dhur"
-  | "squareFeet"
-  | "squareMetre";
-
-export type WeightUnit = "tola" | "gram" | "tenGram" | "ounce";
+export type { LandUnit, WeightUnit };
 
 export interface LandBreakdown {
   hill: { ropani: number; aana: number; paisa: number; daam: number };
@@ -821,7 +813,11 @@ export const api = {
   upcomingEvents: (limit?: number, horizonDays?: number) =>
     invoke<UpcomingEvent[]>("upcoming_events", { limit, horizonDays }),
   /** By name in either script: "Dashain", "दशैं". */
+  /** The English name of the festival an almanac entry is of. */
+  festivalOf: (name: string) => invoke<string | null>("festival_of", { name }),
   findFestival: (name: string) => invoke<FestivalAnswer>("find_festival", { name }),
+  /** The places in the world with that English name: "Doha", "Japan". */
+  worldPlaces: (name: string) => invoke<WorldPlace[]>("world_places", { name }),
   /** The next holiday that isn't simply a Saturday; `null` past the calendar. */
   nextHoliday: () => invoke<UpcomingEvent | null>("next_holiday"),
   supportedRange: () => invoke<SupportedRange>("supported_range"),
@@ -947,6 +943,84 @@ export const api = {
     }),
   quickNoteOpen: () => invoke<void>("quick_note_open"),
   quickNoteHide: () => invoke<void>("quick_note_hide"),
+  globalShortcut: (target: ShortcutTarget) => invoke<GlobalShortcut>("global_shortcut", { target }),
+  /** Keys as recorded, or `off`; refused with a code when they can't be used. */
+  setGlobalShortcut: (target: ShortcutTarget, keys: string) =>
+    invoke<void>("set_global_shortcut", { target, keys }),
+  /** While Settings records keys, pressing ones in use mustn't open anything. */
+  globalShortcutsRecording: (recording: boolean) =>
+    invoke<void>("global_shortcuts_recording", { recording }),
+
+  /** What the assistant can do; null in a build without one. */
+  assistantInfo: () => invoke<AssistantInfo | null>("assistant_info"),
+  /** Its window, ready to type; where nothing is downloaded yet, the page that
+   * offers it. */
+  /** With `listen` it starts listening at once, where it can. */
+  assistantOpen: (listen = false) => invoke<void>("assistant_open", { listen }),
+  /** What of the assistant is on this computer, and what is on its way. */
+  assistantParts: () => invoke<AssistantParts | null>("assistant_parts"),
+  /** Downloads one part, or null for whatever is missing. Refused unless the
+   * terms were `agreed` to, now or before. */
+  assistantPartsGet: (part: AssistantPart | null, agreed: boolean) =>
+    invoke<void>("assistant_parts_get", { part, agreed }),
+  assistantPartsPause: () => invoke<void>("assistant_parts_pause"),
+  assistantPartsResume: () => invoke<void>("assistant_parts_resume"),
+  assistantPartsCancel: () => invoke<void>("assistant_parts_cancel"),
+  assistantPartsRemove: (part: AssistantPart) => invoke<void>("assistant_parts_remove", { part }),
+  /** Gets the newer release now, however large it is. */
+  assistantUpdate: () => invoke<void>("assistant_update"),
+  assistantUpdateStop: () => invoke<void>("assistant_update_stop"),
+  /** Not told of this one on Today any more. */
+  assistantUpdateHide: () => invoke<void>("assistant_update_hide"),
+  /** Whether small updates come by themselves. */
+  assistantUpdatesItself: (itself: boolean) => invoke<void>("assistant_updates_itself", { itself }),
+  assistantEnglishLetters: (english: boolean) =>
+    invoke<void>("assistant_english_letters", { english }),
+  assistantVoice: (voice: AssistantPart) => invoke<void>("assistant_voice", { voice }),
+  /** The offer to download it was turned down: it isn't made again. */
+  assistantDecline: () => invoke<void>("assistant_decline"),
+  /** It answered something, so nobody has to be shown how any more. */
+  assistantMet: () => invoke<void>("assistant_met"),
+  /** The computer's own page for a microphone that was `refused`, or for
+   * choosing another one. Linux has none. */
+  assistantSoundSettings: (refused: boolean) =>
+    invoke<void>("assistant_sound_settings", { refused }),
+  /** Listens for one spoken request; answers once it has ended, and says
+   * what the microphone does until then. */
+  assistantListen: (onMicrophone: (now: AssistantMicrophone) => void) => {
+    const microphone = new Channel<AssistantMicrophone>();
+    microphone.onmessage = onMicrophone;
+    return invoke<AssistantHeard>("assistant_listen", { microphone });
+  },
+  /** The sound, a WAV file, of a voice saying it. */
+  assistantSay: (text: string) => invoke<ArrayBuffer>("assistant_say", { text }),
+  /** Ends it early: keep what was said, or forget it. */
+  assistantListenEnd: (keep: boolean) => invoke<void>("assistant_listen_end", { keep }),
+  assistantAsk: (request: string) => invoke<AssistantReply>("assistant_ask", { request }),
+  /** The spoken request on screen with its English words in English letters,
+   * or null when it stays as it is. */
+  assistantInEnglishLetters: () => invoke<string | null>("assistant_in_english_letters"),
+  /** What comes after the thing on screen, now that this came of it; null when
+   * that was all. */
+  assistantNext: (results: string[]) =>
+    invoke<AssistantReply | null>("assistant_next", { results }),
+  /** Makes a change that was offered, once; refused when none was. Answers
+   * with what takes that one back. */
+  assistantConfirm: (yes: AssistantYes) => invoke<number>("assistant_confirm", { yes }),
+  /** An answer was of use: it was copied, or its page opened. */
+  assistantUsed: () => invoke<void>("assistant_used"),
+  assistantUndo: (id: number) => invoke<void>("assistant_undo", { id }),
+  assistantHide: () => invoke<void>("assistant_hide"),
+  /** `true` when the window opens upwards, with its bar at the bottom. */
+  assistantFit: (height: number, bar: number, smoothly: boolean) =>
+    invoke<boolean>("assistant_fit", { height, bar, smoothly }),
+  /** Puts frosted glass behind the window, dark or light, or null for what the
+   * system has. Whether there is any: without it the page has to be solid. */
+  assistantGlass: (dark: boolean | null) => invoke<boolean>("assistant_glass", { dark }),
+  /** Whether a click somewhere else leaves the window where it is. */
+  assistantKeep: (keep: boolean) => invoke<void>("assistant_keep", { keep }),
+  /** Moves the window with the pointer, until the button is let go. */
+  assistantDrag: () => invoke<void>("assistant_drag"),
   /** The saved links and the folders inside Links. */
   linksList: () => invoke<LinksList>("links_list"),
   /** Saves a web address with a few words, in a folder inside Links (null
@@ -981,11 +1055,6 @@ export const api = {
    * Null where this system can't (Linux), so no switch is shown. */
   linkOfferEnabled: () => invoke<boolean | null>("link_offer_enabled"),
   setLinkOfferEnabled: (enabled: boolean) => invoke<void>("set_link_offer_enabled", { enabled }),
-  quickNoteShortcut: () => invoke<QuickNoteShortcut>("quick_note_shortcut"),
-  /** One of the shortcut's `choices`, or `off`; refused when another app holds it. */
-  setQuickNoteShortcut: (value: string) => invoke<void>("set_quick_note_shortcut", { value }),
-  quickNoteShortcutListening: (listening: boolean) =>
-    invoke<void>("quick_note_shortcut_listening", { listening }),
   finishFocusBreak: (outcome: BreakOutcome) =>
     invoke<FocusSnapshot>("finish_focus_break", { outcome }),
 
