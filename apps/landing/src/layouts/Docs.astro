@@ -1,6 +1,7 @@
 ---
 import type { MarkdownHeading } from "astro";
 import AppFrame from "../components/AppFrame.astro";
+import AskFrame from "../components/AskFrame.astro";
 import CopyPage from "../components/docs/CopyPage.astro";
 import DocsNav from "../components/docs/DocsNav.astro";
 import DocsSearch from "../components/docs/DocsSearch.astro";
@@ -84,6 +85,7 @@ const frameTitle = `Sajilo open on ${doc.data.nav ?? doc.data.title}`;
 
       <div class="prose">
         {soon && <blockquote><p><strong>{soon.lead}</strong> {soon.text}</p></blockquote>}
+        {doc.data.tryAsking && <AskFrame questions={doc.data.tryAsking} />}
         <slot />
       </div>
 

@@ -31,6 +31,8 @@ const docs = defineCollection({
     moved: z.record(z.string(), z.string()).optional(),
     /** About Sajilo Assistant: says so while the released app doesn't have it. */
     assistant: z.boolean().optional(),
+    /** Questions to try in the assistant's own window, above the text. */
+    tryAsking: z.array(z.string()).nonempty().optional(),
     /** Words people search for that the page answers but doesn't use. */
     also: z.array(z.string()).optional(),
   }),

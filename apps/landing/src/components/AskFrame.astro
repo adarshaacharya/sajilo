@@ -1,0 +1,84 @@
+---
+/**
+ * The assistant's own window, to try, with a few questions to press. It
+ * answers from the recording, so only questions that are in
+ * `apps/showcase/src/ask/questions.txt` can be here.
+ */
+interface Props {
+  /** The first is asked by itself once the window is on screen. */
+  questions: string[];
+}
+const { questions } = Astro.props;
+---
+
+<div class="mt-7 mb-8 noscript:hidden" data-ask-frame>
+  <div class="flex flex-wrap gap-2">
+    {questions.map((question) => (
+      <button
+        class="cursor-pointer rounded-full border-0 bg-ink-3 px-3.5 py-1.5 text-left font-sans text-[14px] leading-5 text-paper-2 inset-ring inset-ring-line-2 transition-colors duration-150 hover:text-paper focus-visible:outline-2 focus-visible:outline-gilt aria-pressed:text-gilt aria-pressed:inset-ring-gilt"
+        type="button"
+        aria-pressed="false"
+        data-question={question}
+      >{question}</button>
+    ))}
+  </div>
+  <!-- As tall as the tallest of the answers, so that the page under it stays put. -->
+  <div class="mt-4 min-h-[324px] max-sm:min-h-[392px]">
+    <iframe
+      class="block h-[64px] w-full max-w-[500px] rounded-2xl border-0 bg-transparent opacity-0 shadow-[0_0_0_1px_var(--line-2)] transition-[height,opacity] duration-300 ease-site data-ready:opacity-100 motion-reduce:transition-none"
+      title="Sajilo Assistant, to try"
+    ></iframe>
+    <p class="mt-3! text-[14px] leading-6 text-paper-3" role="status" data-note>The real window, with saved answers.</p>
+  </div>
+</div>
+
+<script>
+  // The window talks as `apps/showcase/src/ask/page.ts` describes.
+  import type { Tells, Wants } from "../../../showcase/src/ask/page";
+
+  const MARK = "sajilo-ask";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const light = matchMedia("(prefers-color-scheme: light)");
+  const root = document.documentElement;
+  const theme = () => (root.dataset.theme ?? (light.matches ? "light" : "dark")) as "light" | "dark";
+
+  for (const place of document.querySelectorAll<HTMLElement>("[data-ask-frame]")) {
+    const frame = place.querySelector("iframe")!;
+    const note = place.querySelector<HTMLElement>("[data-note]")!;
+    const usual = note.textContent;
+    const buttons = [...place.querySelectorAll<HTMLButtonElement>("[data-question]")];
+
+    const want = (what: Wants) => frame.contentWindow?.postMessage({ [MARK]: what }, location.origin);
+    const wantLook = () => want({ kind: "theme", theme: theme(), accent: root.dataset.accent ?? "marigold" });
+    const mark = (asked: string | null) =>
+      buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.question === asked)));
+
+    addEventListener("message", ({ origin, source, data }) => {
+      if (origin !== location.origin || source !== frame.contentWindow) return;
+      const what = (data as { [MARK]?: Tells } | null)?.[MARK];
+      if (what?.kind === "ready") {
+        wantLook();
+        frame.dataset.ready = "";
+        const first = buttons[0]?.dataset.question;
+        if (first) want({ kind: "ask", text: first, slowly: !calm });
+      } else if (what?.kind === "height") frame.style.height = `${what.height}px`;
+      else if (what?.kind === "asked") {
+        mark(what.text);
+        note.textContent = what.known ? usual : "This page knows only a few questions. Try one above.";
+      } else if (what?.kind === "microphone") note.textContent = "This page can’t hear you, so it shows an example.";
+      else if (what?.kind === "opened") note.textContent = "In the app, that opens the full page.";
+    });
+    for (const button of buttons) {
+      button.addEventListener("click", () => want({ kind: "ask", text: button.dataset.question ?? "", slowly: !calm }));
+    }
+    addEventListener("sajilo:theme", wantLook);
+    light.addEventListener("change", wantLook);
+
+    // It is a whole app: only for those who get to see it.
+    new IntersectionObserver((entries, observer) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      frame.src = `/assets/ask/index.html?surface=assistant&theme=${theme()}`;
+    }).observe(place);
+  }
+</script>
