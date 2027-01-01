@@ -1,5 +1,57 @@
 [
   {
+    "version": "v1.0.2",
+    "name": "Sajilo v1.0.2",
+    "publishedAt": "2027-01-01T09:27:04Z",
+    "body": "## Fixes\n\n- **Answers read aloud work on Windows.** In 1.0.0 and 1.0.1, Sajilo Assistant's voice came out as loud noise there. Sorry about that.\n\nNew here? [Meet Sajilo Assistant](https://sajilo.fyi/assistant).\n",
+    "prerelease": false,
+    "htmlUrl": "https://github.com/adarshaacharya/sajilo/releases/tag/v1.0.2",
+    "assets": [
+      {
+        "platform": "macos-arm64",
+        "label": "macOS (Apple Silicon)",
+        "filename": "Sajilo-macos-arm64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v1.0.2/Sajilo-macos-arm64.dmg",
+        "size": 37734109
+      },
+      {
+        "platform": "macos-x64",
+        "label": "macOS (Intel)",
+        "filename": "Sajilo-macos-x64.dmg",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v1.0.2/Sajilo-macos-x64.dmg",
+        "size": 47446778
+      },
+      {
+        "platform": "windows",
+        "label": "Windows",
+        "filename": "Sajilo-windows-x64.exe",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v1.0.2/Sajilo-windows-x64.exe",
+        "size": 25359029
+      },
+      {
+        "platform": "linux-deb",
+        "label": "Linux (.deb)",
+        "filename": "Sajilo-linux-amd64.deb",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v1.0.2/Sajilo-linux-amd64.deb",
+        "size": 55613658
+      },
+      {
+        "platform": "linux-appimage",
+        "label": "Linux (AppImage)",
+        "filename": "Sajilo-linux-x86_64.AppImage",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v1.0.2/Sajilo-linux-x86_64.AppImage",
+        "size": 196061688
+      },
+      {
+        "platform": "linux-rpm",
+        "label": "Linux (.rpm)",
+        "filename": "Sajilo-linux-x86_64.rpm",
+        "url": "https://github.com/adarshaacharya/sajilo/releases/download/v1.0.2/Sajilo-linux-x86_64.rpm",
+        "size": 55619235
+      }
+    ]
+  },
+  {
     "version": "v1.0.1",
     "name": "Sajilo v1.0.1",
     "publishedAt": "2026-12-31T20:22:56Z",
