@@ -17,9 +17,11 @@ import { placeName, usePlaces } from "../../shared/lib/places";
 import { isLinux, isWindows } from "../../shared/lib/platform";
 import { WEEKDAYS_NE_LONG } from "../../shared/lib/weekdays";
 import { cityFor, flagFor, searchTimezones } from "../../shared/lib/world-clock";
+import type { AssistantParts } from "../../types/api/AssistantParts";
 import type { RashiSign } from "../../types/api/RashiSign";
-import { useParts } from "../assistant/_lib/use-parts";
+import { isAbsent, useParts } from "../assistant/_lib/use-parts";
 import { AssistantSetup } from "../assistant/assistant-setup";
+import { AssistantStatus } from "../assistant/assistant-status";
 import { Confetti } from "../games/_components/game-over";
 import { SignGrid } from "../rashifal/_components/sign-grid";
 import { SIGNS } from "../rashifal/_lib/signs";
@@ -70,14 +72,21 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   const step: Step = steps[index] ?? "done";
   const last = index === steps.length - 1;
   const assistant = useParts();
-  // The page is the offer, so leaving it untouched is the answer to it.
-  const offered = step === "assistant" && assistant?.parts.offer === true;
+  // Then its download is the one thing to press, and the way on steps back.
+  const offers = step === "assistant" && assistant !== null && isAbsent(assistant.parts);
 
   const go = (next: number) => {
     setDirection(next > index ? 1 : -1);
     setIndex(Math.max(0, Math.min(steps.length - 1, next)));
   };
   const finish = () => onDone();
+  const notNow = () => {
+    // Whoever pressed download and had no room for it did want it.
+    if (assistant?.parts.offer && assistant.parts.download === "idle") {
+      void api.assistantDecline().catch(() => {});
+    }
+    go(index + 1);
+  };
 
   // On the page itself, not inside Today: a moving screen around it would
   // keep it from covering the tab bar.
@@ -116,7 +125,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {step === "day" && <Day t={t} />}
             {step === "tour" && <Tour t={t} />}
             {step === "assistant" && assistant && <AssistantSetup control={assistant} named />}
-            {step === "done" && <Done t={t} />}
+            {step === "done" && <Done t={t} assistant={assistant?.parts ?? null} />}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -128,28 +137,28 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {t("welcome.back")}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            if (offered) void api.assistantDecline().catch(() => {});
-            if (last) finish();
-            else go(index + 1);
-          }}
-          className={`settings-btn welcome__next${offered ? "" : " settings-btn--accent"}`}
-        >
-          {t(
-            offered
-              ? "welcome.skip"
-              : index === 0
+        {offers ? (
+          <button type="button" onClick={notNow} className="welcome__back ml-auto">
+            {t("assistant.not-now")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => (last ? finish() : go(index + 1))}
+            className="settings-btn welcome__next settings-btn--accent"
+          >
+            {t(
+              index === 0
                 ? "welcome.begin"
                 : last
                   ? "welcome.start"
                   : step === "assistant"
                     ? "assistant.continue"
                     : "welcome.next",
-          )}
-          {!last && <Icon name="chevronRight" className="size-3" />}
-        </button>
+            )}
+            {!last && <Icon name="chevronRight" className="size-3" />}
+          </button>
+        )}
       </div>
     </div>,
     document.body,
@@ -590,8 +599,9 @@ function Tour({ t }: { t: TFn }) {
   );
 }
 
-/** All set: confetti, and where Sajilo lives on this computer. */
-function Done({ t }: { t: TFn }) {
+/** All set: confetti, where Sajilo lives on this computer, and how the
+ * assistant is coming along, or where to get it later. */
+function Done({ t, assistant }: { t: TFn; assistant: AssistantParts | null }) {
   const where = isWindows
     ? "welcome.done.windows"
     : isLinux
@@ -612,6 +622,7 @@ function Done({ t }: { t: TFn }) {
           </span>
         </span>
       </div>
+      {assistant && <AssistantStatus parts={assistant} />}
       <p className="text-center text-[10.5px] text-text-muted">{t("welcome.done.again")}</p>
     </div>
   );
