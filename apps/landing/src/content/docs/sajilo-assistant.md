@@ -25,7 +25,15 @@ It's an optional download. The rest of Sajilo works without it.
 2. Press **Download Sajilo Assistant**. It's about **2.5 GB**. Only want to type? Press the small options button beside it first and switch off speaking and hearing: then it's **2 GB**.
 3. Keep using Sajilo while it downloads. **Today** tells you when it's ready.
 
-You need macOS 13.3, Windows 10 (version 2004) or Ubuntu 22.04, or newer.
+### What your computer needs
+
+The assistant needs at least:
+
+- **macOS 13.3**, **Windows 10** (version 2004) or **Ubuntu 22.04**, or newer
+- **8 GB** of RAM
+- **3 GB** of free disk space
+
+It uses about 2 to 3 GB of RAM while you use it, and gives it back after about 5 minutes without a question. Sajilo without the assistant needs much less.
 
 ## Open it from any app
 
