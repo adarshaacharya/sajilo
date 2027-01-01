@@ -27,3 +27,7 @@ export const isBusy = (parts: AssistantParts) => parts.queue.length > 0;
  * shows how far it is on its own row instead. */
 export const isComing = (parts: AssistantParts) =>
   isBusy(parts) && !(parts.complete && parts.download === "running");
+
+/** It can't be asked anything yet, and nothing of it is on its way. */
+export const isAbsent = (parts: AssistantParts) =>
+  !isBusy(parts) && !parts.have.includes("understands");

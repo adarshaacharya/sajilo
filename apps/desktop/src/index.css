@@ -6521,6 +6521,8 @@ input[type="search"]::-webkit-search-decoration {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* As tall without the wide button, so that nothing moves when it comes. */
+  min-height: 65px;
   padding: 10px 16px 16px;
   border-top: 1px solid color-mix(in srgb, var(--color-divider) 70%, transparent);
 }

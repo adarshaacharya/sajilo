@@ -2284,6 +2284,8 @@
   "assistant.paused": "डाउनलोड रोकिएको छ",
   "assistant.stopped": "डाउनलोड रोकियो",
   "assistant.continue": "अगाडि बढ्ने",
+  "assistant.not-now": "अहिले होइन",
+  "assistant.get-later": "पछि चाहिए सजिलोको माथिपट्टि यही चिन्ह थिच्नुहोस्।",
   "assistant.pause": "रोक्ने",
   "assistant.resume": "फेरि सुरु",
   "assistant.say-this": "“{example}” भन्नुहोस्",

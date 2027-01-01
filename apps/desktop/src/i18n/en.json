@@ -2284,6 +2284,8 @@
   "assistant.paused": "Download paused",
   "assistant.stopped": "The download stopped",
   "assistant.continue": "Continue",
+  "assistant.not-now": "Not now",
+  "assistant.get-later": "To get it later, press this icon at the top of Sajilo.",
   "assistant.pause": "Pause",
   "assistant.resume": "Resume",
   "assistant.say-this": "Say “{example}”",
