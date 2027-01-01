@@ -13,7 +13,7 @@ also: [ask, ai, voice, microphone, speak, chatbot, karnali, language model]
 
 **Sajilo Assistant** is an AI assistant for Nepali and English that runs on your own computer. Type or say what you want, the way you'd say it to a friend. It tells you the date, the price of gold or tomorrow's weather, and it can save a reminder or play the radio for you.
 
-It's powered by [Karnali](https://karnali.adarsha.dev), our open-weight models that understand Nepali. [Karnali Speech](https://karnali.adarsha.dev/speech) writes down what you say, and [Karnali Action](https://karnali.adarsha.dev/action) picks what to do. Both are free, and anyone can build them into their own app.
+It's powered by [Karnali](https://karnali.adarsha.dev), our open-weight models that understand Nepali. [Karnali Transcribe](https://karnali.adarsha.dev/transcribe) writes down what you say, and [Karnali Action](https://karnali.adarsha.dev/action) picks what to do. Both are free, and anyone can build them into their own app.
 
 The AI runs on your computer, but your questions are also used to train it: see [what it shares](#what-it-shares).
 
