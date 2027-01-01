@@ -46,7 +46,7 @@ It's **Sajilo-windows-x64.exe**, in your Downloads folder.
 
 ### Click More info, then Run anyway
 
-Windows may show **“Windows protected your PC”**. Beta builds are not code-signed yet, so Windows doesn't recognise the publisher.
+Windows may show **“Windows protected your PC”**. Sajilo isn't code-signed yet, so Windows doesn't recognise the publisher.
 
 ### Follow the installer
 

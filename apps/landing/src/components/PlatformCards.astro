@@ -5,7 +5,7 @@ import { COPY_ICON, DONE_ICON } from "../lib/code-blocks.mjs";
  * Every download, for every system, side by side. The visitor's own system
  * gets a "For you" mark and, on a phone-width screen, the first place, but
  * nothing is hidden and nothing redirects: a wrong guess costs a glance, not
- * a detour. Used by the home page's Install section and the Download page.
+ * a detour. Used by the home page's Install section.
  */
 const platforms = [
   {
@@ -41,20 +41,13 @@ const platforms = [
     ],
   },
 ];
-
-interface Props {
-  /** Heading level for each system's name: h3 under a section, h2 on a page. */
-  level?: "h2" | "h3";
-}
-const { level = "h3" } = Astro.props;
-const Heading = level;
 ---
 
 <ul class="platform-grid">
   {platforms.map((p, i) => (
     <li class="platform reveal" id={p.id} data-os={p.id} style={`--d:${i * 90}ms`}>
       <div class="platform-head">
-        <Heading>{p.name}</Heading>
+        <h3>{p.name}</h3>
         <span class="platform-yours" hidden>For you</span>
       </div>
       <p class="platform-step">{p.step}</p>
@@ -227,7 +220,7 @@ const Heading = level;
     justify-content: space-between;
     gap: 12px;
   }
-  .platform-head :is(h2, h3) {
+  .platform-head h3 {
     font-family: var(--display);
     font-weight: 700;
     font-size: 34px;

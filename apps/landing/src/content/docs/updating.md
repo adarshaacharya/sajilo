@@ -31,7 +31,7 @@ In the update window, untick **Automatically download and install future updates
 | System | How it updates |
 |---|---|
 | **Windows** | The new installer runs in the background. |
-| **macOS** | Sajilo replaces itself. Because beta builds aren't signed by Apple yet, macOS may ask you to confirm it again, as the first time; see [Install on macOS](/docs/install-macos#allow-it-the-first-time). |
+| **macOS** | Sajilo replaces itself. Because Sajilo isn't signed by Apple yet, macOS may ask you to confirm it again, as the first time; see [Install on macOS](/docs/install-macos#allow-it-the-first-time). |
 | **Linux, AppImage** | The AppImage file replaces itself. |
 | **Linux, .deb** | Sajilo installs the new package, which asks for your **password**, like any system update. |
 | **Linux, .rpm** | The same as the .deb: Sajilo installs the new package and asks for your **password**. |
