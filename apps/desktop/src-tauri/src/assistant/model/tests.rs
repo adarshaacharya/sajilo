@@ -152,6 +152,17 @@ fn writing_english_letters_has_a_place_beside_the_lists() {
     assert!(with.ends_with("--lora trained --lora letters"), "{with}");
 }
 
+/// The default keeps most of it in memory twice where the processor does the
+/// work.
+#[test]
+fn the_model_is_in_memory_once() {
+    let command = server::llama("server".into(), &Files::default(), None)(1, "key");
+    let args: Vec<_> = command.get_args().collect();
+    let read_once = args.windows(2).any(|two| two == ["--load-mode", "none"]);
+    let has_graphics = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+    assert_eq!(read_once, !has_graphics);
+}
+
 #[test]
 fn closing_sajilo_does_not_wait_for_one_still_starting() {
     let folder = folder();

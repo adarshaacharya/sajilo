@@ -62,6 +62,18 @@ struct Running {
 /// What a slot has room for, in word pieces: the longer list and a request.
 const ROOM: usize = 8192;
 
+/// How it reads the model where the processor does the work. By default the
+/// file is mapped into memory and the layers are copied from there into the
+/// order the processor likes, so most of the model is there twice: 3.9 GB
+/// instead of 2.3. Read this way they go straight into that order, and every
+/// answer stays the same. The graphics part of Apple's processors takes the
+/// file as it is, without a copy.
+const READ: &[&str] = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+    &[]
+} else {
+    &["--load-mode", "none"]
+};
+
 /// llama.cpp's server. Each list of actions has a slot of its own, and so has
 /// writing English words in English letters where that is wanted; see
 /// [`super::asking::Shown`]. What our training changed
@@ -85,6 +97,7 @@ pub fn llama(program: PathBuf, files: &Files, lists: Option<PathBuf>) -> Start {
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["--no-webui", "--jinja", "--reasoning", "off"])
             .args(["--cache-ram", "0"])
+            .args(READ)
             // Not an argument: every program can read those.
             .env("LLAMA_API_KEY", key);
         // In the order of the numbers in `asking`, which says with each which
