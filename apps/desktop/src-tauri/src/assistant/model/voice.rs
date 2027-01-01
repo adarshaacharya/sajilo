@@ -84,6 +84,26 @@ fn as_read(text: &str) -> String {
     joined.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// On Windows, Piper writes its sound the way text is written there, with a
+/// 0x0D put in front of every 0x0A. Each one moves all that follows by a byte,
+/// which makes loud noise of a voice. Taking exactly those out again gives the
+/// sound as it was made. Where one 0x0A stands alone nothing was put in, and
+/// what looks like it is part of the sound.
+fn as_made(sound: Vec<u8>) -> Vec<u8> {
+    let follows = |at: usize, byte| at > 0 && sound[at - 1] == byte;
+    if (0..sound.len()).any(|at| sound[at] == b'\n' && !follows(at, b'\r')) {
+        return sound;
+    }
+    let mut made = Vec::with_capacity(sound.len());
+    for byte in sound {
+        if byte == b'\n' {
+            made.pop();
+        }
+        made.push(byte);
+    }
+    made
+}
+
 impl Speaking for Voice {
     fn say(&self, text: &str) -> Result<Vec<u8>> {
         let text = as_read(text);
@@ -133,7 +153,8 @@ impl Speaking for Voice {
         let status = ended?;
         let sound = sound
             .and_then(|reading| reading.join().ok()?.ok())
-            .filter(|sound| given && status.success() && sound.starts_with(b"RIFF"));
+            .filter(|sound| given && status.success() && sound.starts_with(b"RIFF"))
+            .map(|sound| if cfg!(windows) { as_made(sound) } else { sound });
         sound.ok_or_else(|| format!("The voice said nothing ({status})."))
     }
 }
@@ -165,6 +186,35 @@ mod tests {
             String::from_utf8(said.unwrap()).unwrap(),
             "RIFF --model nepali.onnx --output-file -|पुस १४ गते, १५०० रुपैयाँ।\n"
         );
+    }
+
+    #[test]
+    fn what_windows_puts_into_the_sound_is_taken_out_again() {
+        let as_text = |sound: &[u8]| {
+            let mut text = Vec::new();
+            for byte in sound {
+                if *byte == b'\n' {
+                    text.push(b'\r');
+                }
+                text.push(*byte);
+            }
+            text
+        };
+        for sound in [
+            &b"RIFF"[..],
+            b"\nRIFF\n\n",
+            b"RIFF\r\n1\r\r\n2\r3\n\r",
+            b"\r\n\r\n",
+        ] {
+            assert_eq!(as_made(as_text(sound)), sound);
+        }
+    }
+
+    #[test]
+    fn a_sound_nothing_was_put_into_stays_as_it_is() {
+        for sound in [&b""[..], b"RIFF\r1", b"RIFF\n1\r\n2", b"\n\r\n"] {
+            assert_eq!(as_made(sound.to_vec()), sound);
+        }
     }
 
     #[test]
