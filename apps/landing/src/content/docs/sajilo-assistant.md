@@ -33,7 +33,7 @@ The assistant needs at least:
 - **8 GB** of RAM
 - **3 GB** of free disk space
 
-It can use up to about 5 GB of RAM while you use it, and gives it back after about 5 minutes without a question. Sajilo without the assistant needs much less.
+It can use about 3 GB of RAM while you use it, and gives it back after about 5 minutes without a question. Sajilo without the assistant needs much less.
 
 ## Open it from any app
 
