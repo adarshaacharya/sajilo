@@ -1,119 +1,57 @@
 name: Verify desktop build
 
-# Runs the same four-platform build as release-desktop.yml, but never tags,
-# publishes, or touches signing secrets -- a way to catch build breakage
-# before spending a version number and a release on finding out.
+# Only on this branch: two copies for a Mac, the released version and the one
+# after it, to compare side by side. They have a name and data of their own and
+# share no questions.
 on:
   workflow_dispatch:
 
 jobs:
-  build:
-    name: ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
+  copy:
+    name: Mac copy, ${{ matrix.name }}
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: macos-arm64
-            args: --target aarch64-apple-darwin
-            engine: arm64
-          - os: macos-15
-            target: macos-x64
-            args: --target x86_64-apple-darwin
-            engine: x86_64
-          # Same runner as release-desktop.yml; see the note there.
-          - os: ubuntu-22.04
-            target: linux-x64
-            args: ""
-          - os: windows-latest
-            target: windows-x64
-            args: ""
+          - { name: before, ref: v1.0.1 }
+          - { name: after, ref: refs/pull/42/merge }
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-      - name: Install Linux webkit dependencies
-        if: matrix.os == 'ubuntu-22.04'
+        with:
+          ref: ${{ matrix.ref }}
+      - name: Share no questions
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev patchelf
-          # Bundled into the AppImage by `bundleMediaFramework`; see release-desktop.yml.
-          sudo apt-get install -y \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
-            gstreamer1.0-libav gstreamer1.0-pulseaudio
+          file=apps/desktop/src-tauri/src/commands/ask_sharing.rs
+          sed -i '' 's#https://sajilo-questions.adarshx.workers.dev#http://127.0.0.1:9#' "$file"
+          grep -q 'http://127.0.0.1:9' "$file"
+          ! grep -rq 'sajilo-questions.adarshx' apps/desktop/src-tauri/src
       - name: Set up bun
         uses: oven-sh/setup-bun@v2
-      - name: Add the Rust target
-        if: matrix.os == 'macos-15'
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
       - name: The assistant's programs
         uses: ./.github/actions/engine
         with:
-          arch: ${{ matrix.engine }}
+          arch: arm64
       - name: Install frontend dependencies
         working-directory: apps/desktop
         run: bun install --frozen-lockfile
-      - name: Build (no publish, no signing)
+      - name: Build
         working-directory: apps/desktop
-        # The normal config creates signed updater archives. Verification has
-        # deliberately no signing secrets, so disable only those artifacts;
-        # the platform app/installers are still built exactly as in release.
-        run: bun run tauri build ${{ matrix.args }} --config src-tauri/tauri.engine.conf.json --config '{"bundle":{"createUpdaterArtifacts":false}}'
-      - name: Check the Linux binary runs on Ubuntu 22.04
-        if: matrix.target == 'linux-x64'
-        run: .github/scripts/check-linux-glibc.sh 2.35 target/release/sajilo-desktop
-      - name: Check that the installers carry the assistant's programs
-        shell: bash
-        run: .github/scripts/check-packed-engine.sh
-      # Kept as a download on the run's page, for handing a test build to
-      # someone before a release. Unsigned, and it won't self-update.
-      - name: Upload the installers
-        uses: actions/upload-artifact@v5
-        with:
-          name: sajilo-${{ matrix.target }}
-          retention-days: 14
-          if-no-files-found: error
-          path: |
-            target/**/release/bundle/appimage/*.AppImage
-            target/**/release/bundle/deb/*.deb
-            target/**/release/bundle/rpm/*.rpm
-            target/**/release/bundle/dmg/*.dmg
-            target/**/release/bundle/nsis/*.exe
-
-  # What someone who presses Download gets, on the system most have: the real
-  # files, through the app's own code, and then a few questions to them.
-  assistant:
-    name: The assistant's published models
-    runs-on: windows-latest
-    timeout-minutes: 90
-    env:
-      SAJILO_ASSISTANT_FILES: ${{ github.workspace }}/assistant-files
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-      - name: Set up bun
-        uses: oven-sh/setup-bun@v2
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-      - name: The assistant's programs
-        uses: ./.github/actions/engine
-      # Tauri looks for the built frontend when the shell compiles.
-      - name: Build the frontend
-        working-directory: apps/desktop
-        run: bun install --frozen-lockfile && bun run build
-      - name: Download everything the list names
-        shell: bash
-        run: cargo test -p sajilo-desktop --lib all_the_list_names_can_be_downloaded -- --ignored --nocapture
-      # How many answers are right is for whoever reads this.
-      - name: Ask them
-        shell: bash
+        run: >-
+          bun run tauri build --target aarch64-apple-darwin --bundles app
+          --config src-tauri/tauri.engine.conf.json
+          --config '{"productName":"Sajilo Test ${{ matrix.name }}","identifier":"com.sajilo.test.${{ matrix.name }}","bundle":{"createUpdaterArtifacts":false}}'
+      - name: Pack
         run: |
-          export SAJILO_ASSISTANT_SERVER="$GITHUB_WORKSPACE/engine/out/model/llama-server.exe"
-          export SAJILO_ASSISTANT_MODEL="$SAJILO_ASSISTANT_FILES/understands-model"
-          export SAJILO_ASSISTANT_TRAINED="$SAJILO_ASSISTANT_FILES/understands-trained"
-          export SAJILO_ASSISTANT_LETTERS="$SAJILO_ASSISTANT_FILES/understands-letters"
-          export SAJILO_ASSISTANT_LIST=spoken-numbers.tsv
-          cargo test -p sajilo-desktop --lib assistant::model::everyday::ask_the_real_model -- --exact --ignored --nocapture
-          cargo test -p sajilo-desktop --lib write_the_recorded_sentences -- --ignored --nocapture
+          cd target/aarch64-apple-darwin/release/bundle/macos
+          codesign -dv --entitlements - "Sajilo Test ${{ matrix.name }}.app" || true
+          ditto -c -k --keepParent "Sajilo Test ${{ matrix.name }}.app" "$GITHUB_WORKSPACE/copy.zip"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: mac-copy-${{ matrix.name }}
+          retention-days: 7
+          if-no-files-found: error
+          path: copy.zip
