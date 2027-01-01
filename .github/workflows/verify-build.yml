@@ -82,16 +82,11 @@ jobs:
             target/**/release/bundle/dmg/*.dmg
             target/**/release/bundle/nsis/*.exe
 
-  # What someone who presses Download gets: the real files, through the app's
-  # own code, and then a few questions to them. On Windows the processor
-  # answers, on a Mac its graphics part.
+  # What someone who presses Download gets, on the system most have: the real
+  # files, through the app's own code, and then a few questions to them.
   assistant:
-    name: The assistant's published models, ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15]
-    runs-on: ${{ matrix.os }}
+    name: The assistant's published models
+    runs-on: windows-latest
     timeout-minutes: 90
     env:
       SAJILO_ASSISTANT_FILES: ${{ github.workspace }}/assistant-files
@@ -115,9 +110,7 @@ jobs:
       - name: Ask them
         shell: bash
         run: |
-          server="$GITHUB_WORKSPACE/engine/out/model/llama-server"
-          if [ "$RUNNER_OS" = Windows ]; then server="$server.exe"; fi
-          export SAJILO_ASSISTANT_SERVER="$server"
+          export SAJILO_ASSISTANT_SERVER="$GITHUB_WORKSPACE/engine/out/model/llama-server.exe"
           export SAJILO_ASSISTANT_MODEL="$SAJILO_ASSISTANT_FILES/understands-model"
           export SAJILO_ASSISTANT_TRAINED="$SAJILO_ASSISTANT_FILES/understands-trained"
           export SAJILO_ASSISTANT_LETTERS="$SAJILO_ASSISTANT_FILES/understands-letters"

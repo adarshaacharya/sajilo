@@ -3,8 +3,7 @@
 //!
 //! The microphone is Sajilo's. The words come from a program of its own that
 //! is given the sound, `engine/listener`, which says how the two talk. It runs
-//! only while the user speaks, so it takes no memory in between, and the model
-//! that understands the words ends meanwhile; see [`super::turns`].
+//! only while the user speaks, so it takes no memory in between.
 //!
 //! A development build can be given a listening model that wasn't downloaded,
 //! beside the program (see [`programs`]):
@@ -24,7 +23,6 @@
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-#[cfg(target_os = "macos")]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
 use std::sync::{Mutex, PoisonError};
@@ -70,7 +68,6 @@ pub struct Ears {
     files: Box<dyn Fn() -> Option<Files> + Send + Sync>,
     /// Held for as long as a model is loaded, so there is never a second one.
     loaded: Mutex<()>,
-    #[cfg(target_os = "macos")]
     prepared: AtomicBool,
 }
 
@@ -99,7 +96,6 @@ impl Ears {
             program,
             files: Box::new(files),
             loaded: Mutex::new(()),
-            #[cfg(target_os = "macos")]
             prepared: AtomicBool::new(false),
         }
     }
@@ -115,7 +111,6 @@ impl Ears {
     /// program, a Mac builds what its graphics card runs, which takes about 20
     /// seconds: better now than while someone waits for an answer. Any other
     /// time it takes a fraction of one.
-    #[cfg(target_os = "macos")]
     pub fn prepare(&self) {
         let _loaded = self.loaded.lock().unwrap_or_else(PoisonError::into_inner);
         if self.prepared.load(Ordering::Relaxed) {

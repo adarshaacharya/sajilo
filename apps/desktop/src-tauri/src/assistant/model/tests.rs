@@ -152,64 +152,6 @@ fn writing_english_letters_has_a_place_beside_the_lists() {
     assert!(with.ends_with("--lora trained --lora letters"), "{with}");
 }
 
-/// Together they take more memory than many computers have to spare.
-#[test]
-fn the_model_is_out_of_memory_while_someone_speaks() {
-    let folder = folder();
-    let model = model("works", &folder);
-    ask(&model).unwrap();
-    let server = Arc::clone(&model.brain().unwrap().server);
-    std::thread::scope(|scope| {
-        let typed = model.without_the_model(|| {
-            assert!(!server.is_running());
-            let typed = scope.spawn(|| ask(&model));
-            std::thread::sleep(Duration::from_millis(500));
-            assert!(!server.is_running(), "a question waits for it");
-            typed
-        });
-        assert_eq!(typed.join().unwrap(), Ok(Understood::Beyond));
-    });
-    assert!(server.is_running());
-    assert_eq!(times_started(&folder), 2);
-}
-
-#[test]
-fn speaking_ends_a_model_that_is_still_starting() {
-    let folder = folder();
-    let model = model("never ready", &folder);
-    std::thread::scope(|scope| {
-        let asking = scope.spawn(|| ask(&model));
-        while times_started(&folder) == 0 {
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        let begun = Instant::now();
-        model.without_the_model(|| {
-            assert!(begun.elapsed() < Duration::from_secs(5));
-            assert!(asking.join().unwrap().is_err());
-        });
-    });
-    assert_eq!(times_started(&folder), 1);
-}
-
-#[test]
-fn speaking_ends_the_question_before_it() {
-    let folder = folder();
-    let model = model("hangs once", &folder);
-    let server = Arc::clone(&model.brain().unwrap().server);
-    std::thread::scope(|scope| {
-        let asking = scope.spawn(|| ask(&model));
-        while !server.is_running() {
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        std::thread::sleep(Duration::from_millis(200));
-        model.without_the_model(|| {
-            assert!(asking.join().unwrap().unwrap_err().contains("spoken"));
-        });
-    });
-    assert_eq!(times_started(&folder), 1, "nobody wants its answer now");
-    assert_eq!(ask(&model), Ok(Understood::Beyond));
-}
-
 #[test]
 fn closing_sajilo_does_not_wait_for_one_still_starting() {
     let folder = folder();
@@ -255,7 +197,7 @@ fn tried(new: &'static str, old: Option<&'static str>, stop: super::Stop) -> Tri
         };
         let words = Words::built_in().unwrap();
         let asker = Asker::new(words, false, Duration::from_secs(2)).unwrap();
-        Brain::new(program(how, &folder()), asker, patience, Arc::default())
+        Brain::new(program(how, &folder()), asker, patience)
     };
     let new = brain(new);
     let tried = better(&new, old.map(brain), stop);
