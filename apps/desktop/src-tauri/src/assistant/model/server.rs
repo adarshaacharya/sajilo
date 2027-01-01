@@ -2,7 +2,8 @@
 //!
 //! The model takes some two gigabytes of memory, so it is not kept: it starts
 //! when the assistant's window opens and stops after a few quiet minutes, or
-//! with Sajilo. If it stops by itself it is started again for the next
+//! with Sajilo. It also makes way for the listening program; see
+//! [`super::turns`]. If it stops by itself it is started again for the next
 //! question.
 //!
 //! It listens on this computer alone, on a port and with a key picked anew
@@ -18,6 +19,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use super::asking::Shown;
+use super::turns::Turns;
 use crate::assistant::parts::Files;
 use crate::assistant::programs;
 
@@ -46,6 +48,7 @@ pub struct Server {
     start: Start,
     patience: Patience,
     running: Mutex<Option<Running>>,
+    turns: Arc<Turns>,
     /// Asked to stop while it was still starting.
     unwanted: AtomicBool,
 }
@@ -85,6 +88,10 @@ pub fn llama(program: PathBuf, files: &Files, lists: Option<PathBuf>) -> Start {
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["--no-webui", "--jinja", "--reasoning", "off"])
             .args(["--cache-ram", "0"])
+            // What the model knows of each word piece, a table of 200
+            // megabytes, is read from the file where it is needed instead of
+            // all of it at the start. No answer changes.
+            .args(["--lazy-mode", "on"])
             // Not an argument: every program can read those.
             .env("LLAMA_API_KEY", key);
         // In the order of the numbers in `asking`, which says with each which
@@ -102,21 +109,29 @@ pub fn llama(program: PathBuf, files: &Files, lists: Option<PathBuf>) -> Start {
 }
 
 impl Server {
-    pub fn new(start: Start, patience: Patience) -> Self {
+    pub fn new(start: Start, patience: Patience, turns: Arc<Turns>) -> Self {
         Self {
             start,
             patience,
+            turns,
             running: Mutex::new(None),
             unwanted: AtomicBool::new(false),
         }
     }
 
-    /// Where to ask, starting it first if it isn't running. Waits for that:
-    /// not for the main thread. Of several who come at once the first starts
-    /// it and the others wait.
+    /// Where to ask, starting it first if it isn't running. Waits for that,
+    /// and for a request that is still being spoken: not for the main thread.
+    /// Of several who come at once the first starts it and the others wait.
     pub fn address(self: &Arc<Self>) -> Result<Address> {
-        self.unwanted.store(false, Ordering::SeqCst);
-        let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut running = loop {
+            self.turns.wait();
+            self.unwanted.store(false, Ordering::SeqCst);
+            let running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+            // Not while holding it: who listens has to stop the one that runs.
+            if !self.turns.is_hearing() {
+                break running;
+            }
+        };
         if let Some(now) = running.as_mut()
             && matches!(now.program.try_wait(), Ok(None))
         {
@@ -158,7 +173,7 @@ impl Server {
             if let Ok(Some(status)) = running.program.try_wait() {
                 return Err(format!("The assistant's model didn't start: {status}"));
             }
-            if self.unwanted.load(Ordering::SeqCst) {
+            if self.unwanted.load(Ordering::SeqCst) || self.makes_way() {
                 return Err("The assistant's model is no longer needed.".to_owned());
             }
             if begun.elapsed() > self.patience.starting {
@@ -174,6 +189,11 @@ impl Server {
     pub fn stop(&self) {
         self.unwanted.store(true, Ordering::SeqCst);
         *self.running.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// Whether it may not run now, because someone speaks.
+    pub fn makes_way(&self) -> bool {
+        self.turns.is_hearing()
     }
 
     /// Stops the one at `at`, which has gone wrong. Another started since is
