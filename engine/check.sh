@@ -114,6 +114,28 @@ echo "नमस्ते, आज NEPSE २७०० छ।" |
   cat "$models/log"
   bad "The voice doesn't speak"
 }
-[ "$(head -c 4 "$models/said.wav")" = RIFF ] && [ "$(wc -c <"$models/said.wav")" -gt 40000 ] ||
-  bad "The voice says nothing"
+# A voice, not noise: numbers from -1 to 1, as Sajilo gets them. How many there
+# are isn't known when the header is written, so that can't be compared.
+said=$models/said.wav
+if [ $system = windows ]; then said=$(cygpath -m "$said"); fi
+perl - "$said" $system <<'PERL' || bad "The voice says nothing, or only noise"
+my ($file, $system) = @ARGV;
+open my $from, '<:raw', $file or die "$file: $!\n";
+my $sound = do { local $/; <$from> };
+# What Windows puts in and Sajilo takes out: `as_made` in assistant/model/voice.rs.
+$sound =~ s/\r\n/\n/g if $system eq 'windows' && $sound !~ /(?<!\r)\n/;
+my ($riff, $wave, $kind, $channels, $bits, $data) =
+  unpack 'a4 x4 a8 x4 v v x10 v a4', $sound;
+"$riff $wave $data" eq 'RIFF WAVEfmt  data' && "$kind $channels $bits" eq '3 1 32'
+  or die "This isn't the sound Sajilo expects.\n";
+my $numbers = substr $sound, 44;
+length($numbers) > 40000 or die "It is too short.\n";
+length($numbers) % 4 == 0 or die "The last number is cut off.\n";
+my ($wrong, $loudest) = (0, 0);
+for (unpack 'f<*', $numbers) {
+  if (!(abs $_ <= 1)) { $wrong++ } elsif (abs $_ > $loudest) { $loudest = abs $_ }
+}
+$wrong == 0 or die "$wrong of ", length($numbers) / 4, " numbers can't be sound.\n";
+$loudest > 0.05 or die "It is silent.\n";
+PERL
 echo "It speaks."
