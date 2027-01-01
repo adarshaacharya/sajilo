@@ -62,7 +62,7 @@ const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap
     <div class="absolute inset-0 bg-linear-to-b from-ink/80 to-transparent to-60% min-[941px]:bg-linear-to-r min-[941px]:from-ink/85 min-[941px]:to-65%"></div>
   </div>
 
-  <div class="pointer-events-none relative z-10 flex flex-1 flex-col items-start justify-center *:pointer-events-auto px-[max(20px,min(4vw,48px),50%-600px)] pt-12 pb-10 min-[941px]:py-16">
+  <div id="screen-words" class="pointer-events-none relative z-10 flex flex-1 flex-col items-start justify-center *:pointer-events-auto min-[941px]:*:max-w-(--words,50%) px-[max(20px,min(4vw,48px),50%-600px)] pt-12 pb-10 min-[941px]:py-16">
     <h1 class="text-[clamp(44px,5.6vw,104px)] leading-none font-semibold tracking-[-0.045em]" id="download-title">Download Sajilo</h1>
     <p class="mt-5 text-[clamp(17px,1.3vw,21px)] text-paper-2">Free, with no account.<span data-on-phone> It runs on Mac, Windows and Linux, so open this page on your computer.</span></p>
 
@@ -88,7 +88,7 @@ const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap
       })();
     </script>
 
-    <div class="mt-6 min-h-[176px] max-w-full text-[15px] leading-relaxed text-paper-2" data-at-computer>
+    <div class="mt-6 min-h-[176px] text-[15px] leading-relaxed text-paper-2" data-at-computer>
       <div class={only.macos}>
         <a class:list={["btn btn--accent", big]} href="/dl/macos-arm64" data-mac-file>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
@@ -109,15 +109,13 @@ const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap
         <p>Windows will warn you the first time. You’ll see what to click.</p>
       </div>
       <div class={only.linux}>
-        <div class="flex h-[60px] w-[560px] max-w-full items-center gap-3 rounded-[16px] bg-ink/80 pr-[7px] pl-5 inset-ring inset-ring-line-2">
-          <code class="min-w-0 flex-1 overflow-x-auto font-mono text-[14px] whitespace-nowrap text-paper [scrollbar-width:none]">{LINUX_INSTALL}</code>
-          <button class="btn btn--accent group/copy" type="button" data-copy-command={LINUX_INSTALL}>
-            <svg class="fill-none stroke-current stroke-[1.5] group-data-copied/copy:hidden" viewBox="0 0 16 16" aria-hidden="true">{COPY_ICON.map((d: string) => <path {d} />)}</svg>
-            <svg class="hidden fill-none stroke-current stroke-[1.5] group-data-copied/copy:block" viewBox="0 0 16 16" aria-hidden="true">{DONE_ICON.map((d: string) => <path {d} />)}</svg>
-            <span class="min-w-[52px] text-left" aria-live="polite">Copy</span>
-          </button>
-        </div>
-        <p class="mt-4">Paste it in your terminal. For any 64-bit Linux as new as Ubuntu 22.04.</p>
+        <button class:list={["btn btn--accent group/copy", big]} type="button" data-copy-command={LINUX_INSTALL}>
+          <svg class="fill-none stroke-current stroke-[1.5] group-data-copied/copy:hidden" viewBox="0 0 16 16" aria-hidden="true">{COPY_ICON.map((d: string) => <path {d} />)}</svg>
+          <svg class="hidden fill-none stroke-current stroke-[1.5] group-data-copied/copy:block" viewBox="0 0 16 16" aria-hidden="true">{DONE_ICON.map((d: string) => <path {d} />)}</svg>
+          <span class="min-w-[186px] text-left" aria-live="polite">Copy install command</span>
+        </button>
+        <code class="mt-4 block font-mono text-[13px] text-paper [overflow-wrap:anywhere]">{LINUX_INSTALL}</code>
+        <p class="mt-2">Paste it in your terminal. For any 64-bit Linux as new as Ubuntu 22.04.</p>
         <p class="flex flex-wrap gap-x-4">Or get a file: {packages.map((file) => <a class={link} href={`/dl/${file.id}`}>{file.name}</a>)}</p>
       </div>
     </div>
@@ -176,6 +174,7 @@ const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap
   import { detectPlatform } from "../scripts/platform";
 
   const desk = document.getElementById("screen-desk")!;
+  const words = document.getElementById("screen-words")!;
   const icon = document.getElementById("screen-icon")!;
   const place = document.getElementById("screen-place")!;
   const app = document.getElementById("screen-app")!;
@@ -186,6 +185,11 @@ const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap
   /** Between the app and the bar, and its least distance to the other edges. */
   const GAP = 10;
   const EDGE = 16;
+  /** As large as it gets, and the share of a wide screen that it may take. */
+  const LARGEST = 1.15;
+  const SHARE = 0.36;
+  /** Between the words and the app beside them. */
+  const GUTTER = 32;
 
   const system = () => document.querySelector<HTMLInputElement>('input[name="os"]:checked')?.value ?? "macos";
 
@@ -193,13 +197,20 @@ const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap
   const draw = () => {
     const bar = icon.parentElement!;
     const room = { width: desk.clientWidth, height: desk.clientHeight - bar.offsetHeight };
-    const scale = Math.min((room.width - 2 * EDGE) / APP.width, (room.height - GAP - 2 * EDGE) / APP.height, 1.4);
+    // On a narrow screen it is under the words, with the width to itself.
+    const beside = getComputedStyle(desk).position === "absolute";
+    const scale = Math.min(
+      (beside ? room.width * SHARE : room.width - 2 * EDGE) / APP.width,
+      (room.height - GAP - 2 * EDGE) / APP.height,
+      LARGEST,
+    );
     const width = APP.width * scale;
     const centre = icon.offsetLeft + icon.offsetWidth / 2;
     const left = Math.max(EDGE, Math.min(centre - width / 2, room.width - width - EDGE));
     const below = system() !== "windows";
     const top = below ? bar.offsetHeight + GAP : room.height - GAP - APP.height * scale;
     place.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
+    words.style.setProperty("--words", `${left - GUTTER - parseFloat(getComputedStyle(words).paddingLeft)}px`);
     app.style.transformOrigin = `${(centre - left) / scale}px ${below ? 0 : 100}%`;
   };
 
@@ -260,14 +271,14 @@ const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap
       await navigator.clipboard.writeText(button.dataset.copyCommand!);
     } catch {
       // No clipboard here: the command is selected, ready for the keyboard.
-      getSelection()?.selectAllChildren(button.previousElementSibling!);
+      getSelection()?.selectAllChildren(button.nextElementSibling!);
       return;
     }
     button.dataset.copied = "";
     label.textContent = "Copied";
     setTimeout(() => {
       delete button.dataset.copied;
-      label.textContent = "Copy";
+      label.textContent = "Copy install command";
     }, 1600);
   });
 </script>
