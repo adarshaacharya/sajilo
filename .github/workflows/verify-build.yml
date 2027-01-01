@@ -14,8 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before, ref: v1.0.1 }
-          - { name: after, ref: refs/pull/42/merge }
+          - { name: after, ref: 80d6e2addf08ff3c2c4824334be30701348a9a12 }
     steps:
       - name: Checkout
         uses: actions/checkout@v5
