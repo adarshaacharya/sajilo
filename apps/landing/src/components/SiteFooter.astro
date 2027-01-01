@@ -1,6 +1,8 @@
 ---
+import MomoPlate from "./MomoPlate.astro";
 import Mountains from "./Mountains.astro";
 import { BINDU, PAINTED } from "../lib/goodbye";
+import { MOMO_URL } from "../lib/support";
 
 interface Props {
   /** Off on a page that ends on mountains of its own. */
@@ -23,6 +25,15 @@ const { hills = true } = Astro.props;
         <p class="footer-by">
           By <a href="https://adarsha.dev" target="_blank" rel="noopener">Adarsha Acharya</a>
         </p>
+        <a
+          class="mt-5 inline-flex items-center gap-2.5 rounded-full border border-line-2 py-2 pr-5 pl-3.5 text-[15px] font-medium text-paper transition-colors duration-200 hover:border-gilt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt [&_svg]:h-auto [&_svg]:w-9"
+          href={MOMO_URL}
+          target="_blank"
+          rel="noopener"
+        >
+          <MomoPlate />
+          Buy me a momo
+        </a>
       </div>
       <nav class="footer-col" aria-label="Product">
         <p class="eyebrow">Product</p>
