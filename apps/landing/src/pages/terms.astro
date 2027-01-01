@@ -1,14 +1,25 @@
 ---
+import PolicySection from "../components/PolicySection.astro";
 import { ASSISTANT_IS_OUT, ASSISTANT_OUT_ON } from "../data/release";
 import Policy from "../layouts/Policy.astro";
+
+/** In the order they are read. An id is an address people have saved: a
+ * section can get a new title, but it keeps its id. */
+const sections = {
+  assistant: { id: "assistant", title: "Sajilo Assistant" },
+  answers: { id: "answers", title: "Answers can be wrong" },
+  app: { id: "the-app", title: "The app" },
+  changes: { id: "changes", title: "Changes and contact" },
+};
 ---
 
 <Policy
   title="Terms of use"
   description="The terms for Sajilo and Sajilo Assistant: free, without a guarantee, and Sajilo Assistant shares your questions and your voice with us to train its models."
   path="/terms"
+  sections={Object.values(sections)}
 >
-  <p class="lede" slot="intro">
+  <p slot="intro">
     Sajilo is free. Sajilo Assistant is an optional download, and using it means sharing what you
     ask with us.
   </p>
@@ -20,8 +31,7 @@ import Policy from "../layouts/Policy.astro";
     }
   </Fragment>
 
-  <section class="policy-block" id="assistant">
-    <h2>Sajilo Assistant</h2>
+  <PolicySection {...sections.assistant}>
     <p>
       <strong>
         By downloading Sajilo Assistant you agree that the questions you type, and the recording of
@@ -40,34 +50,31 @@ import Policy from "../layouts/Policy.astro";
       <li>Don’t ask with other people’s private details, or record someone who hasn’t agreed.</li>
       <li>If you are under 18, ask a parent or guardian to agree first.</li>
     </ul>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>Answers can be wrong</h2>
+  <PolicySection {...sections.answers}>
     <p>
       Sajilo Assistant can misunderstand you, and prices, dates, bills and news in Sajilo come from
       public sources that can be late or wrong. Check anything important before you act on it.
       Nothing in Sajilo is financial, legal or medical advice. Sajilo Assistant changes something
       only after you say yes.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>The app</h2>
+  <PolicySection {...sections.app}>
     <p>
       Sajilo’s code is open source under the <a href="/license">MIT licence</a>, which lets you use,
       copy and change it. It comes as it is, without a guarantee, and we are not liable for loss
       that comes from using it, as far as the law allows. The models behind Sajilo Assistant, and
       the news, prices and programmes Sajilo shows, belong to others or have licences of their own.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>Changes and contact</h2>
+  <PolicySection {...sections.changes}>
     <p>
       When these terms change, the date at the top changes. If we want to use your questions or your
       voice for something new, Sajilo will ask you again first. Questions:
       <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>.
     </p>
-  </section>
+  </PolicySection>
 </Policy>

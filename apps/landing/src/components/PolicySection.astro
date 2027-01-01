@@ -1,0 +1,32 @@
+---
+/** One numbered section of a policy. The number is drawn, not written, so it
+ * is never part of the text. */
+export interface PolicyEntry {
+  /** Its address on the page, as in `/privacy#assistant`. */
+  id: string;
+  title: string;
+}
+type Props = PolicyEntry;
+
+const { id, title } = Astro.props;
+---
+
+<section
+  id={id}
+  class:list={[
+    "mt-10 border-t border-line pt-9 [counter-increment:section] print:mt-6 print:pt-5",
+    "[&_p]:mt-4 [&_p]:text-pretty [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6",
+    "[&_li]:mt-2 [&_li]:pl-1.5 [&_li]:marker:text-gilt [&_li]:break-inside-avoid",
+    // On paper, the line that opens a list stays with it.
+    "[&_p:has(+ul)]:break-after-avoid",
+    "[&_strong]:font-semibold [&_strong]:text-paper",
+    "[&_a]:text-gilt [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-4 [&_a:hover]:text-gilt-2",
+  ]}
+>
+  <h2
+    class="flex gap-3 text-[22px] leading-[1.3] font-semibold tracking-[-0.02em] text-paper break-after-avoid before:min-w-7 before:text-gilt before:tabular-nums before:content-[counter(section)_'.'] sm:text-2xl"
+  >
+    {title}
+  </h2>
+  <slot />
+</section>

@@ -1,78 +1,90 @@
 ---
+// A text people agree to, set as a document: numbered sections on one page,
+// with a list of them beside it. Printed, or saved as a PDF, it is that page
+// alone, in black on white.
+import type { PolicyEntry } from "../components/PolicySection.astro";
+import Toc from "../components/docs/Toc.astro";
 import Base from "./Base.astro";
 
 interface Props {
   title: string;
   description: string;
   path: string;
+  sections: PolicyEntry[];
 }
 
-const { title, description, path } = Astro.props;
+const { title, description, path, sections } = Astro.props;
+const entries = sections.map(({ id, title }) => ({ slug: id, text: title, children: [] }));
+const numbered =
+  "[&_.toc]:[counter-reset:toc] [&_li]:[counter-increment:toc] [&_a]:before:inline-block [&_a]:before:min-w-6.5 [&_a]:before:tabular-nums [&_a]:before:content-[counter(toc)_'.']";
 ---
 
 <Base title={`${title}: Sajilo`} description={description} path={path}>
-  <main class="wrap policy" id="main">
-    <h1 class="display policy-h1">{title}</h1>
-    <slot name="intro" />
-    <p class="policy-updated"><slot name="updated" /></p>
-    <slot />
-  </main>
+  <div
+    class="wrap policy relative z-1 grid items-start justify-center gap-12 pt-6 pb-16 sm:pt-12 lg:grid-cols-[240px_minmax(0,780px)] print:block print:w-full print:p-0"
+  >
+    <aside class:list={["sticky top-[92px] hidden max-h-[calc(100dvh-116px)] overflow-y-auto lg:block print:hidden", numbered]}>
+      <nav aria-label="On this page" data-reading>
+        <p class="mb-2.5 text-sm font-medium">On this page</p>
+        <Toc entries={entries} />
+      </nav>
+    </aside>
+
+    <main
+      id="main"
+      class="text-base leading-[1.75] text-paper-2 [counter-reset:section] sm:rounded-2xl sm:border sm:border-line-2 sm:bg-sheet sm:px-10 sm:py-12 md:px-16 md:py-14 print:border-0 print:bg-transparent print:p-0 print:text-[10.5pt] print:leading-[1.55]"
+    >
+      <div class="flex items-start justify-between gap-6">
+        <h1 class="text-[34px] leading-[1.15] font-semibold tracking-[-0.03em] text-paper sm:text-[42px]">{title}</h1>
+        <button
+          class="mt-1.5 hidden flex-none cursor-pointer rounded-[10px] border border-line-2 px-3.5 py-1.5 text-sm font-medium text-paper transition-colors duration-200 hover:border-gilt md:block print:hidden"
+          type="button"
+          data-print
+        >
+          Save as PDF
+        </button>
+      </div>
+      <div class="mt-5 text-lg leading-[1.65] text-pretty text-paper [&_a]:text-gilt [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-4">
+        <slot name="intro" />
+      </div>
+      <p class="mt-4 text-sm leading-[1.65] text-pretty text-paper-3"><slot name="updated" /></p>
+
+      <details class:list={["mt-7 rounded-xl border border-line-2 px-4 py-3 lg:hidden print:hidden", numbered]}>
+        <summary class="cursor-pointer text-[15px] font-medium text-paper">On this page</summary>
+        <nav class="mt-3" aria-label="On this page"><Toc entries={entries} /></nav>
+      </details>
+
+      <slot />
+    </main>
+  </div>
 </Base>
 
+<script>
+  import { markReading } from "../scripts/reading";
+
+  markReading(document.querySelector("[data-reading] .toc"), ".policy section[id]");
+  document.querySelector("[data-print]")?.addEventListener("click", () => print());
+</script>
+
 <style is:global>
-  .policy {
-    position: relative;
-    z-index: 1;
-    padding-top: clamp(40px, 7vw, 90px);
-    padding-bottom: 40px;
-    max-width: 680px;
-  }
-  .policy-h1 {
-    font-size: clamp(48px, 8vw, 84px);
-    margin-bottom: 22px;
-  }
-  .policy-updated {
-    margin-top: 18px;
-    font-size: 14px;
-    color: var(--paper-3);
-  }
-  .policy-block {
-    margin-top: 40px;
-    padding-top: 28px;
-    border-top: 1px solid var(--line);
-  }
-  .policy-block h2 {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 28px;
-    line-height: 1.2;
-    margin-bottom: 14px;
-  }
-  .policy-block p,
-  .policy-block li {
-    color: var(--paper-2);
-    font-size: 17px;
-    max-width: 58ch;
-  }
-  .policy-block p + p,
-  .policy-block ul + p,
-  .policy-block ul {
-    margin-top: 12px;
-  }
-  .policy-block ul {
-    padding-left: 1.2em;
-    display: grid;
-    gap: 8px;
-  }
-  .policy-block strong {
-    color: var(--paper);
-  }
-  .policy .lede a,
-  .policy-block a {
-    color: var(--gilt);
-  }
-  .policy .lede a:hover,
-  .policy-block a:hover {
-    color: var(--gilt-2);
+  /* Only the document goes on paper, in the light theme's ink whichever theme
+     is on. Global because the menu and the footer are not this layout's. */
+  @media print {
+    @page {
+      margin: 16mm 18mm;
+    }
+    html:has(.policy) {
+      background: #fff;
+    }
+    body:has(.policy) > :not(.policy) {
+      display: none !important;
+    }
+    .policy {
+      --paper: #17150f;
+      --paper-2: #2c2922;
+      --paper-3: #6c675e;
+      --line: #d2cbbd;
+      --gilt: #8a6414;
+    }
   }
 </style>

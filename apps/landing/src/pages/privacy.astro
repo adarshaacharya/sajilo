@@ -1,14 +1,32 @@
 ---
+import PolicySection from "../components/PolicySection.astro";
 import { ASSISTANT_IS_OUT } from "../data/release";
 import Policy from "../layouts/Policy.astro";
+
+/** In the order they are read. An id is an address people have saved: a
+ * section can get a new title, but it keeps its id. */
+const sections = {
+  device: { id: "on-your-device", title: "On your device" },
+  assistant: { id: "assistant", title: "Sajilo Assistant" },
+  count: { id: "daily-count", title: "Anonymous daily count" },
+  computer: { id: "your-computer", title: "What kind of computer you use" },
+  errors: { id: "errors", title: "When something breaks" },
+  noSwitch: { id: "no-switch", title: "No switch in Settings" },
+  sources: { id: "public-sources", title: "Public sources" },
+  links: { id: "saved-links", title: "Saved links" },
+  notifications: { id: "notifications", title: "Notifications" },
+  website: { id: "this-website", title: "This website" },
+  contact: { id: "contact", title: "Contact" },
+};
 ---
 
 <Policy
   title="Privacy policy"
   description="Sajilo stores your data on your device. There is no account. It sends anonymous counts of features used and computer types, and reports of errors. Sajilo Assistant shares what you ask."
   path="/privacy"
+  sections={Object.values(sections)}
 >
-  <p class="lede" slot="intro">
+  <p slot="intro">
     Sajilo is a menu-bar app with no account. What you write stays on your computer, except the
     questions you ask <a href="#assistant">Sajilo Assistant</a>. This page is the whole policy.
   </p>
@@ -21,17 +39,15 @@ import Policy from "../layouts/Policy.astro";
     breaks, and no longer has a switch in Settings for what it sends. All of it is described below.
   </Fragment>
 
-  <section class="policy-block">
-    <h2>On your device</h2>
+  <PolicySection {...sections.device}>
     <p>
       Day plans, Keeper reminders and documents, photos you attach, watchlists, settings, and
-      backups you export live in a database on your computer. Sajilo does not upload them. There
-      is no sign-in and no cloud copy of that data.
+      backups you export live in a database on your computer. Sajilo does not upload them. There is
+      no sign-in and no cloud copy of that data.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block" id="assistant">
-    <h2>Sajilo Assistant</h2>
+  <PolicySection {...sections.assistant}>
     <p>
       Sajilo Assistant answers what you type or say. {
         ASSISTANT_IS_OUT
@@ -50,9 +66,12 @@ import Policy from "../layouts/Policy.astro";
       Before anything is sent, Sajilo looks at the question on your computer and leaves it out when
       it looks private: when it is about your notes, documents, saved numbers, plans, bills,
       contacts or your own shares, or has a long number, a password, an email address or a name it
-      knows. This is automatic and it can miss something, so please don’t put secrets in a question.
+      knows.
     </p>
-    <p>What is sent, once a day:</p>
+    <p>
+      This is automatic and it can miss something, so please don’t put secrets in a question.
+    </p>
+    <p class="font-medium text-paper">What is sent, once a day:</p>
     <ul>
       <li>the question, in the words you used</li>
       <li>
@@ -68,35 +87,48 @@ import Policy from "../layouts/Policy.astro";
     </ul>
     <p>
       We store the week it came in, not the day or the time, and not your name, IP address or
-      country. If your computer is offline, questions wait on it and are deleted after 7 days.
+      country.
+    </p>
+    <p>
+      If your computer is offline, questions wait on it and are deleted after 7 days.
     </p>
     <p>
       Text is kept for up to two years and recordings for up to one year, on Cloudflare’s servers.
-      Both are encrypted on the way there and while they are stored there. We can still read them:
-      people working on Sajilo read some of the questions and listen to some of the recordings, to
-      correct its mistakes. We don’t sell them or publish them. The models trained with them may be
-      published.
+      Both are encrypted on the way there and while they are stored there.
+    </p>
+    <p>
+      We can still read them: people working on Sajilo read some of the questions and listen to some
+      of the recordings, to correct its mistakes.
+    </p>
+    <p>
+      We don’t sell them or publish them. The models trained with them may be published.
     </p>
     <p>
       To stop, remove Sajilo Assistant’s downloads in Settings › System › Sajilo Assistant. Nothing
-      more is sent, and what was waiting is deleted. To have what you already sent deleted, write to
-      <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>. We can’t tell which questions are
-      yours without that random id, so put it in your message: press Copy my ID in Settings ›
-      System › Sajilo Assistant (in Sajilo 1.0.1 or newer). It stays there when you remove the
-      downloads. If you delete all of Sajilo’s data from your computer, the id is gone and we can’t
-      find your questions any more. Deleted questions are gone from Cloudflare’s own backups a week
-      later. A model that is already trained can’t
-      unlearn them, but they are left out of the next one.
+      more is sent, and what was waiting is deleted.
     </p>
-  </section>
-
-  <section class="policy-block">
-    <h2>Anonymous daily count</h2>
     <p>
-      To know how many people use the app, and which parts of it are worth improving, Sajilo
-      sends at most one count per UTC day.
+      To have what you already sent deleted, write to
+      <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>. We can’t tell which questions are
+      yours without that random id, so put it in your message: press Copy my ID in Settings › System
+      › Sajilo Assistant (in Sajilo 1.0.1 or newer). It stays there when you remove the downloads.
     </p>
-    <p>Each count includes:</p>
+    <p>
+      If you delete all of Sajilo’s data from your computer, the id is gone and we can’t find your
+      questions any more.
+    </p>
+    <p>
+      Deleted questions are gone from Cloudflare’s own backups a week later. A model that is already
+      trained can’t unlearn them, but they are left out of the next one.
+    </p>
+  </PolicySection>
+
+  <PolicySection {...sections.count}>
+    <p>
+      To know how many people use the app, and which parts of it are worth improving, Sajilo sends
+      at most one count per UTC day.
+    </p>
+    <p class="font-medium text-paper">Each count includes:</p>
     <ul>
       <li>the app version, and the previous version when you have just updated</li>
       <li>operating system and CPU architecture</li>
@@ -117,37 +149,41 @@ import Policy from "../layouts/Policy.astro";
       </li>
     </ul>
     <p>
-      Features are counted by name only, from a fixed list in the app’s source code. The count
-      never includes what you type or search for, which story you read, which station you play,
-      which rashi you picked, what you save, dates, places, amounts, or anything else you enter.
+      Features are counted by name only, from a fixed list in the app’s source code. The count never
+      includes what you type or search for, which story you read, which station you play, which
+      rashi you picked, what you save, dates, places, amounts, or anything else you enter.
     </p>
     <p>
       That id is a random number. It is not derived from your device, your name, your network or
-      anything else about you, and it is not shared with anyone. Restoring a
-      backup onto another computer generates a new id rather than reusing the one from the
-      computer the backup came from.
+      anything else about you, and it is not shared with anyone.
+    </p>
+    <p>
+      Restoring a backup onto another computer generates a new id rather than reusing the one from
+      the computer the backup came from.
     </p>
     <p>
       Alongside the id, the service records the day each count was for and the time it arrived, so
       it can tell an install still in use from one that stopped. The count is sent by Sajilo’s
-      hourly background refresh, not by anything you do, so that time says the app was running —
-      not when you opened a screen. Feature counts are totals since the last count, with no times
-      attached. There is at most one record per day.
+      hourly background refresh, not by anything you do, so that time says the app was running — not
+      when you opened a screen.
+    </p>
+    <p>
+      Feature counts are totals since the last count, with no times attached. There is at most one
+      record per day.
     </p>
     <p>
       Cloudflare derives an approximate country from the connection. The service does not store an
-      account, your name, an email address, an IP address, or anything identifying your device.
-      The count never includes what you search for, read, play or save.
+      account, your name, an email address, an IP address, or anything identifying your device. The
+      count never includes what you search for, read, play or save.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>What kind of computer you use</h2>
+  <PolicySection {...sections.computer}>
     <p>
-      From version 0.1.52, Sajilo also counts what kinds of computers people have, so that
-      anything it offers to download later is a size those computers can handle. It is sent once
-      for each version of the app, not every day:
+      From version 0.1.52, Sajilo also counts what kinds of computers people have, so that anything
+      it offers to download later is a size those computers can handle.
     </p>
+    <p class="font-medium text-paper">It is sent once for each version of the app, not every day:</p>
     <ul>
       <li>total memory (RAM), in whole GB</li>
       <li>free disk space as a range: under 5, 5 to 20, 20 to 50, or over 50 GB</li>
@@ -160,23 +196,29 @@ import Policy from "../layouts/Policy.astro";
     <p>
       This is a separate message. It does not carry the random id from the daily count, and it is
       kept in a separate table that has no id at all: only the month, the details above, and how
-      many computers matched them. The day, the time, your country and your IP address are not
-      stored with it. Anything Sajilo can’t read is left out.
+      many computers matched them.
+    </p>
+    <p>
+      The day, the time, your country and your IP address are not stored with it. Anything Sajilo
+      can’t read is left out.
     </p>
     <p>
       Sajilo never collects your computer’s name, your user name, a serial number, a hardware or
       disk ID, or a MAC address.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>When something breaks</h2>
+  <PolicySection {...sections.errors}>
     <p>
-      From version 0.1.52, when something in Sajilo fails, it sends a report of the error by
-      itself, so that it can be fixed. That covers a crash, a freeze that Sajilo had to be closed
-      from, a screen that doesn’t open, a link or an update that fails, a source Sajilo can no
-      longer read, and other faults in the app’s code. Each report has:
+      From version 0.1.52, when something in Sajilo fails, it sends a report of the error by itself,
+      so that it can be fixed.
     </p>
+    <p>
+      That covers a crash, a freeze that Sajilo had to be closed from, a screen that doesn’t open, a
+      link or an update that fails, a source Sajilo can no longer read, and other faults in the
+      app’s code.
+    </p>
+    <p class="font-medium text-paper">Each report has:</p>
     <ul>
       <li>the error message, and where in Sajilo’s code it happened</li>
       <li>the app version</li>
@@ -189,83 +231,95 @@ import Policy from "../layouts/Policy.astro";
       </li>
     </ul>
     <p>
-      Before it is sent, Sajilo removes from the error anything that looks like a web address
-      other than its own, an email address, a folder or file of yours, quoted text, a number of
-      eight digits or more, and anything not in English letters. This is done automatically and
-      is made to remove too much rather than too little, but an error message is written by many
-      programs and we can’t promise it catches everything. Your notes, plans, documents and
-      account numbers are never added to a report.
+      Before it is sent, Sajilo removes from the error anything that looks like a web address other
+      than its own, an email address, a folder or file of yours, quoted text, a number of eight
+      digits or more, and anything not in English letters.
+    </p>
+    <p>
+      This is done automatically and is made to remove too much rather than too little, but an error
+      message is written by many programs and we can’t promise it catches everything.
+    </p>
+    <p>
+      Your notes, plans, documents and account numbers are never added to a report.
     </p>
     <p>
       A report does not carry the random id from the daily count, and your country and IP address
-      are not stored with it. The same error is sent at most once a day, and at most ten
-      different errors a day. If you are offline, it waits on your computer and is sent later.
-      Reports are stored by day, and those older than 90 days are deleted.
+      are not stored with it.
     </p>
-  </section>
+    <p>
+      The same error is sent at most once a day, and at most ten different errors a day. If you are
+      offline, it waits on your computer and is sent later. Reports are stored by day, and those
+      older than 90 days are deleted.
+    </p>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>No switch in Settings</h2>
+  <PolicySection {...sections.noSwitch}>
     <p>
       Up to version 0.1.51, “Help improve Sajilo” in Settings › System › Privacy turned the daily
       count off. From 0.1.52 there is no such switch, and the count, the computer details and the
-      error reports are always sent. If you had switched it off before updating, that still holds:
-      Sajilo sends none of the three from your computer. Sajilo Assistant is separate: what it
-      shares is part of what you agree to when you download it.
+      error reports are always sent.
     </p>
-  </section>
+    <p>
+      If you had switched it off before updating, that still holds: Sajilo sends none of the three
+      from your computer.
+    </p>
+    <p>
+      Sajilo Assistant is separate: what it shares is part of what you agree to when you download
+      it.
+    </p>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>Public sources</h2>
+  <PolicySection {...sections.sources}>
     <p>
       News, weather, markets, forex, rashifal, radio and similar screens fetch public pages and
       keyless APIs. Weather uses the city you picked, not GPS. Those requests go to the publisher,
       not to Sajilo. Failed or stale fetches stay on the device and are labelled as such.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>Saved links</h2>
+  <PolicySection {...sections.links}>
     <p>
       Links you save stay on your computer, with your notes. Sajilo never contacts a site because
       you saved a link to it: the title, pictures and icon of the page are not fetched. A site is
       only opened, in your browser, when you click its link.
     </p>
     <p>
-      Sajilo reads your clipboard only when you choose Save copied link, unless you switch on
-      “When I copy a link, ask to save it”, on macOS and Windows. It is off by default. While it
-      is on, Sajilo checks what you copy to see whether it is a link. On macOS 15.4 and later the
-      system first tells Sajilo whether the text looks like a link, and only then is it read; on
-      older macOS and on Windows the text is read, checked and, if it is not a link, dropped.
-      Anything a password manager marks as secret is not looked at. Nothing you copy is saved
-      unless you press Save, and it is never sent anywhere.
+      Sajilo reads your clipboard only when you choose Save copied link, unless you switch on “When
+      I copy a link, ask to save it”, on macOS and Windows. It is off by default.
     </p>
-  </section>
+    <p>
+      While it is on, Sajilo checks what you copy to see whether it is a link. On macOS 15.4 and
+      later the system first tells Sajilo whether the text looks like a link, and only then is it
+      read; on older macOS and on Windows the text is read, checked and, if it is not a link,
+      dropped.
+    </p>
+    <p>
+      Anything a password manager marks as secret is not looked at. Nothing you copy is saved unless
+      you press Save, and it is never sent anywhere.
+    </p>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>Notifications</h2>
+  <PolicySection {...sections.notifications}>
     <p>
       Festival, holiday, IPO and Keeper reminders use the operating system’s notification
-      permission. Sajilo asks for it when you turn those reminders on. The text of a reminder is
-      not sent to Sajilo.
+      permission. Sajilo asks for it when you turn those reminders on. The text of a reminder is not
+      sent to Sajilo.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>This website</h2>
+  <PolicySection {...sections.website}>
     <p>
       Download links on sajilo.fyi go through a counted redirect, then to GitHub. The count is a
-      total per hour, platform, approximate country, and referring site. There is no row per
-      person: no address, user agent, or identifier.
+      total per hour, platform, approximate country, and referring site. There is no row per person:
+      no address, user agent, or identifier.
     </p>
-  </section>
+  </PolicySection>
 
-  <section class="policy-block">
-    <h2>Contact</h2>
+  <PolicySection {...sections.contact}>
     <p>
-      Questions about this policy: <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>.
-      The app is open source at
+      Questions about this policy: <a href="mailto:contact@sajilo.fyi">contact@sajilo.fyi</a>. The
+      app is open source at
       <a href="https://github.com/adarshaacharya/sajilo" target="_blank" rel="noopener">GitHub</a>.
     </p>
-  </section>
+  </PolicySection>
 </Policy>

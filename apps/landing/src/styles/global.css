@@ -33,6 +33,7 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-ink-4: var(--ink-4);
+  --color-sheet: var(--sheet);
   --color-line: var(--line);
   --color-line-2: var(--line-2);
   --color-paper: var(--paper);
@@ -76,6 +77,8 @@
   --ink-2: #0e0e10;
   --ink-3: #131316;
   --ink-4: #1a1a1e;
+  /* The page of a document, such as the privacy policy. */
+  --sheet: #0e0e10;
   --line: #1f1f24;
   --line-2: #2b2b31;
 
@@ -156,6 +159,7 @@
   --ink-2: #f0ece4;
   --ink-3: #e8e3d9;
   --ink-4: #ddd7cb;
+  --sheet: #fffdf8;
   --line: #e3ddd1;
   --line-2: #d2cbbd;
   --paper: #17150f;
@@ -211,6 +215,7 @@
     --ink-2: #f0ece4;
     --ink-3: #e8e3d9;
     --ink-4: #ddd7cb;
+    --sheet: #fffdf8;
     --line: #e3ddd1;
     --line-2: #d2cbbd;
     --paper: #17150f;
