@@ -1,62 +1,29 @@
 ---
 import Base from "../layouts/Base.astro";
-import PlatformCards from "../components/PlatformCards.astro";
-import SendLink from "../components/SendLink.astro";
+import YourScreen from "../components/YourScreen.astro";
+import { latestVersion } from "../lib/releases";
+
+const version = latestVersion();
+const link = "text-paper underline decoration-paper-4 underline-offset-4 transition-colors hover:decoration-gilt";
+const guides = [
+  { href: "/docs/install-macos", name: "Mac" },
+  { href: "/docs/install-windows", name: "Windows" },
+  { href: "/docs/install-linux", name: "Linux" },
+];
 ---
 
 <Base
   title="Download Sajilo"
-  description="Download Sajilo for macOS, Windows or Linux: every installer on one page, with the steps to get past the first-run warning."
+  description="Download Sajilo for Mac, Windows or Linux. Free, with no account."
   path="/download"
+  hills={false}
 >
-  <main class="wrap download" id="main">
-    <p class="download-kicker" lang="ne">डाउनलोड</p>
-    <h1 class="download-title">Download Sajilo</h1>
-    <p class="download-lede">
-      Free, with no account. <span data-at-computer>Pick your system: yours is marked, and every other download is right
-      beside it.</span><span data-on-phone>Sajilo runs on Mac, Windows and Linux, so open this page on your computer to get it.</span> Beta builds aren't code-signed yet, so your system shows a warning the first time you
-      open Sajilo; each card says what to click.
-    </p>
-
-    <SendLink class="mb-9" />
-    <PlatformCards level="h2" />
-
-    <p class="download-more">
-      Older versions and what changed in each are on the <a href="/releases">releases page</a>.
-    </p>
+  <main id="main">
+    <YourScreen />
+    <div class="wrap flex flex-wrap justify-between gap-x-12 gap-y-3 pt-8 pb-16 text-[15px] text-paper-3">
+      <p><span data-at-computer>That’s the real app, so try it.</span> The dates and prices in the app are samples.</p>
+      <p class="flex flex-wrap gap-x-4">Install guides: {guides.map((guide) => <a class={link} href={guide.href}>{guide.name}</a>)}</p>
+      <p>{version && <>Version {version.replace(/^v/, "")}. </>}<a class={link} href="/releases">Older versions</a></p>
+    </div>
   </main>
 </Base>
-
-<style>
-  .download {
-    position: relative;
-    z-index: 1;
-    padding-block: clamp(40px, 7vw, 90px);
-  }
-  .download-kicker {
-    font-family: var(--display);
-    font-size: 20px;
-    color: var(--gilt);
-  }
-  .download-title {
-    margin-top: 6px;
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(36px, 5vw, 56px);
-    line-height: 1.05;
-  }
-  .download-lede {
-    max-width: 62ch;
-    margin: 16px 0 36px;
-    color: var(--paper-2);
-    font-size: 17px;
-  }
-  .download-more {
-    margin-top: 28px;
-    color: var(--paper-2);
-    font-size: 15px;
-  }
-  .download-more a {
-    color: var(--gilt);
-  }
-</style>

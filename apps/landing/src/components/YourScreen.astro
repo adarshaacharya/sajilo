@@ -1,0 +1,273 @@
+---
+/**
+ * The download page's first screen, which is the visitor's own: their system's
+ * bar, with Sajilo open from it where they will find it once it is installed.
+ * The choice of system changes the bar, the file and the steps together. The
+ * app is the real one (the showcase build, answering from the recording) and
+ * can be used; the date or the flag in the bar opens and closes it, as there.
+ *
+ * What a first open warns about is one line here. The steps past it come from
+ * InstallDialog, the moment a download starts.
+ */
+import { recordedAt, today } from "../data/showcase";
+import { COPY_ICON, DONE_ICON } from "../lib/code-blocks.mjs";
+import { ne } from "../lib/format";
+import { type Point } from "../lib/ridges";
+import Mountains from "./Mountains.astro";
+import NepalFlag from "./NepalFlag.astro";
+import SendLink from "./SendLink.astro";
+
+const LINUX_INSTALL = "curl -fsSL https://sajilo.fyi/install/linux | sh";
+/** On the near hill, clear of the words and of the app. */
+const STUPA_MIDDLE: Point = [872, 742];
+
+const systems = [
+  { id: "macos", name: "Mac" },
+  { id: "windows", name: "Windows" },
+  { id: "linux", name: "Linux" },
+];
+const packages = [
+  { id: "linux-deb", name: ".deb" },
+  { id: "linux-rpm", name: ".rpm" },
+  { id: "linux-appimage", name: "AppImage" },
+];
+
+// As the app writes it in the bar, for the day that it was recorded on.
+const date = `${today.nepaliMonthName} ${ne(today.nepali.day)}, ${ne(today.nepali.year)}`;
+const recorded = new Date(recordedAt);
+const clock = (options: Intl.DateTimeFormatOptions, locale = "en-GB") =>
+  recorded.toLocaleString(locale, { timeZone: "Asia/Kathmandu", ...options }).replace(",", "");
+const day = clock({ weekday: "short", day: "numeric", month: "short" });
+const time = clock({ hour: "2-digit", minute: "2-digit", hour12: false });
+
+const big = "h-[62px]! rounded-[16px]! px-7! text-[18px]! [&_svg]:size-5!";
+const link = "text-paper underline decoration-paper-4 underline-offset-4 transition-colors hover:decoration-gilt";
+/** What only one system's visitors see. Written out whole, so that Tailwind finds them. */
+const only: Record<string, string> = {
+  macos: "hidden group-has-[#os-macos:checked]/screen:block",
+  windows: "hidden group-has-[#os-windows:checked]/screen:block",
+  linux: "hidden group-has-[#os-linux:checked]/screen:block",
+};
+const glyph = "size-[17px] fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round]";
+---
+
+<section
+  class="group/screen relative isolate mx-[clamp(10px,1.2vw,20px)] flex min-h-[640px] flex-col overflow-hidden rounded-[26px] [background:var(--mt-sky)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-(--desk-edge) min-[941px]:h-[calc(100svh-80px)] min-[941px]:max-h-[1180px]"
+  id="your-screen"
+  aria-labelledby="download-title"
+>
+  <div class="absolute inset-0 -z-10" aria-hidden="true">
+    <Mountains id="screen-wall" stupa={STUPA_MIDDLE} />
+    <!-- The words stand in the evening's (or the morning's) haze. -->
+    <div class="absolute inset-0 bg-linear-to-b from-ink/80 to-transparent to-60% min-[941px]:bg-linear-to-r min-[941px]:from-ink/85 min-[941px]:to-65%"></div>
+  </div>
+
+  <div class="pointer-events-none relative z-10 flex flex-1 flex-col items-start justify-center *:pointer-events-auto px-[max(20px,min(4vw,48px),50%-600px)] pt-12 pb-10 min-[941px]:py-16">
+    <h1 class="text-[clamp(44px,5.6vw,104px)] leading-none font-semibold tracking-[-0.045em]" id="download-title">Download Sajilo</h1>
+    <p class="mt-5 text-[clamp(17px,1.3vw,21px)] text-paper-2">Free, with no account.<span data-on-phone> It runs on Mac, Windows and Linux, so open this page on your computer.</span></p>
+
+    <SendLink class="mt-8 h-[56px]! w-fit text-[17px]!" />
+
+    <fieldset class="m-0 mt-9 flex w-fit min-w-0 rounded-[14px] border-0 bg-ink/70 p-1 inset-ring inset-ring-line-2" data-at-computer>
+      <legend class="sr-only">Your computer</legend>
+      {systems.map((system) => (
+        <label class="cursor-pointer rounded-[10px] px-5 py-2 text-[15px] font-medium text-paper-2 transition-colors hover:text-paper has-checked:bg-paper has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gilt">
+          <input class="sr-only" type="radio" name="os" id={`os-${system.id}`} value={system.id} checked={system.id === "macos"} autocomplete="off" />
+          {system.name}
+        </label>
+      ))}
+    </fieldset>
+    <script is:inline>
+      // Before first paint, so the page opens on the visitor's own system, or
+      // on the one that a link names (/download#windows).
+      (() => {
+        const agent = navigator.userAgent;
+        const named = document.getElementById(`os-${location.hash.slice(1)}`);
+        const own = /Windows/.test(agent) ? "windows" : /Linux/.test(agent) && !/Android/.test(agent) ? "linux" : "macos";
+        (named ?? document.getElementById(`os-${own}`)).checked = true;
+      })();
+    </script>
+
+    <div class="mt-6 min-h-[176px] max-w-full text-[15px] leading-relaxed text-paper-2" data-at-computer>
+      <div class={only.macos}>
+        <a class:list={["btn btn--accent", big]} href="/dl/macos-arm64" data-mac-file>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
+          <span>Download for Mac</span>
+        </a>
+        <p class="mt-4">
+          <span data-mac-chip>For Macs with an Apple chip (M1 or newer).</span>
+          <a class={link} href="/dl/macos-x64" data-mac-other>Get the Intel one</a>
+        </p>
+        <p>Your Mac will block it the first time. You’ll see how to allow it.</p>
+      </div>
+      <div class={only.windows}>
+        <a class:list={["btn btn--accent", big]} href="/dl/windows">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
+          <span>Download for Windows</span>
+        </a>
+        <p class="mt-4">Windows 10 or 11, 64-bit.</p>
+        <p>Windows will warn you the first time. You’ll see what to click.</p>
+      </div>
+      <div class={only.linux}>
+        <div class="flex h-[60px] w-[560px] max-w-full items-center gap-3 rounded-[16px] bg-ink/80 pr-[7px] pl-5 inset-ring inset-ring-line-2">
+          <code class="min-w-0 flex-1 overflow-x-auto font-mono text-[14px] whitespace-nowrap text-paper [scrollbar-width:none]">{LINUX_INSTALL}</code>
+          <button class="btn btn--accent group/copy" type="button" data-copy-command={LINUX_INSTALL}>
+            <svg class="fill-none stroke-current stroke-[1.5] group-data-copied/copy:hidden" viewBox="0 0 16 16" aria-hidden="true">{COPY_ICON.map((d: string) => <path {d} />)}</svg>
+            <svg class="hidden fill-none stroke-current stroke-[1.5] group-data-copied/copy:block" viewBox="0 0 16 16" aria-hidden="true">{DONE_ICON.map((d: string) => <path {d} />)}</svg>
+            <span class="min-w-[52px] text-left" aria-live="polite">Copy</span>
+          </button>
+        </div>
+        <p class="mt-4">Paste it in your terminal. For any 64-bit Linux as new as Ubuntu 22.04.</p>
+        <p class="flex flex-wrap gap-x-4">Or get a file: {packages.map((file) => <a class={link} href={`/dl/${file.id}`}>{file.name}</a>)}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- On a narrow screen the app has the room under the words. -->
+  <div class="relative h-[640px] min-[941px]:absolute min-[941px]:inset-0 min-[941px]:h-auto" id="screen-desk">
+    <div
+      class="absolute inset-x-0 top-0 flex h-9 items-center justify-end gap-4 bg-(--desk-bar) px-4 text-[13px] whitespace-nowrap text-(--desk-bar-text) group-has-[#os-windows:checked]/screen:top-auto group-has-[#os-windows:checked]/screen:bottom-0 group-has-[#os-windows:checked]/screen:h-12 group-has-[#os-linux:checked]/screen:bg-black group-has-[#os-linux:checked]/screen:text-white"
+    >
+      <span class:list={["absolute left-4 max-[940px]:hidden!", only.macos]} aria-hidden="true">
+        <span class="flex gap-[18px]"><b class="font-semibold">Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></span>
+      </span>
+      <span class:list={["absolute left-4 max-[940px]:hidden!", only.linux]} aria-hidden="true">
+        <span class="flex items-center gap-1.5"><i class="h-2 w-7 rounded-full bg-white"></i><i class="size-2 rounded-full bg-white/40"></i></span>
+      </span>
+      <span class:list={["absolute left-1/2 -translate-x-1/2 font-medium max-[560px]:hidden!", only.linux]} aria-hidden="true">{day} <span data-clock>{time}</span></span>
+      <span class:list={["absolute left-1/2 -translate-x-1/2 max-[560px]:hidden!", only.windows]} aria-hidden="true">
+        <span class="flex items-center gap-4">
+          <svg class="size-[22px] fill-[#4aa3e8]" viewBox="0 0 22 22"><path d="M1 1h9.5v9.5H1zM11.5 1H21v9.5h-9.5zM1 11.5h9.5V21H1zM11.5 11.5H21V21h-9.5z"></path></svg>
+          <svg class="size-[19px] fill-none stroke-current stroke-2" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="6"></circle><path d="m13 13 5 5"></path></svg>
+          <svg class="size-[23px]" viewBox="0 0 24 24"><path fill="#e0a93a" d="M2 5h7l2 2.500h11V20H2z"></path><path fill="#f6cf6b" d="M2 10h20v10H2z"></path></svg>
+        </span>
+      </span>
+
+      <svg class:list={[glyph, only.windows]} viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"></path></svg>
+      <button
+        class="flex h-7 items-center gap-1.5 rounded-[7px] px-2 transition-colors hover:bg-white/15 aria-expanded:bg-white/15"
+        id="screen-icon"
+        type="button"
+        aria-label="Sajilo"
+        aria-expanded="true"
+        aria-controls="screen-app"
+      >
+        <span class="h-[19px]"><NepalFlag /></span>
+        <span class="font-deva text-[13px] font-semibold group-has-[#os-windows:checked]/screen:hidden" lang="ne">{date}</span>
+      </button>
+      <svg class={glyph} viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 6.200a9.500 9.500 0 0 1 13 0M4 9a6 6 0 0 1 8 0M6.500 11.600a2.300 2.300 0 0 1 3 0"></path></svg>
+      <svg class={glyph} viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 5h9A1.500 1.500 0 0 1 13 6.500v3a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 1 9.500v-3A1.500 1.500 0 0 1 2.500 5ZM15 7.200v1.600M3.500 7.500v1h5v-1Z"></path></svg>
+      <span class="tabular-nums group-has-[#os-linux:checked]/screen:hidden group-has-[#os-windows:checked]/screen:hidden" aria-hidden="true">{day} <span data-clock>{time}</span></span>
+      <span class:list={["text-right text-[12px] leading-tight tabular-nums", only.windows]} aria-hidden="true"><span data-clock>{time}</span><br />{clock({ dateStyle: "short" }, "en-GB")}</span>
+    </div>
+
+    <div class="absolute top-0 left-0 h-[560px] w-[380px] origin-top-left" id="screen-place">
+      <div class="h-full aria-hidden:pointer-events-none aria-hidden:opacity-0" id="screen-app">
+        <iframe
+          class="block h-full w-full rounded-[16px] [:root[data-phone]_&]:pointer-events-none border-0 bg-(--desk-app) shadow-[0_0_0_1px_var(--desk-edge),0_32px_64px_-20px_rgb(0_0_0/0.6)]"
+          title="Sajilo, open on its Today screen, to try"
+          data-src="/assets/app/index.html?route=%2F"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { detectPlatform } from "../scripts/platform";
+
+  const desk = document.getElementById("screen-desk")!;
+  const icon = document.getElementById("screen-icon")!;
+  const place = document.getElementById("screen-place")!;
+  const app = document.getElementById("screen-app")!;
+  const frame = app.querySelector("iframe")!;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const APP = { width: 380, height: 560 };
+  /** Between the app and the bar, and its least distance to the other edges. */
+  const GAP = 10;
+  const EDGE = 16;
+
+  const system = () => document.querySelector<HTMLInputElement>('input[name="os"]:checked')?.value ?? "macos";
+
+  /** Hangs the app from the icon: under a bar at the top, over Windows' one. */
+  const draw = () => {
+    const bar = icon.parentElement!;
+    const room = { width: desk.clientWidth, height: desk.clientHeight - bar.offsetHeight };
+    const scale = Math.min((room.width - 2 * EDGE) / APP.width, (room.height - GAP - 2 * EDGE) / APP.height, 1.4);
+    const width = APP.width * scale;
+    const centre = icon.offsetLeft + icon.offsetWidth / 2;
+    const left = Math.max(EDGE, Math.min(centre - width / 2, room.width - width - EDGE));
+    const below = system() !== "windows";
+    const top = below ? bar.offsetHeight + GAP : room.height - GAP - APP.height * scale;
+    place.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
+    app.style.transformOrigin = `${(centre - left) / scale}px ${below ? 0 : 100}%`;
+  };
+
+  const show = (open: boolean) => {
+    const was = icon.getAttribute("aria-expanded") === "true";
+    icon.setAttribute("aria-expanded", String(open));
+    app.setAttribute("aria-hidden", String(!open));
+    app.inert = !open;
+    if (still || (!open && !was)) return;
+    const away = { opacity: 0, transform: "scale(0.9)" };
+    const here = { opacity: 1, transform: "none" };
+    app.getAnimations().forEach((running) => running.cancel());
+    app.animate(open ? [away, here] : [here, away], { duration: open ? 420 : 160, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  };
+
+  draw();
+  new ResizeObserver(draw).observe(desk);
+  document.fonts?.ready.then(draw);
+  icon.addEventListener("click", () => show(icon.getAttribute("aria-expanded") !== "true"));
+  document.querySelectorAll('input[name="os"]').forEach((choice) =>
+    choice.addEventListener("change", () => {
+      draw();
+      show(true);
+    }),
+  );
+  addEventListener("hashchange", () => {
+    document.querySelector<HTMLInputElement>(`#os-${CSS.escape(location.hash.slice(1))}`)?.click();
+  });
+
+  // The app wears the page's theme, now and when the nav's switch flips it.
+  const wear = (theme: string) => (frame.src = `${frame.dataset.src}&theme=${theme}`);
+  wear(
+    document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"),
+  );
+  addEventListener("sajilo:theme", (event) => wear((event as CustomEvent<string>).detail));
+
+  // The bar's clock is the visitor's own, as the app's is.
+  const tick = () => {
+    const now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+    document.querySelectorAll("[data-clock]").forEach((clock) => (clock.textContent = now));
+  };
+  tick();
+  setInterval(tick, 10_000);
+
+  // An Intel Mac, where the browser says so, gets its own file first.
+  if (detectPlatform().platform === "macos-x64") {
+    document.querySelector<HTMLAnchorElement>("[data-mac-file]")!.href = "/dl/macos-x64";
+    document.querySelector("[data-mac-chip]")!.textContent = "For Macs with an Intel processor.";
+    const other = document.querySelector<HTMLAnchorElement>("[data-mac-other]")!;
+    other.href = "/dl/macos-arm64";
+    other.textContent = "Get the Apple chip one";
+  }
+
+  document.querySelector<HTMLButtonElement>("[data-copy-command]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const label = button.querySelector("span")!;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyCommand!);
+    } catch {
+      // No clipboard here: the command is selected, ready for the keyboard.
+      getSelection()?.selectAllChildren(button.previousElementSibling!);
+      return;
+    }
+    button.dataset.copied = "";
+    label.textContent = "Copied";
+    setTimeout(() => {
+      delete button.dataset.copied;
+      label.textContent = "Copy";
+    }, 1600);
+  });
+</script>

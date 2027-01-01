@@ -47,11 +47,11 @@ Edge and Chrome say this about new apps until enough people have downloaded them
 
 ## Windows says “Windows protected your PC”
 
-That's SmartScreen. Sajilo's beta builds aren't code-signed yet, so Windows doesn't recognise the publisher. Click **More info**, then **Run anyway**, **only** for a file from sajilo.fyi or Sajilo's GitHub releases.
+That's SmartScreen. Sajilo isn't code-signed yet, so Windows doesn't recognise the publisher. Click **More info**, then **Run anyway**, **only** for a file from sajilo.fyi or Sajilo's GitHub releases.
 
 ## macOS says Sajilo can't be opened
 
-Beta builds aren't signed with an Apple certificate yet. Follow the steps in [Install on macOS](/docs/install-macos#allow-it-the-first-time). You'll need to do this again after each update.
+Sajilo isn't signed with an Apple certificate yet. Follow the steps in [Install on macOS](/docs/install-macos#allow-it-the-first-time). You'll need to do this again after each update.
 
 ## Reminders don't arrive
 
