@@ -3,11 +3,14 @@
   "name": "sajilo-questions",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-14",
-  // No database_id: the database doesn't exist yet, see the README.
+  // The app sends to the workers.dev address; no other one is needed.
+  "workers_dev": true,
+  "preview_urls": false,
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "sajilo-questions",
+      "database_id": "db3ce9e4-0f35-41d3-8b2f-8922ba2a5a08",
       "migrations_dir": "migrations"
     }
   ],
