@@ -6,19 +6,19 @@
       "en": {
         "q": "The sun and the moon on Nepal's flag symbolise what?",
         "options": [
-          "The day and the night",
-          "Nepal lasting as long as the sun and moon exist",
-          "The two biggest cities, Kathmandu and Pokhara",
-          "The king and the queen"
+          "Hinduism and Buddhism side by side",
+          "Nepal lasting as long as they do",
+          "The mountains and the plains",
+          "Day and night in balance"
         ]
       },
       "ne": {
         "q": "नेपालको झण्डामा रहेका सूर्य र चन्द्रमाले के जनाउँछन्?",
         "options": [
-          "दिन र रात",
-          "सूर्य र चन्द्रमा रहेसम्म नेपाल रहिरहनेछ भन्ने शुभसङ्केत",
-          "काठमाडौँ र पोखरा शहर",
-          "राजा र रानी"
+          "हिन्दू र बौद्ध धर्मको सहअस्तित्व",
+          "ती रहेसम्म नेपाल रहिरहोस् भन्ने कामना",
+          "हिमाल र तराईको एकता",
+          "दिन र रातको सन्तुलन"
         ]
       },
       "answer": 1
@@ -30,18 +30,18 @@
         "q": "Legend says the goddess Taleju used to visit the Malla kings to play what?",
         "options": [
           "Chess",
-          "Cards and dice",
-          "Hide and seek",
-          "Carrom"
+          "Dice",
+          "Bagh-Chal",
+          "Cowrie shells"
         ]
       },
       "ne": {
         "q": "किम्बदन्ती अनुसार देवी तलेजु मल्ल राजाहरूसँग के खेल्न राजदरबार आउनुहुन्थ्यो?",
         "options": [
-          "चिस",
-          "तास र पासा",
-          "लुकामारी",
-          "क्यारम"
+          "बुद्धिचाल",
+          "पासा",
+          "बाघचाल",
+          "कौडा"
         ]
       },
       "answer": 1
@@ -54,8 +54,8 @@
         "options": [
           "The Treaty of Sugauli",
           "The Treaty of Titalia",
-          "The Kathmandu Treaty",
-          "The Gorkha Treaty"
+          "The Treaty of Thapathali",
+          "The Treaty of Betrawati"
         ]
       },
       "ne": {
@@ -63,8 +63,8 @@
         "options": [
           "सुगौली सन्धि",
           "टिटालिया सन्धि",
-          "काठमाडौँ सन्धि",
-          "गोरखा सन्धि"
+          "थापाथली सन्धि",
+          "बेत्रावती सन्धि"
         ]
       },
       "answer": 0
@@ -75,19 +75,19 @@
       "en": {
         "q": "At which fort did Balbhadra Kunwar's tiny garrison, fighting alongside women and children, hold off the British in 1814?",
         "options": [
-          "Bhaktapur fort",
-          "Nalapani (Khalanga) fort",
-          "Kirtipur fort",
-          "Mala fort"
+          "Jitgadhi",
+          "Nalapani (Khalanga)",
+          "Makwanpurgadhi",
+          "Malaun"
         ]
       },
       "ne": {
-        "q": "सन् १८१४ मा बलभद्र कुँवरको सानो फौजले महिला बालबालिकासहित अङ्ग्रेज सेनालाई कुन डाँडामा वीरतापूर्वक रोक्यो?",
+        "q": "सन् १८१४ मा बलभद्र कुँवरको सानो फौजले महिला र बालबालिकासहित अङ्ग्रेज सेनालाई कुन किल्लाबाट रोकेको थियो?",
         "options": [
-          "भक्तपुर किल्ला",
-          "नालापानी (खलंगा) किल्ला",
-          "कीर्तिपुर किल्ला",
-          "माला किल्ला"
+          "जितगढी",
+          "नालापानी (खलंगा)",
+          "मकवानपुरगढी",
+          "मलाउँ"
         ]
       },
       "answer": 1
@@ -98,18 +98,18 @@
       "en": {
         "q": "What is Nepal's officially declared national sport?",
         "options": [
-          "Football",
-          "Cricket",
+          "Dandi Biyo",
           "Kabaddi",
+          "Football",
           "Volleyball"
         ]
       },
       "ne": {
         "q": "आधिकारिक रूपमा घोषित नेपालको राष्ट्रिय खेल कुन हो?",
         "options": [
-          "फुटबल",
-          "क्रिकेट",
+          "डण्डीबियो",
           "कबड्डी",
+          "फुटबल",
           "भलिबल"
         ]
       },
@@ -119,21 +119,21 @@
       "id": "elephant-polo-born",
       "category": "nepal",
       "en": {
-        "q": "Which unusual sport was invented in Nepal in 1982?",
+        "q": "Where was the first international elephant polo tournament played, in 1982?",
         "options": [
-          "Elephant polo",
-          "Yak polo",
-          "Camel polo",
-          "Goat polo"
+          "Meghauli, Chitwan",
+          "Thakurdwara, Bardiya",
+          "Koshi Tappu, Sunsari",
+          "Tikapur, Kailali"
         ]
       },
       "ne": {
-        "q": "सन् १९८२ मा नेपालमा आरम्भ भएको विश्वप्रसिद्ध अनौठो खेल कुन हो?",
+        "q": "सन् १९८२ मा पहिलो अन्तर्राष्ट्रिय हात्ती पोलो प्रतियोगिता कहाँ भएको थियो?",
         "options": [
-          "हात्ती पोलो",
-          "याक पोलो",
-          "ऊँट पोलो",
-          "बाख्रा पोलो"
+          "मेघौली, चितवन",
+          "ठाकुरद्वारा, बर्दिया",
+          "कोशी टप्पु, सुनसरी",
+          "टीकापुर, कैलाली"
         ]
       },
       "answer": 0
@@ -144,10 +144,10 @@
       "en": {
         "q": "Which bird is found in the wild only in Nepal?",
         "options": [
-          "The spiny babbler (kande bhyakur)",
-          "The danphe",
-          "The house sparrow",
-          "The cuckoo"
+          "Spiny babbler (kande bhyakur)",
+          "Himalayan monal (danphe)",
+          "Satyr tragopan (munal)",
+          "Bengal florican (khar majur)"
         ]
       },
       "ne": {
@@ -155,8 +155,8 @@
         "options": [
           "काँडे भ्याकुर",
           "डाँफे",
-          "भंगेरा",
-          "कोइली"
+          "मुनाल",
+          "खर मजुर"
         ]
       },
       "answer": 0
@@ -165,21 +165,21 @@
       "id": "first-tiger-doubling",
       "category": "nepal",
       "en": {
-        "q": "Nepal made conservation history as the first country ever to what?",
+        "q": "Nepal was the first country to double its wild population of which animal under a 2010 global pledge?",
         "options": [
-          "Tripled its forest area",
-          "Double its wild tiger population",
-          "Ban all trophy hunting",
-          "Close Everest for wildlife"
+          "One-horned rhino",
+          "Tiger",
+          "Snow leopard",
+          "Asian elephant"
         ]
       },
       "ne": {
-        "q": "नेपालले विश्वकै पहिलो देश भएर संरक्षण इतिहास कसरी रच्यो?",
+        "q": "सन् २०१० को विश्वव्यापी प्रतिबद्धताअनुसार नेपालले सबैभन्दा पहिले कुन जंगली जनावरको सङ्ख्या दोब्बर बनायो?",
         "options": [
-          "वन क्षेत्र तीन गुणा बढाएर",
-          "जंगली बाघको सङ्ख्या दोब्बर बनाएर",
-          "सबै शिकार निषेध गरेर",
-          "वन्यजन्तुका लागि सगरमाथा बन्द गरेर"
+          "एकसिङ्गे गैंडा",
+          "बाघ",
+          "हिउँ चितुवा",
+          "एसियाली हात्ती"
         ]
       },
       "answer": 1
@@ -190,19 +190,19 @@
       "en": {
         "q": "Nepal's legendary 'mad honey' gets its mind-buzzing power from what?",
         "options": [
-          "Himalayan mushrooms",
-          "Yak milk",
-          "Rhododendron nectar gathered by giant Himalayan bees",
-          "High-altitude herbs"
+          "Wild cannabis flowers",
+          "Datura flowers",
+          "Rhododendron nectar",
+          "Poppy nectar"
         ]
       },
       "ne": {
-        "q": "नेपालको प्रसिद्ध 'पागल मह' को नशाजस्तो प्रभाव कहाँबाट आउँछ?",
+        "q": "नेपालको प्रसिद्ध 'पागल मह' ले केका कारण नशा लगाउँछ?",
         "options": [
-          "हिमाली भोटे च्याउबाट",
-          "याकको दूधबाट",
-          "विशाल हिमाली भँवराले भेलेको लालीगुराँसको रसबाट",
-          "उचाइका जडीबुटीबाट"
+          "जंगली गाँजाको फूल",
+          "धतुरोको फूल",
+          "लालीगुराँसको रस",
+          "अफिमको फूलको रस"
         ]
       },
       "answer": 2
@@ -211,21 +211,21 @@
       "id": "honey-hunters",
       "category": "nepal",
       "en": {
-        "q": "Nepal's cliff-hanging honey hunters harvest the hives of what?",
+        "q": "What sets apart the cliff bees whose honey Nepal's honey hunters climb for?",
         "options": [
-          "The world's smallest honeybees",
-          "Stingless forest bees",
-          "Night-flying bees",
-          "The world's largest honeybees"
+          "They are the only honeybees that cannot sting",
+          "They are the only honeybees active at night",
+          "They are the world's smallest honeybees",
+          "They are the world's largest honeybees"
         ]
       },
       "ne": {
-        "q": "नेपालका भीरमा झुण्डिने मह शिकारीहरू कस्ता भँवराको खार टिप्छन्?",
+        "q": "नेपालका मह शिकारीहरू भीरमा चढेर जुन मौरीको मह काढ्छन्, तिनको विशेषता के हो?",
         "options": [
-          "संसारका सबैभन्दा साना भँवराको",
-          "डस्न नसक्ने जंगली भँवराको",
-          "रातमा मात्र उड्ने भँवराको",
-          "संसारका सबैभन्दा ठूला हिमाली भँवराको"
+          "चिल्न नसक्ने एक मात्र मौरी हुन्",
+          "रातमा सक्रिय हुने एक मात्र मौरी हुन्",
+          "संसारकै सबैभन्दा साना मौरी हुन्",
+          "संसारकै सबैभन्दा ठूला मौरी हुन्"
         ]
       },
       "answer": 3
@@ -236,19 +236,19 @@
       "en": {
         "q": "Yarsagumba, one of the world's most expensive natural products, is actually a fungus that grows on what?",
         "options": [
-          "A mummified caterpillar buried in the soil",
-          "Pine tree roots",
-          "Himalayan moss",
-          "Wild bee hives"
+          "A caterpillar",
+          "A beetle",
+          "A pine root",
+          "A juniper root"
         ]
       },
       "ne": {
-        "q": "संसारका सबैभन्दा महँगा प्राकृतिक उत्पादनमा गनिने यार्सागुम्बा वास्तवमा केमा पलाउने च्याउ हो?",
+        "q": "संसारका सबैभन्दा महँगा प्राकृतिक उत्पादनमा गनिने यार्सागुम्बा वास्तवमा केमा उम्रने ढुसी हो?",
         "options": [
-          "माटोमुनि गाडिएको पुत्केकिरामा",
+          "झुसिलकीरामा",
+          "गोब्रे कीरामा",
           "सल्लोको जरामा",
-          "हिमाली शैवालमा",
-          "जंगली भँवराको खारमा"
+          "धुपीको जरामा"
         ]
       },
       "answer": 0
@@ -259,19 +259,19 @@
       "en": {
         "q": "Yartsa gunbu, the Tibetan name for yarsagumba, literally means what?",
         "options": [
-          "Mountain gold",
+          "Winter grass, summer worm",
           "Summer grass, winter worm",
-          "God's medicine",
-          "Jewel of the earth"
+          "Golden worm of the snow",
+          "Grass of the gods"
         ]
       },
       "ne": {
         "q": "यार्सागुम्बाको भोटे नाम 'यार्त्सा गुन्बु' को शाब्दिक अर्थ के हो?",
         "options": [
-          "हिमाली सुन",
+          "जाडोमा घाँस, गर्मीमा किरा",
           "गर्मीमा घाँस, जाडोमा किरा",
-          "देवताको औषधि",
-          "धर्तीको रत्न"
+          "हिउँको सुनौलो किरा",
+          "देवताको घाँस"
         ]
       },
       "answer": 1
@@ -280,21 +280,21 @@
       "id": "yeti-scalp",
       "category": "nepal",
       "en": {
-        "q": "Khumjung monastery keeps a famous relic claimed to be what?",
+        "q": "Khumjung monastery keeps a famous relic said to be which part of a yeti?",
         "options": [
-          "The Buddha's begging bowl",
-          "A Himalayan dragon tooth",
-          "A Yeti scalp",
-          "A snow leopard pelt"
+          "Its hand",
+          "Its foot",
+          "Its scalp",
+          "Its jawbone"
         ]
       },
       "ne": {
-        "q": "खुम्जुङ् गुम्बामा सुरक्षित प्रसिद्ध वस्तुलाई के भनेर दाबी गरिन्छ?",
+        "q": "खुम्जुङ गुम्बामा राखिएको प्रसिद्ध वस्तुलाई यतीको कुन अङ्ग भनिन्छ?",
         "options": [
-          "बुद्धको भिक्षापात्र",
-          "हिमाली ड्रयागनको दाँत",
-          "यतीको टाउकोको छाला",
-          "हिउँ चितुवाको छाला"
+          "हात",
+          "खुट्टा",
+          "टाउकोको छाला",
+          "बङ्गाराको हाड"
         ]
       },
       "answer": 2
@@ -303,21 +303,21 @@
       "id": "machhapuchhre-ban",
       "category": "nepal",
       "en": {
-        "q": "Why has no one officially summited Machhapuchhre, the sacred 'Fishtail' peak above Pokhara?",
+        "q": "Why has no one officially reached the top of Machhapuchhre, above Pokhara?",
         "options": [
-          "It is technically impossible to climb",
-          "It lies inside a military zone",
-          "Its summit collapsed in the 2015 earthquake",
-          "It is considered sacred, so climbing to its summit is banned"
+          "Too many climbers died on it in the 1950s",
+          "Its glaciers supply Pokhara's drinking water",
+          "Every team has failed on its final ridge",
+          "It is sacred, so climbing it is banned"
         ]
       },
       "ne": {
-        "q": "पोखरामाथि रहेको पवित्र 'माछापुच्छ्रे' को शिखरमा कसैले पनि आधिकारिक रूपमा पुग्न नसक्नुको मुख्य कारण के हो?",
+        "q": "पोखरामाथिको माछापुच्छ्रेको शिखरमा कोही पनि आधिकारिक रूपमा किन पुगेको छैन?",
         "options": [
-          "प्राविधिक रूपमा चढ्नै असम्भव भएकोले",
-          "यो सैनिक क्षेत्रभित्र परेकोले",
-          "सन् २०१५ को भुइँचालोले शिखर भत्काएकोले",
-          "यो पवित्र मानिने हुनाले शिखर चढ्न प्रतिबन्ध लगाइएको छ"
+          "सन् १९५० को दशकमा धेरै आरोहीको मृत्यु भयो",
+          "यसकै हिमनदीबाट पोखराको खानेपानी आउँछ",
+          "सबै टोली अन्तिम धारमा असफल भए",
+          "पवित्र मानिने भएकाले आरोहणमा रोक छ"
         ]
       },
       "answer": 3
@@ -329,18 +329,18 @@
         "q": "The latest official height of Everest, 8,848.86 m, was announced in 2020 jointly by whom?",
         "options": [
           "Nepal and India",
-          "Britain and India",
+          "Nepal and the USA",
           "Nepal and China",
-          "The USA and Nepal"
+          "China and India"
         ]
       },
       "ne": {
         "q": "सगरमाथाको हालको आधिकारिक उचाइ (८,८४८.८६ मिटर) सन् २०२० मा किनले संयुक्त रूपमा घोषणा गरे?",
         "options": [
           "नेपाल र भारतले",
-          "बेलायत र भारतले",
+          "नेपाल र अमेरिकाले",
           "नेपाल र चीनले",
-          "अमेरिका र नेपालले"
+          "चीन र भारतले"
         ]
       },
       "answer": 2
@@ -352,18 +352,18 @@
         "q": "Everest legend Ang Rita Sherpa, who climbed it ten times without bottled oxygen, is nicknamed what?",
         "options": [
           "The Snow Leopard",
-          "The Himalayan Tiger",
-          "The Iron Man of the Mountains",
-          "The Mountain Yak"
+          "Tiger of the Snows",
+          "The Everest Man",
+          "The Super Sherpa"
         ]
       },
       "ne": {
-        "q": "बिना अक्सिजनका बल १० पटक सगरमाथा चढ्ने एङ्ग रिता शेर्पाको प्रसिद्ध उपनाम के हो?",
+        "q": "अक्सिजनको सिलिन्डरबिना १० पटक सगरमाथा चढेका आङ रिता शेर्पाको प्रसिद्ध उपनाम के हो?",
         "options": [
           "हिउँ चितुवा",
-          "हिमाली बाघ",
-          "पहाडका फलामे",
-          "पहाडी याक"
+          "हिउँको बाघ",
+          "एभरेस्ट म्यान",
+          "सुपर शेर्पा"
         ]
       },
       "answer": 0
@@ -372,21 +372,21 @@
       "id": "junko-tabei",
       "category": "nepal",
       "en": {
-        "q": "The first woman ever to climb Everest, Junko Tabei (1975), came from which country?",
+        "q": "Who became the first woman to climb Everest, in 1975?",
         "options": [
-          "Nepal",
-          "The USA",
-          "Japan",
-          "Britain"
+          "Phanthog",
+          "Wanda Rutkiewicz",
+          "Junko Tabei",
+          "Bachendri Pal"
         ]
       },
       "ne": {
-        "q": "सगरमाथा चढ्ने संसारकै पहिलो महिला (सन् १९७५) जुन्को ताबेइ कुन देशकी थिइन्?",
+        "q": "सन् १९७५ मा सगरमाथा चढ्ने संसारकै पहिलो महिला को थिइन्?",
         "options": [
-          "नेपाल",
-          "अमेरिका",
-          "जापान",
-          "बेलायत"
+          "फान्थोग",
+          "वान्डा रुत्किविच",
+          "जुन्को ताबेइ",
+          "बछेन्द्री पाल"
         ]
       },
       "answer": 2
@@ -398,18 +398,18 @@
         "q": "Roughly how long did Nims Purja take to climb all 14 peaks above 8,000 m—a record at the time?",
         "options": [
           "6 months and 6 days",
-          "1 year",
-          "2 years",
-          "5 years"
+          "3 months and 1 day",
+          "11 months and 6 days",
+          "7 years, 10 months and 6 days"
         ]
       },
       "ne": {
         "q": "निम्स पुर्जाले आठ हजार मिटरमाथिका सबै १४ शिखर चढ्न करिब कति समय लगाए (त्यतिबेला विश्व किर्तिमान)?",
         "options": [
           "६ महिना ६ दिन",
-          "१ वर्ष",
-          "२ वर्ष",
-          "५ वर्ष"
+          "३ महिना १ दिन",
+          "११ महिना ६ दिन",
+          "७ वर्ष १० महिना ६ दिन"
         ]
       },
       "answer": 0
@@ -418,21 +418,21 @@
       "id": "k2-winter-nepali",
       "category": "nepal",
       "en": {
-        "q": "Who made the first-ever winter ascent of K2?",
+        "q": "Who made the first winter ascent of K2, in January 2021?",
         "options": [
-          "An all-Nepali team of ten climbers",
-          "An American–British team",
-          "A Russian team",
-          "A Korean team"
+          "A team of ten Nepalis",
+          "A Polish team",
+          "A Russian and Kazakh team",
+          "An Italian and Spanish team"
         ]
       },
       "ne": {
-        "q": "के–२ मा पहिलो पटक हिउँदमा शिखर जित्ने टोली कस्तो थियो?",
+        "q": "सन् २०२१ को जनवरीमा के–२ को पहिलो हिउँदे आरोहण कसले गर्‍यो?",
         "options": [
-          "पूर्ण नेपाली (१० जना) टोली",
-          "अमेरिकी–बेलायती टोली",
-          "रुसी टोली",
-          "कोरियन टोली"
+          "दस जना नेपालीको टोलीले",
+          "पोल्यान्डको टोलीले",
+          "रुस र कजाखस्तानको टोलीले",
+          "इटाली र स्पेनको टोलीले"
         ]
       },
       "answer": 0
@@ -443,19 +443,19 @@
       "en": {
         "q": "Which was the first 8,000 m peak in the world ever to be climbed, in 1950?",
         "options": [
-          "Everest",
+          "Cho Oyu",
           "Annapurna I",
-          "K2",
-          "Nanga Parbat"
+          "Nanga Parbat",
+          "Everest"
         ]
       },
       "ne": {
         "q": "आठ हजार मिटरमाथिका शिखरमध्ये सबैभन्दा पहिले आरोहण गरिएको (सन् १९५०) कुन हो?",
         "options": [
-          "सगरमाथा",
+          "चो ओयु",
           "अन्नपूर्ण प्रथम",
-          "के–२",
-          "नाङ्गा पर्वत"
+          "नाङ्गा पर्वत",
+          "सगरमाथा"
         ]
       },
       "answer": 1
@@ -464,21 +464,21 @@
       "id": "annapurna-deadliest",
       "category": "nepal",
       "en": {
-        "q": "Among the 8,000 m peaks, which one has the highest fatality rate for climbers?",
+        "q": "Which peak does Guinness World Records list as the deadliest in the Himalaya?",
         "options": [
-          "Everest",
-          "Manaslu",
+          "Kanchenjunga",
+          "Nanga Parbat",
           "Annapurna I",
-          "Dhaulagiri"
+          "Manaslu"
         ]
       },
       "ne": {
-        "q": "आठ हजार मिटरका शिखरमध्ये आरोहणकर्ताको मृत्युदर सबैभन्दा उच्च कुनमा छ?",
+        "q": "गिनेस वर्ल्ड रेकर्ड्सले हिमालयको सबैभन्दा घातक शिखर कुनलाई मानेको छ?",
         "options": [
-          "सगरमाथा",
-          "मनास्लु",
+          "कञ्चनजङ्घा",
+          "नाङ्गा पर्वत",
           "अन्नपूर्ण प्रथम",
-          "धौलागिरि"
+          "मनास्लु"
         ]
       },
       "answer": 2
@@ -489,18 +489,18 @@
       "en": {
         "q": "Nepali architect Araniko built the famous White Stupa for Kublai Khan in which city?",
         "options": [
+          "Xi'an",
           "Lhasa",
-          "Kyoto",
-          "Delhi",
+          "Karakorum",
           "Beijing"
         ]
       },
       "ne": {
         "q": "नेपाली वास्तुकार अरनिकोले सम्राट् कुब्लाई खानका लागि प्रसिद्ध सेतो स्तूप कुन शहरमा बनाउनुभएको थियो?",
         "options": [
+          "सियान",
           "ल्हासा",
-          "क्योटो",
-          "दिल्ली",
+          "काराकोरम",
           "बेइजिङ"
         ]
       },
@@ -513,18 +513,18 @@
         "q": "Kathmandu takes its name from Kasthamandap, a pavilion that legend says was built from what?",
         "options": [
           "The wood of a single sal tree",
-          "Stones from the Bagmati river",
-          "Bricks from Bhaktapur",
-          "Timber imported from Tibet"
+          "Timber left over from Pashupatinath",
+          "Seven sandalwood trees",
+          "Wood carried from Tibet by traders"
         ]
       },
       "ne": {
         "q": "काठमाडौँ शहरको नाम 'काष्ठमण्डप' बाट आएको हो — किम्बदन्ती अनुसार त्यो केबाट बनाइएको थियो?",
         "options": [
           "एउटै सालको रूखको काठबाट",
-          "बागमती नदीका ढुङ्गाबाट",
-          "भक्तपुरका इँटाबाट",
-          "तिब्बतबाट ल्याइएको काठबाट"
+          "पशुपतिनाथ बनाउँदा उब्रेको काठबाट",
+          "सातवटा श्रीखण्डका रूखबाट",
+          "व्यापारीले तिब्बतबाट ल्याएको काठबाट"
         ]
       },
       "answer": 0
@@ -535,19 +535,19 @@
       "en": {
         "q": "How many monument zones made up the Kathmandu Valley World Heritage Site?",
         "options": [
-          "3",
-          "7",
           "5",
-          "9"
+          "7",
+          "6",
+          "8"
         ]
       },
       "ne": {
         "q": "काठमाडौँ उपत्यकालाई विश्व सम्पदा क्षेत्र घोषणा गर्दा कति स्मारक क्षेत्रहरू समेटिएका थिए?",
         "options": [
-          "३",
-          "७",
           "५",
-          "९"
+          "७",
+          "६",
+          "८"
         ]
       },
       "answer": 1
@@ -558,19 +558,19 @@
       "en": {
         "q": "How many UNESCO World Heritage Sites does Nepal have?",
         "options": [
-          "2",
-          "6",
+          "3",
+          "5",
           "4",
-          "8"
+          "7"
         ]
       },
       "ne": {
         "q": "नेपालमा युनेस्कोका विश्व सम्पदा क्षेत्र कति छन्?",
         "options": [
-          "२",
-          "६",
+          "३",
+          "५",
           "४",
-          "८"
+          "७"
         ]
       },
       "answer": 2
@@ -579,21 +579,21 @@
       "id": "dharahara-builder",
       "category": "nepal",
       "en": {
-        "q": "Who built Kathmandu's historic Dharahara tower?",
+        "q": "Who first built Kathmandu's Dharahara tower?",
         "options": [
           "Bhimsen Thapa",
+          "Juddha Shumsher",
           "Jung Bahadur Rana",
-          "Prithvi Narayan Shah",
-          "Bhupatindra Malla"
+          "Mathbar Singh Thapa"
         ]
       },
       "ne": {
-        "q": "काठमाडौँको ऐतिहासिक धरहरा टावर कसले बनाउनुभएको थियो?",
+        "q": "काठमाडौँको धरहरा सबैभन्दा पहिले कसले बनाएका थिए?",
         "options": [
           "भीमसेन थापा",
-          "जंगबहादुर राणा",
-          "पृथ्वीनारायण शाह",
-          "भूपतेन्द्र मल्ल"
+          "जुद्धशमशेर",
+          "जङ्गबहादुर राणा",
+          "माथवरसिंह थापा"
         ]
       },
       "answer": 0
@@ -604,19 +604,19 @@
       "en": {
         "q": "How many mother tongues does Nepal's 2021 census record?",
         "options": [
-          "About 124",
-          "About 60",
-          "About 45",
-          "About 300"
+          "124",
+          "92",
+          "142",
+          "75"
         ]
       },
       "ne": {
-        "q": "नेपालको पछिल्लो जनगणना (२०२१) ले कति मातृभाषा तोकेको छ?",
+        "q": "नेपालको २०७८ सालको जनगणनाले कतिवटा मातृभाषा देखाएको छ?",
         "options": [
-          "करिब १२४",
-          "करिब ६०",
-          "करिब ४५",
-          "करिब ३००"
+          "१२४",
+          "९२",
+          "१४२",
+          "७५"
         ]
       },
       "answer": 0
@@ -627,19 +627,19 @@
       "en": {
         "q": "What does the word 'Sherpa' literally mean?",
         "options": [
-          "Mountain porters",
+          "People of the snow",
           "People of the east",
-          "Children of the snow",
-          "Highland dwellers"
+          "People of the high pass",
+          "People of the north"
         ]
       },
       "ne": {
         "q": "'शेर्पा' शब्दको शाब्दिक अर्थ के हो?",
         "options": [
-          "पहाडमा बोक्ने मान्छे",
-          "पूर्वबाट आएका मानिस",
-          "हिउँका बच्चा",
-          "उचाइका बासिन्दा"
+          "हिउँका मानिस",
+          "पूर्वका मानिस",
+          "अग्लो भन्ज्याङका मानिस",
+          "उत्तरका मानिस"
         ]
       },
       "answer": 1
@@ -651,18 +651,18 @@
         "q": "During which festival is satire of anyone — even the powerful — traditionally allowed?",
         "options": [
           "Gai Jatra",
-          "Dashain",
-          "Tihar",
-          "Holi"
+          "Indra Jatra",
+          "Ghode Jatra",
+          "Fagu Purnima (Holi)"
         ]
       },
       "ne": {
         "q": "कुन पर्वमा कसैलाई पनि — शासकलाई समेत — व्यंग्य गर्न परम्परागत छुट रहन्छ?",
         "options": [
           "गाईजात्रा",
-          "दशैँ",
-          "तिहार",
-          "होली"
+          "इन्द्रजात्रा",
+          "घोडेजात्रा",
+          "फागु पूर्णिमा (होली)"
         ]
       },
       "answer": 0
@@ -696,19 +696,19 @@
       "en": {
         "q": "The chariot-pulling Bisket Jatra, ringing in the Nepali new year, belongs to which city?",
         "options": [
-          "Kathmandu",
           "Patan",
+          "Kirtipur",
           "Bhaktapur",
-          "Janakpur"
+          "Panauti"
         ]
       },
       "ne": {
         "q": "नववर्षसँगै मनाइने रथ तान्ने प्रसिद्ध बिस्केट जात्रा कुन शहरको हो?",
         "options": [
-          "काठमाडौँ",
           "पाटन",
+          "कीर्तिपुर",
           "भक्तपुर",
-          "जनकपुर"
+          "पनौती"
         ]
       },
       "answer": 2
@@ -719,19 +719,19 @@
       "en": {
         "q": "Until the 1950s Nepal was closed to almost all outsiders — what was its famous nickname?",
         "options": [
-          "The Hermit Republic",
-          "The Last Empire",
+          "The Hermit Kingdom",
+          "The Roof of the World",
           "The Forbidden Kingdom",
-          "The Sleeping Giant"
+          "The Lost Horizon"
         ]
       },
       "ne": {
-        "q": "सन् १९५० का दशकअघि नेपाल विदेशीलाई झन्डै पूरै बन्द थियो — त्यतिबेला नेपालको प्रसिद्ध उपनाम के थियो?",
+        "q": "सन् १९५० को दशकअघि नेपाल विदेशीका लागि झन्डै पूरै बन्द थियो। त्यतिबेला यसलाई के भनेर चिनिन्थ्यो?",
         "options": [
-          "एक्लो गणतन्त्र",
-          "अन्तिम साम्राज्य",
-          "निषेधित राज्य (फरबिडन किङ्डम)",
-          "सुतिरहेको महाशक्ति"
+          "एकान्तवासी अधिराज्य",
+          "संसारको छानो",
+          "निषेधित अधिराज्य",
+          "हराएको क्षितिज"
         ]
       },
       "answer": 2
@@ -740,21 +740,21 @@
       "id": "freak-street",
       "category": "nepal",
       "en": {
-        "q": "In the 1960s–70s, hippies ending the overland trail famously gathered on which Kathmandu street?",
+        "q": "Hippies ending the overland trail in the 1960s and 70s gathered on Freak Street. What is its local name?",
         "options": [
           "Thamel",
-          "Durbar Marg",
           "Ason",
-          "Freak Street (Jhochhen Tole)"
+          "Indrachowk",
+          "Jhochhen"
         ]
       },
       "ne": {
-        "q": "साठी–सतरीको दशकमा सडक यात्राको अन्तिम गन्तव्य मानेर हिप्पीहरू काठमाडौँको कुन प्रसिद्ध गल्लीमा झुल्किन्थे?",
+        "q": "सन् १९६० र ७० को दशकमा हिप्पीहरू जम्मा हुने 'फ्रिक स्ट्रिट' को स्थानीय नाम के हो?",
         "options": [
-          "थमेल",
-          "दरबारमार्ग",
+          "ठमेल",
           "असन",
-          "फ्रिक स्ट्रिट (झोछें टोल)"
+          "इन्द्रचोक",
+          "झोछेँ"
         ]
       },
       "answer": 3
@@ -763,21 +763,21 @@
       "id": "everest-marathon",
       "category": "nepal",
       "en": {
-        "q": "The world's highest marathon starts from where?",
+        "q": "Where does the Tenzing Hillary Everest Marathon start?",
         "options": [
           "Everest Base Camp",
           "Namche Bazaar",
-          "Thorong La pass",
-          "Annapurna Base Camp"
+          "Tengboche",
+          "Kala Patthar"
         ]
       },
       "ne": {
-        "q": "संसारको सबैभन्दा उचाइको म्याराथन कहाँबाट सुरु हुन्छ?",
+        "q": "तेन्जिङ हिलारी एभरेस्ट म्याराथन कहाँबाट सुरु हुन्छ?",
         "options": [
           "सगरमाथा आधार शिविर",
           "नाम्चे बजार",
-          "थोरोङ्ला भन्ज्याङ्",
-          "अन्नपूर्ण आधार शिविर"
+          "तेङ्बोचे",
+          "कालापत्थर"
         ]
       },
       "answer": 0
@@ -786,21 +786,21 @@
       "id": "un-peacekeeping",
       "category": "nepal",
       "en": {
-        "q": "Nepal's army and police are known worldwide as one of the biggest contributors to what?",
+        "q": "Nepal is one of the biggest suppliers of UN peacekeepers. Where did it first serve, in 1958?",
         "options": [
-          "Mountain rescue work",
-          "UN peacekeeping missions",
-          "Disaster relief programmes",
-          "Wildlife protection"
+          "Congo",
+          "Lebanon",
+          "Cyprus",
+          "Korea"
         ]
       },
       "ne": {
-        "q": "नेपाली सेना र प्रहरी विश्वभर कुन काममा अग्रणी योगदानकर्ताका रूपमा परिचित छन्?",
+        "q": "नेपाल राष्ट्रसंघीय शान्ति सेना पठाउने अग्रणी देशमध्ये हो। सन् १९५८ मा यसले पहिलो पटक कहाँ सेवा गर्‍यो?",
         "options": [
-          "पर्वतीय उद्धार कार्य",
-          "संयुक्त राष्ट्रसंघीय शान्ति मिशन",
-          "विपद् राहत कार्यक्रम",
-          "वन्यजन्तु संरक्षण"
+          "कङ्गो",
+          "लेबनान",
+          "साइप्रस",
+          "कोरिया"
         ]
       },
       "answer": 1
@@ -809,21 +809,21 @@
       "id": "dhorpatan-reserve",
       "category": "nepal",
       "en": {
-        "q": "Nepal's only hunting reserve is...",
+        "q": "Hunting is legal in just one reserve in Nepal. Which one?",
         "options": [
-          "Koshi Tappu Wildlife Reserve",
-          "Annapurna Conservation Area",
-          "Shuklaphanta Reserve",
-          "Dhorpatan Hunting Reserve"
+          "Koshi Tappu",
+          "Shuklaphanta",
+          "Parsa",
+          "Dhorpatan"
         ]
       },
       "ne": {
-        "q": "नेपालको एक मात्र शिकार आरक्ष कुन हो?",
+        "q": "नेपालमा एउटै आरक्षमा मात्र कानुनी रूपमा शिकार खेल्न पाइन्छ। कुन हो?",
         "options": [
-          "कोशी टप्पु वन्यजन्तु आरक्ष",
-          "अन्नपूर्ण संरक्षण क्षेत्र",
-          "शुक्लाफाँटा आरक्ष",
-          "ढोरपाटन शिकार आरक्ष"
+          "कोशी टप्पु",
+          "शुक्लाफाँटा",
+          "पर्सा",
+          "ढोरपाटन"
         ]
       },
       "answer": 3
@@ -836,8 +836,8 @@
         "options": [
           "Chitwan National Park",
           "Bardiya National Park",
-          "Shuklaphanta Reserve",
-          "Parsa Wildlife Reserve"
+          "Shuklaphanta National Park",
+          "Parsa National Park"
         ]
       },
       "ne": {
@@ -845,8 +845,8 @@
         "options": [
           "चितवन राष्ट्रिय निकुञ्ज",
           "बर्दिया राष्ट्रिय निकुञ्ज",
-          "शुक्लाफाँटा आरक्ष",
-          "पर्सा वन्यजन्तु आरक्ष"
+          "शुक्लाफाँटा राष्ट्रिय निकुञ्ज",
+          "पर्सा राष्ट्रिय निकुञ्ज"
         ]
       },
       "answer": 0
@@ -855,21 +855,21 @@
       "id": "arna-koshi-tappu",
       "category": "nepal",
       "en": {
-        "q": "Nepal's last wild water buffalo herds (arna) survive where?",
+        "q": "Where does Nepal's last natural herd of wild water buffalo (arna) live?",
         "options": [
-          "Chitwan National Park",
           "Bardiya National Park",
+          "Shuklaphanta National Park",
           "Koshi Tappu Wildlife Reserve",
-          "Dhorpatan Hunting Reserve"
+          "Parsa National Park"
         ]
       },
       "ne": {
-        "q": "वन्य अर्ना (जंगली भैंसी) का अन्तिम बथान नेपालमा कहाँ छन्?",
+        "q": "जंगली अर्नाको नेपालमा बाँकी रहेको अन्तिम प्राकृतिक बथान कहाँ छ?",
         "options": [
-          "चितवन राष्ट्रिय निकुञ्जमा",
-          "बर्दिया राष्ट्रिय निकुञ्जमा",
-          "कोशी टप्पु वन्यजन्तु आरक्षमा",
-          "ढोरपाटन शिकार आरक्षमा"
+          "बर्दिया राष्ट्रिय निकुञ्ज",
+          "शुक्लाफाँटा राष्ट्रिय निकुञ्ज",
+          "कोशी टप्पु वन्यजन्तु आरक्ष",
+          "पर्सा राष्ट्रिय निकुञ्ज"
         ]
       },
       "answer": 2
@@ -903,19 +903,19 @@
       "en": {
         "q": "Who composed the music of Nepal's national anthem?",
         "options": [
-          "Nati Kaji",
+          "Byakul Maila",
           "Amber Gurung",
-          "Bhakta Raj Acharya",
-          "Prem Dhoj Pradhan"
+          "Nati Kaji",
+          "Bhakta Raj Acharya"
         ]
       },
       "ne": {
         "q": "राष्ट्रिय गान 'सयौँ थुँगा फूलका हामी' को सङ्गीत कसले रचना गर्नुभएको हो?",
         "options": [
-          "नातीकाजी",
-          "अम्बर गुरुङ्",
-          "भक्तराज आचार्य",
-          "प्रेमध्वज प्रधान"
+          "ब्याकुल माइला",
+          "अम्बर गुरुङ",
+          "नातिकाजी",
+          "भक्तराज आचार्य"
         ]
       },
       "answer": 1
@@ -924,21 +924,21 @@
       "id": "kali-gandaki-gorge",
       "category": "geography",
       "en": {
-        "q": "Between Dhaulagiri and Annapurna, the Kali Gandaki has carved the world's deepest what?",
+        "q": "Which river carved one of the world's deepest gorges, between Dhaulagiri and Annapurna?",
         "options": [
-          "Cave system",
-          "Waterfall",
-          "River gorge",
-          "Glacier valley"
+          "Marsyangdi",
+          "Budhi Gandaki",
+          "Kali Gandaki",
+          "Modi Khola"
         ]
       },
       "ne": {
-        "q": "धौलागिरि र अन्नपूर्णबीच कालीगण्डकी नदीले बनाएको संसारको सबैभन्दा गहिरो के हो?",
+        "q": "धौलागिरि र अन्नपूर्णबीच संसारकै गहिरामध्येको एक गल्छी कुन नदीले बनाएको हो?",
         "options": [
-          "गुफा प्रणाली",
-          "झरना",
-          "खोंच (नदी खाडल)",
-          "हिमनदी उपत्यका"
+          "मर्स्याङ्दी",
+          "बूढीगण्डकी",
+          "कालीगण्डकी",
+          "मोदी खोला"
         ]
       },
       "answer": 2
@@ -1043,17 +1043,17 @@
         "options": [
           "Jhapa",
           "Morang",
-          "Kailali",
-          "Bardiya"
+          "Sunsari",
+          "Saptari"
         ]
       },
       "ne": {
         "q": "नेपालको सबैभन्दा होचो स्थान (करिब ६० मिटर) केचना कलान कुन जिल्लामा पर्छ?",
         "options": [
           "झापा",
-          "मोरङ्",
-          "कैलाली",
-          "बर्दिया"
+          "मोरङ",
+          "सुनसरी",
+          "सप्तरी"
         ]
       },
       "answer": 0
@@ -1064,18 +1064,18 @@
       "en": {
         "q": "Which walled city is the royal capital of Upper Mustang?",
         "options": [
-          "Namche Bazaar",
-          "Lo Manthang",
           "Kagbeni",
+          "Lo Manthang",
+          "Charang",
           "Jomsom"
         ]
       },
       "ne": {
-        "q": "माथिल्लो मुस्ताङ्को राजधानी भनिने भित्ताले घेरिएको शहर कुन हो?",
+        "q": "माथिल्लो मुस्ताङको राजधानी रहेको, पर्खालले घेरिएको सहर कुन हो?",
         "options": [
-          "नाम्चे बजार",
-          "लोमान्थाङ्",
           "कागबेनी",
+          "लोमान्थाङ",
+          "चराङ",
           "जोमसोम"
         ]
       },
@@ -1087,19 +1087,19 @@
       "en": {
         "q": "Thousands of ancient man-made caves honeycomb the cliff faces of which region?",
         "options": [
-          "Khumbu",
-          "Helambu",
+          "Dolpo",
+          "Humla",
           "Mustang",
-          "Ilam"
+          "Khumbu"
         ]
       },
       "ne": {
         "q": "हजारौँ प्राचीन मानवनिर्मित गुफाहरू भीरमा बनाइएको ठाउँ कुन हो?",
         "options": [
-          "खुम्बु",
-          "हेलम्बु",
-          "मुस्ताङ्",
-          "इलाम"
+          "डोल्पो",
+          "हुम्ला",
+          "मुस्ताङ",
+          "खुम्बु"
         ]
       },
       "answer": 2
@@ -1202,19 +1202,19 @@
       "en": {
         "q": "How are the 275 members of the House of Representatives elected?",
         "options": [
-          "All first-past-the-post",
-          "All proportional",
-          "165 first-past-the-post plus 110 proportional",
-          "145 first-past-the-post plus 130 proportional"
+          "110 first-past-the-post, 165 proportional",
+          "175 first-past-the-post, 100 proportional",
+          "165 first-past-the-post, 110 proportional",
+          "145 first-past-the-post, 130 proportional"
         ]
       },
       "ne": {
         "q": "प्रतिनिधि सभाका २७५ सदस्य कसरी निर्वाचित हुन्छन्?",
         "options": [
-          "सबै प्रत्यक्ष निर्वाचनबाट",
-          "सबै समानुपातिकबाट",
-          "१६५ प्रत्यक्ष + ११० समानुपातिक",
-          "१४५ प्रत्यक्ष + १३० समानुपातिक"
+          "११० प्रत्यक्ष, १६५ समानुपातिक",
+          "१७५ प्रत्यक्ष, १०० समानुपातिक",
+          "१६५ प्रत्यक्ष, ११० समानुपातिक",
+          "१४५ प्रत्यक्ष, १३० समानुपातिक"
         ]
       },
       "answer": 2
@@ -1223,21 +1223,21 @@
       "id": "assembly-never-dissolved",
       "category": "civics",
       "en": {
-        "q": "Why is the National Assembly never fully dissolved at once?",
+        "q": "Why is the National Assembly never empty, even when the House is dissolved?",
         "options": [
-          "Its members serve for life",
-          "The President cannot dissolve it",
-          "It is elected along with the House",
-          "One-third of its members retire every two years"
+          "Half of its members retire every three years",
+          "Its term always ends a year after the House's",
+          "The President names stand-in members",
+          "A third of its members retire every two years"
         ]
       },
       "ne": {
-        "q": "राष्ट्रिय सभा कहिल्यै एकैपटक पूरै भङ्ग हुँदैन, किन?",
+        "q": "प्रतिनिधि सभा भङ्ग हुँदा पनि राष्ट्रिय सभा किन कहिल्यै खाली हुँदैन?",
         "options": [
-          "यसका सदस्य आजीवन रहने हुनाले",
-          "राष्ट्रपतिले भङ्ग गर्न नपाउने हुनाले",
-          "यो प्रतिनिधि सभासँगै निर्वाचित हुने हुनाले",
-          "हरेक २ वर्षमा एक तिहाई सदस्य मात्र निवृत्त हुने हुनाले"
+          "हरेक तीन वर्षमा आधा सदस्य निवृत्त हुन्छन्",
+          "यसको कार्यकाल प्रतिनिधि सभाभन्दा एक वर्षपछि सकिन्छ",
+          "राष्ट्रपतिले कामचलाउ सदस्य तोक्छन्",
+          "हरेक दुई वर्षमा एक तिहाइ सदस्य मात्र निवृत्त हुन्छन्"
         ]
       },
       "answer": 3
@@ -1249,18 +1249,18 @@
         "q": "Where in the constitution are the step-by-step geometric instructions for drawing the national flag?",
         "options": [
           "Schedule 2",
-          "Article 1",
+          "Schedule 3",
           "Schedule 1",
-          "Part 1"
+          "Article 1"
         ]
       },
       "ne": {
         "q": "राष्ट्रिय झण्डा बनाउने ज्यामितीय विधि संविधानको कहाँ उल्लेख छ?",
         "options": [
           "अनुसूची २ मा",
-          "धारा १ मा",
+          "अनुसूची ३ मा",
           "अनुसूची १ मा",
-          "भाग १ मा"
+          "धारा १ मा"
         ]
       },
       "answer": 2
@@ -1269,21 +1269,21 @@
       "id": "secular-declaration",
       "category": "civics",
       "en": {
-        "q": "Nepal was first declared a secular state in which kind of document?",
+        "q": "When was Nepal first declared a secular state?",
         "options": [
-          "An interim constitution",
-          "The royal coronation speech",
-          "A village council notice",
-          "A trade treaty with India"
+          "In 2006, by the reinstated parliament",
+          "In 1990, by the new constitution",
+          "In 2008, along with the republic",
+          "In 2015, by the current constitution"
         ]
       },
       "ne": {
-        "q": "नेपाल पहिलो पटक धर्मनिरपेक्ष राष्ट्र कस्तो दस्तावेजबाट घोषित भयो?",
+        "q": "नेपाललाई पहिलो पटक धर्मनिरपेक्ष राष्ट्र कहिले घोषणा गरियो?",
         "options": [
-          "अन्तरिम संविधानबाट",
-          "राज्याभिषेक भाषणबाट",
-          "गाउँ सभाको सूचनाबाट",
-          "भारतसँगको व्यापार सन्धिबाट"
+          "सन् २००६ मा, पुनःस्थापित संसद्‌बाट",
+          "सन् १९९० मा, नयाँ संविधानबाट",
+          "सन् २००८ मा, गणतन्त्रसँगै",
+          "सन् २०१५ मा, वर्तमान संविधानबाट"
         ]
       },
       "answer": 0
@@ -1292,21 +1292,21 @@
       "id": "provinces-first-numbered",
       "category": "civics",
       "en": {
-        "q": "When Nepal became federal, the seven provinces were first known publicly by what?",
+        "q": "All seven provinces began as numbers. Which was the last to get a name, in 2023?",
         "options": [
-          "Numbers 1 to 7, before they got proper names",
-          "Their capitals' names only",
-          "River names only",
-          "Compass directions only"
+          "Koshi",
+          "Madhesh",
+          "Lumbini",
+          "Bagmati"
         ]
       },
       "ne": {
-        "q": "संघीय नेपालमा सात प्रदेश सुरुमा जनतासम्म कसरी चिनाइए?",
+        "q": "सातै प्रदेश सुरुमा नम्बरले चिनिन्थे। सन् २०२३ मा सबैभन्दा पछि नाम पाउने प्रदेश कुन हो?",
         "options": [
-          "नम्बर १ देखि ७ — नाम पछि राखिएको",
-          "राजधानीका नामले मात्र",
-          "नदीका नामले मात्र",
-          "दिशाका नामले मात्र"
+          "कोशी",
+          "मधेश",
+          "लुम्बिनी",
+          "बागमती"
         ]
       },
       "answer": 0
@@ -1317,18 +1317,18 @@
       "en": {
         "q": "The Bikram Sambat calendar runs how far ahead of the Gregorian year?",
         "options": [
-          "About 10 years",
-          "About 100 years",
-          "About 880 years",
+          "About 47 years",
+          "About 67 years",
+          "About 78 years",
           "About 57 years"
         ]
       },
       "ne": {
         "q": "विक्रम संवत् ग्रेगोरियन पात्रोभन्दा करिब कति वर्ष अगाडि बग्छ?",
         "options": [
-          "करिब १० वर्ष",
-          "करिब १०० वर्ष",
-          "करिब ८८० वर्ष",
+          "करिब ४७ वर्ष",
+          "करिब ६७ वर्ष",
+          "करिब ७८ वर्ष",
           "करिब ५७ वर्ष"
         ]
       },
@@ -1363,19 +1363,19 @@
       "en": {
         "q": "According to legend, merchant Sankhadhar Sakhwa began the Nepal Sambat era by doing what?",
         "options": [
-          "Defeating the king in battle",
-          "Using sand that turned to gold to pay off everyone's debts",
-          "Founding the city of Kathmandu",
-          "Ending a great plague"
+          "Giving his whole fortune to the poor during a famine",
+          "Paying off everyone's debts with sand that turned to gold",
+          "Paying a huge ransom to free the captured king",
+          "Melting down temple gold to feed the starving city"
         ]
       },
       "ne": {
         "q": "किम्बदन्ती अनुसार व्यापारी संखधर साख्वाले नेपाल संवत् के गरेर सुरु गर्नुभएको हो?",
         "options": [
-          "युद्धमा राजालाई हराएर",
-          "सुन बनेको बालुले सबैको ऋण चुकाएर",
-          "काठमाडौँ शहर बसालेर",
-          "ठूलो महामारी अन्त्य गरेर"
+          "अनिकालमा आफ्नो सम्पत्ति बाँडेर",
+          "सुन बनेको बालुवाले सबैको ऋण तिरेर",
+          "राजालाई छुटाउन फिरौती तिरेर",
+          "मन्दिरको सुन पगालेर सहरलाई खुवाएर"
         ]
       },
       "answer": 1
@@ -1386,19 +1386,19 @@
       "en": {
         "q": "How many main Lhosar new-year celebrations does Nepal have?",
         "options": [
-          "One",
           "Two",
+          "Four",
           "Five",
-          "Three — Tamu, Sonam and Gyalpo"
+          "Three"
         ]
       },
       "ne": {
         "q": "नेपालमा मुख्यतः कति प्रकारका ल्होसार मनाइन्छन्?",
         "options": [
-          "१",
-          "२",
-          "५",
-          "३ — तामु, सोनाम र ग्याल्पो"
+          "दुई",
+          "चार",
+          "पाँच",
+          "तीन"
         ]
       },
       "answer": 3
@@ -1412,7 +1412,7 @@
           "Asoj",
           "Mangsir",
           "Kartik",
-          "Falgun"
+          "Bhadau"
         ]
       },
       "ne": {
@@ -1421,7 +1421,7 @@
           "असोज",
           "मंसिर",
           "कार्तिक",
-          "फागुन"
+          "भदौ"
         ]
       },
       "answer": 2
@@ -1430,21 +1430,21 @@
       "id": "ropani-shape",
       "category": "units",
       "en": {
-        "q": "One ropani of land measures exactly...",
+        "q": "Picture one ropani as a perfect square. How long is each side?",
         "options": [
-          "74 ft by 74 ft",
-          "60 ft by 60 ft",
-          "100 ft by 50 ft",
-          "84 ft by 64 ft"
+          "74 ft",
+          "64 ft",
+          "70 ft",
+          "84 ft"
         ]
       },
       "ne": {
-        "q": "एक रोपनी जग्गा कति नापिन्छ?",
+        "q": "एक रोपनी जग्गालाई वर्गाकार मान्दा प्रत्येक भुजा कति लामो हुन्छ?",
         "options": [
-          "७४ फिट × ७४ फिट",
-          "६० फिट × ६० फिट",
-          "१०० फिट × ५० फिट",
-          "८४ फिट × ६४ फिट"
+          "७४ फिट",
+          "६४ फिट",
+          "७० फिट",
+          "८४ फिट"
         ]
       },
       "answer": 0
@@ -1455,18 +1455,18 @@
       "en": {
         "q": "Roughly how many ropani make one bigha?",
         "options": [
-          "About 25",
+          "About 10",
           "About 13",
-          "About 7",
+          "About 16",
           "About 20"
         ]
       },
       "ne": {
         "q": "करिब कति रोपनीले एक बिघा हुन्छ?",
         "options": [
-          "करिब २५ रोपनी",
+          "करिब १० रोपनी",
           "करिब १३ रोपनी",
-          "करिब ७ रोपनी",
+          "करिब १६ रोपनी",
           "करिब २० रोपनी"
         ]
       },
@@ -1479,18 +1479,18 @@
         "q": "One tola of gold weighs about how much?",
         "options": [
           "10 grams",
-          "12.5 grams",
+          "10.66 grams",
           "11.66 grams",
-          "9 grams"
+          "12.5 grams"
         ]
       },
       "ne": {
         "q": "एक तोला सुन करिब कति हुन्छ?",
         "options": [
-          "करिब १० ग्राम",
-          "करिब १२.५ ग्राम",
-          "करिब ११.६६ ग्राम",
-          "करिब ९ ग्राम"
+          "१० ग्राम",
+          "१०.६६ ग्राम",
+          "११.६६ ग्राम",
+          "१२.५ ग्राम"
         ]
       },
       "answer": 2
@@ -1499,20 +1499,20 @@
       "id": "tola-into-lal",
       "category": "units",
       "en": {
-        "q": "One tola is divided into 100 of what smaller unit?",
+        "q": "Nepali goldsmiths divide one tola into how many lal?",
         "options": [
-          "Dam",
-          "Paisa",
-          "Ana",
-          "Lal"
+          "96",
+          "80",
+          "64",
+          "100"
         ]
       },
       "ne": {
         "q": "एक तोलामा कति लाल हुन्छन्?",
         "options": [
-          "४ दाम",
-          "१६ आना",
-          "५० लाल",
+          "९६ लाल",
+          "८० लाल",
+          "६४ लाल",
           "१०० लाल"
         ]
       },
@@ -1545,21 +1545,21 @@
       "id": "dharni-weight",
       "category": "units",
       "en": {
-        "q": "A dharni, the old measure still used at butcher shops, is about...",
+        "q": "You ask the butcher for one dharni of meat. About how much do you take home?",
         "options": [
-          "5 kg",
-          "1 kg",
+          "2 kg",
+          "3 kg",
           "2.33 kg",
-          "11.66 kg"
+          "3.73 kg"
         ]
       },
       "ne": {
-        "q": "मासु किन्दा अझै प्रयोग हुने एक धर्नी करिब कति हुन्छ?",
+        "q": "मासु पसलमा एक धार्नी मासु माग्दा करिब कति पाइन्छ?",
         "options": [
-          "करिब ५ किलो",
-          "करिब १ किलो",
-          "करिब २.३३ किलो",
-          "करिब ११.६६ किलो"
+          "२ किलो",
+          "३ किलो",
+          "२.३३ किलो",
+          "३.७३ किलो"
         ]
       },
       "answer": 2
@@ -1568,21 +1568,21 @@
       "id": "haat-cloth",
       "category": "units",
       "en": {
-        "q": "A haat, the traditional measure for cloth, is about...",
+        "q": "A tailor measures cloth in haat, from elbow to fingertip. About how long is one haat?",
         "options": [
           "18 inches",
           "12 inches",
-          "24 inches",
-          "3 feet"
+          "15 inches",
+          "24 inches"
         ]
       },
       "ne": {
-        "q": "कपडा नाप्ने परम्परागत एक हात करिब कति हुन्छ?",
+        "q": "कुहिनोदेखि औँलाको टुप्पासम्मको नाप एक हात हो। यो करिब कति हुन्छ?",
         "options": [
-          "करिब १८ इन्च",
-          "करिब १२ इन्च",
-          "करिब २४ इन्च",
-          "करिब ३ फिट"
+          "१८ इन्च",
+          "१२ इन्च",
+          "१५ इन्च",
+          "२४ इन्च"
         ]
       },
       "answer": 0
@@ -1591,21 +1591,21 @@
       "id": "kos-distance",
       "category": "units",
       "en": {
-        "q": "One kos, the old distance unit, is about...",
+        "q": "An old traveller says the next village is one kos away. About how far is that?",
         "options": [
           "1 mile",
           "2 miles",
-          "5 miles",
-          "Half a mile"
+          "3 miles",
+          "4 miles"
         ]
       },
       "ne": {
-        "q": "पुरानो दूरी नाप्ने एक कोस करिब कति हुन्छ?",
+        "q": "पुराना बटुवाले अर्को गाउँ एक कोस टाढा छ भने। त्यो करिब कति हो?",
         "options": [
-          "करिब १ माइल",
-          "करिब २ माइल",
-          "करिब ५ माइल",
-          "करिब आधा माइल"
+          "१ माइल",
+          "२ माइल",
+          "३ माइल",
+          "४ माइल"
         ]
       },
       "answer": 1
@@ -1614,21 +1614,21 @@
       "id": "nepal-time-offset",
       "category": "units",
       "en": {
-        "q": "Nepal Standard Time is unusual worldwide because it is set at...",
+        "q": "How far ahead of UTC, the world's standard time, is Nepal?",
         "options": [
-          "UTC+5:30",
-          "UTC+6:00",
-          "UTC+5:45",
-          "UTC+5:00"
+          "5 hours 30 minutes",
+          "5 hours 40 minutes",
+          "5 hours 45 minutes",
+          "6 hours 15 minutes"
         ]
       },
       "ne": {
-        "q": "नेपालको मानक समय विश्वमा अनौठो छ, किनकि यो कतिमा आधारित छ?",
+        "q": "नेपालको समय विश्व मानक समय (UTC) भन्दा कति अगाडि छ?",
         "options": [
-          "UTC+५:३० मा",
-          "UTC+६:०० मा",
-          "UTC+५:४५ मा",
-          "UTC+५:०० मा"
+          "५ घण्टा ३० मिनेट",
+          "५ घण्टा ४० मिनेट",
+          "५ घण्टा ४५ मिनेट",
+          "६ घण्टा १५ मिनेट"
         ]
       },
       "answer": 2
@@ -1637,21 +1637,21 @@
       "id": "balen-rapper-mayor",
       "category": "civics",
       "en": {
-        "q": "Balendra Shah (Balen) became Kathmandu mayor after fame as a...",
+        "q": "Before he was Kathmandu's mayor and then prime minister, what was Balen Shah known as?",
         "options": [
-          "Rapper and structural engineer",
-          "Cricket captain",
-          "Film director",
-          "Army general"
+          "A rapper and engineer",
+          "A rapper and lawyer",
+          "A comedian and engineer",
+          "A filmmaker and journalist"
         ]
       },
       "ne": {
-        "q": "बालेनद्र शाह (बालेन) काठमाडौँ महानगरपालिकाको मेयर बन्नुअघि के को रूपमा चिनिन्थे?",
+        "q": "काठमाडौँको मेयर र त्यसपछि प्रधानमन्त्री बन्नुअघि बालेन शाह के का रूपमा चिनिन्थे?",
         "options": [
-          "र्यापर र संरचना इन्जिनियर",
-          "क्रिकेट कप्तान",
-          "चलचित्र निर्देशक",
-          "सेनापति"
+          "र्‍यापर र इन्जिनियर",
+          "र्‍यापर र वकिल",
+          "हास्यकलाकार र इन्जिनियर",
+          "फिल्मकर्मी र पत्रकार"
         ]
       },
       "answer": 0
@@ -1663,44 +1663,21 @@
         "q": "Nepal banned veterinary diclofenac largely to save which birds from poisoning?",
         "options": [
           "Vultures",
-          "Eagles",
-          "Danphe pheasants",
-          "Spiny babblers"
+          "Crows",
+          "Adjutant storks",
+          "Kites"
         ]
       },
       "ne": {
         "q": "पशुचिकित्सामा डाइक्लोफेनाक प्रतिबन्ध मुख्यतः कुन चराहरू बचाउन गरिएको थियो?",
         "options": [
           "गिद्ध",
-          "चील",
-          "डाँफे",
-          "काँडे भ्याकुर"
+          "काग",
+          "गरुड",
+          "चील"
         ]
       },
       "answer": 0
-    },
-    {
-      "id": "constitution-articles",
-      "category": "civics",
-      "en": {
-        "q": "Nepal's current Constitution has how many articles?",
-        "options": [
-          "275",
-          "753",
-          "35",
-          "308"
-        ]
-      },
-      "ne": {
-        "q": "हालको नेपालको संविधानमा कति धारा छन्?",
-        "options": [
-          "२७५",
-          "७५३",
-          "३५",
-          "३०८"
-        ]
-      },
-      "answer": 3
     },
     {
       "id": "dipendra-nine-ball-fifty",
@@ -1708,19 +1685,19 @@
       "en": {
         "q": "Dipendra Singh Airee holds the men's T20I record for the fastest fifty—how many balls?",
         "options": [
-          "12",
+          "10",
           "9",
-          "15",
-          "20"
+          "11",
+          "12"
         ]
       },
       "ne": {
         "q": "दिपेन्द्र सिंह ऐरीको पुरुष टी–२० अन्तर्राष्ट्रियमा सबैभन्दा छिटो अर्धशतक कति बलमा?",
         "options": [
-          "१२",
+          "१०",
           "९",
-          "१५",
-          "२०"
+          "११",
+          "१२"
         ]
       },
       "answer": 1
@@ -1729,21 +1706,21 @@
       "id": "dipendra-six-sixes-over",
       "category": "nepal",
       "en": {
-        "q": "Dipendra Singh Airee joined an elite club by hitting six sixes in one over in a men's T20I—how many others had done it before him?",
+        "q": "Dipendra Singh Airee hit six sixes in an over in a men's T20I. How many players had done it before him?",
         "options": [
-          "Two (Yuvraj Singh and Kieron Pollard)",
+          "Two",
           "None",
-          "Five",
-          "Ten"
+          "One",
+          "Three"
         ]
       },
       "ne": {
-        "q": "एक ओभरमा छक्का छक्का गर्ने पुरुष टी–२० अन्तर्राष्ट्रियमा दिपेन्द्र अघि कति जनाले गरेका थिए?",
+        "q": "पुरुष टी–२० अन्तर्राष्ट्रियमा एकै ओभरमा छ छक्का हान्ने दीपेन्द्र सिंह ऐरीअघि कति खेलाडीले यस्तो गरेका थिए?",
         "options": [
-          "२ जना (युवराज सिंह र काइरन पोलार्ड)",
+          "दुई",
           "कसैले पनि होइन",
-          "५ जना",
-          "१० जना"
+          "एक",
+          "तीन"
         ]
       },
       "answer": 0
@@ -1752,21 +1729,21 @@
       "id": "ibm-census-computer",
       "category": "nepal",
       "en": {
-        "q": "Nepal first used a mainframe computer (IBM 1401) mainly to help with what national task?",
+        "q": "Nepal brought in its first mainframe computer, an IBM 1401, to do what?",
         "options": [
-          "Weather forecasting only",
-          "Printing banknotes",
-          "The population census",
-          "Running elections only"
+          "Forecast the monsoon",
+          "Run the civil service payroll",
+          "Process the 1971 census",
+          "Keep the central bank's accounts"
         ]
       },
       "ne": {
-        "q": "नेपालले पहिलो पटक मेनफ्रेम कम्प्युटर (आईबीएम १४०१) मुख्यतः कुन राष्ट्रिय काममा प्रयोग गर्‍यो?",
+        "q": "नेपालले पहिलो मेनफ्रेम कम्प्युटर आईबीएम १४०१ के कामका लागि ल्याएको थियो?",
         "options": [
-          "मौसम पूर्वानुमान मात्र",
-          "नोट छाप्न",
-          "जनगणना",
-          "निर्वाचन मात्र"
+          "मनसुनको पूर्वानुमान गर्न",
+          "निजामती कर्मचारीको तलब हिसाब गर्न",
+          "२०२८ सालको जनगणनाको हिसाब गर्न",
+          "राष्ट्र बैंकको लेखा राख्न"
         ]
       },
       "answer": 2
@@ -1777,19 +1754,19 @@
       "en": {
         "q": "Kushal Malla's Asian Games century against Mongolia took how many balls—the fastest men's T20I ton at the time?",
         "options": [
+          "32",
           "35",
-          "50",
           "34",
-          "30"
+          "37"
         ]
       },
       "ne": {
         "q": "कुशल मल्लाको मंगोलियाविरुद्धको शतक कति बलमा (त्यतिबेला पुरुष टी–२० अन्तर्राष्ट्रियको सबैभन्दा छिटो)?",
         "options": [
+          "३२",
           "३५",
-          "५०",
           "३४",
-          "३०"
+          "३७"
         ]
       },
       "answer": 2
@@ -1798,21 +1775,21 @@
       "id": "nepal-273-margin",
       "category": "nepal",
       "en": {
-        "q": "Nepal's win over Mongolia by 273 runs set a record for the largest victory margin in what format?",
+        "q": "By how many runs did Nepal beat Mongolia at the 2023 Asian Games, then a T20 record?",
         "options": [
-          "Test cricket",
-          "T20 cricket (all levels)",
-          "One-day cricket only",
-          "Football"
+          "214",
+          "273",
+          "257",
+          "293"
         ]
       },
       "ne": {
-        "q": "मंगोलियाविरुद्ध २७३ रनको जितले कुन खेलमा सबैभन्दा ठूलो रन अन्तरको किर्तिमान बनायो?",
+        "q": "सन् २०२३ को एसियन खेलकुदमा नेपालले मंगोलियालाई कति रनले हराएर त्यतिबेलाको टी–२० किर्तिमान बनायो?",
         "options": [
-          "टेस्ट क्रिकेट",
-          "टी–२० क्रिकेट (सबै स्तर)",
-          "एकदिवसीय मात्र",
-          "फुटबल"
+          "२१४",
+          "२७३",
+          "२५७",
+          "२९३"
         ]
       },
       "answer": 1
@@ -1821,21 +1798,21 @@
       "id": "nepal-314-t20",
       "category": "nepal",
       "en": {
-        "q": "Against Mongolia at the Asian Games, Nepal became the first men's team to score how many in a T20 innings?",
+        "q": "Nepal was the first men's team to pass 300 in a T20I. What did it score against Mongolia?",
         "options": [
-          "250 runs exactly",
-          "400 runs",
-          "200 runs",
-          "300 or more runs"
+          "304",
+          "322",
+          "344",
+          "314"
         ]
       },
       "ne": {
-        "q": "एसियन खेलकुदमा मंगोलियाविरुद्ध नेपाल पुरुष टी–२०मा पहिलो पटक कति रनभन्दा बढी बनाउने टोली बन्यो?",
+        "q": "पुरुष टी–२० अन्तर्राष्ट्रियमा ३०० नाघ्ने पहिलो टोली नेपाल हो। मंगोलियाविरुद्ध कति रन बनाएको थियो?",
         "options": [
-          "ठ्याक्कै २५०",
-          "४००",
-          "२००",
-          "३०० वा सोभन्दा बढी"
+          "३०४",
+          "३२२",
+          "३४४",
+          "३१४"
         ]
       },
       "answer": 3
@@ -1846,19 +1823,19 @@
       "en": {
         "q": "Nepali is Nepal's official language—and it also has official status in which neighbouring Indian state?",
         "options": [
-          "Bihar",
+          "Uttarakhand",
           "Sikkim",
-          "Punjab",
-          "Kerala"
+          "Bihar",
+          "Uttar Pradesh"
         ]
       },
       "ne": {
         "q": "नेपाली नेपालको आधिकारिक भाषा हो — भारतको कुन छिमेकी राज्यमा पनि आधिकारिक छ?",
         "options": [
-          "बिहार",
+          "उत्तराखण्ड",
           "सिक्किम",
-          "पञ्जाब",
-          "केरला"
+          "बिहार",
+          "उत्तर प्रदेश"
         ]
       },
       "answer": 1
@@ -1867,21 +1844,21 @@
       "id": "nepalisat-name",
       "category": "nepal",
       "en": {
-        "q": "What is the name of Nepal's first satellite, built by Nepali scientists?",
+        "q": "What is Nepal's first satellite, launched in 2019, called?",
         "options": [
-          "Sagarmatha-1",
-          "HimalSat",
+          "SanoSat-1",
+          "Munal",
           "NepaliSat-1",
-          "Kathmandu-1"
+          "Sagarmatha-1"
         ]
       },
       "ne": {
-        "q": "नेपाली वैज्ञानिकले बनाएको पहिलो उपग्रहको नाम के हो?",
+        "q": "सन् २०१९ मा प्रक्षेपण गरिएको नेपालको पहिलो भूउपग्रहको नाम के हो?",
         "options": [
-          "सगरमाथा–१",
-          "हिमालस्याट",
+          "सानोस्याट–१",
+          "मुनाल",
           "नेपालीस्याट–१",
-          "काठमाडौँ–१"
+          "सगरमाथा–१"
         ]
       },
       "answer": 2
@@ -1892,18 +1869,18 @@
       "en": {
         "q": "The Netflix film '14 Peaks: Nothing Is Impossible' follows which Nepali mountaineer?",
         "options": [
+          "Mingma G",
+          "Sanu Sherpa",
           "Kami Rita Sherpa",
-          "Ang Rita Sherpa",
-          "Pasang Lhamu Sherpa",
           "Nirmal (Nims) Purja"
         ]
       },
       "ne": {
         "q": "नेटफ्लिक्स चलचित्र '१४ पिक्स' कुन नेपाली आरोहीको कथा हो?",
         "options": [
+          "मिङ्मा जी",
+          "सानु शेर्पा",
           "कामी रिता शेर्पा",
-          "एङ्ग रिता शेर्पा",
-          "पासाङ ल्हामु शेर्पा",
           "निर्मल (निम्स) पुर्जा"
         ]
       },
@@ -1915,19 +1892,19 @@
       "en": {
         "q": "Nepal made South Asian history by becoming the first country in the region to officially register what?",
         "options": [
-          "Dual citizenship for all",
-          "A state religion",
+          "Live-in relationships",
+          "Online marriages",
           "Same-sex marriages",
-          "Private armies"
+          "Surrogate births"
         ]
       },
       "ne": {
-        "q": "दक्षिण एसियामा नेपालले पहिलो पटक आधिकारिक रूपमा के दर्ता गर्‍यो?",
+        "q": "दक्षिण एसियामा सबैभन्दा पहिले नेपालले आधिकारिक रूपमा के दर्ता गर्‍यो?",
         "options": [
-          "सबैका लागि दोहोरो नागरिकता",
-          "राज्य धर्म",
+          "विवाहबिनाको सहवास सम्बन्ध",
+          "अनलाइन विवाह",
           "समलिङ्गी विवाह",
-          "निजी सेना"
+          "सरोगेसीबाट भएको जन्म"
         ]
       },
       "answer": 2
@@ -1936,21 +1913,21 @@
       "id": "sunil-pant-mp",
       "category": "civics",
       "en": {
-        "q": "Sunil Babu Pant is remembered as Nepal's first openly gay person elected to what?",
+        "q": "Sunil Babu Pant became Nepal's first openly gay lawmaker after which election?",
         "options": [
-          "The Supreme Court",
-          "The Constituent Assembly / Parliament",
-          "The Army chief post",
-          "Village mayor only"
+          "The 1999 general election",
+          "The 2008 Constituent Assembly election",
+          "The 2013 Constituent Assembly election",
+          "The 2017 general election"
         ]
       },
       "ne": {
-        "q": "सुनिलबाबु पन्त नेपालको पहिलो खुलाएर समलिङ्गी व्यक्ति कुन पदमा निर्वाचित हुनुभयो?",
+        "q": "सुनिलबाबु पन्त कुन निर्वाचनपछि नेपालका पहिलो खुला समलिङ्गी सांसद बने?",
         "options": [
-          "महान्यायालय",
-          "संविधानसभा / संसद",
-          "सेना प्रमुख",
-          "गाउँपालिका अध्यक्ष मात्र"
+          "२०५६ को आम निर्वाचन",
+          "२०६४ को संविधानसभा निर्वाचन",
+          "२०७० को संविधानसभा निर्वाचन",
+          "२०७४ को आम निर्वाचन"
         ]
       },
       "answer": 1
@@ -1959,21 +1936,21 @@
       "id": "third-gender-census",
       "category": "civics",
       "en": {
-        "q": "Nepal was the world's first country to include what on its federal census?",
+        "q": "In 2011 Nepal became the first country to add what to its national census?",
         "options": [
-          "Caste in every question",
-          "Income of every child",
-          "Passport numbers",
+          "A question on same-sex couples",
+          "A question on family members abroad",
+          "A question on mother tongue",
           "A third gender option"
         ]
       },
       "ne": {
-        "q": "संघीय जनगणनामा संसारको पहिलो देश भएर नेपालले के समावेश गर्‍यो?",
+        "q": "सन् २०११ मा नेपाल राष्ट्रिय जनगणनामा के थप्ने पहिलो देश बन्यो?",
         "options": [
-          "हरेक प्रश्नमा जात",
-          "हरेक बच्चाको आय",
-          "राहदानी नम्बर",
-          "तेस्रो लिङ्ग विकल्प"
+          "समलिङ्गी जोडीबारे प्रश्न",
+          "विदेशमा रहेका परिवारबारे प्रश्न",
+          "मातृभाषाबारे प्रश्न",
+          "तेस्रो लिङ्गको विकल्प"
         ]
       },
       "answer": 3
@@ -1982,21 +1959,21 @@
       "id": "third-gender-passport",
       "category": "civics",
       "en": {
-        "q": "Nepali passports can list a holder's gender as male, female, or...",
+        "q": "Besides male and female, which gender can a Nepali passport show?",
         "options": [
-          "Other (third gender)",
-          "Not specified only",
-          "Royal only",
-          "Monk only"
+          "Other",
+          "Neutral",
+          "Unspecified",
+          "Undeclared"
         ]
       },
       "ne": {
-        "q": "नेपाली राहदानीमा लिङ्ग पुरुष, महिला वा के अर्को विकल्प हुन सक्छ?",
+        "q": "नेपाली राहदानीमा पुरुष र महिलाबाहेक लिङ्गमा के लेखिन सक्छ?",
         "options": [
-          "अन्य (तेस्रो लिङ्ग)",
-          "नखुलाउने मात्र",
-          "राजकीय मात्र",
-          "भिक्षु मात्र"
+          "अन्य",
+          "तटस्थ",
+          "अनिर्दिष्ट",
+          "नखुलाइएको"
         ]
       },
       "answer": 0
@@ -2005,21 +1982,21 @@
       "id": "upper-mustang-forbidden",
       "category": "geography",
       "en": {
-        "q": "Upper Mustang was long called a 'forbidden kingdom' mainly because...",
+        "q": "Why was Upper Mustang known as a 'forbidden kingdom' for so long?",
         "options": [
-          "It has no roads at all",
-          "It is underwater in monsoon",
-          "Foreign travel there was tightly restricted for decades",
-          "Climbing any peak there is banned"
+          "Its passes were snowbound all year",
+          "Its king had banned trade",
+          "Foreigners were kept out for decades",
+          "Both Nepal and Tibet claimed it"
         ]
       },
       "ne": {
-        "q": "माथिल्लो मुस्ताङ् लामो समय 'निषेधित राज्य' किन भनिन्थ्यो?",
+        "q": "माथिल्लो मुस्ताङलाई लामो समय 'निषेधित राज्य' किन भनियो?",
         "options": [
-          "त्यहाँ बाटो छैन",
-          "मनसुनमा पानीमा डुब्छ",
-          "दशकौँसम्म विदेशी यात्रामा कडा प्रतिबन्ध थियो",
-          "कुनै पनि शिखर चढ्न बन्द छ"
+          "भन्ज्याङ वर्षैभरि हिउँले बन्द हुने भएकाले",
+          "त्यहाँका राजाले व्यापार रोकेकाले",
+          "दशकौँसम्म विदेशीलाई प्रवेश बन्द भएकाले",
+          "नेपाल र तिब्बत दुवैले दाबी गरेकाले"
         ]
       },
       "answer": 2
@@ -2028,21 +2005,21 @@
       "id": "upper-tamakoshi-hydro",
       "category": "geography",
       "en": {
-        "q": "Which project is Nepal's largest hydropower plant (about 456 MW)?",
+        "q": "Which plant became Nepal's largest hydropower station when it opened in 2021?",
         "options": [
           "Kaligandaki A",
-          "Marsyangdi",
+          "Middle Marsyangdi",
           "Upper Tamakoshi",
-          "Kulekhani"
+          "Upper Bhotekoshi"
         ]
       },
       "ne": {
-        "q": "नेपालको सबैभन्दा ठूलो जलविद्युत् आयोजना (करिब ४५६ मेगावाट) कुन हो?",
+        "q": "सन् २०२१ मा सञ्चालनमा आउँदा नेपालको सबैभन्दा ठूलो जलविद्युत् केन्द्र कुन बन्यो?",
         "options": [
           "कालीगण्डकी ए",
-          "मर्स्याङ्दी",
+          "मध्य मर्स्याङ्दी",
           "माथिल्लो तामाकोशी",
-          "कुलेखानी"
+          "माथिल्लो भोटेकोशी"
         ]
       },
       "answer": 2
@@ -2051,21 +2028,21 @@
       "id": "visit-nepal-yeti",
       "category": "nepal",
       "en": {
-        "q": "The Yeti was the mascot for which kind of national campaign?",
+        "q": "A painted yeti was the official mascot of what?",
         "options": [
-          "A military draft",
-          "A school leaving exam",
-          "A Visit Nepal tourism drive",
-          "A fuel ration scheme"
+          "The 2019 South Asian Games",
+          "Visit Nepal 1998",
+          "Visit Nepal 2020",
+          "Everest's 50th anniversary in 2003"
         ]
       },
       "ne": {
-        "q": "यती कुन प्रकारको राष्ट्रिय अभियानको प्रतीक चरित्र (मास्कट) थियो?",
+        "q": "रङ्गीन यती केको आधिकारिक शुभङ्कर (मास्कट) थियो?",
         "options": [
-          "सैन्य भर्ना",
-          "स्कूल परीक्षा",
-          "भिजिट नेपाल पर्यटन अभियान",
-          "इन्धन वितरण योजना"
+          "सन् २०१९ को दक्षिण एसियाली खेलकुद",
+          "नेपाल भ्रमण वर्ष १९९८",
+          "नेपाल भ्रमण वर्ष २०२०",
+          "सन् २००३ को सगरमाथा आरोहणको ५० औँ वार्षिकोत्सव"
         ]
       },
       "answer": 2
@@ -2074,21 +2051,21 @@
       "id": "vulture-restaurant-what",
       "category": "nepal",
       "en": {
-        "q": "A 'vulture restaurant' in Nepal is really a place where...",
+        "q": "Nepal has 'vulture restaurants'. What are they?",
         "options": [
-          "People dine next to vultures",
-          "Vultures are sold as food",
-          "Only tourists are fed",
-          "Vultures safely eat diclofenac-free livestock carcasses"
+          "Hilltop cafes for watching vultures",
+          "Cages for breeding rescued vultures",
+          "Dumps where vultures gather on their own",
+          "Feeding sites with safe, drug-free carcasses"
         ]
       },
       "ne": {
-        "q": "नेपालको 'गिद्ध रेस्टुरेन्ट' वास्तवमा के हो?",
+        "q": "नेपालमा 'गिद्ध रेस्टुरेन्ट' छन्। ती के हुन्?",
         "options": [
-          "मान्छे गिद्धसँगै खान्छ",
-          "गिद्ध बेचिन्छ",
-          "पर्यटकलाई मात्र खाना",
-          "गिद्धले डाइक्लोफेनाकमुक्त मृत पशुको मासु सुरक्षित खान्छन्"
+          "गिद्ध हेर्न बनाइएका डाँडाका क्याफे",
+          "उद्धार गरिएका गिद्धको प्रजनन केन्द्र",
+          "गिद्ध आफैँ जम्मा हुने फोहोर फाल्ने ठाउँ",
+          "औषधिमुक्त सुरक्षित सिनो खुवाउने ठाउँ"
         ]
       },
       "answer": 3
@@ -2100,8 +2077,8 @@
         "q": "Nepal Standard Time (UTC+5:45) is based on a meridian that passes through which mountain?",
         "options": [
           "Everest",
-          "Machhapuchhre",
-          "Kanchenjunga",
+          "Langtang Lirung",
+          "Cho Oyu",
           "Gaurishankar"
         ]
       },
@@ -2109,8 +2086,8 @@
         "q": "नेपालको मानक समय (UTC+५:४५) कुन हिमाल हुँदै जाने रेखामा आधारित छ?",
         "options": [
           "सगरमाथा",
-          "माछापुच्छ्रे",
-          "कन्चनजुङ्घा",
+          "लाङटाङ लिरुङ",
+          "चो ओयु",
           "गौरीशङ्कर"
         ]
       },
@@ -2123,18 +2100,18 @@
         "q": "Nepal Standard Time sits how far ahead of Indian Standard Time?",
         "options": [
           "15 minutes",
-          "30 minutes",
-          "45 minutes",
-          "1 hour"
+          "10 minutes",
+          "20 minutes",
+          "30 minutes"
         ]
       },
       "ne": {
         "q": "नेपालको समय भारतीय मानक समयभन्दा कति अगाडि छ?",
         "options": [
           "१५ मिनेट",
-          "३० मिनेट",
-          "४५ मिनेट",
-          "१ घण्टा"
+          "१० मिनेट",
+          "२० मिनेट",
+          "३० मिनेट"
         ]
       },
       "answer": 0
@@ -2143,21 +2120,21 @@
       "id": "utc-45-rarity",
       "category": "units",
       "en": {
-        "q": "UTC+5:45 is rare worldwide. Roughly how many time zones use a 45-minute offset from UTC?",
+        "q": "Nepal's clock is 45 minutes off the hour from UTC. Which other place has a 45-minute offset?",
         "options": [
-          "Almost every country",
-          "Only a handful (about three)",
-          "None besides Nepal",
-          "About fifty"
+          "Newfoundland",
+          "The Chatham Islands",
+          "Sri Lanka",
+          "The Marquesas Islands"
         ]
       },
       "ne": {
-        "q": "UTC+४५ मिनेटको समय क्षेत्र संसारमा कति दुर्लभ हो?",
+        "q": "नेपालको समय यूटीसीभन्दा ५ घण्टा ४५ मिनेट अगाडि छ। ४५ मिनेटकै फरक भएको अर्को ठाउँ कुन हो?",
         "options": [
-          "लगभग सबै देश",
-          "एकदम थोरै (करिब तीन)",
-          "नेपालबाहेक कुनै होइन",
-          "करिब पचास"
+          "क्यानडाको न्युफाउन्डल्यान्ड",
+          "न्युजिल्यान्डको चाथम टापु",
+          "श्रीलङ्का",
+          "फ्रान्सेली पोलिनेसियाको मार्केसस टापु"
         ]
       },
       "answer": 1
@@ -2168,8 +2145,8 @@
       "en": {
         "q": "Mha Puja, the Newar 'worship of the self', also marks the new year of which calendar?",
         "options": [
+          "Shaka Sambat",
           "Bikram Sambat",
-          "Gregorian",
           "Nepal Sambat",
           "Yele Sambat"
         ]
@@ -2177,8 +2154,8 @@
       "ne": {
         "q": "आफ्नो पूजा गरिने म्ह पूजा कुन पात्रोको नयाँ वर्ष पनि हो?",
         "options": [
+          "शक संवत्",
           "विक्रम संवत्",
-          "ग्रेगोरियन",
           "नेपाल संवत्",
           "येले संवत्"
         ]
@@ -2191,18 +2168,18 @@
       "en": {
         "q": "Article 16 of the Constitution forbids making any law that provides for what?",
         "options": [
-          "Income tax",
-          "Federalism",
-          "Private schools",
+          "Life imprisonment",
+          "Preventive detention",
+          "Seizing private land",
           "The death penalty"
         ]
       },
       "ne": {
         "q": "संविधानको धारा १६ ले कुन कुराको कानुन बनाउन निषेध गर्छ?",
         "options": [
-          "आयकर",
-          "संघीयता",
-          "निजी विद्यालय",
+          "जन्मकैद",
+          "निवारक नजरबन्द",
+          "निजी जग्गा अधिग्रहण",
           "मृत्युदण्ड"
         ]
       },
@@ -2214,45 +2191,22 @@
       "en": {
         "q": "If a subject is not listed in any constitutional power schedule, who gets that residual power?",
         "options": [
-          "The Federation (centre)",
-          "The province",
-          "The local level",
-          "The Supreme Court"
+          "The federation",
+          "The provinces",
+          "The local levels",
+          "Whichever legislates first"
         ]
       },
       "ne": {
         "q": "संविधानका अनुसूचीमा नपरेको विषयको अवशिष्ट अधिकार कसलाई जान्छ?",
         "options": [
-          "संघ (केन्द्र)",
+          "संघ",
           "प्रदेश",
           "स्थानीय तह",
-          "सर्वोच्च अदालत"
+          "जसले पहिले कानुन बनाउँछ"
         ]
       },
       "answer": 0
-    },
-    {
-      "id": "schedules-count",
-      "category": "civics",
-      "en": {
-        "q": "How many schedules (anusuchi) does the Constitution have?",
-        "options": [
-          "7",
-          "9",
-          "12",
-          "35"
-        ]
-      },
-      "ne": {
-        "q": "संविधानमा कति अनुसूची छन्?",
-        "options": [
-          "७",
-          "९",
-          "१२",
-          "३५"
-        ]
-      },
-      "answer": 1
     },
     {
       "id": "mehboob-ten-wickets",
@@ -2260,19 +2214,19 @@
       "en": {
         "q": "Which Nepali bowler took all ten wickets in an ICC limited-overs international, against Mozambique?",
         "options": [
-          "Sandeep Lamichhane",
-          "Sompal Kami",
+          "Shakti Gauchan",
+          "Basanta Regmi",
           "Mehboob Alam",
-          "Paras Khadka"
+          "Binod Das"
         ]
       },
       "ne": {
         "q": "आईसीसी सीमित ओभर अन्तर्राष्ट्रियमा मोजाम्बिकविरुद्ध दसै विकेट लिने नेपाली गेंदबाज को हुन्?",
         "options": [
-          "सन्दीप लामिछाने",
-          "सोम्पाल कामी",
-          "मेहबूब आलम",
-          "पारस खड्का"
+          "शक्ति गौचन",
+          "बसन्त रेग्मी",
+          "महबुब आलम",
+          "विनोद दास"
         ]
       },
       "answer": 2
@@ -2283,18 +2237,18 @@
       "en": {
         "q": "Gaurika Singh made headlines at Rio 2016 as the Games' youngest Olympian—in which sport?",
         "options": [
+          "Gymnastics",
+          "Table tennis",
           "Taekwondo",
-          "Athletics",
-          "Shooting",
           "Swimming"
         ]
       },
       "ne": {
         "q": "रियो २०१६ मा सबैभन्दा कान्छी ओलम्पियन बनेकी गौरिका सिंह कुन खेलकी खेलाडी हुन्?",
         "options": [
-          "टेक्वान्डो",
-          "एथलेटिक्स",
-          "सुटिङ",
+          "जिम्न्यास्टिक्स",
+          "टेबलटेनिस",
+          "तेक्वान्दो",
           "पौडी"
         ]
       },
@@ -2304,21 +2258,21 @@
       "id": "chandra-shortest-man",
       "category": "nepal",
       "en": {
-        "q": "Chandra Bahadur Dangi of Nepal held the Guinness record as the world's shortest adult man. His verified height was about...",
+        "q": "Chandra Bahadur Dangi was the shortest adult man ever measured. How tall was he?",
         "options": [
           "54.6 cm",
-          "67 cm",
-          "80 cm",
-          "100 cm"
+          "59.6 cm",
+          "67.1 cm",
+          "74.6 cm"
         ]
       },
       "ne": {
-        "q": "चन्द्रबहादुर डाँगी विश्वका सबैभन्दा होचा वयस्क पुरुषको गिनेस किर्तिमानी थिए — उचाइ करिब कति?",
+        "q": "चन्द्रबहादुर डाँगी अहिलेसम्म नापिएका सबैभन्दा होचा वयस्क पुरुष थिए। उनको उचाइ कति थियो?",
         "options": [
           "५४.६ सेन्टिमिटर",
-          "६७ सेन्टिमिटर",
-          "८० सेन्टिमिटर",
-          "१०० सेन्टिमिटर"
+          "५९.६ सेन्टिमिटर",
+          "६७.१ सेन्टिमिटर",
+          "७४.६ सेन्टिमिटर"
         ]
       },
       "answer": 0
@@ -2327,21 +2281,21 @@
       "id": "highest-pit-viper",
       "category": "geography",
       "en": {
-        "q": "The Himalayan pit viper is often cited as the world's highest living snake, found up to about...",
+        "q": "The Himalayan pit viper lives higher than any other snake. How high has it been found?",
         "options": [
-          "2,000 m",
+          "3,900 m",
           "4,900 m",
-          "8,000 m",
-          "Sea level only"
+          "2,900 m",
+          "5,900 m"
         ]
       },
       "ne": {
-        "q": "हिमाली पिट भाइपर संसारकै सबैभन्दा उचाइमा पाइने सर्प मानिन्छ — करिब कति मिटरसम्म?",
+        "q": "हिमाली पिट भाइपर सबैभन्दा उचाइमा बस्ने सर्प हो। यो कति उचाइसम्म भेटिएको छ?",
         "options": [
-          "२,००० मिटर",
+          "३,९०० मिटर",
           "४,९०० मिटर",
-          "८,००० मिटर",
-          "समुद्र सतह मात्र"
+          "२,९०० मिटर",
+          "५,९०० मिटर"
         ]
       },
       "answer": 1
@@ -2353,18 +2307,18 @@
         "q": "Hotel Everest View, long billed as the world's highest-altitude hotel, sits above which village?",
         "options": [
           "Lukla",
-          "Pokhara",
+          "Phakding",
           "Namche Bazaar",
-          "Jomsom"
+          "Dingboche"
         ]
       },
       "ne": {
         "q": "संसारको सबैभन्दा उचाइको होटल भनेर चिनिने होटल एभरेस्ट भ्यू कुन गाउँमाथि छ?",
         "options": [
           "लुक्ला",
-          "पोखरा",
+          "फाक्दिङ",
           "नाम्चे बजार",
-          "जोमसोम"
+          "दिङ्बोचे"
         ]
       },
       "answer": 2
@@ -2373,20 +2327,20 @@
       "id": "lumle-wettest",
       "category": "geography",
       "en": {
-        "q": "Which station in Kaski is regularly among Nepal's wettest, often recording over 4,000 mm of rain in a year?",
+        "q": "Which place in Kaski is among Nepal's wettest, often with over 4,000 mm of rain a year?",
         "options": [
-          "Jomsom",
-          "Mustang's Lo Manthang",
-          "Dunai",
+          "Ghandruk",
+          "Sarangkot",
+          "Begnas",
           "Lumle"
         ]
       },
       "ne": {
-        "q": "कास्कीको कुन मौसम केन्द्र नेपालकै सबैभन्दा धेरै वर्षा हुने ठाउँमा पर्छ (वर्षमा ४,००० मिमीभन्दा बढी)?",
+        "q": "कास्कीको कुन ठाउँ नेपालकै सबैभन्दा धेरै वर्षा हुने ठाउँमध्ये पर्छ, जहाँ वर्षमा ४,००० मिमीभन्दा बढी पानी पर्छ?",
         "options": [
-          "जोमसोम",
-          "लोमान्थाङ्",
-          "दुनै",
+          "घान्द्रुक",
+          "सराङकोट",
+          "बेगनास",
           "लुम्ले"
         ]
       },
@@ -2398,19 +2352,19 @@
       "en": {
         "q": "Why is Jomsom so much drier than nearby Lumle, even though both sit in Gandaki?",
         "options": [
-          "It lies in the Himalayan rain shadow",
-          "It is below sea level",
-          "It has no rivers",
-          "Clouds are banned there"
+          "The mountains block the monsoon clouds",
+          "It is too high for rain to form",
+          "Afternoon winds blow the rain away",
+          "Cold glacier air turns all rain to snow"
         ]
       },
       "ne": {
-        "q": "गण्डकीमै भए पनि जोमसोम लुम्लेभन्दा किन निकै सुख्खा छ?",
+        "q": "गण्डकीमै भए पनि जोमसोम लुम्लेभन्दा निकै सुक्खा किन छ?",
         "options": [
-          "हिमाली वर्षा छायाँमा पर्ने हुनाले",
-          "समुद्र सतहभन्दा तल भएकोले",
-          "नदी नभएकोले",
-          "बादल निषेध भएकोले"
+          "हिमालले मनसुनी बादल छेक्छ",
+          "पानी पर्न नसक्ने गरी अग्लो छ",
+          "दिउँसोको हावाले वर्षा उडाउँछ",
+          "हिमनदीको चिसोले सबै वर्षा हिउँ बनाउँछ"
         ]
       },
       "answer": 0
@@ -2419,21 +2373,21 @@
       "id": "char-kose-jhadi",
       "category": "geography",
       "en": {
-        "q": "The dense Terai forest belt historically called 'Char Kose Jhadi' is named for being how wide?",
+        "q": "What is the Terai's 'Char Kose Jhadi' forest named after?",
         "options": [
-          "Four metres",
-          "About four kos (roughly 8 miles)",
-          "Four districts",
-          "Four mountain ranges"
+          "The four villages that guarded it",
+          "Its width of about four kos",
+          "The four days it took to cross",
+          "Its distance from the hills"
         ]
       },
       "ne": {
-        "q": "तराईको प्रसिद्ध 'चारकोसे झाडी' नाम कति चौडाइबाट आएको हो?",
+        "q": "तराईको 'चारकोसे झाडी' को नाम केबाट आएको हो?",
         "options": [
-          "चार मिटर",
-          "करिब चार कोस (लगभग ८ माइल)",
-          "चार जिल्ला",
-          "चार हिमश्रृंखला"
+          "यसको रखवाली गर्ने चार गाउँबाट",
+          "करिब चार कोसको चौडाइबाट",
+          "पार गर्न लाग्ने चार दिनबाट",
+          "पहाडसम्मको दूरीबाट"
         ]
       },
       "answer": 1
@@ -2442,21 +2396,21 @@
       "id": "arun-valley-deep",
       "category": "geography",
       "en": {
-        "q": "The Arun Valley is often described as one of the world's deepest river valleys. It lies mainly in which part of Nepal?",
+        "q": "The Arun valley, one of the world's deepest, runs through which district?",
         "options": [
-          "Far-western Terai",
-          "Mustang",
-          "The eastern Himalaya (Sankhuwasabha / Koshi)",
-          "Chitwan"
+          "Taplejung",
+          "Solukhumbu",
+          "Sankhuwasabha",
+          "Dolakha"
         ]
       },
       "ne": {
-        "q": "संसारकै गहिरा उपत्यकामध्ये गनिने अरुण उपत्यका नेपालको कुन भागमा पर्छ?",
+        "q": "संसारकै गहिरामध्येको एक अरुण उपत्यका कुन जिल्ला भएर जान्छ?",
         "options": [
-          "सुदूरपश्चिम तराई",
-          "मुस्ताङ्",
-          "पूर्वी हिमाल (सङ्खुवासभा / कोशी)",
-          "चितवन"
+          "ताप्लेजुङ",
+          "सोलुखुम्बु",
+          "सङ्खुवासभा",
+          "दोलखा"
         ]
       },
       "answer": 2
@@ -2465,20 +2419,20 @@
       "id": "bandana-dance-record",
       "category": "nepal",
       "en": {
-        "q": "Bandana Nepal held a Guinness record for the longest dancing marathon by an individual—about how long?",
+        "q": "Bandana Nepal set a Guinness record in 2018 by dancing alone for how long?",
         "options": [
-          "12 hours",
-          "24 hours",
-          "48 hours",
+          "86 hours",
+          "106 hours",
+          "146 hours",
           "126 hours"
         ]
       },
       "ne": {
-        "q": "बन्दना नेपालको गिनेस किर्तिमान — एक्लै सबैभन्दा लामो नृत्य म्याराथन — करिब कति लामो थियो?",
+        "q": "बन्दना नेपालले सन् २०१८ मा एक्लै कति घण्टा नाचेर गिनेस किर्तिमान बनाएकी थिइन्?",
         "options": [
-          "१२ घण्टा",
-          "२४ घण्टा",
-          "४८ घण्टा",
+          "८६ घण्टा",
+          "१०६ घण्टा",
+          "१४६ घण्टा",
           "१२६ घण्टा"
         ]
       },
@@ -2488,21 +2442,21 @@
       "id": "olympic-medal-zero",
       "category": "nepal",
       "en": {
-        "q": "How many Olympic medals has Nepal won so far?",
+        "q": "How many official Olympic medals has Nepal won, leaving out the Paralympics?",
         "options": [
           "None",
-          "One gold",
-          "Three bronzes",
-          "Five silvers"
+          "One bronze",
+          "One silver",
+          "Two bronzes"
         ]
       },
       "ne": {
-        "q": "नेपालले अहिलेसम्म कति ओलम्पिक पदक जितेको छ?",
+        "q": "पारालिम्पिकबाहेक नेपालले अहिलेसम्म कति आधिकारिक ओलम्पिक पदक जितेको छ?",
         "options": [
-          "एक पनि होइन",
-          "एक स्वर्ण",
-          "तीन कांस्य",
-          "पाँच रजत"
+          "एउटा पनि छैन",
+          "एक कांस्य",
+          "एक रजत",
+          "दुई कांस्य"
         ]
       },
       "answer": 0
@@ -2511,21 +2465,21 @@
       "id": "messner-no-oxygen",
       "category": "nepal",
       "en": {
-        "q": "The first climbers to summit Everest without bottled oxygen were...",
+        "q": "In 1978, which pair became the first to climb Everest without bottled oxygen?",
         "options": [
-          "Hillary and Tenzing",
+          "Doug Scott and Dougal Haston",
           "Reinhold Messner and Peter Habeler",
-          "Nims Purja and Mingma G",
-          "Junko Tabei and Pasang Lhamu"
+          "Edmund Hillary and Tenzing Norgay",
+          "Jerzy Kukuczka and Krzysztof Wielicki"
         ]
       },
       "ne": {
-        "q": "बिना बोतल अक्सिजन सगरमाथा चढ्ने पहिलो जोडी को हुन्?",
+        "q": "सन् १९७८ मा बोतलको अक्सिजनबिना सगरमाथा चढ्ने पहिलो जोडी कुन हो?",
         "options": [
-          "हिलारी र तेन्जिङ",
-          "रेइनहोल्ड मेस्नर र पिटर हाबलर",
-          "निम्स पुर्जा र मिङ्मा जी",
-          "जुन्को ताबेइ र पासाङ ल्हामु"
+          "डग स्कट र डुगल ह्यास्टन",
+          "रेनहोल्ड मेस्नर र पिटर हाबेलर",
+          "एडमन्ड हिलारी र तेन्जिङ नोर्गे",
+          "जर्जी कुकुच्का र क्रिस्टोफ विलिस्की"
         ]
       },
       "answer": 1
@@ -2534,21 +2488,21 @@
       "id": "highest-fashion-show",
       "category": "nepal",
       "en": {
-        "q": "A high-altitude fashion runway was staged near Everest at Kala Patthar, at about...",
+        "q": "Models once walked a runway at Kala Patthar, near Everest. How high was the show?",
         "options": [
-          "1,400 m",
-          "8,848 m",
+          "3,880 m",
+          "4,410 m",
           "5,340 m",
-          "Sea level"
+          "6,110 m"
         ]
       },
       "ne": {
-        "q": "सगरमाथा नजिक काला पत्थरमा उच्च उचाइको फेसन शो करिब कति मिटरमा भएको थियो?",
+        "q": "सगरमाथा नजिकको कालापत्थरमा फेसन शो भएको थियो। त्यो कति उचाइमा थियो?",
         "options": [
-          "१,४०० मिटर",
-          "८,८४८ मिटर",
+          "३,८८० मिटर",
+          "४,४१० मिटर",
           "५,३४० मिटर",
-          "समुद्र सतह"
+          "६,११० मिटर"
         ]
       },
       "answer": 2
@@ -2559,19 +2513,19 @@
       "en": {
         "q": "The current national anthem replaced which older royal-era anthem?",
         "options": [
-          "Shriman Gambhira",
-          "Sayaun Thunga Phulka Hami (it was always this)",
-          "Jana Gana Mana",
-          "God Save the King"
+          "Shriman Gambhir",
+          "Rato Ra Chandra Surya",
+          "Yo Nepali Shir Uchali",
+          "Gaunchha Geet Nepali"
         ]
       },
       "ne": {
         "q": "हालको राष्ट्रिय गानले कुन पुरानो राजकीय गानलाई विस्थापित गर्‍यो?",
         "options": [
           "श्रीमान् गम्भीर",
-          "सयौँ थुँगा फूलका हामी (पहिलेदेखि यही)",
-          "जन गण मन",
-          "गड सेभ द किङ"
+          "रातो र चन्द्र सूर्य",
+          "यो नेपाली शिर उचाली",
+          "गाउँछ गीत नेपाली"
         ]
       },
       "answer": 0
@@ -2580,21 +2534,21 @@
       "id": "pathi-is-gallon",
       "category": "units",
       "en": {
-        "q": "One pathi of grain is traditionally about the same volume as...",
+        "q": "Your grandmother measures out one pathi of rice. About how much is it?",
         "options": [
-          "One teaspoon",
-          "One imperial gallon (about 4.5 litres)",
-          "One oil drum",
-          "One truck"
+          "3 litres",
+          "4.5 litres",
+          "6 litres",
+          "10 litres"
         ]
       },
       "ne": {
-        "q": "अन्न नाप्ने एक पाथी करिब कति हुन्छ?",
+        "q": "हजुरआमाले एक पाथी चामल नाप्नुभयो। त्यो करिब कति हुन्छ?",
         "options": [
-          "एक चम्चा",
-          "एक इम्पेरियल ग्यालन (करिब ४.५ लिटर)",
-          "एक तेलको ड्रम",
-          "एक ट्रक"
+          "३ लिटर",
+          "४.५ लिटर",
+          "६ लिटर",
+          "१० लिटर"
         ]
       },
       "answer": 1
@@ -2605,19 +2559,19 @@
       "en": {
         "q": "In old hill land records, one khetmuri equals how many ropani?",
         "options": [
-          "16",
           "13",
+          "16",
           "25",
-          "1"
+          "20"
         ]
       },
       "ne": {
         "q": "पुरानो पहाडी जग्गा अभिलेखमा एक खेतमुरि कति रोपनी बराबर हो?",
         "options": [
-          "१६",
           "१३",
+          "१६",
           "२५",
-          "१"
+          "२०"
         ]
       },
       "answer": 2
@@ -2628,19 +2582,19 @@
       "en": {
         "q": "Tamu Lhosar, Sonam Lhosar and Gyalpo Lhosar are new years of which communities, in that order?",
         "options": [
-          "Newar, Tharu, Rai",
-          "Tharu, Magar, Limbu",
-          "Sherpa, Gurung, Newar",
+          "Tamang, Gurung, Sherpa",
+          "Gurung, Sherpa, Tamang",
+          "Sherpa, Tamang, Gurung",
           "Gurung, Tamang, Sherpa"
         ]
       },
       "ne": {
         "q": "तामु, सोनाम र ग्याल्पो ल्होसार क्रमशः कुन समुदायका नयाँ वर्ष हुन्?",
         "options": [
-          "नेवार, थारू, राई",
-          "थारू, मगर, लिम्बु",
-          "शेर्पा, गुरुङ्, नेवार",
-          "गुरुङ्, तामाङ्, शेर्पा"
+          "तामाङ, गुरुङ, शेर्पा",
+          "गुरुङ, शेर्पा, तामाङ",
+          "शेर्पा, तामाङ, गुरुङ",
+          "गुरुङ, तामाङ, शेर्पा"
         ]
       },
       "answer": 3
@@ -2649,21 +2603,21 @@
       "id": "annapurna-conservation",
       "category": "geography",
       "en": {
-        "q": "Nepal's largest protected area by land is the...",
+        "q": "Which is the largest protected area in Nepal?",
         "options": [
-          "Chitwan National Park",
+          "Shey Phoksundo National Park",
           "Annapurna Conservation Area",
-          "Sagarmatha National Park",
-          "Rara National Park"
+          "Kanchenjunga Conservation Area",
+          "Gaurishankar Conservation Area"
         ]
       },
       "ne": {
-        "q": "क्षेत्रफलका हिसाबले नेपालको सबैभन्दा ठूलो संरक्षित क्षेत्र कुन हो?",
+        "q": "नेपालको सबैभन्दा ठूलो संरक्षित क्षेत्र कुन हो?",
         "options": [
-          "चितवन राष्ट्रिय निकुञ्ज",
+          "शे-फोक्सुन्डो राष्ट्रिय निकुञ्ज",
           "अन्नपूर्ण संरक्षण क्षेत्र",
-          "सगरमाथा राष्ट्रिय निकुञ्ज",
-          "रारा राष्ट्रिय निकुञ्ज"
+          "कञ्चनजङ्घा संरक्षण क्षेत्र",
+          "गौरीशङ्कर संरक्षण क्षेत्र"
         ]
       },
       "answer": 1
@@ -2674,19 +2628,19 @@
       "en": {
         "q": "Shey Phoksundo National Park, home to Nepal's deepest lake, is mainly in which district?",
         "options": [
-          "Manang",
-          "Solukhumbu",
+          "Jumla",
+          "Humla",
           "Dolpa",
-          "Ilam"
+          "Mustang"
         ]
       },
       "ne": {
         "q": "नेपालको सबैभन्दा गहिरो ताल रहेको शे–फोक्सुन्डो राष्ट्रिय निकुञ्ज मुख्यतः कुन जिल्लामा छ?",
         "options": [
-          "मनाङ्",
-          "सोलुखुम्बु",
+          "जुम्ला",
+          "हुम्ला",
           "डोल्पा",
-          "इलाम"
+          "मुस्ताङ"
         ]
       },
       "answer": 2
@@ -2695,20 +2649,20 @@
       "id": "kanwa-terai",
       "category": "units",
       "en": {
-        "q": "In the Terai land system, the unit smaller than a dhur is often called...",
+        "q": "In the Terai, land is measured in bigha, kattha and dhur. What comes after dhur?",
         "options": [
+          "Paisa",
+          "Daam",
           "Aana",
-          "Ropani",
-          "Tola",
           "Kanwa"
         ]
       },
       "ne": {
-        "q": "तराईको जग्गा नापमा धुरभन्दा सानो इकाईलाई प्रायः के भनिन्छ?",
+        "q": "तराईमा जग्गा बिघा, कट्ठा र धुरमा नापिन्छ। धुरभन्दा सानो एकाइ कुन हो?",
         "options": [
+          "पैसा",
+          "दाम",
           "आना",
-          "रोपनी",
-          "तोला",
           "कनवा"
         ]
       },
@@ -2718,21 +2672,21 @@
       "id": "national-motto-heaven",
       "category": "nepal",
       "en": {
-        "q": "Nepal's national motto, shown on the coat of arms, is a Sanskrit line that means roughly...",
+        "q": "What does the Sanskrit motto on Nepal's coat of arms say?",
         "options": [
           "Mother and motherland are greater than heaven",
-          "Unity in diversity",
-          "Better to die than be a coward",
-          "Peace and prosperity"
+          "Truth alone triumphs",
+          "Better to die than live a coward",
+          "Unity is our strength"
         ]
       },
       "ne": {
-        "q": "नेपालको राष्ट्रिय आदर्श वाक्य (निशान छापमा) को अर्थ करिब के हो?",
+        "q": "नेपालको निशान छापमा लेखिएको संस्कृत आदर्श वाक्यको अर्थ के हो?",
         "options": [
           "आमा र मातृभूमि स्वर्गभन्दा ठूला हुन्",
-          "विविधतामा एकता",
-          "डराउनुभन्दा मर्नु राम्रो",
-          "शान्ति र समृद्धि"
+          "सत्यकै जित हुन्छ",
+          "कायर भएर बाँच्नुभन्दा मर्नु बेस",
+          "एकता नै हाम्रो बल हो"
         ]
       },
       "answer": 0
@@ -2743,18 +2697,18 @@
       "en": {
         "q": "Nepal's first officially recorded tornado tore through which Terai districts?",
         "options": [
-          "Jhapa and Ilam",
-          "Kaski and Manang",
-          "Mustang and Dolpa",
+          "Rautahat and Sarlahi",
+          "Siraha and Saptari",
+          "Rupandehi and Kapilvastu",
           "Bara and Parsa"
         ]
       },
       "ne": {
-        "q": "नेपालमा आधिकारिक रूपमा पहिलो पटक रेकर्ड गरिएको घुम्रपात (टोर्नाडो) कुन तराई जिल्लाहरूमा आयो?",
+        "q": "नेपालमा आधिकारिक रूपमा रेकर्ड भएको पहिलो टोर्नाडो तराईका कुन जिल्लामा आएको थियो?",
         "options": [
-          "झापा र इलाम",
-          "कास्की र मनाङ्",
-          "मुस्ताङ् र डोल्पा",
+          "रौतहट र सर्लाही",
+          "सिराहा र सप्तरी",
+          "रूपन्देही र कपिलवस्तु",
           "बारा र पर्सा"
         ]
       },
@@ -2766,19 +2720,19 @@
       "en": {
         "q": "After that first tornado, meteorologists coined which Nepali word for 'tornado'?",
         "options": [
-          "Huri (हुरी)",
-          "Ghumrapaat (घुम्रपात)",
-          "Baadal (बादल)",
-          "Bhukampa (भुइँचालो)"
+          "Chakrawat",
+          "Ghumrapaat",
+          "Bhumari",
+          "Aandhi"
         ]
       },
       "ne": {
-        "q": "पहिलो टोर्नाडोपछि मौसमविद्हरूले टोर्नाडोलाई नेपालीमा के नाम दिए?",
+        "q": "पहिलो टोर्नाडोपछि मौसमविद्‌हरूले 'टोर्नाडो' का लागि कुन नेपाली शब्द बनाए?",
         "options": [
-          "हुरी",
+          "चक्रवात",
           "घुम्रपात",
-          "बादल",
-          "भुइँचालो"
+          "भुमरी",
+          "आँधी"
         ]
       },
       "answer": 1
@@ -2789,18 +2743,18 @@
       "en": {
         "q": "A shaligram, worshipped as a form of Vishnu, is geologically what?",
         "options": [
-          "A meteorite from Everest",
-          "Volcanic glass",
-          "A man-made stone idol",
-          "A fossil ammonite from an ancient sea"
+          "A meteorite worn smooth by the river",
+          "Volcanic glass from under the Himalaya",
+          "A petrified seed from an ancient forest",
+          "An ammonite fossil from an ancient sea"
         ]
       },
       "ne": {
         "q": "विष्णुको रूप मानिने शालिग्राम भौगर्भिक रूपमा के हो?",
         "options": [
-          "सगरमाथाको उल्कापिण्ड",
-          "ज्वालामुखी काँच",
-          "मानवनिर्मित मूर्ति",
+          "नदीले खियाएको उल्कापिण्ड",
+          "हिमालमुनिको ज्वालामुखी काँच",
+          "प्राचीन जङ्गलको ढुङ्गा बनेको बीउ",
           "प्राचीन समुद्रको अमोनाइट जीवाश्म"
         ]
       },
@@ -2810,21 +2764,21 @@
       "id": "shaligram-kali-gandaki",
       "category": "geography",
       "en": {
-        "q": "Authentic shaligram stones are mainly found in which river valley?",
+        "q": "Shaligram stones are traditionally collected from which river?",
         "options": [
-          "The Bagmati in Kathmandu",
-          "The Kali Gandaki in Mustang",
-          "The Koshi in the east",
-          "The Mahakali on the western border"
+          "Trishuli",
+          "Kali Gandaki",
+          "Arun",
+          "Bheri"
         ]
       },
       "ne": {
-        "q": "असली शालिग्राम मुख्यतः कुन नदी उपत्यकामा पाइन्छ?",
+        "q": "शालिग्राम परम्परागत रूपमा कुन नदीबाट सङ्कलन गरिन्छ?",
         "options": [
-          "काठमाडौँको बागमतीमा",
-          "मुस्ताङ्को कालीगण्डकीमा",
-          "पूर्वको कोशीमा",
-          "पश्चिम सीमाको महाकालीमा"
+          "त्रिशूली",
+          "कालीगण्डकी",
+          "अरुण",
+          "भेरी"
         ]
       },
       "answer": 1
@@ -2835,19 +2789,19 @@
       "en": {
         "q": "Fossils of sea creatures high in the Himalaya exist because those rocks once sat under which vanished ocean?",
         "options": [
-          "The Pacific",
-          "The Atlantic",
-          "The Arctic Ocean",
-          "The Tethys Sea"
+          "Panthalassa",
+          "Iapetus",
+          "Rheic",
+          "Tethys"
         ]
       },
       "ne": {
-        "q": "हिमालमा समुद्री जीवका जीवाश्म किन छन्?",
+        "q": "हिमालका अग्ला चट्टानमा समुद्री जीवका जीवाश्म भेटिन्छन्। ती चट्टान कुन लोप भइसकेको महासागरमुनि थिए?",
         "options": [
-          "प्रशान्त महासागरबाट",
-          "एटलान्टिकबाट",
-          "उत्तरी ध्रुवीय महासागरबाट",
-          "ती चट्टान एक समय टेथिस सागरमुनि थिए"
+          "पान्थालासा",
+          "इयापेटस",
+          "रेइक",
+          "टेथिस"
         ]
       },
       "answer": 3
@@ -2856,21 +2810,21 @@
       "id": "ihi-bel-marriage",
       "category": "nepal",
       "en": {
-        "q": "In the Newar Ihi rite, a girl is symbolically married so that, traditionally, she can never be considered a...",
+        "q": "Newar girls 'marry' a bel fruit in the Ihi ceremony. What is this believed to protect them from ever becoming?",
         "options": [
-          "Citizen",
-          "Widow",
-          "Priest",
-          "Farmer"
+          "Childless",
+          "A widow",
+          "Possessed",
+          "An outcast"
         ]
       },
       "ne": {
-        "q": "नेवारको इही (बेल बिवाह) मा के विश्वास छ — छोरी कहिल्यै के हुँदिनन्?",
+        "q": "इही संस्कारमा नेवार छोरीको बेलसँग विवाह गरिन्छ। यसले उनलाई के हुनबाट जोगाउँछ भन्ने विश्वास छ?",
         "options": [
-          "नागरिक",
+          "निःसन्तान",
           "विधवा",
-          "पुजारी",
-          "किसान"
+          "भूतप्रेतको सिकार",
+          "जातच्युत"
         ]
       },
       "answer": 1
@@ -2879,20 +2833,20 @@
       "id": "ihi-fruit",
       "category": "nepal",
       "en": {
-        "q": "The fruit used in Ihi (Bel Bibaha) is the wood apple. What is it called in Nepali?",
+        "q": "In the Ihi ceremony, Newar girls are symbolically married to which fruit?",
         "options": [
-          "Lapsi",
-          "Amala",
-          "Junar",
-          "Bel"
+          "Supari (betel nut)",
+          "Nariwal (coconut)",
+          "Amala (gooseberry)",
+          "Bel (wood apple)"
         ]
       },
       "ne": {
-        "q": "इही (बेल बिवाह) मा प्रयोग हुने फल नेपालीमा के हो?",
+        "q": "इही संस्कारमा नेवार बालिकाको प्रतीकात्मक विवाह कुन फलसँग गरिन्छ?",
         "options": [
-          "लप्सी",
+          "सुपारी",
+          "नरिवल",
           "अमला",
-          "जुनार",
           "बेल"
         ]
       },
@@ -2925,21 +2879,21 @@
       "id": "bhoto-jatra-what",
       "category": "nepal",
       "en": {
-        "q": "Bhoto Jatra, which ends the Rato Machhindranath procession, is the public showing of what?",
+        "q": "In the legend behind Bhoto Jatra, who did the serpent king give the jewelled vest to?",
         "options": [
-          "A royal crown",
-          "A golden plough",
-          "A living kumari",
-          "A jewelled vest (bhoto)"
+          "A merchant who spared his life",
+          "A tailor who won a bet with him",
+          "A priest who ended a drought",
+          "A farmer who cured his queen's eyes"
         ]
       },
       "ne": {
-        "q": "रातो मच्छिन्द्रनाथ जात्राको अन्त्यमा हुने भोटो जात्रामा के देखाइन्छ?",
+        "q": "भोटो जात्राको कथाअनुसार नागराजले रत्नजडित भोटो कसलाई दिएका थिए?",
         "options": [
-          "राजकीय मुकुट",
-          "सुनको हलो",
-          "जीवित कुमारी",
-          "जवाहर जडित भोटो (टोलो)"
+          "आफ्नो ज्यान जोगाइदिने व्यापारीलाई",
+          "बाजी जित्ने सूचीकारलाई",
+          "खडेरी अन्त्य गर्ने पुजारीलाई",
+          "रानीको आँखा निको पार्ने किसानलाई"
         ]
       },
       "answer": 3
@@ -2948,21 +2902,21 @@
       "id": "gharial-kasara",
       "category": "nepal",
       "en": {
-        "q": "Nepal's Gharial Conservation and Breeding Centre, started to save a fish-eating crocodile, is at...",
+        "q": "Where would you visit the breeding centre that helps save Nepal's gharials?",
         "options": [
-          "Namche Bazaar",
-          "Kasara in Chitwan National Park",
-          "Rara Lake",
-          "Pokhara Lakeside"
+          "Sauraha",
+          "Kasara",
+          "Koshi Tappu",
+          "Ghodaghodi"
         ]
       },
       "ne": {
-        "q": "माछा खाने घडियाल गोही जोगाउन थालिएको प्रजनन केन्द्र कहाँ छ?",
+        "q": "घडियाल गोही जोगाउन बनाइएको प्रजनन केन्द्र हेर्न कहाँ जानुपर्छ?",
         "options": [
-          "नाम्चे बजारमा",
-          "चितवन निकुञ्जको कसारमा",
-          "रारा तालमा",
-          "पोखरा लेकसाइडमा"
+          "सौराहा",
+          "कसरा",
+          "कोशी टप्पु",
+          "घोडाघोडी"
         ]
       },
       "answer": 1
@@ -2973,19 +2927,19 @@
       "en": {
         "q": "How can you tell a gharial from Nepal's other crocodile, the mugger?",
         "options": [
-          "The gharial has no teeth",
-          "The gharial lives only in snow",
-          "The gharial is bright red",
-          "The gharial has a long, thin snout for catching fish"
+          "It has a short, broad snout",
+          "It has larger back scales",
+          "It stays in still ponds",
+          "It has a long, thin snout"
         ]
       },
       "ne": {
-        "q": "नेपालको अर्को गोही (मगर) बाट घडियाल कसरी छुट्याइन्छ?",
+        "q": "नेपालको अर्को गोही मगरबाट घडियाललाई कसरी छुट्याउने?",
         "options": [
-          "घडियालको दाँत हुँदैन",
-          "घडियाल हिउँमा मात्र बस्छ",
-          "घडियाल रातो हुन्छ",
-          "घडियालको लामो पातलो थुतुनो माछा समात्न हुन्छ"
+          "यसको थुतुनो छोटो र चौडा हुन्छ",
+          "यसको ढाडका कत्ला ठूला हुन्छन्",
+          "यो जमेको पोखरीमा बस्छ",
+          "यसको थुतुनो लामो र पातलो हुन्छ"
         ]
       },
       "answer": 3
@@ -2996,19 +2950,19 @@
       "en": {
         "q": "Which is often listed as Nepal's only endemic mammal species?",
         "options": [
-          "The Bengal tiger",
-          "The Himalayan field mouse (Apodemus gurkha)",
-          "The one-horned rhino",
-          "The yak"
+          "Himalayan marmot",
+          "Himalayan field mouse",
+          "Red panda",
+          "Pygmy hog"
         ]
       },
       "ne": {
         "q": "नेपालमा मात्र पाइने स्तनधारी प्रजाति भनेर प्रायः कुनलाई लिइन्छ?",
         "options": [
-          "बंगाल बाघ",
-          "हिमाली खेत मुसा (अपोडेमस गुर्खा)",
-          "एकसिङ्गे गैंडा",
-          "याक"
+          "हिमाली मार्मोट",
+          "हिमाली खेत मुसा",
+          "हाब्रे (रातो पान्डा)",
+          "पुड्के बँदेल"
         ]
       },
       "answer": 1
@@ -3017,21 +2971,21 @@
       "id": "dolphin-karnali",
       "category": "geography",
       "en": {
-        "q": "Nepal's last Gangetic river dolphins survive mainly in which river system?",
+        "q": "In which river do most of Nepal's remaining Ganges river dolphins live?",
         "options": [
-          "Phewa Lake only",
-          "The Kali Gandaki gorge only",
-          "Everest meltwater",
-          "The Karnali (and also stretches of the Narayani)"
+          "Trishuli",
+          "Bagmati",
+          "Kamala",
+          "Karnali"
         ]
       },
       "ne": {
-        "q": "नेपालका अन्तिम गङ्गा नदीय डल्फिन मुख्यतः कुन नदी प्रणालीमा छन्?",
+        "q": "नेपालमा बाँकी रहेका धेरैजसो गङ्गा डल्फिन कुन नदीमा छन्?",
         "options": [
-          "फेवा तालमा मात्र",
-          "कालीगण्डकी खोंचमा मात्र",
-          "सगरमाथाको पग्लने पानीमा",
-          "कर्णाली (र नारायणीका केही खण्ड)"
+          "त्रिशूली",
+          "बागमती",
+          "कमला",
+          "कर्णाली"
         ]
       },
       "answer": 3
@@ -3040,90 +2994,67 @@
       "id": "ramsar-count",
       "category": "geography",
       "en": {
-        "q": "How many Ramsar wetlands of international importance does Nepal have?",
+        "q": "How many of Nepal's wetlands are on the Ramsar list of world importance?",
         "options": [
-          "2",
+          "8",
           "9",
-          "77",
-          "1"
+          "10",
+          "12"
         ]
       },
       "ne": {
-        "q": "नेपालमा अन्तर्राष्ट्रिय महत्वका रामसार सिमसार क्षेत्र कति छन्?",
+        "q": "विश्व महत्त्वको रामसार सूचीमा नेपालका कति सिमसार छन्?",
         "options": [
-          "२",
+          "८",
           "९",
-          "७७",
-          "१"
+          "१०",
+          "१२"
         ]
       },
-      "answer": 1
+      "answer": 2
     },
     {
       "id": "no-daylight-saving",
       "category": "units",
       "en": {
-        "q": "Besides the odd +5:45 offset, what else is unusual about Nepal's clocks?",
+        "q": "When has Nepal put its clocks forward for daylight saving time?",
         "options": [
-          "Clocks jump two hours every monsoon",
-          "Each province has its own time",
-          "Shops legally close at noon",
-          "The country has never used daylight saving time"
+          "Only in 1986, when it moved to +5:45",
+          "During the 2015 fuel shortage",
+          "Every summer until 1990",
+          "Never"
         ]
       },
       "ne": {
-        "q": "UTC+५:४५ बाहेक नेपालको घडीबारे अरू के अनौठो छ?",
+        "q": "नेपालले दिनको उज्यालो बचत गर्न (डेलाइट सेभिङ) घडी कहिले अगाडि सारेको छ?",
         "options": [
-          "मनसुनमा घडी दुई घण्टा अगाडि सारिन्छ",
-          "प्रत्येक प्रदेशको छुट्टै समय छ",
-          "दोकान दिउँसो बन्द हुनुपर्छ",
-          "दिनको बचत समय (डीएसटी) कहिल्यै लागु भएको छैन"
+          "सन् १९८६ मा मात्र, +५:४५ मा सर्दा",
+          "सन् २०१५ को इन्धन अभावमा",
+          "सन् १९९० सम्म हरेक गर्मीमा",
+          "कहिल्यै सारेको छैन"
         ]
       },
       "answer": 3
     },
     {
-      "id": "dial-code-977",
-      "category": "units",
-      "en": {
-        "q": "When you call Nepal from abroad, which country code do you dial?",
-        "options": [
-          "+91",
-          "+977",
-          "+86",
-          "+1"
-        ]
-      },
-      "ne": {
-        "q": "विदेशबाट नेपाल फोन गर्दा कुन देश कोड लगाइन्छ?",
-        "options": [
-          "+९१",
-          "+९७७",
-          "+८६",
-          "+१"
-        ]
-      },
-      "answer": 1
-    },
-    {
       "id": "jyah-janko-longevity",
       "category": "calendar",
       "en": {
-        "q": "Jyah Janko is a Newar longevity rite first performed when someone reaches about...",
+        "q": "At what age does a Newar elder have their first Jyah Janko, the ceremony for a long life?",
         "options": [
-          "18 years exactly",
-          "50 years",
-          "12 days old",
-          "77 years, 7 months and 7 days"
+          "66 years, 6 months, 6 days",
+          "88 years, 8 months, 8 days",
+          "99 years, 9 months, 9 days",
+          "77 years, 7 months, 7 days"
         ]
       },
       "ne": {
-        "q": "नेवारको ज्याः जंको दीर्घायु संस्कार पहिलो पटक करिब कहिले गरिन्छ?",
+        "q": "दीर्घायुको कामना गरिने पहिलो ज्याः जंको नेवार ज्येष्ठ नागरिकको कति उमेरमा गरिन्छ?",
         "options": [
-          "ठ्याक्कै १८ वर्षमा",
-          "५० वर्षमा",
-          "१२ दिनको उमेरमा",
-          "७७ वर्ष ७ महिना ७ दिनमा"
+          "६६ वर्ष ६ महिना ६ दिन",
+          "८८ वर्ष ८ महिना ८ दिन",
+          "९९ वर्ष ९ महिना ९ दिन",
+          "७७ वर्ष ७ महिना ७ दिन"
         ]
       },
       "answer": 3
@@ -3132,21 +3063,21 @@
       "id": "yak-blood-thakali",
       "category": "nepal",
       "en": {
-        "q": "In an old high-Himalayan Thakali custom, people drank a little fresh yak blood believing it was...",
+        "q": "Why did Thakali people once drink fresh yak blood?",
         "options": [
-          "A tax paid to Tibet",
-          "Medicine, because yaks graze on alpine herbs",
-          "A way to dye wool",
-          "An Olympic sport"
+          "As an offering to mountain gods",
+          "As medicine, since yaks graze on herbs",
+          "To seal trade deals with Tibetans",
+          "To replace salt in winter"
         ]
       },
       "ne": {
-        "q": "थकाली समुदायको पुरानो चलनमा ताजा याकको रगत किन पिइन्थ्यो?",
+        "q": "थकाली समुदायमा पहिले याकको ताजा रगत किन पिइन्थ्यो?",
         "options": [
-          "तिब्बतलाई कर तिर्न",
-          "औषधि मानिन्थ्यो — याकले हिमाली जडीबुटी खान्छन्",
-          "ऊन रङ्गाउन",
-          "ओलम्पिक खेल भएर"
+          "हिमालका देवतालाई चढाउन",
+          "याकले जडीबुटी चर्ने भएकाले औषधि मानेर",
+          "तिब्बतीसँगको व्यापार पक्का गर्न",
+          "हिउँदमा नुनको सट्टा"
         ]
       },
       "answer": 1
@@ -3157,18 +3088,18 @@
       "en": {
         "q": "Nepal covers about 0.1% of Earth's land, yet it holds roughly what share of the world's known bird species?",
         "options": [
-          "Less than 0.1%",
-          "Half of all birds",
-          "None; Nepal has no endemic birds",
+          "About 2%",
+          "About 5%",
+          "About 15%",
           "About 9%"
         ]
       },
       "ne": {
         "q": "नेपाल पृथ्वीको करिब ०.१% भूभाग मात्र हो, तर विश्वका ज्ञात चरा प्रजातिमध्ये करिब कति यहाँ छन्?",
         "options": [
-          "०.१ प्रतिशतभन्दा कम",
-          "आधा चरा",
-          "नेपालमा चरा छैनन्",
+          "करिब २ प्रतिशत",
+          "करिब ५ प्रतिशत",
+          "करिब १५ प्रतिशत",
           "करिब ९ प्रतिशत"
         ]
       },
@@ -3180,19 +3111,19 @@
       "en": {
         "q": "Ghodaghodi, a Ramsar lake in Kailali, is especially sacred to which community?",
         "options": [
-          "Sherpa",
+          "Rajbanshi",
           "Tharu",
-          "Gurung",
-          "Limbu"
+          "Dhimal",
+          "Chepang"
         ]
       },
       "ne": {
         "q": "कैलालीको रामसार ताल घोडाघोडी कुन समुदायका लागि विशेष पवित्र मानिन्छ?",
         "options": [
-          "शेर्पा",
+          "राजवंशी",
           "थारू",
-          "गुरुङ्",
-          "लिम्बु"
+          "धिमाल",
+          "चेपाङ"
         ]
       },
       "answer": 1
@@ -3201,20 +3132,20 @@
       "id": "mai-pokhari-ilam",
       "category": "geography",
       "en": {
-        "q": "Mai Pokhari, one of Nepal's mountain Ramsar sites, is in which district famous for tea?",
+        "q": "Mai Pokhari, a Ramsar wetland in the hills, is in which district?",
         "options": [
-          "Mustang",
-          "Bara",
-          "Humla",
+          "Taplejung",
+          "Panchthar",
+          "Bhojpur",
           "Ilam"
         ]
       },
       "ne": {
-        "q": "पहाडी रामसार स्थल माईपोखरी चियाका लागि प्रसिद्ध कुन जिल्लामा छ?",
+        "q": "पहाडको रामसार सिमसार माईपोखरी कुन जिल्लामा छ?",
         "options": [
-          "मुस्ताङ्",
-          "बारा",
-          "हुम्ला",
+          "ताप्लेजुङ",
+          "पाँचथर",
+          "भोजपुर",
           "इलाम"
         ]
       },
@@ -3224,21 +3155,21 @@
       "id": "noon-cannon-kathmandu",
       "category": "calendar",
       "en": {
-        "q": "In old Kathmandu, a cannon was fired so people would know it was...",
+        "q": "A cannon once told the whole of Kathmandu what time it was. When was it fired?",
         "options": [
-          "Midnight",
-          "Noon",
-          "New Year",
-          "Eclipse time"
+          "At sunrise",
+          "At noon",
+          "At sunset",
+          "At midnight"
         ]
       },
       "ne": {
-        "q": "पुरानो काठमाडौँमा तोप पड्काएर के समय जनाइन्थ्यो?",
+        "q": "पहिले काठमाडौँमा तोप पड्काएर समय जनाइन्थ्यो। तोप कतिबेला पड्किन्थ्यो?",
         "options": [
-          "मध्यरात",
-          "दिउँसो बाह्र बजे",
-          "नयाँ वर्ष",
-          "ग्रहणको समय"
+          "सूर्योदयमा",
+          "मध्याह्नमा",
+          "सूर्यास्तमा",
+          "मध्यरातमा"
         ]
       },
       "answer": 1
@@ -3247,66 +3178,43 @@
       "id": "pala-water-clock",
       "category": "units",
       "en": {
-        "q": "Before mechanical clocks, Kathmandu timekeepers used a sinking bowl (pala) that filled in about...",
+        "q": "Old Kathmandu told time with a bowl that slowly filled and sank. How long did it take to sink?",
         "options": [
-          "1 second",
-          "12 hours",
-          "A full month",
+          "12 minutes",
+          "45 minutes",
+          "60 minutes",
           "24 minutes"
         ]
       },
       "ne": {
-        "q": "यान्त्रिक घडीअघि काठमाडौँमा पानीको कचौरा (पला) करिब कतिमा डुब्थ्यो?",
+        "q": "पुरानो काठमाडौँमा पानीमा बिस्तारै डुब्ने कचौराले समय नापिन्थ्यो। त्यो डुब्न कति लाग्थ्यो?",
         "options": [
-          "१ सेकेन्डमा",
-          "१२ घण्टामा",
-          "एक महिनामा",
-          "२४ मिनेटमा"
+          "१२ मिनेट",
+          "४५ मिनेट",
+          "६० मिनेट",
+          "२४ मिनेट"
         ]
       },
       "answer": 3
     },
     {
-      "id": "internet-tld-np",
-      "category": "units",
-      "en": {
-        "q": "Nepal's country-code internet domain is...",
-        "options": [
-          ".ne",
-          ".np",
-          ".nl",
-          ".npn"
-        ]
-      },
-      "ne": {
-        "q": "नेपालको इन्टरनेट देश डोमेन के हो?",
-        "options": [
-          ".ne",
-          ".np",
-          ".nl",
-          ".npn"
-        ]
-      },
-      "answer": 1
-    },
-    {
       "id": "gharial-protected-act",
       "category": "civics",
       "en": {
-        "q": "The gharial is listed as a protected species under which early conservation law?",
+        "q": "Under which law is the gharial a protected species in Nepal?",
         "options": [
-          "The Motor Vehicles Act",
-          "The Postal Act",
-          "The Cinema Act",
-          "The National Parks and Wildlife Conservation Act"
+          "Aquatic Animals Protection Act",
+          "Forest Act",
+          "Environment Protection Act",
+          "National Parks and Wildlife Conservation Act"
         ]
       },
       "ne": {
-        "q": "घडियाल कुन पुरानो संरक्षण कानुनअन्तर्गत संरक्षित प्रजाति हो?",
+        "q": "नेपालमा घडियाललाई संरक्षित प्रजाति बनाउने कानुन कुन हो?",
         "options": [
-          "सवारी ऐन",
-          "हुलाक ऐन",
-          "चलचित्र ऐन",
+          "जलचर संरक्षण ऐन",
+          "वन ऐन",
+          "वातावरण संरक्षण ऐन",
           "राष्ट्रिय निकुञ्ज तथा वन्यजन्तु संरक्षण ऐन"
         ]
       },
@@ -3318,19 +3226,19 @@
       "en": {
         "q": "Badakaji Amar Singh Thapa led Gorkhali expansion as far west as which region, later lost after the Anglo-Nepal war?",
         "options": [
-          "Lhasa",
-          "Calcutta",
-          "Kangra (beyond the Sutlej)",
-          "Singapore"
+          "Garhwal",
+          "Kumaon",
+          "Kangra",
+          "Kashmir"
         ]
       },
       "ne": {
-        "q": "बडाकाजी अमरसिंह थापाले गोरखाली विस्तार पश्चिममा कहाँसम्म पुर्‍याए (अङ्ग्रेज युद्धपछि गुमेको)?",
+        "q": "बडाकाजी अमरसिंह थापाले गोरखाली राज्यको विस्तार पश्चिममा कहाँसम्म पुर्‍याएका थिए?",
         "options": [
-          "ल्हासा",
-          "कलकत्ता",
-          "काङ्गडा (सतलजपारि)",
-          "सिंगापुर"
+          "गढवाल",
+          "कुमाउँ",
+          "काँगडा",
+          "कश्मीर"
         ]
       },
       "answer": 2
@@ -3339,20 +3247,20 @@
       "id": "largest-metro-by-area",
       "category": "geography",
       "en": {
-        "q": "By land area, which metropolitan city in Nepal is the largest—roughly 464 km² after merging valleys, hills, and lakeside wards around Pokhara?",
+        "q": "Which is Nepal's largest metropolitan city by area?",
         "options": [
-          "Kathmandu",
-          "Lalitpur",
           "Bharatpur",
+          "Kathmandu",
+          "Biratnagar",
           "Pokhara"
         ]
       },
       "ne": {
-        "q": "क्षेत्रफलका हिसाबले नेपालकी कुन महानगरपालिका सबैभन्दा ठूली हो — पोखरा वरपरका उपत्यका, पहाड र तालवटा वडाहरू मिलाएर लगभग ४६४ वर्ग कि.मी.?",
+        "q": "क्षेत्रफलका हिसाबले नेपालको सबैभन्दा ठूलो महानगरपालिका कुन हो?",
         "options": [
-          "काठमाडौं",
-          "ललितपुर",
           "भरतपुर",
+          "काठमाडौँ",
+          "विराटनगर",
           "पोखरा"
         ]
       },
@@ -3362,20 +3270,20 @@
       "id": "dolpa-largest-district-area",
       "category": "geography",
       "en": {
-        "q": "Which district is Nepal's largest by area—about 7,889 km² of trans-Himalayan high desert and rugged mountains in Karnali?",
+        "q": "Which is Nepal's largest district by area?",
         "options": [
           "Humla",
-          "Mustang",
-          "Sankhuwasabha",
+          "Gorkha",
+          "Taplejung",
           "Dolpa"
         ]
       },
       "ne": {
-        "q": "क्षेत्रफलका हिसाबले नेपालको सबैभन्दा ठूलो जिल्ला कुन हो — कर्णालीको लगभग ७,८८९ वर्ग कि.मी. हिमालपारीको शुष्क पहाड र भिरालो भूभाग?",
+        "q": "क्षेत्रफलका हिसाबले नेपालको सबैभन्दा ठूलो जिल्ला कुन हो?",
         "options": [
           "हुम्ला",
-          "मुस्ताङ्",
-          "सङ्खुवासभा",
+          "गोरखा",
+          "ताप्लेजुङ",
           "डोल्पा"
         ]
       },
@@ -3456,19 +3364,19 @@
       "en": {
         "q": "The Ashoka pillar at Lumbini records that, because the Buddha was born there, the village got what?",
         "options": [
-          "A golden stupa",
+          "Its tax cut to one-half",
           "Its tax cut to one-eighth",
-          "A royal army garrison",
-          "Freedom from all wars"
+          "A monastery for its monks",
+          "A ban on hunting"
         ]
       },
       "ne": {
         "q": "लुम्बिनीको अशोक स्तम्भअनुसार बुद्ध जन्मेको ठाउँ भएकाले त्यो गाउँले के पायो?",
         "options": [
-          "सुनको स्तूप",
-          "कर घटाएर आठौँ भाग मात्र",
-          "शाही सेनाको छाउनी",
-          "सबै युद्धबाट मुक्ति"
+          "कर घटाएर आधा",
+          "कर घटाएर आठ भागको एक भाग",
+          "भिक्षुका लागि विहार",
+          "सिकारमाथि प्रतिबन्ध"
         ]
       },
       "answer": 1
@@ -3479,18 +3387,18 @@
       "en": {
         "q": "The 1846 Kot massacre in Kathmandu brought which man to power, starting 104 years of Rana rule?",
         "options": [
-          "Bhimsen Thapa",
+          "Ranodip Singh Kunwar",
           "Jung Bahadur Kunwar",
-          "Chandra Shumsher",
+          "Bir Shumsher",
           "Mathbar Singh Thapa"
         ]
       },
       "ne": {
         "q": "सन् १८४६ को कोतपर्वले कसलाई सत्तामा ल्यायो, जसबाट १०४ वर्षे राणा शासन सुरु भयो?",
         "options": [
-          "भीमसेन थापा",
+          "रणोद्दीप सिंह कुँवर",
           "जङ्गबहादुर कुँवर",
-          "चन्द्रशमशेर",
+          "वीरशमशेर",
           "माथवरसिंह थापा"
         ]
       },
@@ -3502,19 +3410,19 @@
       "en": {
         "q": "In 1850 Jung Bahadur made a rare journey for a South Asian ruler of his time, visiting which country?",
         "options": [
-          "Japan",
-          "Britain",
           "Russia",
-          "The United States"
+          "Britain",
+          "Germany",
+          "Portugal"
         ]
       },
       "ne": {
         "q": "सन् १८५० मा जङ्गबहादुरले त्यसबेलाका दक्षिण एसियाली शासकका लागि दुर्लभ यात्रामा कुन देशको भ्रमण गरे?",
         "options": [
-          "जापान",
-          "बेलायत",
           "रुस",
-          "संयुक्त राज्य अमेरिका"
+          "बेलायत",
+          "जर्मनी",
+          "पोर्चुगल"
         ]
       },
       "answer": 1
@@ -3571,18 +3479,18 @@
       "en": {
         "q": "When King Tribhuvan fled to the Indian embassy in 1950, who was briefly put on the throne?",
         "options": [
-          "Mahendra, his son",
-          "Gyanendra, his three-year-old grandson",
-          "Mohan Shumsher",
-          "Basundhara, his son"
+          "His grandson Birendra",
+          "His grandson Gyanendra",
+          "His son Mahendra",
+          "His son Basundhara"
         ]
       },
       "ne": {
         "q": "सन् १९५० मा राजा त्रिभुवन भारतीय दूतावास पसेपछि छोटो समयका लागि गद्दीमा को राखिए?",
         "options": [
+          "नाति वीरेन्द्र",
+          "नाति ज्ञानेन्द्र",
           "छोरा महेन्द्र",
-          "तीन वर्षका नाति ज्ञानेन्द्र",
-          "मोहनशमशेर",
           "छोरा वसुन्धरा"
         ]
       },
@@ -3594,19 +3502,19 @@
       "en": {
         "q": "Nepal's first college, Tri-Chandra, opened in which year?",
         "options": [
-          "1885",
+          "1892",
           "1918",
-          "1951",
-          "1959"
+          "1934",
+          "1947"
         ]
       },
       "ne": {
         "q": "नेपालको पहिलो कलेज त्रिचन्द्र कुन सालमा खुल्यो?",
         "options": [
-          "सन् १८८५",
+          "सन् १८९२",
           "सन् १९१८",
-          "सन् १९५१",
-          "सन् १९५९"
+          "सन् १९३४",
+          "सन् १९४७"
         ]
       },
       "answer": 1
@@ -3709,19 +3617,19 @@
       "en": {
         "q": "Devkota wrote Muna Madan in which folk metre, which helped it spread by word of mouth?",
         "options": [
-          "Shardulvikridit",
+          "Selo",
           "Jhyaure",
-          "Anushtup",
-          "Malini"
+          "Asare",
+          "Sangini"
         ]
       },
       "ne": {
         "q": "देवकोटाले मुनामदन कुन लोकलयमा लेखे, जसले गर्दा यो मुखमुखै फैलियो?",
         "options": [
-          "शार्दूलविक्रीडित",
+          "सेलो",
           "झ्याउरे",
-          "अनुष्टुप",
-          "मालिनी"
+          "असारे",
+          "सँगिनी"
         ]
       },
       "answer": 1
@@ -3755,19 +3663,19 @@
       "en": {
         "q": "The main priests (Bhatta) of Pashupatinath traditionally come from which region?",
         "options": [
-          "Kashi in Uttar Pradesh",
-          "South India, Karnataka",
-          "Mustang",
-          "Mithila"
+          "Varanasi, Uttar Pradesh",
+          "Karnataka, South India",
+          "Puri, Odisha",
+          "Ujjain, Madhya Pradesh"
         ]
       },
       "ne": {
         "q": "पशुपतिनाथका मूल पुजारी (भट्ट) परम्परागत रूपमा कहाँबाट आउँछन्?",
         "options": [
-          "उत्तर प्रदेशको काशी",
-          "दक्षिण भारत, कर्नाटक",
-          "मुस्ताङ",
-          "मिथिला"
+          "उत्तर प्रदेशको वाराणसी",
+          "दक्षिण भारतको कर्नाटक",
+          "ओडिसाको पुरी",
+          "मध्य प्रदेशको उज्जैन"
         ]
       },
       "answer": 1
@@ -3778,19 +3686,19 @@
       "en": {
         "q": "Legend says the Kathmandu Valley was a lake until Manjushri drained it by cutting which gorge with his sword?",
         "options": [
-          "Kali Gandaki",
-          "Chobhar",
           "Sundarijal",
-          "Tamakoshi"
+          "Chobhar",
+          "Pharping",
+          "Nagdhunga"
         ]
       },
       "ne": {
         "q": "किंवदन्तीअनुसार मञ्जुश्रीले तरवारले कुन गल्छी काटेर काठमाडौँ उपत्यकाको ताल रित्याए?",
         "options": [
-          "कालीगण्डकी",
-          "चोभार",
           "सुन्दरीजल",
-          "तामाकोशी"
+          "चोभार",
+          "फर्पिङ",
+          "नागढुङ्गा"
         ]
       },
       "answer": 1
@@ -3825,8 +3733,8 @@
         "q": "The 2015 Gorkha earthquake's epicentre was near which village?",
         "options": [
           "Barpak",
+          "Langtang",
           "Bandipur",
-          "Sirubari",
           "Ghandruk"
         ]
       },
@@ -3834,8 +3742,8 @@
         "q": "२०७२ सालको गोरखा भूकम्पको केन्द्रबिन्दु कुन गाउँ नजिक थियो?",
         "options": [
           "बारपाक",
+          "लाङटाङ",
           "बन्दीपुर",
-          "सिरुबारी",
           "घान्द्रुक"
         ]
       },
@@ -3847,19 +3755,19 @@
       "en": {
         "q": "The great 1934 earthquake is still remembered in Nepali by the year it struck in Bikram Sambat. Which?",
         "options": [
-          "1975 BS",
+          "1988 BS",
           "1990 BS",
-          "2007 BS",
-          "2045 BS"
+          "1992 BS",
+          "1995 BS"
         ]
       },
       "ne": {
-        "q": "सन् १९३४ को महाभूकम्पलाई विक्रम संवत्‌को कुन सालको भूकम्प भनेर सम्झिन्छन्?",
+        "q": "सन् १९३४ को महाभूकम्पलाई विक्रम संवत्‌को कुन सालको भूकम्प भनेर सम्झिन्छ?",
         "options": [
-          "१९७५ साल",
+          "१९८८ साल",
           "१९९० साल",
-          "२००७ साल",
-          "२०४५ साल"
+          "१९९२ साल",
+          "१९९५ साल"
         ]
       },
       "answer": 1
@@ -3868,12 +3776,12 @@
       "id": "nepal-sambat-879",
       "category": "calendar",
       "en": {
-        "q": "Nepal Sambat, the Newar calendar, counts its years from which year CE?",
+        "q": "From which year does Nepal Sambat, the Newar calendar, count?",
         "options": [
           "57 BCE",
           "78 CE",
           "879 CE",
-          "1200 CE"
+          "576 CE"
         ]
       },
       "ne": {
@@ -3882,7 +3790,7 @@
           "ईसापूर्व ५७",
           "ईस्वी ७८",
           "ईस्वी ८७९",
-          "ईस्वी १२००"
+          "ईस्वी ५७६"
         ]
       },
       "answer": 2
@@ -3896,7 +3804,7 @@
           "Falgun 7",
           "Jestha 15",
           "Asoj 3",
-          "Baisakh 1"
+          "Baisakh 11"
         ]
       },
       "ne": {
@@ -3905,7 +3813,7 @@
           "फागुन ७",
           "जेठ १५",
           "असोज ३",
-          "वैशाख १"
+          "वैशाख ११"
         ]
       },
       "answer": 1
@@ -3962,19 +3870,19 @@
       "en": {
         "q": "How many local levels (municipalities and rural municipalities) does Nepal have?",
         "options": [
-          "601",
+          "744",
           "753",
-          "775",
-          "1,000"
+          "761",
+          "775"
         ]
       },
       "ne": {
         "q": "नेपालमा जम्मा कति स्थानीय तह छन्?",
         "options": [
-          "६०१",
+          "७४४",
           "७५३",
-          "७७५",
-          "१,०००"
+          "७६१",
+          "७७५"
         ]
       },
       "answer": 1
@@ -4077,19 +3985,19 @@
       "en": {
         "q": "In the Terai, one kattha is divided into how many dhur?",
         "options": [
-          "4",
           "16",
+          "10",
           "20",
-          "100"
+          "24"
         ]
       },
       "ne": {
         "q": "तराईमा एक कट्ठामा कति धुर हुन्छ?",
         "options": [
-          "४",
           "१६",
+          "१०",
           "२०",
-          "१००"
+          "२४"
         ]
       },
       "answer": 2
@@ -4100,19 +4008,1169 @@
       "en": {
         "q": "One ropani is divided into how many aana?",
         "options": [
-          "4",
-          "8",
+          "12",
+          "20",
           "16",
-          "20"
+          "24"
         ]
       },
       "ne": {
         "q": "एक रोपनीमा कति आना हुन्छ?",
         "options": [
-          "४",
-          "८",
+          "१२",
+          "२०",
           "१६",
-          "२०"
+          "२४"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "pm-vote-discord",
+      "category": "civics",
+      "en": {
+        "q": "Gen Z protesters picked Sushila Karki as their choice for prime minister in an online vote. Which app did they use?",
+        "options": [
+          "Viber",
+          "Telegram",
+          "Discord",
+          "Reddit"
+        ]
+      },
+      "ne": {
+        "q": "जेनजी आन्दोलनकारीले अनलाइन मतदानबाट सुशीला कार्कीलाई प्रधानमन्त्रीका लागि रोजेका थिए। कुन एपमा?",
+        "options": [
+          "भाइबर",
+          "टेलिग्राम",
+          "डिस्कोर्ड",
+          "रेडिट"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "gen-z-anime-flag",
+      "category": "nepal",
+      "en": {
+        "q": "An anime flag became a symbol of the 2025 Gen Z protests. Which series is it from?",
+        "options": [
+          "Naruto",
+          "One Piece",
+          "Demon Slayer",
+          "Attack on Titan"
+        ]
+      },
+      "ne": {
+        "q": "२०८२ को जेनजी आन्दोलनमा एउटा एनिमेको झण्डा प्रतीक बन्यो। त्यो कुन एनिमेको हो?",
+        "options": [
+          "नारुटो",
+          "वान पिस",
+          "डिमन स्लेयर",
+          "अट्याक अन टाइटन"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "balen-beat-oli",
+      "category": "civics",
+      "en": {
+        "q": "Which former prime minister did Balen Shah defeat to win his own seat in the 2026 election?",
+        "options": [
+          "Pushpa Kamal Dahal",
+          "Sher Bahadur Deuba",
+          "Madhav Kumar Nepal",
+          "KP Sharma Oli"
+        ]
+      },
+      "ne": {
+        "q": "२०८२ को निर्वाचनमा बालेन शाहले कुन पूर्वप्रधानमन्त्रीलाई हराएर सिट जिते?",
+        "options": [
+          "पुष्पकमल दाहाल",
+          "शेरबहादुर देउवा",
+          "माधवकुमार नेपाल",
+          "केपी शर्मा ओली"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "karki-first-chief-justice",
+      "category": "civics",
+      "en": {
+        "q": "Sushila Karki had already made history before becoming the first woman prime minister. Which post was she the first woman to hold?",
+        "options": [
+          "Chief Justice",
+          "Speaker of the House",
+          "Attorney General",
+          "Chief Election Commissioner"
+        ]
+      },
+      "ne": {
+        "q": "पहिलो महिला प्रधानमन्त्री बन्नुअघि नै सुशीला कार्कीले इतिहास रचेकी थिइन्। उनी कुन पदमा पुग्ने पहिलो महिला हुन्?",
+        "options": [
+          "प्रधानन्यायाधीश",
+          "सभामुख",
+          "महान्यायाधिवक्ता",
+          "प्रमुख निर्वाचन आयुक्त"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "two-day-weekend-fuel",
+      "category": "calendar",
+      "en": {
+        "q": "What pushed the government to start a two-day weekend in April 2026?",
+        "options": [
+          "Hazardous air pollution",
+          "A fuel supply crisis",
+          "A shortage of electricity",
+          "A plan to boost local tourism"
+        ]
+      },
+      "ne": {
+        "q": "२०८२ चैतमा सरकारले साताको दुई दिन बिदा किन सुरु गरेको थियो?",
+        "options": [
+          "वायु प्रदूषण बढेर",
+          "इन्धन आपूर्तिको सङ्कटले",
+          "बिजुलीको अभावले",
+          "आन्तरिक पर्यटन बढाउन"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "first-full-member-win",
+      "category": "nepal",
+      "en": {
+        "q": "Which team gave Nepal its first cricket win over an ICC Full Member, in 2025?",
+        "options": [
+          "Ireland",
+          "Zimbabwe",
+          "West Indies",
+          "Bangladesh"
+        ]
+      },
+      "ne": {
+        "q": "सन् २०२५ मा नेपालले आईसीसीको पूर्ण सदस्य राष्ट्रमाथि पहिलो जित कुन टोलीविरुद्ध निकाल्यो?",
+        "options": [
+          "आयरल्यान्ड",
+          "जिम्बाब्वे",
+          "वेस्ट इन्डिज",
+          "बङ्गलादेश"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "npl-2026-champion",
+      "category": "nepal",
+      "en": {
+        "q": "Which team lost the first two Nepal Premier League finals, then finally won the title in 2026?",
+        "options": [
+          "Sudurpaschim Royals",
+          "Janakpur Bolts",
+          "Lumbini Lions",
+          "Biratnagar Kings"
+        ]
+      },
+      "ne": {
+        "q": "नेपाल प्रिमियर लिगका पहिला दुई फाइनल हारेर सन् २०२६ मा बल्ल उपाधि जित्ने टोली कुन हो?",
+        "options": [
+          "सुदूरपश्चिम रोयल्स",
+          "जनकपुर बोल्ट्स",
+          "लुम्बिनी लायन्स",
+          "विराटनगर किङ्स"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "palesha-paralympic-medal",
+      "category": "nepal",
+      "en": {
+        "q": "Palesha Goverdhan won Nepal's first Paralympic medal in Paris. In which sport?",
+        "options": [
+          "Swimming",
+          "Table tennis",
+          "Judo",
+          "Taekwondo"
+        ]
+      },
+      "ne": {
+        "q": "पलेशा गोवर्धनले पेरिसमा नेपाललाई पहिलो पारालिम्पिक पदक कुन खेलमा दिलाइन्?",
+        "options": [
+          "पौडी",
+          "टेबल टेनिस",
+          "जुडो",
+          "तेक्वान्दो"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "film-beat-baahubali",
+      "category": "nepal",
+      "en": {
+        "q": "Baahubali 2 was the top-earning film in Nepal for seven years. Which Nepali film finally beat it?",
+        "options": [
+          "Kabaddi 4",
+          "Purna Bahadur Ko Sarangi",
+          "Chhakka Panja 3",
+          "Jaari"
+        ]
+      },
+      "ne": {
+        "q": "बाहुबली २ सात वर्षसम्म नेपालमा सबैभन्दा धेरै कमाउने फिल्म थियो। त्यसलाई कुन नेपाली फिल्मले उछिन्यो?",
+        "options": [
+          "कबड्डी ४",
+          "पूर्णबहादुरको सारङ्गी",
+          "छक्का पञ्जा ३",
+          "जारी"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "marvel-hero-kathmandu",
+      "category": "nepal",
+      "en": {
+        "q": "Which Marvel hero comes to Kathmandu looking for a cure, in scenes shot at Pashupatinath and Patan?",
+        "options": [
+          "Iron Fist",
+          "Moon Knight",
+          "Doctor Strange",
+          "Shang-Chi"
+        ]
+      },
+      "ne": {
+        "q": "पशुपतिनाथ र पाटनमा खिचिएका दृश्यमा उपचार खोज्दै काठमाडौँ आउने मार्भल हिरो को हो?",
+        "options": [
+          "आइरन फिस्ट",
+          "मुन नाइट",
+          "डक्टर स्ट्रेन्ज",
+          "साङ-ची"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "game-kyrat-nepal",
+      "category": "nepal",
+      "en": {
+        "q": "The makers of which video game travelled around Nepal to build its fictional country, Kyrat?",
+        "options": [
+          "Far Cry 4",
+          "Far Cry 3",
+          "Uncharted 2",
+          "Just Cause 3"
+        ]
+      },
+      "ne": {
+        "q": "कुन भिडियो गेमका निर्माताले काल्पनिक देश 'किराट' (Kyrat) बनाउन नेपाल घुमेका थिए?",
+        "options": [
+          "फार क्राई ४",
+          "फार क्राई ३",
+          "अनचार्टेड २",
+          "जस्ट कज ३"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "resham-firiri-composer",
+      "category": "nepal",
+      "en": {
+        "q": "Who composed 'Resham Firiri', and later admitted he didn't know how he had written it?",
+        "options": [
+          "Narayan Gopal",
+          "Buddhi Pariyar",
+          "Jhalakman Gandharva",
+          "Amber Gurung"
+        ]
+      },
+      "ne": {
+        "q": "'रेशम फिरिरी' को सिर्जना गर्ने, र पछि 'कसरी लेखेँ, आफैँलाई थाहा छैन' भन्ने कलाकार को हुन्?",
+        "options": [
+          "नारायणगोपाल",
+          "बुद्धि परियार",
+          "झलकमान गन्धर्व",
+          "अम्बर गुरुङ"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "comic-hero-kathmandu",
+      "category": "nepal",
+      "en": {
+        "q": "Which comic hero flies to Kathmandu, sure that his friend has survived a plane crash in the Himalaya?",
+        "options": [
+          "Asterix",
+          "The Phantom",
+          "Spirou",
+          "Tintin"
+        ]
+      },
+      "ne": {
+        "q": "हिमालयमा भएको विमान दुर्घटनामा साथी बाँचेकै छ भन्ने विश्वासले काठमाडौँ आइपुग्ने कमिक्सको नायक को हो?",
+        "options": [
+          "एस्टेरिक्स",
+          "फ्यान्टम",
+          "स्पिरु",
+          "टिनटिन"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "manisha-koirala-grandfather",
+      "category": "nepal",
+      "en": {
+        "q": "Four Koiralas have been prime minister. Which one is actress Manisha Koirala's grandfather?",
+        "options": [
+          "Matrika Prasad Koirala",
+          "Girija Prasad Koirala",
+          "BP Koirala",
+          "Sushil Koirala"
+        ]
+      },
+      "ne": {
+        "q": "चार जना कोइराला प्रधानमन्त्री भएका छन्। तीमध्ये अभिनेत्री मनीषा कोइरालाका हजुरबुबा को हुन्?",
+        "options": [
+          "मातृकाप्रसाद कोइराला",
+          "गिरिजाप्रसाद कोइराला",
+          "बीपी कोइराला",
+          "सुशील कोइराला"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "wai-wai-origin",
+      "category": "nepal",
+      "en": {
+        "q": "Wai Wai feels completely Nepali, but the brand was born in another country. Which one?",
+        "options": [
+          "Thailand",
+          "Japan",
+          "South Korea",
+          "Indonesia"
+        ]
+      },
+      "ne": {
+        "q": "वाइवाइ नेपाली नै जस्तो लाग्छ, तर यो ब्रान्ड अर्कै देशमा जन्मिएको हो। कुन देशमा?",
+        "options": [
+          "थाइल्यान्ड",
+          "जापान",
+          "दक्षिण कोरिया",
+          "इन्डोनेसिया"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "juju-dhau-name",
+      "category": "nepal",
+      "en": {
+        "q": "What title does the Newar name 'juju dhau' give Bhaktapur's famous curd?",
+        "options": [
+          "Gift of the gods",
+          "King of curds",
+          "Curd of the palace",
+          "Pride of Bhaktapur"
+        ]
+      },
+      "ne": {
+        "q": "नेवारी नाम 'जुजु धौ' ले भक्तपुरको प्रसिद्ध दहीलाई कस्तो उपाधि दिन्छ?",
+        "options": [
+          "देवताको उपहार",
+          "दहीको राजा",
+          "दरबारको दही",
+          "भक्तपुरको गौरव"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "tongba-refill",
+      "category": "nepal",
+      "en": {
+        "q": "Your tongba has run dry, but the millet still has flavour. What do you pour in?",
+        "options": [
+          "Cold water",
+          "Warm milk",
+          "Hot water",
+          "Fresh raksi"
+        ]
+      },
+      "ne": {
+        "q": "तोङ्बा सकियो, तर कोदोमा स्वाद बाँकी छ। अब के थप्ने?",
+        "options": [
+          "चिसो पानी",
+          "मनतातो दूध",
+          "तातो पानी",
+          "ताजा रक्सी"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "yomari-filling",
+      "category": "nepal",
+      "en": {
+        "q": "Which dark, sticky sweet melts inside a traditional yomari?",
+        "options": [
+          "Honey",
+          "Titaura",
+          "Date syrup",
+          "Chaku"
+        ]
+      },
+      "ne": {
+        "q": "परम्परागत योमरीभित्र पग्लिने कालो, टाँसिने गुलियो परिकार कुन हो?",
+        "options": [
+          "मह",
+          "तितौरा",
+          "खजुरको चास्नी",
+          "चाकु"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "highest-rice-jumla",
+      "category": "geography",
+      "en": {
+        "q": "Which district grows Marsi rice at 3,050 m, known as the highest paddy fields in the world?",
+        "options": [
+          "Humla",
+          "Jumla",
+          "Mugu",
+          "Dolpa"
+        ]
+      },
+      "ne": {
+        "q": "विश्वकै अग्लो मानिने ३,०५० मिटरको खेतमा मार्सी धान कुन जिल्लामा फल्छ?",
+        "options": [
+          "हुम्ला",
+          "जुम्ला",
+          "मुगु",
+          "डोल्पा"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "timur-sichuan-pepper",
+      "category": "nepal",
+      "en": {
+        "q": "Timur makes your tongue tingle. Which world-famous spice is its closest relative?",
+        "options": [
+          "Sichuan pepper",
+          "Black pepper",
+          "Star anise",
+          "Allspice"
+        ]
+      },
+      "ne": {
+        "q": "टिमुरले जिब्रो झमझम बनाउँछ। यसको सबैभन्दा नजिकको नातेदार कुन प्रसिद्ध मसला हो?",
+        "options": [
+          "सिचुवान पेपर",
+          "मरिच",
+          "स्टार एनिस (चक्रफूल)",
+          "अलस्पाइस"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "temple-kings-avoided",
+      "category": "nepal",
+      "en": {
+        "q": "Nepal's kings stayed away from one temple, as legend said that seeing its god would kill them. Which temple?",
+        "options": [
+          "Changu Narayan",
+          "Dakshinkali",
+          "Budhanilkantha",
+          "Gokarneshwar"
+        ]
+      },
+      "ne": {
+        "q": "दर्शन गरे मृत्यु हुन्छ भन्ने किम्बदन्तीका कारण नेपालका राजाहरू कुन मन्दिर जाँदैनथे?",
+        "options": [
+          "चाँगुनारायण",
+          "दक्षिणकाली",
+          "बुढानीलकण्ठ",
+          "गोकर्णेश्वर"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "pratap-malla-spout",
+      "category": "nepal",
+      "en": {
+        "q": "Pratap Malla carved a stone at Hanuman Dhoka in 15 languages. Legend says its spout rewards anyone who can read them all with what?",
+        "options": [
+          "Honey",
+          "Ghee",
+          "Holy Ganges water",
+          "Milk"
+        ]
+      },
+      "ne": {
+        "q": "प्रताप मल्लले हनुमानढोकामा १५ भाषाको शिलालेख राखे। सबै पढ्न सक्नेका लागि धाराबाट के बग्छ भन्ने किम्बदन्ती छ?",
+        "options": [
+          "मह",
+          "घिउ",
+          "गङ्गाजल",
+          "दूध"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "rani-pokhari-reason",
+      "category": "nepal",
+      "en": {
+        "q": "What sad or happy event led Pratap Malla to build Rani Pokhari?",
+        "options": [
+          "The death of his son, to console the queen",
+          "The birth of his son, to honour the queen",
+          "His victory over Patan",
+          "The end of a long drought"
+        ]
+      },
+      "ne": {
+        "q": "प्रताप मल्लले रानीपोखरी बनाउनुको पछाडि कुन घटना थियो?",
+        "options": [
+          "छोराको मृत्युपछि रानीलाई सान्त्वना दिन",
+          "छोरा जन्मेपछि रानीको सम्मान गर्न",
+          "पाटनमाथिको विजय मनाउन",
+          "लामो खडेरी अन्त्य भएको खुसीमा"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "swayambhu-nose",
+      "category": "nepal",
+      "en": {
+        "q": "Look closely at the 'nose' between Swayambhu's painted eyes. What is it really?",
+        "options": [
+          "The syllable Om",
+          "The Nepali number one",
+          "A coiled serpent",
+          "A lotus stem"
+        ]
+      },
+      "ne": {
+        "q": "स्वयम्भूका आँखाबीचको 'नाक' लाई नियालेर हेर्नुहोस्। त्यो वास्तवमा के हो?",
+        "options": [
+          "ॐ अक्षर",
+          "नेपाली अङ्क एक (१)",
+          "कुण्डली परेको नाग",
+          "कमलको डाँठ"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "cars-before-roads",
+      "category": "nepal",
+      "en": {
+        "q": "Rana rulers drove cars in Kathmandu before any road reached the valley. How did the cars get there?",
+        "options": [
+          "Elephants pulled them",
+          "A ropeway lifted them",
+          "Porters carried them",
+          "Planes flew them in"
+        ]
+      },
+      "ne": {
+        "q": "काठमाडौँ जोड्ने सडक बन्नुअघि नै राणाहरू त्यहाँ कार चढ्थे। ती कार कसरी ल्याइए?",
+        "options": [
+          "हात्तीले तानेर",
+          "रोपवेबाट",
+          "भरियाले बोकेर",
+          "हवाईजहाजबाट"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "slavery-abolition-fund",
+      "category": "nepal",
+      "en": {
+        "q": "When Chandra Shumsher ended slavery in the 1920s, owners were paid to free their slaves. Whose treasury helped pay?",
+        "options": [
+          "Swayambhunath temple",
+          "Muktinath temple",
+          "Janaki temple",
+          "Pashupatinath temple"
+        ]
+      },
+      "ne": {
+        "q": "चन्द्रशमशेरले दासप्रथा अन्त्य गर्दा मालिकलाई क्षतिपूर्ति दिइयो। त्यसका लागि कुन मन्दिरको कोषको पैसा प्रयोग भयो?",
+        "options": [
+          "स्वयम्भूनाथ",
+          "मुक्तिनाथ",
+          "जानकी मन्दिर",
+          "पशुपतिनाथ"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "trolleybus-gift",
+      "category": "nepal",
+      "en": {
+        "q": "Kathmandu had electric trolleybuses back in 1975. Which country gave them?",
+        "options": [
+          "China",
+          "India",
+          "Japan",
+          "Soviet Union"
+        ]
+      },
+      "ne": {
+        "q": "काठमाडौँमा सन् १९७५ मै बिजुलीबाट चल्ने ट्रलीबस थियो। त्यो कुन देशले दिएको हो?",
+        "options": [
+          "चीन",
+          "भारत",
+          "जापान",
+          "सोभियत सङ्घ"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "dipprasad-pun-tripod",
+      "category": "nepal",
+      "en": {
+        "q": "Gurkha sergeant Dipprasad Pun held off a Taliban attack alone. When his rifle failed, what did he grab to fight a climbing attacker?",
+        "options": [
+          "His khukuri",
+          "His machine gun's tripod",
+          "His steel helmet",
+          "His radio set"
+        ]
+      },
+      "ne": {
+        "q": "गोर्खा सैनिक दीपप्रसाद पुनले एक्लै तालिबानको आक्रमण रोके। राइफल नचलेपछि माथि चढ्दै गरेको आक्रमणकारीसँग उनी केले लडे?",
+        "options": [
+          "खुकुरीले",
+          "मेसिनगनको ट्राइपोडले",
+          "फलामे हेलमेटले",
+          "रेडियो सेटले"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "gurkha-quote-author",
+      "category": "nepal",
+      "en": {
+        "q": "\"If a man says he is not afraid of dying, he is either lying or he is a Gurkha.\" Who is known for this line?",
+        "options": [
+          "Winston Churchill",
+          "Lord Mountbatten",
+          "Sam Manekshaw",
+          "William Slim"
+        ]
+      },
+      "ne": {
+        "q": "'कसैले म मर्न डराउँदिनँ भन्छ भने ऊ कि झुटो बोल्दैछ, कि गोर्खाली हो।' यो भनाइ कसको हो?",
+        "options": [
+          "विन्स्टन चर्चिल",
+          "लर्ड माउन्टब्याटन",
+          "साम मानेकशा",
+          "विलियम स्लिम"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "kami-rita-2026",
+      "category": "nepal",
+      "en": {
+        "q": "Kami Rita Sherpa broke his own Everest record again in May 2026. How many times had he climbed it by then?",
+        "options": [
+          "30",
+          "31",
+          "32",
+          "33"
+        ]
+      },
+      "ne": {
+        "q": "कामीरिता शेर्पाले सन् २०२६ मे मा सगरमाथाको आफ्नै कीर्तिमान फेरि तोडे। त्यतिबेलासम्म उनी कति पटक चढेका थिए?",
+        "options": [
+          "३०",
+          "३१",
+          "३२",
+          "३३"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "everest-summit-wedding",
+      "category": "nepal",
+      "en": {
+        "q": "Pem Dorjee Sherpa and Moni Mulepati did something no couple had done on Everest's summit. What was it?",
+        "options": [
+          "They spent a night there",
+          "They cooked a meal",
+          "They held a concert",
+          "They got married"
+        ]
+      },
+      "ne": {
+        "q": "पेम दोर्जे शेर्पा र मोनी मुलेपतीले सगरमाथाको चुचुरोमा पहिलो पटक के गरे?",
+        "options": [
+          "रात बिताए",
+          "खाना पकाए",
+          "साङ्गीतिक कार्यक्रम गरे",
+          "विवाह गरे"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "tenzing-summit-offering",
+      "category": "nepal",
+      "en": {
+        "q": "What did Tenzing Norgay bury in the summit snow in 1953 as an offering to the gods?",
+        "options": [
+          "Sweets and biscuits",
+          "A prayer book",
+          "Rice and coins",
+          "A small Buddha statue"
+        ]
+      },
+      "ne": {
+        "q": "सन् १९५३ मा तेन्जिङ नोर्गेले सगरमाथाको चुचुरोमा देवतालाई चढाउन हिउँमा के गाडे?",
+        "options": [
+          "मिठाई र बिस्कुट",
+          "प्रार्थना पुस्तक",
+          "चामल र सिक्का",
+          "सानो बुद्धमूर्ति"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "hari-budha-magar-first",
+      "category": "nepal",
+      "en": {
+        "q": "Hari Budha Magar climbed Everest in 2023 and entered the record books. What was he the first to do?",
+        "options": [
+          "Climb it without being able to see",
+          "Climb it with both legs lost above the knee",
+          "Climb it in winter without oxygen",
+          "Climb it twice in one week"
+        ]
+      },
+      "ne": {
+        "q": "हरि बुढामगरले सन् २०२३ मा सगरमाथा चढेर कीर्तिमान राखे। उनी के गर्ने पहिलो व्यक्ति हुन्?",
+        "options": [
+          "दृष्टिविहीन भएर चढ्ने",
+          "घुँडामाथिबाट दुवै खुट्टा गुमाएर पनि चढ्ने",
+          "हिउँदमा अक्सिजनबिना चढ्ने",
+          "एक सातामा दुई पटक चढ्ने"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "everest-jumping-spider",
+      "category": "nepal",
+      "en": {
+        "q": "Which tiny animal was found living at 6,700 m on Everest, higher than plants can grow?",
+        "options": [
+          "A pika",
+          "A snow vole",
+          "A jumping spider",
+          "A black ant"
+        ]
+      },
+      "ne": {
+        "q": "सगरमाथामा ६,७०० मिटरको उचाइमा, बिरुवासमेत नहुने ठाउँमा, कुन सानो जीव भेटिएको थियो?",
+        "options": [
+          "पिका (ठुटे खरायो)",
+          "हिउँ मुसा",
+          "उफ्रने माकुरा",
+          "कालो कमिला"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "river-lifted-everest",
+      "category": "geography",
+      "en": {
+        "q": "A 2024 study says a river carved away so much rock that Everest rose by up to 50 m. Which river?",
+        "options": [
+          "Dudh Koshi",
+          "Tama Koshi",
+          "Bhote Koshi",
+          "Arun"
+        ]
+      },
+      "ne": {
+        "q": "एउटा नदीले धेरै चट्टान बगाएकाले सगरमाथा ५० मिटरसम्म अग्लिएको सन् २०२४ को अध्ययनले देखायो। कुन नदी?",
+        "options": [
+          "दूधकोशी",
+          "तामाकोशी",
+          "भोटेकोशी",
+          "अरुण"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "river-under-pokhara",
+      "category": "geography",
+      "en": {
+        "q": "Which river slips out of sight through deep, narrow gorges right under Pokhara city?",
+        "options": [
+          "Seti",
+          "Madi",
+          "Modi",
+          "Mardi"
+        ]
+      },
+      "ne": {
+        "q": "पोखरा सहरमुनि साँघुरो, गहिरो खोँचमा हराउँदै बग्ने नदी कुन हो?",
+        "options": [
+          "सेती",
+          "मादी",
+          "मोदी",
+          "मर्दी"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "cranes-kali-gandaki",
+      "category": "geography",
+      "en": {
+        "q": "Which cranes pour through the Kali Gandaki valley by the thousands on their autumn flight south?",
+        "options": [
+          "Sarus cranes",
+          "Demoiselle cranes",
+          "Black-necked cranes",
+          "Siberian cranes"
+        ]
+      },
+      "ne": {
+        "q": "शरद ऋतुमा दक्षिण जाने क्रममा हजारौँको सङ्ख्यामा कालीगण्डकी उपत्यका भएर उड्ने सारस कुन हुन्?",
+        "options": [
+          "सारस क्रेन",
+          "कर्याङकुरुङ (डेमोइसेल क्रेन)",
+          "कालो घाँटी सारस",
+          "साइबेरियन क्रेन"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "rhino-shared-habit",
+      "category": "nepal",
+      "en": {
+        "q": "One-horned rhinos mostly live alone, but what do they share with other rhinos?",
+        "options": [
+          "Sleeping dens",
+          "Care of their calves",
+          "The same toilet spots",
+          "Hidden food stores"
+        ]
+      },
+      "ne": {
+        "q": "एकसिङ्गे गैँडा प्रायः एक्लै बस्छ, तर अरू गैँडासँग के साझा गर्छ?",
+        "options": [
+          "सुत्ने ओढार",
+          "बच्चाको हेरचाह",
+          "एउटै दिसा गर्ने ठाउँ",
+          "लुकाएको खानेकुरा"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "snow-leopard-sound",
+      "category": "nepal",
+      "en": {
+        "q": "Which sound can a tiger make that a snow leopard cannot?",
+        "options": [
+          "A hiss",
+          "A growl",
+          "A chuff",
+          "A roar"
+        ]
+      },
+      "ne": {
+        "q": "बाघले निकाल्न सक्ने तर हिउँचितुवाले नसक्ने आवाज कुन हो?",
+        "options": [
+          "फुँकार्ने",
+          "गुर्राउने",
+          "फुसफुसाउने",
+          "ठूलो स्वरले गर्जने"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "closest-non-neighbour",
+      "category": "geography",
+      "en": {
+        "q": "Nepal shares no border with this country, though only about 22 km of India separates them. Which one is it?",
+        "options": [
+          "Bangladesh",
+          "Bhutan",
+          "Myanmar",
+          "Pakistan"
+        ]
+      },
+      "ne": {
+        "q": "यो देशसँग नेपालको सिमाना जोडिँदैन, तर बीचमा करिब २२ किलोमिटर भारतीय भूमि मात्र छ। कुन देश हो?",
+        "options": [
+          "बङ्गलादेश",
+          "भुटान",
+          "म्यानमार",
+          "पाकिस्तान"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "dashain-kite-message",
+      "category": "calendar",
+      "en": {
+        "q": "By tradition, Dashain kites carry a message to Indra, the rain god. What does it say?",
+        "options": [
+          "Send rain for the rice",
+          "Stop the rain now",
+          "Hold back the winter",
+          "Keep the wind blowing"
+        ]
+      },
+      "ne": {
+        "q": "दशैँको चङ्गाले वर्षाका देवता इन्द्रलाई सन्देश पुर्‍याउँछ भन्ने मान्यता छ। के सन्देश?",
+        "options": [
+          "धानका लागि पानी पठाऊ",
+          "अब पानी रोक",
+          "जाडो रोक",
+          "हावा चलाइराख"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "saune-sankranti-fire",
+      "category": "calendar",
+      "en": {
+        "q": "On the night of Saune Sankranti, villagers throw burning sticks outside. What are they driving away?",
+        "options": [
+          "Snakes",
+          "Crop pests",
+          "Scabies",
+          "Mosquitoes"
+        ]
+      },
+      "ne": {
+        "q": "साउने सङ्क्रान्तिको साँझ अगुल्टो फालेर के भगाइन्छ?",
+        "options": [
+          "सर्प",
+          "बालीका कीरा",
+          "लुतो",
+          "लामखुट्टे"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "makhamali-reason",
+      "category": "calendar",
+      "en": {
+        "q": "Why do sisters choose makhamali flowers for the Bhai Tika garland?",
+        "options": [
+          "Yama fears their colour",
+          "Their scent wards off evil",
+          "They were Yamuna's favourite",
+          "They hardly ever wilt"
+        ]
+      },
+      "ne": {
+        "q": "भाइटीकामा दिदीबहिनीले मखमली फूलकै माला किन लगाइदिन्छन्?",
+        "options": [
+          "यमराज यसको रङदेखि डराउने भएकाले",
+          "बास्नाले अशुभ हटाउने भएकाले",
+          "यमुनाको प्रिय फूल भएकाले",
+          "सजिलै नओइलाउने भएकाले"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "time-before-1986",
+      "category": "units",
+      "en": {
+        "q": "Nepal only got its own time zone in 1986. Which country's time did its clocks follow just before that?",
+        "options": [
+          "India",
+          "China",
+          "Bangladesh",
+          "Pakistan"
+        ]
+      },
+      "ne": {
+        "q": "नेपालले आफ्नै मानक समय सन् १९८६ मा मात्र अपनायो। त्यसको ठीकअघि नेपालको घडी कुन देशको समयमा चल्थ्यो?",
+        "options": [
+          "भारत",
+          "चीन",
+          "बङ्गलादेश",
+          "पाकिस्तान"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "paune-panch-baje",
+      "category": "units",
+      "en": {
+        "q": "A friend asks you to meet at 'paune paanch baje'. What time should you be there?",
+        "options": [
+          "4:30",
+          "4:45",
+          "5:15",
+          "5:45"
+        ]
+      },
+      "ne": {
+        "q": "साथीले 'पौने पाँच बजे' भेटौँ भन्यो। कति बजे पुग्ने?",
+        "options": [
+          "४:३०",
+          "४:४५",
+          "५:१५",
+          "५:४५"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "mohar-in-paisa",
+      "category": "units",
+      "en": {
+        "q": "Your grandfather says a cup of tea once cost him one mohar. How much is that?",
+        "options": [
+          "25 paisa",
+          "75 paisa",
+          "50 paisa",
+          "1 rupee"
+        ]
+      },
+      "ne": {
+        "q": "हजुरबुबा भन्नुहुन्छ, 'त्यतिबेला चिया एक मोहरमा आउँथ्यो।' एक मोहर भनेको कति?",
+        "options": [
+          "२५ पैसा",
+          "७५ पैसा",
+          "५० पैसा",
+          "१ रुपैयाँ"
+        ]
+      },
+      "answer": 2
+    },
+    {
+      "id": "indian-rupee-peg",
+      "category": "units",
+      "en": {
+        "q": "You swap 500 Indian rupees at the official fixed rate. How many Nepali rupees do you get?",
+        "options": [
+          "750",
+          "825",
+          "850",
+          "800"
+        ]
+      },
+      "ne": {
+        "q": "५०० भारतीय रुपैयाँ सरकारी स्थिर दरमा साट्दा कति नेपाली रुपैयाँ आउँछ?",
+        "options": [
+          "७५०",
+          "८२५",
+          "८५०",
+          "८००"
+        ]
+      },
+      "answer": 3
+    },
+    {
+      "id": "bagh-chal-goats",
+      "category": "nepal",
+      "en": {
+        "q": "Bagh-Chal pits four tigers against a herd of goats. How many goats are there?",
+        "options": [
+          "20",
+          "16",
+          "18",
+          "24"
+        ]
+      },
+      "ne": {
+        "q": "बाघचालमा चार बाघविरुद्ध कति बाख्रा हुन्छन्?",
+        "options": [
+          "२०",
+          "१६",
+          "१८",
+          "२४"
+        ]
+      },
+      "answer": 0
+    },
+    {
+      "id": "no-confidence-two-years",
+      "category": "civics",
+      "en": {
+        "q": "A new prime minister takes office. How long must MPs wait before they can table a no-confidence motion?",
+        "options": [
+          "1 year",
+          "2 years",
+          "6 months",
+          "3 years"
+        ]
+      },
+      "ne": {
+        "q": "नयाँ प्रधानमन्त्री नियुक्त भएपछि अविश्वासको प्रस्ताव ल्याउन सांसदले कति समय कुर्नुपर्छ?",
+        "options": [
+          "१ वर्ष",
+          "२ वर्ष",
+          "६ महिना",
+          "३ वर्ष"
+        ]
+      },
+      "answer": 1
+    },
+    {
+      "id": "president-vp-different",
+      "category": "civics",
+      "en": {
+        "q": "The constitution wants the President and Vice-President to represent different groups. Different in what way?",
+        "options": [
+          "Party or ideology",
+          "Province or district",
+          "Gender or community",
+          "Age or profession"
+        ]
+      },
+      "ne": {
+        "q": "संविधानअनुसार राष्ट्रपति र उपराष्ट्रपति फरक-फरक हुनुपर्छ। केमा फरक?",
+        "options": [
+          "दल वा विचारधारा",
+          "प्रदेश वा जिल्ला",
+          "लिङ्ग वा समुदाय",
+          "उमेर वा पेसा"
         ]
       },
       "answer": 2
