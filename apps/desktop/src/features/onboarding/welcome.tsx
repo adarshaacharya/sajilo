@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../../shared/components/icon";
 import { Segmented } from "../../shared/components/segmented";
 import { Select } from "../../shared/components/select";
 import { Switch } from "../../shared/components/switch";
+import { TABS } from "../../shared/components/tab-bar";
 import { useSettings } from "../../shared/context/settings-context";
 import { useAssistant } from "../../shared/lib/assistant";
 import { api, type FocusSettings, type PlanTime } from "../../shared/lib/ipc";
@@ -18,7 +19,7 @@ import { isLinux, isWindows } from "../../shared/lib/platform";
 import { WEEKDAYS_NE_LONG } from "../../shared/lib/weekdays";
 import { cityFor, flagFor, searchTimezones } from "../../shared/lib/world-clock";
 import type { RashiSign } from "../../types/api/RashiSign";
-import { useParts } from "../assistant/_lib/use-parts";
+import { isToGet, useParts } from "../assistant/_lib/use-parts";
 import { AssistantSetup } from "../assistant/assistant-setup";
 import { Confetti } from "../games/_components/game-over";
 import { SignGrid } from "../rashifal/_components/sign-grid";
@@ -70,14 +71,22 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   const step: Step = steps[index] ?? "done";
   const last = index === steps.length - 1;
   const assistant = useParts();
-  // The page is the offer, so leaving it untouched is the answer to it.
-  const offered = step === "assistant" && assistant?.parts.offer === true;
+  // While it can be downloaded, that is the button in the foot, and passing it
+  // by is the small one above.
+  const downloads = step === "assistant" && assistant !== null && isToGet(assistant.parts);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
 
   const go = (next: number) => {
     setDirection(next > index ? 1 : -1);
     setIndex(Math.max(0, Math.min(steps.length - 1, next)));
   };
   const finish = () => onDone();
+  const next = () => {
+    // The page is the offer, so passing it by is the answer to it.
+    if (downloads && assistant.parts.offer) void api.assistantDecline().catch(() => {});
+    if (last) finish();
+    else go(index + 1);
+  };
 
   // On the page itself, not inside Today: a moving screen around it would
   // keep it from covering the tab bar.
@@ -92,8 +101,8 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             />
           ))}
         </div>
-        {!last && step !== "assistant" && (
-          <button type="button" onClick={finish} className="welcome__skip">
+        {!last && (step !== "assistant" || downloads) && (
+          <button type="button" onClick={downloads ? next : finish} className="welcome__skip">
             {t("welcome.skip")}
           </button>
         )}
@@ -115,7 +124,9 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {step === "rashi" && <Rashi t={t} />}
             {step === "day" && <Day t={t} />}
             {step === "tour" && <Tour t={t} />}
-            {step === "assistant" && assistant && <AssistantSetup control={assistant} named />}
+            {step === "assistant" && assistant && (
+              <AssistantSetup control={assistant} welcome={{ foot }} />
+            )}
             {step === "done" && <Done t={t} />}
           </motion.div>
         </AnimatePresence>
@@ -128,28 +139,26 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {t("welcome.back")}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            if (offered) void api.assistantDecline().catch(() => {});
-            if (last) finish();
-            else go(index + 1);
-          }}
-          className={`settings-btn welcome__next${offered ? "" : " settings-btn--accent"}`}
-        >
-          {t(
-            offered
-              ? "welcome.skip"
-              : index === 0
+        {downloads ? (
+          <div ref={setFoot} className="flex min-w-0 flex-1 gap-2" />
+        ) : (
+          <button
+            type="button"
+            onClick={next}
+            className="settings-btn settings-btn--accent welcome__next"
+          >
+            {t(
+              index === 0
                 ? "welcome.begin"
                 : last
                   ? "welcome.start"
                   : step === "assistant"
                     ? "assistant.continue"
                     : "welcome.next",
-          )}
-          {!last && <Icon name="chevronRight" className="size-3" />}
-        </button>
+            )}
+            {!last && <Icon name="chevronRight" className="size-3" />}
+          </button>
+        )}
       </div>
     </div>,
     document.body,
@@ -170,9 +179,11 @@ function Heading({
 }) {
   return (
     <div className="welcome__heading">
-      <span className="welcome__badge" aria-hidden="true">
-        {emoji ?? (icon && <Icon name={icon} className="size-6" />)}
-      </span>
+      {(emoji ?? icon) && (
+        <span className="welcome__badge" aria-hidden="true">
+          {emoji ?? (icon && <Icon name={icon} className="size-6" />)}
+        </span>
+      )}
       <h2 className="welcome__title">{title}</h2>
       <p className="welcome__lead">{body}</p>
     </div>
@@ -558,31 +569,71 @@ function Day({ t }: { t: TFn }) {
 }
 
 const TOUR = [
-  { icon: "calendar", title: "welcome.tour.calendar", body: "welcome.tour.calendar-body" },
-  { icon: "bazar", title: "welcome.tour.bazar", body: "welcome.tour.bazar-body" },
-  { icon: "news", title: "welcome.tour.news", body: "welcome.tour.news-body" },
-  { icon: "rashifal", title: "welcome.tour.rashifal", body: "welcome.tour.rashifal-body" },
-  { icon: "focus", title: "welcome.tour.routine", body: "welcome.tour.routine-body" },
-  { icon: "games", title: "welcome.tour.games", body: "welcome.tour.games-body" },
-] as const satisfies readonly { icon: IconName; title: string; body: string }[];
+  {
+    tab: "/",
+    icon: "calendar",
+    title: "welcome.tour.calendar",
+    body: "welcome.tour.calendar-body",
+  },
+  { tab: "/bazar", icon: "bazar", title: "welcome.tour.bazar", body: "welcome.tour.bazar-body" },
+  { tab: "/news", icon: "news", title: "welcome.tour.news", body: "welcome.tour.news-body" },
+  {
+    tab: "/rashifal",
+    icon: "rashifal",
+    title: "welcome.tour.rashifal",
+    body: "welcome.tour.rashifal-body",
+  },
+  {
+    tab: "/focus",
+    icon: "focus",
+    title: "welcome.tour.routine",
+    body: "welcome.tour.routine-body",
+  },
+  { tab: "/games", icon: "games", title: "welcome.tour.games", body: "welcome.tour.games-body" },
+] as const satisfies readonly { tab: string; icon: IconName; title: string; body: string }[];
+
+/** Everything else there is, by name alone. Taken from the tabs, so that a new
+ * one is never left out. */
+const ALSO = [
+  { icon: "weather", labelKey: "screen.weather" } as const,
+  ...TABS.filter((tab) => !TOUR.some((each) => each.tab === tab.to)),
+];
 
 /** What's inside, a tile each, popping in one after another. */
 function Tour({ t }: { t: TFn }) {
   return (
-    <div className="space-y-3">
-      <Heading emoji="✨" title={t("welcome.tour.title")} body={t("welcome.tour.body")} />
+    <div className="space-y-2">
+      <Heading title={t("welcome.tour.title")} body={t("welcome.tour.body")} />
       <div className="grid grid-cols-2 gap-1.5">
         {TOUR.map((each, index) => (
           <div
             key={each.title}
             className="welcome-tile"
-            style={{ animationDelay: `${index * 60}ms` }}
+            style={{ animationDelay: `${index * 45}ms` }}
           >
-            <span className="welcome__mini-badge">
-              <Icon name={each.icon} className="size-3.5" />
+            <span className="flex items-center gap-2">
+              <span className="welcome__mini-badge">
+                <Icon name={each.icon} className="size-3.5" />
+              </span>
+              <span className="text-[12px] font-semibold">{t(each.title)}</span>
             </span>
-            <span className="mt-1.5 block text-[12px] font-semibold">{t(each.title)}</span>
-            <span className="block text-[10.5px] leading-snug text-text-muted">{t(each.body)}</span>
+            <span className="mt-1 block text-[10.5px] leading-snug text-text-muted">
+              {t(each.body)}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        {ALSO.map((each, index) => (
+          <div
+            key={each.labelKey}
+            className="welcome-tile welcome-tile--small"
+            style={{ animationDelay: `${(TOUR.length + index) * 45}ms` }}
+          >
+            <Icon name={each.icon} className="size-3.5 shrink-0 text-accent-mark" />
+            <span className="min-w-0 text-[11px] leading-tight font-medium">
+              {t(each.labelKey)}
+            </span>
           </div>
         ))}
       </div>

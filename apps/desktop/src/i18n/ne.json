@@ -2257,6 +2257,7 @@
   "assistant.agree": "डाउनलोड गर्दा तपाईं {terms}मा सहमत हुनुहुन्छ।",
   "assistant.terms": "सर्त र गोपनीयता",
   "assistant.download": "Sajilo Assistant डाउनलोड",
+  "assistant.download-short": "डाउनलोड",
   "assistant.download-rest": "बाँकी डाउनलोड",
   "assistant.more-options": "थप विकल्प",
   "assistant.options-done": "भयो",

@@ -6415,7 +6415,9 @@ input[type="search"]::-webkit-search-decoration {
   padding: 6px 16px 12px;
 }
 .welcome__step {
+  display: flex;
   min-height: 100%;
+  flex-direction: column;
 }
 .welcome__heading {
   display: flex;
@@ -6451,6 +6453,10 @@ input[type="search"]::-webkit-search-decoration {
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.2;
+}
+/* With no badge above it. */
+.welcome__title:first-child {
+  margin-top: 0;
 }
 .welcome__title--big {
   font-size: 24px;
@@ -6508,8 +6514,16 @@ input[type="search"]::-webkit-search-decoration {
   border-radius: 12px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  padding: 10px;
+  padding: 8px 10px;
   animation: welcome-tile-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.welcome-tile--small {
+  display: flex;
+  min-height: 31px;
+  align-items: center;
+  gap: 7px;
+  border-radius: 10px;
+  padding: 3px 8px;
 }
 @keyframes welcome-tile-in {
   from {

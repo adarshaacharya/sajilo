@@ -2257,6 +2257,7 @@
   "assistant.agree": "By downloading, you agree to the {terms}.",
   "assistant.terms": "terms and privacy",
   "assistant.download": "Download Sajilo Assistant",
+  "assistant.download-short": "Download",
   "assistant.download-rest": "Download the rest",
   "assistant.more-options": "More options",
   "assistant.options-done": "Done",

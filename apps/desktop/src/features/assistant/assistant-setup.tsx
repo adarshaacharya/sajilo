@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "../../shared/components/icon";
 import { useAssistant } from "../../shared/lib/assistant";
 import { api } from "../../shared/lib/ipc";
@@ -23,36 +24,36 @@ import { PoweredBy } from "./_components/powered-by";
 import { Stage } from "./_components/stage";
 import { Voices } from "./_components/voices";
 import { sizeText } from "./_lib/size-text";
-import { isComing, type PartsControl } from "./_lib/use-parts";
+import { isComing, isToGet, type PartsControl } from "./_lib/use-parts";
 import { useWords } from "./_lib/use-words";
 
 /**
  * Meeting the assistant, on its page in Settings and as a step of the
  * welcome: the thing itself at work, and under it the one step there is right
  * now, which is to download it, to wait for it, or to ask. The download goes
- * on whatever is on screen. `named` is for the welcome: in Settings the name
- * stands above the page already.
+ * on whatever is on screen. `welcome` is for the step there: it says the name,
+ * which in Settings stands above the page already, and its download goes in
+ * the welcome's own foot, where the button to press is on every step.
  */
-export function AssistantSetup({ control, named }: { control: PartsControl; named?: boolean }) {
+export function AssistantSetup({ control, welcome }: { control: PartsControl; welcome?: Welcome }) {
   const { t } = useWords();
   const { parts } = control;
   const moves = useMotionEnabled();
   const [abilities, setAbilities] = useState(EVERYTHING);
   const [choosing, setChoosing] = useState(false);
-  const types = parts.have.includes("understands");
   const coming = isComing(parts);
   const refused = parts.download === "noSpace" || parts.download === "cantRun";
-  const chooses = choosing && !types && !coming && !refused;
-  const ready = types && !coming;
+  const chooses = choosing && isToGet(parts) && !refused;
+  const ready = !coming && !isToGet(parts);
   const [says, more] = ready
     ? (["assistant.ask-first", null] as const)
-    : named
+    : welcome
       ? (["assistant.name", "assistant.tagline"] as const)
       : (["assistant.tagline", "assistant.languages"] as const);
   return (
-    <div className={`flex min-h-full flex-col ${RINGS}`}>
+    <div className={`flex min-h-full grow flex-col ${RINGS}`}>
       {/* The welcome has less room, with its own dots above and buttons below. */}
-      <div className={`my-auto ${named ? "pb-2" : "pt-2 pb-[18px]"}`}>
+      <div className={`my-auto ${welcome ? "pb-2" : "pt-2 pb-[18px]"}`}>
         <div className="mb-4 text-center">
           <h2 className="text-[19px] leading-7 font-semibold tracking-[-0.01em]">{t(says)}</h2>
           {more && <p className="mt-0.5 text-[13px] leading-5 text-text-secondary">{t(more)}</p>}
@@ -76,11 +77,28 @@ export function AssistantSetup({ control, named }: { control: PartsControl; name
       ) : ready ? (
         <Start control={control} />
       ) : (
-        <Get control={control} abilities={abilities} choosing={choosing} onChoosing={setChoosing} />
+        <Get
+          control={control}
+          abilities={abilities}
+          choosing={choosing}
+          onChoosing={setChoosing}
+          welcome={welcome}
+        />
       )}
       <PoweredBy />
     </div>
   );
+}
+
+/** Where the welcome's buttons go; not there yet while it is being put up. */
+interface Welcome {
+  foot: HTMLElement | null;
+}
+
+/** The buttons of this step: here, or in the foot of the welcome. */
+function Buttons({ welcome, children }: { welcome?: Welcome; children: ReactNode }) {
+  if (welcome) return welcome.foot && createPortal(children, welcome.foot);
+  return <div className="flex gap-2">{children}</div>;
 }
 
 /** The one thing to press. */
@@ -99,23 +117,30 @@ function Get({
   abilities,
   choosing,
   onChoosing,
+  welcome,
 }: {
   control: PartsControl;
   abilities: Abilities;
   choosing: boolean;
   onChoosing: (choosing: boolean) => void;
+  welcome?: Welcome;
 }) {
   const { t, numerals } = useWords();
   const part = partFor(abilities);
   const size = sizeFor(abilities, control.parts.toGet);
-  if (control.parts.download === "noSpace") return <NoSpace control={control} part={part} />;
-  if (control.parts.download === "cantRun") return <CantRun control={control} part={part} />;
+  if (control.parts.download === "noSpace") {
+    return <NoSpace control={control} part={part} welcome={welcome} />;
+  }
+  if (control.parts.download === "cantRun") {
+    return <CantRun control={control} part={part} welcome={welcome} />;
+  }
   const options = t(choosing ? "assistant.options-done" : "assistant.more-options");
   return (
     <div>
-      <div className="flex gap-2">
+      <Buttons welcome={welcome}>
         <MainButton onClick={() => control.get(part, true)}>
-          {t("assistant.download")}
+          {/* The foot has less room, and the name is above it. */}
+          {t(welcome ? "assistant.download-short" : "assistant.download")}
           {size !== null && (
             <span className="text-[12px] font-medium tabular-nums opacity-60">
               {sizeText(size, numerals)}
@@ -132,7 +157,7 @@ function Get({
         >
           <Icon name={choosing ? "checkmark" : "sliders"} className="size-4" />
         </button>
-      </div>
+      </Buttons>
       <Agree />
     </div>
   );
@@ -140,8 +165,14 @@ function Get({
 
 const NEEDS = isWindows ? "Windows 10 (2004)" : isLinux ? "Ubuntu 22.04" : "macOS 13.3";
 
+interface Refused {
+  control: PartsControl;
+  part: AssistantPart | null;
+  welcome?: Welcome;
+}
+
 /** Its programs don't start here. */
-function CantRun({ control, part }: { control: PartsControl; part: AssistantPart | null }) {
+function CantRun({ control, part, welcome }: Refused) {
   const { t } = useWords();
   const some = control.parts.have.includes("understands");
   return (
@@ -150,12 +181,14 @@ function CantRun({ control, part }: { control: PartsControl; part: AssistantPart
         {t(some ? "assistant.cant-run-rest" : "assistant.cant-run")}{" "}
         {t("assistant.cant-run-needs").replace("{system}", NEEDS)}
       </p>
-      <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
+      <Buttons welcome={welcome}>
+        <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
+      </Buttons>
     </div>
   );
 }
 
-function NoSpace({ control, part }: { control: PartsControl; part: AssistantPart | null }) {
+function NoSpace({ control, part, welcome }: Refused) {
   const { t, numerals } = useWords();
   const { parts } = control;
   return (
@@ -166,7 +199,9 @@ function NoSpace({ control, part }: { control: PartsControl; part: AssistantPart
           sizeText(parts.shortMb ?? 0, numerals, Math.ceil),
         )}
       </p>
-      <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
+      <Buttons welcome={welcome}>
+        <MainButton onClick={() => control.get(part)}>{t("assistant.try-again")}</MainButton>
+      </Buttons>
       {part !== "understands" && parts.fitsTyping && !parts.have.includes("understands") && (
         <Note>
           <NoteButton onClick={() => control.get("understands")}>

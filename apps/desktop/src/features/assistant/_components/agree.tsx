@@ -1,7 +1,7 @@
 import { openExternalLink, TERMS_URL } from "../../../shared/lib/external-link";
 import { useWords } from "../_lib/use-words";
 
-/** What pressing the button above it agrees to. */
+/** What pressing the button beside it agrees to. */
 export function Agree() {
   const { t } = useWords();
   const [before, after] = t("assistant.agree").split("{terms}");
