@@ -64,6 +64,26 @@
       {
         "en": "Scrolling won't make the news any better. Goodnight.",
         "ne": "स्क्रोल गरेर समाचार राम्रो हुँदैन। शुभरात्रि।"
+      },
+      {
+        "en": "Sleep. In dreams you already have the house, the visa and the hair.",
+        "ne": "सुत्नुहोस्। सपनामा घर, भिसा र कपाल तीनै छन्।"
+      },
+      {
+        "en": "Sleep. Tomorrow's problems start at ten. Don't let them in early.",
+        "ne": "सुत्नुहोस्। भोलिका समस्या दस बजे आउँछन्, आजै नबोलाउनुहोस्।"
+      },
+      {
+        "en": "Sleep. You can cringe about that thing from ten years ago tomorrow.",
+        "ne": "सुत्नुहोस्। दस वर्षअघिको त्यो कुरा सम्झेर भोलि पनि लाज मान्न मिल्छ।"
+      },
+      {
+        "en": "Go to sleep. Only ghosts and freelancers are up at this hour.",
+        "ne": "सुत्नुहोस्। यो बेला भूत र फ्रिलान्सर मात्र जागा हुन्छन्।"
+      },
+      {
+        "en": "Sleep. The EMI never does, so one of you should.",
+        "ne": "सुत्नुहोस्। किस्ता त कहिल्यै सुत्दैन, कम्तीमा तपाईं सुत्नुहोस्।"
       }
     ],
     "breakfast": [
@@ -118,6 +138,18 @@
       {
         "en": "Breakfast: the only meeting today that's actually worth it.",
         "ne": "बिहानको खाजा: आजको एउटै बैठक जुन साँच्चै काम लाग्छ।"
+      },
+      {
+        "en": "Eat. Nobody should face their life choices on an empty stomach.",
+        "ne": "खानुहोस्। आफ्ना निर्णयहरूको सामना खाली पेटमा गर्नु हुँदैन।"
+      },
+      {
+        "en": "Eat the egg. Its price grows faster than your salary.",
+        "ne": "अण्डा खानुहोस्। यसको भाउ तपाईंको तलबभन्दा छिटो बढ्छ।"
+      },
+      {
+        "en": "Have breakfast. At least one thing should go right today.",
+        "ne": "खाजा खानुहोस्। आज कम्तीमा एउटा कुरा त ठीक होस्।"
       }
     ],
     "dinner": [
@@ -172,6 +204,18 @@
       {
         "en": "Go eat before someone calls you three times.",
         "ne": "कसैले तीनपटक बोलाउनुअघि खान जानुस्।"
+      },
+      {
+        "en": "Dinner. Swallow something other than your anger today.",
+        "ne": "खाना खानुहोस्। आज रिसबाहेक अरू पनि केही निल्नुहोस्।"
+      },
+      {
+        "en": "Eat while it's hot. At this price of gas, nobody is reheating it.",
+        "ne": "तातै खानुहोस्। ग्यासको यो भाउमा फेरि कसैले तताउँदैन।"
+      },
+      {
+        "en": "Eat. When money runs short, plain dal bhat is called a diet.",
+        "ne": "खानुहोस्। पैसा सकिएपछि सादा दालभातलाई नै डाइट भनिन्छ।"
       }
     ],
     "endOfDay": [
@@ -234,6 +278,26 @@
       {
         "en": "Go home. The tea at home is better than the office tea anyway.",
         "ne": "घर जानुस्। घरको चिया अफिसको भन्दा मीठो त छँदैछ।"
+      },
+      {
+        "en": "Log off. You've made someone else rich enough for one day.",
+        "ne": "लग अफ गर्नुहोस्। आजलाई अरू कसैलाई धेरै नै धनी बनाइसक्नुभयो।"
+      },
+      {
+        "en": "Day done. Only about thirty more years of this.",
+        "ne": "दिन सकियो। अब यस्तै करिब ३० वर्ष मात्र बाँकी छ।"
+      },
+      {
+        "en": "Hard work pays off. Just not you, and not this month. Go home.",
+        "ne": "मिहिनेतको फल मिल्छ। तपाईंलाई होइन, यो महिना पनि होइन। घर जानुहोस्।"
+      },
+      {
+        "en": "Go home. As a child you couldn't wait to grow up. Well, here it is.",
+        "ne": "घर जानुहोस्। सानोमा ठूलो हुन हतार थियो। ल, ठूलो भएको यही हो।"
+      },
+      {
+        "en": "Go home. The office will send one wreath and a job ad.",
+        "ne": "घर जानुहोस्। अफिसले एउटा माला पठाउँछ, अनि भोलिपल्टै विज्ञापन खोल्छ।"
       }
     ],
     "eyes": [
@@ -336,6 +400,30 @@
       {
         "en": "Nobody ever got promoted for not blinking. Look away.",
         "ne": "आँखा नझिम्काएर कसैको प्रमोसन भएको छैन। टाढा हेर्नुहोस्।"
+      },
+      {
+        "en": "Look into the distance. That's your future. Yes, it's blurry.",
+        "ne": "टाढा हेर्नुहोस्। त्यो तपाईंको भविष्य हो। हो, धमिलै छ।"
+      },
+      {
+        "en": "Look away. Staring at your salary won't make it grow.",
+        "ne": "टाढा हेर्नुहोस्। घुरेर तलब बढ्दैन।"
+      },
+      {
+        "en": "Rest your eyes. You've read that email five times. It's still rude.",
+        "ne": "आँखालाई आराम दिनुहोस्। त्यो इमेल पाँचपटक पढिसक्नुभयो, अझै रुखै छ।"
+      },
+      {
+        "en": "Close your eyes. It's how the whole country handles its problems.",
+        "ne": "आँखा चिम्लनुहोस्। देशका समस्या पनि यसरी नै समाधान हुन्छन्।"
+      },
+      {
+        "en": "Look away. The AI learning your job never has to blink.",
+        "ne": "टाढा हेर्नुहोस्। तपाईंको काम सिक्दै गरेको एआईले त आँखा झिम्काउनै पर्दैन।"
+      },
+      {
+        "en": "Look out the window. If you can see the air, hold your breath too.",
+        "ne": "झ्यालबाहिर हेर्नुहोस्। हावा नै देखियो भने सास पनि रोक्नुहोस्।"
       }
     ],
     "lunch": [
@@ -394,6 +482,18 @@
       {
         "en": "Lunch break. Even the traffic police take one.",
         "ne": "खाना खाने बेला। ट्राफिक प्रहरीले पनि लिन्छन्।"
+      },
+      {
+        "en": "The office has a ping-pong table but no lunch break. Take one. Go.",
+        "ne": "अफिसमा टेबल टेनिस छ, खाना खाने फुर्सद छैन। आफैँ निकाल्नुहोस्।"
+      },
+      {
+        "en": "Lunch. The company will replace you in a week. Bhat won't.",
+        "ne": "खाना खानुहोस्। अफिसले हप्ता दिनमै अर्को मान्छे राख्छ, भातले राख्दैन।"
+      },
+      {
+        "en": "Eat. The chicken in that momo didn't die for you to reply-all.",
+        "ne": "खानुहोस्। मःमको कुखुराले तपाईंको इमेलका लागि ज्यान दिएको होइन।"
       }
     ],
     "move": [
@@ -488,6 +588,38 @@
       {
         "en": "Stand up and stretch. Loud groaning is allowed.",
         "ne": "उठेर तन्किनुहोस्। ठूलो स्वरले कन्न पाइन्छ।"
+      },
+      {
+        "en": "Stand up. It's the only raise you're getting this year.",
+        "ne": "उठ्नुहोस्। यो वर्ष माथि जाने भनेको यति नै हो।"
+      },
+      {
+        "en": "Get up. Your career isn't moving; one of you should.",
+        "ne": "उठ्नुहोस्। करिअर त हल्लिएको छैन, कम्तीमा तपाईं हल्लिनुहोस्।"
+      },
+      {
+        "en": "Walk. Your friends all made it abroad; you can make it to the door.",
+        "ne": "हिँड्नुहोस्। साथीहरू सबै विदेश पुगे, तपाईं ढोकासम्म त पुग्नुहोस्।"
+      },
+      {
+        "en": "Stretch your back. It has 22 years of home loan left to carry.",
+        "ne": "ढाड तन्काउनुहोस्। अझै २२ वर्षको घरकर्जा बोक्नु छ।"
+      },
+      {
+        "en": "The road outside gets dug up more often than you get up.",
+        "ne": "बाहिरको बाटो जति पटक खनिन्छ, तपाईं त्यति पटक पनि उठ्नुहुन्न।"
+      },
+      {
+        "en": "Take a walk. Your problems will wait; they're very loyal.",
+        "ne": "हिँड्न जानुहोस्। समस्याहरू पर्खिन्छन्, असाध्यै वफादार छन्।"
+      },
+      {
+        "en": "Stand up. Rigor mortis is supposed to come after.",
+        "ne": "उठ्नुहोस्। शरीर कक्रिने त मरेपछि हो, अहिले होइन।"
+      },
+      {
+        "en": "Yamaraj's buffalo gets more steps in a day than you do.",
+        "ne": "यमराजको राँगोले पनि दिनमा तपाईंभन्दा धेरै पाइला हिँड्छ।"
       }
     ],
     "water": [
@@ -570,6 +702,30 @@
       {
         "en": "You are not a cactus. Drink water.",
         "ne": "तपाईं सिउँडी होइन। पानी पिउनुहोस्।"
+      },
+      {
+        "en": "Drink water. It's the only clear thing in your life.",
+        "ne": "पानी पिउनुहोस्। जीवनमा सफा देखिने कुरा यही एउटा छ।"
+      },
+      {
+        "en": "Drink water. You'll need the tears on salary day.",
+        "ne": "पानी पिउनुहोस्। तलब आउने दिन आँसु चाहिन्छ।"
+      },
+      {
+        "en": "The plant, the bank balance and you: all three are drying up.",
+        "ne": "बिरुवा, बैंक ब्यालेन्स र तपाईं: तीनै सुक्दैछन्।"
+      },
+      {
+        "en": "Glass half full or half empty, the rent is still due. Drink.",
+        "ne": "गिलास आधा भरी होस् कि आधा खाली, कोठाभाडा तिर्नै पर्छ। पिउनुहोस्।"
+      },
+      {
+        "en": "Drink water. HR calls this your benefits package.",
+        "ne": "पानी पिउनुहोस्। एचआरले यसैलाई कर्मचारी सुविधा भन्छ।"
+      },
+      {
+        "en": "Your kidneys have started writing their will. Drink water.",
+        "ne": "मिर्गौलाले इच्छापत्र लेख्न थालिसके। पानी पिउनुहोस्।"
       }
     ]
   },
