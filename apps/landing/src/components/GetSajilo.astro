@@ -17,8 +17,8 @@ const size = large && "h-[clamp(58px,5vw,72px)]! rounded-[18px]! px-[clamp(28px,
 
 <div class:list={["flex flex-col items-center text-center", className]}>
   <div class="flex flex-wrap items-center justify-center gap-3">
-    <a class:list={["btn btn--accent", size]} href="/#download" data-download data-at-computer>
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5ZM2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
+    <a class:list={["group/get btn btn--accent", size]} href="/#download" data-download data-at-computer>
+      <svg class="overflow-hidden" viewBox="0 0 16 16" aria-hidden="true"><path class="motion-safe:group-hover/get:animate-drop" fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5Z"/><path fill="currentColor" d="M2.75 11a.75.75 0 0 1 .75.75v1.5h9v-1.5a.75.75 0 0 1 1.5 0v2.25a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75v-2.25a.75.75 0 0 1 .75-.75Z"/></svg>
       <span data-get-label>Download Sajilo</span>
     </a>
     <SendLink class={size || undefined} />
@@ -27,7 +27,6 @@ const size = large && "h-[clamp(58px,5vw,72px)]! rounded-[18px]! px-[clamp(28px,
   {note && (
     <p class:list={["mb-0 max-w-[62ch] text-balance leading-[1.45] text-paper-2", large ? "mt-5 text-[17px]" : "mt-3 text-[15px]"]}>
       Sajilo Assistant is part of Sajilo. No separate app needed.
-      <span data-on-phone>Open this page on your Mac, Windows or Linux computer to get it.</span>
     </p>
   )}
 </div>

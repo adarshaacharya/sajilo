@@ -16,6 +16,8 @@ export interface Scene {
   voice: number;
   /** How far the threads have become mountains. */
   rise: number;
+  /** Where the sun is pulled to, from -1 to 1 across and down. */
+  pull?: { x: number; y: number };
 }
 
 /** Each peak: across, back to front, height, half its width. Across is
@@ -106,7 +108,7 @@ export function ridgelines(canvas: HTMLCanvasElement) {
     );
   }
 
-  function draw(time: number, { voice: level, rise }: Scene) {
+  function draw(time: number, { voice: level, rise, pull }: Scene) {
     pen.fillStyle = ground;
     pen.fillRect(0, 0, width, height);
     while (plucks[0] && time - plucks[0].born > PLUCK_LIFE) plucks.shift();
@@ -117,7 +119,13 @@ export function ridgelines(canvas: HTMLCanvasElement) {
       pen.globalAlpha = Math.min(1, rise * 1.6);
       pen.fillStyle = sun;
       pen.beginPath();
-      pen.arc(width / 2 + width * 0.12, height * (0.74 - 0.27 * rise), size, 0, Math.PI * 2);
+      pen.arc(
+        width * (0.62 + 0.24 * (pull?.x ?? 0)),
+        height * (0.74 - 0.27 * rise + 0.06 * (pull?.y ?? 0)),
+        size,
+        0,
+        Math.PI * 2,
+      );
       pen.fill();
       pen.globalAlpha = 1;
     }
@@ -165,7 +173,7 @@ export function ridgelines(canvas: HTMLCanvasElement) {
   function pluck(x: number, y: number, power: number) {
     const depth = Math.min(1, Math.max(0, (y / height - 0.6) / 0.44)) ** (1 / 1.35);
     plucks.push({ x: (x - width / 2) / unit, z: depth, born: performance.now() / 1000, power });
-    if (plucks.length > 12) plucks.shift();
+    if (plucks.length > 16) plucks.shift();
   }
 
   return { colours, measure, draw, pluck };

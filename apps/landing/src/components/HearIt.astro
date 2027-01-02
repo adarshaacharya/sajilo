@@ -10,10 +10,16 @@ const { voice } = Astro.props;
 ---
 
 <button
-  class="mx-auto mt-[2.2svh] hidden cursor-pointer items-center gap-2 rounded-full border border-line-2 bg-ink-2 py-2 pr-4.5 pl-3.5 font-sans text-[15px] leading-6 font-medium text-paper transition-colors duration-200 ease-site group-data-live:inline-flex hover:border-gilt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt data-playing:border-gilt data-playing:text-gilt"
+  class="group/hear mx-auto mt-[2.2svh] hidden cursor-pointer items-center gap-2 rounded-full border border-line-2 bg-ink-2 py-2 pr-4.5 pl-3.5 font-sans text-[15px] leading-6 font-medium text-paper transition-[color,border-color,scale] duration-200 ease-site group-data-live:inline-flex hover:border-gilt active:scale-96 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt data-playing:border-gilt data-playing:text-gilt"
   type="button"
   data-voice={voice}
 >
-  <svg class="size-[18px] fill-none stroke-gilt stroke-2 [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path class="fill-gilt" d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"></path></svg>
+  <svg class="size-[18px] fill-none stroke-gilt stroke-2 [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path class="fill-gilt" d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"></path>{["M15.5 9a4.2 4.2 0 0 1 0 6", "M18.3 6.2a8.2 8.2 0 0 1 0 11.6"].map((wave, i) => (
+    <path
+      class="origin-[9px_12px] motion-safe:group-hover/hear:animate-wave group-data-playing/hear:animate-none! group-data-playing/hear:scale-[calc(1+var(--loud,0)*0.34)]"
+      style={`animation-delay: ${i * 130}ms`}
+      d={wave}
+    ></path>
+  ))}</svg>
   Hear it
 </button>

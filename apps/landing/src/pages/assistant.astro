@@ -77,17 +77,17 @@ const nepali = (text: string) => (/[ऀ-ॿ]/.test(text) ? "ne" : undefined);
 /** A scene's words: on top of one another once the page is live, and shown
  * while the stage is at that scene. */
 const scene =
-  "px-gutter py-10 text-center group-data-live:py-0 group-data-live:absolute group-data-live:inset-x-0 group-data-live:top-(--head) group-data-live:invisible group-data-live:translate-y-7 group-data-live:opacity-0 transition-[opacity,translate,visibility] duration-500 ease-site data-on:visible! data-on:translate-y-0! data-on:opacity-100! motion-reduce:transition-none";
+  "px-gutter py-10 text-center group-data-live:py-0 group-data-live:absolute group-data-live:inset-x-0 group-data-live:top-(--head) group-data-live:invisible group-data-live:-translate-y-3 group-data-live:opacity-0 transition-[opacity,translate,visibility] duration-200 ease-site data-on:visible! data-on:translate-y-0! data-on:opacity-100! data-on:duration-500 motion-reduce:transition-none";
 const huge = "font-bold tracking-[-0.06em] leading-[0.95] text-balance";
 const large = `${huge} mx-auto max-w-[1100px] text-[min(11.5vw,12.5svh,112px)]`;
 /** Smaller, to leave the app its room. */
 const beside = `${huge} mx-auto max-w-[1200px] text-[min(11.5vw,10svh,92px)]`;
 const said = "mx-auto max-w-[1180px] font-bold leading-[1.08] tracking-[-0.045em] text-balance text-[min(9.6vw,10.4svh,96px)]";
 const chip =
-  "cursor-pointer rounded-full border border-line-2 bg-ink-2 px-4 py-2 font-sans text-[15px] leading-6 text-paper-2 transition-colors duration-200 ease-site hover:border-gilt hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt";
+  "cursor-pointer rounded-full border border-line-2 bg-ink-2 px-4 py-2 font-sans text-[15px] leading-6 text-paper-2 transition-[color,border-color,translate,scale] duration-200 ease-site hover:-translate-y-0.5 active:translate-y-0 active:scale-95 hover:border-gilt hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gilt";
 const chips = "mx-auto mt-[2.6svh] hidden max-w-[1000px] flex-wrap justify-center gap-2 group-data-live:flex";
 const key =
-  "grid h-[clamp(64px,11svh,104px)] place-items-center rounded-[22%/30%] border border-line-2 bg-ink-3 font-sans font-medium text-paper shadow-[inset_0_-7px_0_var(--ink-4)] transition-[translate,box-shadow,color,border-color] duration-150 ease-site data-down:translate-y-1 data-down:border-gilt data-down:text-gilt data-down:shadow-[inset_0_-2px_0_var(--ink-4)]";
+  "grid h-[clamp(64px,11svh,104px)] place-items-center rounded-[22%/30%] border border-line-2 bg-ink-3 font-sans font-medium text-paper shadow-[inset_0_-7px_0_var(--ink-4)] transition-[translate,box-shadow,color,border-color] duration-150 ease-site hover:translate-y-0.5 data-down:translate-y-1 data-down:border-gilt data-down:text-gilt data-down:shadow-[inset_0_-2px_0_var(--ink-4)]";
 ---
 
 <Base
@@ -108,17 +108,18 @@ const key =
         <section class={scene} data-scene="open" data-app data-steps={FIRST}>
           <h1>
             <span class="block text-[clamp(18px,1.7vw,24px)] leading-tight font-semibold tracking-[-0.03em] text-gilt">Sajilo Assistant{!ASSISTANT_IS_OUT && <span class="text-paper-2">, coming with Sajilo 1.0</span>}</span>
-            <span class="mt-[0.04em] block text-[min(19vw,18svh,190px)] leading-[0.95] font-bold tracking-[-0.07em]">Just ask.</span>
+            <span class="mt-[0.04em] block text-[min(19vw,18svh,190px)] leading-[0.95] font-bold tracking-[-0.07em]" data-string>Just ask.</span>
           </h1>
+          <p class="mx-auto mt-[2svh] mb-0 max-w-[48ch] text-balance text-[clamp(17px,min(1.7vw,2.8svh),24px)] leading-[1.35] tracking-[-0.02em] text-paper-2">Your personal agent, built into Sajilo.<br class="max-sm:hidden" /> It runs on your own computer, completely free.</p>
           {ASSISTANT_IS_OUT ? (
-            <GetSajilo class="mt-[2.2svh] [&_[data-voice]]:m-0" note><HearIt voice="date" /></GetSajilo>
+            <GetSajilo class="mt-[2.2svh] [&_[data-voice]]:m-0"><HearIt voice="date" /></GetSajilo>
           ) : (
             <HearIt voice="date" />
           )}
         </section>
 
         <section class={scene} data-scene="do" data-app data-steps={steps(DO)}>
-          <h2 class={beside}>You say it.<br class="sm:hidden" /> Sajilo does it.</h2>
+          <h2 class={beside} data-string>You say it.<br class="sm:hidden" /> Sajilo does it.</h2>
           <div class={`${chips} max-sm:hidden!`}>
             {DO.map(({ ask: question, go }) => <button class={chip} type="button" data-ask={question} data-go={go}>{question}</button>)}
           </div>
@@ -139,7 +140,7 @@ const key =
         </section>
 
         <section class={scene} data-scene="ask" data-app data-light={TO_LIGHT} data-dark={TO_DARK}>
-          <h2 class={beside}>Nothing changes until you say yes.</h2>
+          <h2 class={beside} data-string>Nothing changes until you say yes.</h2>
           <div class={chips}>
             <button class={chip} type="button" data-ask={TO_LIGHT} data-other-theme>{TO_LIGHT}</button>
             <button class={chip} type="button" data-ask={BLUE}>{BLUE}</button>
@@ -147,15 +148,15 @@ const key =
         </section>
 
         <section class={scene} data-scene="ask" data-says={PLAN}>
-          <h2 class={large}>Not sure?<br />It checks with you.</h2>
+          <h2 class={large} data-string>Not sure? <br />It checks with you.</h2>
         </section>
 
         <section class={scene} data-scene="wall" data-window="45">
-          <h2 class={large}>Say it your way.</h2>
+          <h2 class={large} data-string>Say it your way.</h2>
         </section>
 
         <div
-          class="invisible absolute inset-0 hidden opacity-0 transition-[opacity,visibility] duration-700 ease-site group-data-live:block data-on:visible data-on:opacity-100"
+          class="invisible absolute inset-0 hidden opacity-0 transition-[opacity,visibility] duration-700 ease-site group-data-live:block data-on:visible data-on:opacity-100 lg:mask-[linear-gradient(to_right,transparent,black_7%,black_89%,transparent_95%)]"
           data-wall
         >
           {WALL.map((row, i) => (
@@ -164,6 +165,7 @@ const key =
                 "absolute inset-x-0 flex w-max text-[clamp(17px,3svh,28px)] font-medium tracking-[-0.02em] motion-safe:animate-drift hover:[animation-play-state:paused] has-focus-visible:[animation-play-state:paused]",
                 i % 2 && "[animation-direction:reverse]",
               ]}
+              data-gust
               style={`top: ${[26, 33.5, 81, 88][i]}svh; animation-duration: ${[74, 88, 80, 96][i]}s`}
             >
               {[false, true].map((again) => (
@@ -184,7 +186,7 @@ const key =
         </div>
 
         <section class={scene} data-scene="keys" data-says={FROM_ANYWHERE}>
-          <h2 class={large}>From any app.</h2>
+          <h2 class={large} data-string>From any app.</h2>
           <button
             class="mx-auto mt-[3.4svh] flex cursor-pointer gap-[clamp(6px,1vw,12px)] border-0 bg-transparent p-1.5 focus-visible:rounded-3xl focus-visible:outline-2 focus-visible:outline-gilt"
             type="button"
@@ -196,6 +198,29 @@ const key =
             <kbd class={`${key} w-[min(34vw,320px)] rounded-[9%/30%]! text-[clamp(17px,2.6svh,24px)]`} data-key="Space">Space</kbd>
           </button>
         </section>
+
+        <!-- The string beside the page: a bead for each scene, to see how far
+             along this is and to go to another. The script fills it. -->
+        <nav
+          class="absolute top-1/2 right-[clamp(8px,1.6vw,32px)] z-10 hidden w-11 -translate-y-1/2 group-data-live:lg:block"
+          aria-label="Scenes"
+          data-rail
+        >
+          <svg class="pointer-events-none absolute inset-0 size-full overflow-visible fill-none stroke-thread-dim stroke-[1.5]" aria-hidden="true"><path></path></svg>
+        </nav>
+        <template data-bead-shape>
+          <button
+            class="group/bead relative grid h-7 w-11 cursor-pointer place-items-center border-0 bg-transparent p-0 focus-visible:outline-none"
+            type="button"
+            data-bead
+          >
+            <span class="size-[7px] rounded-full bg-thread-dim transition-[scale,background-color] duration-300 ease-spring group-hover/bead:scale-150 group-hover/bead:bg-gilt group-focus-visible/bead:outline-2 group-focus-visible/bead:outline-offset-3 group-focus-visible/bead:outline-gilt group-aria-[current]/bead:scale-170 group-aria-[current]/bead:bg-gilt"></span>
+            <span
+              class="pointer-events-none absolute right-full mr-1 origin-right scale-90 rounded-full border border-line-2 bg-ink-2 px-3 py-1 text-[13px] leading-5 whitespace-nowrap text-paper opacity-0 transition-[opacity,scale] duration-200 ease-site group-hover/bead:scale-100 group-hover/bead:opacity-100 group-focus-visible/bead:scale-100 group-focus-visible/bead:opacity-100"
+              data-bead-name
+            ></span>
+          </button>
+        </template>
 
         <!-- The app itself, whole, doing what the window beside it was asked. -->
         <iframe
@@ -235,7 +260,7 @@ const key =
         ></iframe>
 
         <section class={`${scene} group-data-live:bottom-0 group-data-live:flex group-data-live:flex-col group-data-live:justify-between`} data-scene="done">
-          <h2 class={`${huge} text-[min(11.4vw,14svh,132px)]`}>Sajilo gets it done.</h2>
+          <h2 class={`${huge} text-[min(11.4vw,14svh,132px)]`} data-string>Sajilo gets it done.</h2>
           <div class="-mx-gutter flex flex-col items-center gap-5 bg-linear-to-b from-transparent to-ink to-50% px-gutter pt-32 pb-[clamp(28px,6svh,64px)]">
             <p class="text-[clamp(20px,2.5vw,32px)] leading-normal font-semibold text-gilt" lang="ne">भन्नुहोस् मात्र, सजिलोले गरिदिन्छ।</p>
             {!ASSISTANT_IS_OUT && <p class="text-[clamp(17px,1.6vw,21px)] leading-[52px] font-semibold text-paper-2">Coming with Sajilo 1.0</p>}
@@ -313,7 +338,7 @@ const key =
 
     {ASSISTANT_IS_OUT && (
       <section class="px-gutter pb-[clamp(72px,12vh,140px)] text-center" aria-labelledby="get-title">
-        <h2 class="mx-auto mt-0 mb-[clamp(32px,4.5vw,56px)] text-balance text-[clamp(40px,6.4vw,84px)] leading-[0.98] font-bold tracking-[-0.055em]" id="get-title">Try it on your computer.</h2>
+        <h2 class="mx-auto mt-0 mb-[clamp(32px,4.5vw,56px)] text-balance text-[clamp(40px,6.4vw,84px)] leading-[0.98] font-bold tracking-[-0.055em]" id="get-title" data-string>Try it on your computer.</h2>
         <GetSajilo note large />
       </section>
     )}

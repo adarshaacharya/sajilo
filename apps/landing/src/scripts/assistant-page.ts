@@ -6,6 +6,7 @@
 import type { Tells, Wants } from "../../../showcase/src/ask/page";
 import { VOICES } from "../data/assistant-voices";
 import { ridgelines } from "./ridgelines";
+import { headline, rail, type Headline } from "./strings";
 
 const MARK = "sajilo-ask";
 const find = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-${name}]`)!;
@@ -38,6 +39,8 @@ const onlyIf = (el: HTMLElement, name: string, on: boolean) => {
 
 /* ------------------------------------------------------------- The window */
 
+const TYPED_MS = 46;
+
 const theme = () =>
   root.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
 const accent = () => root.dataset.accent ?? "marigold";
@@ -63,9 +66,13 @@ const drop = () => {
   waits = [];
 };
 
+/** Until when the window is being typed into; the threads murmur with it. */
+let typedUntil = 0;
+
 function ask(text: string, slowly = !calm) {
   onlyIf(place, "away", false);
   say(null);
+  typedUntil = slowly ? performance.now() + text.length * TYPED_MS : 0;
   want({ kind: "ask", text, slowly });
 }
 
@@ -135,11 +142,18 @@ let at = -1;
 let began = 0;
 const SETTLES_MS = 400;
 
+/** The headline of each scene, as a string to play on; none with motion off. */
+const lines = new Map<HTMLElement, Headline>();
+
 const words = (scene: HTMLElement | undefined) => [...(scene?.querySelectorAll<HTMLElement>("h2 > span") ?? [])];
 
 /** The words the window has heard so far, lit in the headline. */
 function light(heard: number) {
-  words(scenes[at]).forEach((word, i) => onlyIf(word, "heard", i < heard));
+  const line = lines.get(scenes[at]!);
+  words(scenes[at]).forEach((word, i) => {
+    if (i < heard && !("heard" in word.dataset)) line?.strike(i, 1.5);
+    onlyIf(word, "heard", i < heard);
+  });
 }
 
 /** One thing the page asks by itself; see `assistant.astro`. */
@@ -150,7 +164,6 @@ interface Step {
 }
 const stepsOf = (scene: HTMLElement): Step[] => JSON.parse(scene.dataset.steps ?? "[]");
 
-const TYPED_MS = 46;
 const ANSWERED_MS = 3600;
 /** A card is read, and what came of its yes is looked at in the app. */
 const SAID_YES_MS = 5600;
@@ -168,8 +181,14 @@ function play(steps: Step[]) {
 
 function press() {
   const caps = all("key", keys);
-  caps.forEach((cap, i) => later(i * 150, () => onlyIf(cap, "down", true)));
+  caps.forEach((cap, i) =>
+    later(i * 150, () => {
+      onlyIf(cap, "down", true);
+      ripple(cap, 0.16);
+    }),
+  );
   later(560, () => {
+    ripple(keys, 0.34);
     caps.forEach((cap) => onlyIf(cap, "down", false));
     ask(scenes[at]?.dataset.says ?? "");
   });
@@ -204,6 +223,8 @@ function begin(scene: HTMLElement) {
 function show(next: number) {
   const scene = scenes[next];
   if (!scene || next === at) return;
+  const from = next < at ? -1 : 1;
+  const first = at < 0;
   at = next;
   began = performance.now();
   drop();
@@ -214,6 +235,9 @@ function show(next: number) {
     onlyIf(each, "on", i === next);
     each.inert = i !== next;
   });
+  // The first one is there before the script is.
+  if (!first) lines.get(scene)?.arrive(from);
+  beads.show(next, from);
   const kind = scene.dataset.scene;
   onlyIf(wall, "on", kind === "wall");
   wall.inert = kind !== "wall";
@@ -342,6 +366,7 @@ function told(what: Tells) {
     case "loud":
       start();
       loud = what.loudness;
+      for (const button of all("playing", stage)) button.style.setProperty("--loud", String(loud));
       if (scenes[at]?.dataset.scene === "hear" && !theirs) light(what.heard);
       break;
     case "asked":
@@ -375,6 +400,8 @@ const DOES = /(navigate|settings-changed|plans-changed|notes-changed|radio-order
 /** The app's edge glows as it does what was asked beside it. */
 function lightUp() {
   if ("away" in app.dataset || performance.now() - began < SETTLES_MS) return;
+  ripple(place, 0.3);
+  setTimeout(() => ripple(app, 0.3), 160);
   const gold = getComputedStyle(root).getPropertyValue("--gilt");
   app.animate(
     [
@@ -418,10 +445,35 @@ const threads = ridgelines(canvas);
 let loud = 0;
 let voice = 0;
 let rise = 0;
+/** Where the pointer is, from -1 to 1 each way; the sun goes after it. */
+const pointer = { x: 0, y: 0 };
+const pull = { x: 0, y: 0 };
+
+/** Sends a wave through the threads from under something on the page. */
+function ripple(from: HTMLElement, power: number) {
+  if (calm) return;
+  const { left, width, bottom } = from.getBoundingClientRect();
+  const horizon = innerHeight * 0.66;
+  threads.pluck(left + width / 2, Math.max(horizon, bottom) - canvas.getBoundingClientRect().top, power);
+}
 
 /** With motion off the picture is still: threads, or the mountains. */
 function still() {
   threads.draw(0, { voice: 0.2, rise: at === scenes.length - 1 ? 1 : 0 });
+}
+
+/* The questions on the wall are blown along by the scroll. */
+const gusts = all("gust", wall);
+let scrolled = scrollY;
+let wind = 1;
+function blow(passed: number) {
+  const fast = Math.min(7, 1 + Math.abs(scrollY - scrolled) / Math.max(passed, 0.001) / 420);
+  scrolled = scrollY;
+  if (scenes[at]?.dataset.scene !== "wall") return;
+  const was = wind;
+  wind += (fast - wind) * (1 - Math.exp(-passed * (fast > wind ? 8 : 1.6)));
+  if (Math.abs(wind - was) < 0.002) return;
+  for (const gust of gusts) for (const drift of gust.getAnimations()) drift.playbackRate = wind;
 }
 
 let drawing = 0;
@@ -431,12 +483,34 @@ function draw(now: number) {
   before = now;
   const up = at === scenes.length - 1 ? 1 : 0;
   rise += (up - rise) * (1 - Math.exp(-passed * 2.1));
-  voice += (Math.max(0.16, loud) - voice) * (1 - Math.exp(-passed * 9));
-  threads.draw(now / 1000, { voice, rise });
+  const typing = now < typedUntil ? 0.3 + 0.14 * Math.sin(now / TYPED_MS) : 0;
+  voice += (Math.max(0.16, loud, typing) - voice) * (1 - Math.exp(-passed * 9));
+  pull.x += (pointer.x - pull.x) * (1 - Math.exp(-passed * 2.6));
+  pull.y += (pointer.y - pull.y) * (1 - Math.exp(-passed * 2.6));
+  threads.draw(now / 1000, { voice, rise, pull });
+  blow(passed);
   drawing = requestAnimationFrame(draw);
 }
 
 /* ------------------------------------------------------------------- Begin */
+
+/** To the middle of a scene's stretch of the scroll. */
+function goTo(scene: number) {
+  const far = track.offsetHeight - innerHeight;
+  scrollTo({ top: track.offsetTop + (far * (scene + 0.5)) / scenes.length, behavior: calm ? "auto" : "smooth" });
+}
+
+const railBox = find("rail");
+scenes.forEach((scene, i) => {
+  const bead = find<HTMLTemplateElement>("bead-shape").content.firstElementChild!.cloneNode(true) as HTMLElement;
+  const name = scene.querySelector("h1 > :last-child, h2")!.textContent.replace(/\s+/g, " ").trim();
+  const shown = bead.querySelector<HTMLElement>("[data-bead-name]")!;
+  shown.textContent = name;
+  if (/[\u0900-\u097f]/.test(name)) shown.lang = "ne";
+  bead.addEventListener("click", () => goTo(i));
+  railBox.append(bead);
+});
+const beads = rail(railBox, calm);
 
 track.dataset.live = "";
 track.style.height = `${scenes.length * 92 + 100}svh`;
@@ -476,13 +550,51 @@ const recolour = () => {
 addEventListener("sajilo:theme", recolour);
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", recolour);
 
+const FLIES_MS = 460;
+/** Carries a question from where it was pressed into the window. Returns how
+ * long that takes. */
+function fly(from: HTMLElement, text: string): number {
+  if (calm || "away" in place.dataset) return 0;
+  const start = from.getBoundingClientRect();
+  const end = place.getBoundingClientRect();
+  const words = document.createElement("span");
+  const { fontSize } = getComputedStyle(from);
+  words.className = "pointer-events-none fixed top-0 left-0 z-50 origin-left whitespace-nowrap font-medium text-gilt";
+  words.style.fontSize = fontSize;
+  words.ariaHidden = "true";
+  words.textContent = text;
+  document.body.append(words);
+  const { width, height } = words.getBoundingClientRect();
+  const x = start.left + (start.width - width) / 2;
+  const y = start.top + (start.height - height) / 2;
+  const toX = end.left + 18;
+  const toY = end.top + 30 - height / 2;
+  const size = 16 / parseFloat(fontSize);
+  const up = Math.min(y, toY) - 26;
+  words.animate(
+    [
+      { transform: `translate(${x}px, ${y}px)`, easing: "cubic-bezier(0.3, 0, 0.6, 1)" },
+      { transform: `translate(${(x + toX) / 2}px, ${up}px) scale(${(1 + size) / 2})`, offset: 0.45, easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
+      { transform: `translate(${toX}px, ${toY}px) scale(${size})`, opacity: 1, offset: 0.92 },
+      { transform: `translate(${toX}px, ${toY}px) scale(${size})`, opacity: 0 },
+    ],
+    { duration: FLIES_MS, fill: "forwards" },
+  ).onfinish = () => {
+    words.remove();
+    ripple(place, 0.2);
+    place.animate([{ scale: 1 }, { scale: 1.015 }, { scale: 1 }], { duration: 260, easing: "ease-out" });
+  };
+  return FLIES_MS - 40;
+}
+
 for (const button of all("ask", stage)) {
   button.addEventListener("click", () => {
     drop();
     theirs = true;
     const { go } = button.dataset;
     if (go) want({ kind: "go", route: go }, app);
-    ask("otherTheme" in button.dataset ? otherTheme() : (button.dataset.ask ?? ""));
+    const text = "otherTheme" in button.dataset ? otherTheme() : (button.dataset.ask ?? "");
+    later(fly(button, text), () => ask(text));
   });
 }
 for (const button of all("voice", stage)) {
@@ -503,18 +615,35 @@ function otherTheme(): string {
   return theme() === "light" ? toDark : toLight;
 }
 
-further.addEventListener("click", () => {
-  const far = track.offsetHeight - innerHeight;
-  scrollTo({ top: track.offsetTop + (far * 1.5) / scenes.length, behavior: calm ? "auto" : "smooth" });
-});
+further.addEventListener("click", () => goTo(1));
 
-// A word pressed or a pointer passing plucks the threads.
+// A pointer passing plucks the threads; pressed down, it strums them.
 let last = 0;
-stage.addEventListener("pointermove", (event) => {
-  if (calm || event.pointerType !== "mouse" || event.timeStamp - last < 90) return;
-  last = event.timeStamp;
-  threads.pluck(event.clientX, event.clientY - canvas.getBoundingClientRect().top, 0.11);
-});
+const touch = ({ clientX, clientY }: PointerEvent, power: number) =>
+  threads.pluck(clientX, clientY - canvas.getBoundingClientRect().top, power);
+if (!calm) {
+  stage.addEventListener("pointermove", (event) => {
+    pointer.x = (event.clientX / innerWidth) * 2 - 1;
+    pointer.y = (event.clientY / innerHeight) * 2 - 1;
+    if (event.timeStamp - last < 90) return;
+    last = event.timeStamp;
+    touch(event, event.buttons > 0 ? 0.26 : 0.11);
+  });
+  stage.addEventListener("pointerdown", (event) => {
+    // From above them, or from a mountain, a full one would run into the words.
+    touch(event, event.clientY > innerHeight * 0.6 && rise < 0.5 ? 0.38 : 0.2);
+    lines.get(scenes[at]!)?.pluck(event.clientX, event.clientY, 3.4);
+  });
+  // Letters are measured one by one, so their font has to be there.
+  const font = Promise.all([document.fonts.load("700 100px Geist"), document.fonts.ready]);
+  void Promise.race([font, new Promise((done) => setTimeout(done, 2000))]).then(() => {
+    for (const scene of scenes) {
+      const line = scene.querySelector<HTMLElement>("[data-string], h2");
+      if (line) lines.set(scene, headline(line));
+    }
+    all("string").filter((line) => !stage.contains(line)).forEach(headline);
+  });
+}
 
 /* The shortcut itself, on its scene. */
 if (navigator.userAgent.includes("Mac")) for (const cap of all("alt")) cap.textContent = "Option";
@@ -528,7 +657,10 @@ const capOf = (event: KeyboardEvent) =>
 addEventListener("keydown", (event) => {
   if (scenes[at]?.dataset.scene !== "keys") return;
   const cap = capOf(event);
-  if (cap && (event.altKey || event.shiftKey)) onlyIf(cap, "down", true);
+  if (cap && !event.repeat && (event.altKey || event.shiftKey)) {
+    onlyIf(cap, "down", true);
+    ripple(cap, 0.2);
+  }
   if (event.code !== "Space" || !event.altKey || !event.shiftKey) return;
   event.preventDefault();
   drop();

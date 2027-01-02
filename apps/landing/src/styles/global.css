@@ -42,6 +42,7 @@
   --color-sindoor: var(--sindoor);
   --color-gilt: var(--gilt);
   --color-gilt-2: var(--gilt-2);
+  --color-thread-dim: var(--thread-dim);
   --color-accent-ink: var(--accent-ink);
   --color-leaf: var(--leaf);
   --font-*: initial;
@@ -50,8 +51,34 @@
   --font-mono: var(--mono);
   --spacing-gutter: var(--gutter);
   --ease-site: var(--ease);
+  --ease-spring: var(--spring);
   --animate-nudge: nudge 2.2s var(--ease) infinite;
   --animate-drift: drift 80s linear infinite;
+  --animate-wave: wave 1s var(--ease) infinite;
+  --animate-drop: drop 0.7s var(--ease);
+}
+/* Sound leaving a loudspeaker. */
+@keyframes wave {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  45%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* The download arrow falls in, and the next one follows. */
+@keyframes drop {
+  45% {
+    translate: 0 120%;
+    opacity: 0;
+  }
+  46% {
+    translate: 0 -90%;
+    opacity: 0;
+  }
 }
 /* A row that holds its words twice, so the end of it meets its start. */
 @keyframes drift {
