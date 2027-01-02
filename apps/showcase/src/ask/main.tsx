@@ -10,7 +10,7 @@ import { ReminderCard } from "../../../desktop/src/features/reminders/reminder-c
 import { ErrorBoundary } from "../../../desktop/src/shared/components/error-boundary";
 import { SettingsProvider } from "../../../desktop/src/shared/context/settings-context";
 import "./ask.css";
-import { keepTheKeyboard, listenToPage } from "./page";
+import { keepTheKeyboard, listenToPage, speakThroughThePage } from "./page";
 import { silenceTheRadio } from "./radio";
 
 if (navigator.userAgent.includes("Windows")) document.documentElement.dataset.platform = "windows";
@@ -28,6 +28,7 @@ document.documentElement.dataset.surface = surface ?? "";
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root");
 keepTheKeyboard();
+if (surface === "assistant") speakThroughThePage();
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
     <ErrorBoundary>

@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:ask": "vite build -c vite.ask.config.ts",
     "data": "cargo run -q -p sajilo-showcase-data",
+    "voice": "bun scripts/record-voice.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -97,10 +97,46 @@ const voices = new Map(
 /** The recording that starts with the window's next word of hearing. */
 let cued: HTMLAudioElement | undefined;
 
+/** What Sajilo answers aloud. One player for all of it: the press that asked
+ * for it lets this one play. */
+const answer = new Audio();
+let answerLoudness: number[] = [];
+/** The button that was pressed to hear it. */
+let pressedToHear: HTMLElement | undefined;
+
+/** How loud the answer is right now, 0 to 1. */
+const answering = () =>
+  answer.paused || !answer.duration
+    ? 0
+    : (answerLoudness[Math.floor((answer.currentTime / answer.duration) * answerLoudness.length)] ?? 0);
+
+function reply({ sound, loudness }: Extract<Tells, { kind: "says" }>) {
+  answerLoudness = loudness;
+  answer.src = sound;
+  if (pressedToHear) onlyIf(pressedToHear, "playing", true);
+  void answer.play().catch(replied);
+}
+
+/** The window goes on: with what else it has to say, or to rest. */
+function replied() {
+  if (pressedToHear) onlyIf(pressedToHear, "playing", false);
+  want({ kind: "said" });
+}
+answer.addEventListener("ended", replied);
+
+function silence() {
+  answer.pause();
+  if (pressedToHear) onlyIf(pressedToHear, "playing", false);
+}
+
 /** Gets a recording ready while the press that asked for it still counts:
  * browsers play sound only on a press. */
 function cue(name: string) {
   hush();
+  silence();
+  // The last answer's sound is gone by now.
+  answer.removeAttribute("src");
+  answer.load();
   const sound = voices.get(name);
   if (!sound) return;
   sound.muted = true;
@@ -127,12 +163,13 @@ function hush() {
   for (const sound of voices.values()) sound.pause();
 }
 
-/** Has the window hear a recording, aloud when the reader asked for it. */
-function hear(name: string) {
+/** Has the window hear a recording, `aloud` when the reader asked for it; then
+ * it is also answered aloud. */
+function hear(name: string, aloud = false) {
   const { text, ...voice } = VOICES[name]!;
   onlyIf(place, "away", false);
   say(null);
-  want({ kind: "hear", text, voice });
+  want({ kind: "hear", text, voice, aloud });
 }
 
 /* -------------------------------------------------------------- The scenes */
@@ -229,6 +266,8 @@ function show(next: number) {
   began = performance.now();
   drop();
   hush();
+  silence();
+  pressedToHear = undefined;
   theirs = false;
   say(null);
   scenes.forEach((each, i) => {
@@ -369,11 +408,18 @@ function told(what: Tells) {
       for (const button of all("playing", stage)) button.style.setProperty("--loud", String(loud));
       if (scenes[at]?.dataset.scene === "hear" && !theirs) light(what.heard);
       break;
+    case "says":
+      reply(what);
+      break;
+    case "hushed":
+      silence();
+      break;
     case "asked":
       if (!what.known) say("This page knows only a few questions. Try one:", true);
       break;
     case "microphone":
       say("This page can’t hear you, so it plays an example.");
+      pressedToHear = undefined;
       cue(EXAMPLE);
       break;
     case "opened":
@@ -484,7 +530,9 @@ function draw(now: number) {
   const up = at === scenes.length - 1 ? 1 : 0;
   rise += (up - rise) * (1 - Math.exp(-passed * 2.1));
   const typing = now < typedUntil ? 0.3 + 0.14 * Math.sin(now / TYPED_MS) : 0;
-  voice += (Math.max(0.16, loud, typing) - voice) * (1 - Math.exp(-passed * 9));
+  const said = answering();
+  if (said > 0) pressedToHear?.style.setProperty("--loud", String(said));
+  voice += (Math.max(0.16, loud, said, typing) - voice) * (1 - Math.exp(-passed * 9));
   pull.x += (pointer.x - pull.x) * (1 - Math.exp(-passed * 2.6));
   pull.y += (pointer.y - pull.y) * (1 - Math.exp(-passed * 2.6));
   threads.draw(now / 1000, { voice, rise, pull });
@@ -605,7 +653,8 @@ for (const button of all("voice", stage)) {
     theirs = false;
     light(0);
     cue(name);
-    hear(name);
+    pressedToHear = button;
+    hear(name, true);
   });
   sound.addEventListener("playing", () => onlyIf(button, "playing", !sound.muted));
   for (const over of ["pause", "ended"]) sound.addEventListener(over, () => onlyIf(button, "playing", false));

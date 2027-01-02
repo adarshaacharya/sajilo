@@ -23,6 +23,7 @@ import { empty, example, pressed, takeWhatIsSaid, tell, VOICE_STEP_MS, type Voic
 import { asItIs, isSo, writes } from "./settings";
 import { sounds } from "./spelling";
 import { TOGETHER } from "./together";
+import { said } from "./voice";
 
 /** What a command reports back on while it runs. */
 export class Channel<T> {
@@ -132,12 +133,17 @@ function madeUp(words: string[]): Voice {
 
 const PAUSE_STEPS = 9;
 
+/** Whether the last thing heard was heard by the visitor too; the page also
+ * asks by itself, in silence, and is then answered in silence. */
+let aloud = false;
+
 /** Hears a sentence as the microphone would, by the clock: a page that plays
  * the recording has to stay in time with it. */
 async function listen(microphone: Channel<unknown>) {
   const asked = takeWhatIsSaid();
   if (!asked) tell({ kind: "microphone" });
   const { text, voice } = asked ?? example;
+  aloud = Boolean((asked ?? example).aloud);
   const words = text.split(" ");
   const { loudness, words: starts } = voice ?? madeUp(words);
   const began = performance.now();
@@ -259,7 +265,7 @@ const sample = (command: string): unknown =>
 async function answer(command: string, args: Args): Promise<unknown> {
   switch (command) {
     case "assistant_info":
-      return { ready: true, hears: true, speaks: false, standIn: false, build: null };
+      return { ready: true, hears: true, speaks: true, standIn: false, build: null };
     case "assistant_parts":
       return HERE;
     case "assistant_fit":
@@ -283,6 +289,9 @@ async function answer(command: string, args: Args): Promise<unknown> {
     }
     case "assistant_listen":
       return listen(args?.microphone as Channel<unknown>);
+    case "assistant_say":
+      if (!aloud) throw new Error("Asked in silence");
+      return said(String(args?.text));
     case "assistant_confirm":
       return confirm(args?.yes as AssistantYes);
     case "assistant_undo":

@@ -5,6 +5,7 @@
  */
 import { emitHere, passOn } from "./event";
 import { askHowThingsStand, set, startAfresh } from "./kept";
+import { playOnThePage } from "./voice";
 
 export type Tells =
   /** The window is up and can be asked. */
@@ -19,6 +20,11 @@ export type Tells =
   | { kind: "microphone" }
   /** How loud the voice it hears is now, 0 to 1, and which word it is at. */
   | { kind: "loud"; loudness: number; heard: number }
+  /** It answers aloud: the page plays `sound`, which is this loud from step to
+   * step, and says when it is over. */
+  | { kind: "says"; sound: string; loudness: number[] }
+  /** It was stopped, or something else was asked. */
+  | { kind: "hushed" }
   /** One of its settings is now `to`; `at` is the button's place in it. */
   | { kind: "changed"; name: string; to: string; at: { x: number; y: number } | null }
   | { kind: "saved"; plan: { title: string; time: { hour: number; minute: number } | null } }
@@ -32,8 +38,10 @@ export type Tells =
 export type Wants =
   | { kind: "ask"; text: string; slowly: boolean }
   /** `voice` is the recording the page plays, for the line and the words to
-   * keep time with it. */
-  | { kind: "hear"; text: string; voice?: Voice }
+   * keep time with it. What is heard `aloud` is also answered aloud. */
+  | { kind: "hear"; text: string; voice?: Voice; aloud?: boolean }
+  /** What it said has been played. */
+  | { kind: "said" }
   /** What the visitor's own press of the microphone plays. */
   | { kind: "example"; text: string; voice: Voice }
   | { kind: "theme"; theme: "light" | "dark"; accent: string }
@@ -55,6 +63,12 @@ export interface Voice {
 }
 export const VOICE_STEP_MS = 60;
 
+interface Heard {
+  text: string;
+  voice?: Voice;
+  aloud?: boolean;
+}
+
 const MARK = "sajilo-ask";
 const KEY_MS = 42;
 
@@ -66,9 +80,9 @@ export function tell(what: Tells) {
 export let pressed: { x: number; y: number } | null = null;
 
 /** What the microphone is about to hear, when the page asks for it. */
-let toHear: { text: string; voice?: Voice } | null = null;
+let toHear: Heard | null = null;
 /** What it plays for a visitor, whom a page can't hear. */
-export let example: { text: string; voice?: Voice } = { text: "आज कति गते हो" };
+export let example: Heard = { text: "आज कति गते हो", aloud: true };
 export const takeWhatIsSaid = () => {
   const said = toHear;
   toHear = null;
@@ -110,6 +124,18 @@ async function ask(text: string, slowly: boolean) {
   if (mine === typing) into.form?.requestSubmit();
 }
 
+async function hear(what: Heard) {
+  typing += 1;
+  const mine = typing;
+  // Over a card that waits for its yes it wouldn't listen.
+  await empty();
+  await wait(60);
+  if (mine !== typing) return;
+  toHear = what;
+  // The same as its shortcut, pressed in it.
+  void emitHere("sajilo://assistant-shown", true);
+}
+
 /** How long a card is read before its yes is pressed, and how long that is
  * waited for. */
 const READ_MS = 900;
@@ -144,6 +170,15 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 let inUse = false;
 
+/** Tells the window that what it said has been played. */
+let over = () => {};
+export function speakThroughThePage() {
+  over = playOnThePage(
+    (what) => tell({ kind: "says", ...what }),
+    () => tell({ kind: "hushed" }),
+  );
+}
+
 /** The window always takes the keyboard. In a frame that would pull the page
  * to it and away from whoever is reading, so here it waits to be touched. */
 export function keepTheKeyboard() {
@@ -176,12 +211,9 @@ export function listenToPage() {
     const wants = (data as { [MARK]?: Wants } | null)?.[MARK];
     if (!wants) return;
     if (wants.kind === "ask") void ask(wants.text, wants.slowly);
-    else if (wants.kind === "hear") {
-      typing += 1;
-      toHear = wants;
-      // The same as its shortcut, pressed in it.
-      void emitHere("sajilo://assistant-shown", true);
-    } else if (wants.kind === "example") example = wants;
+    else if (wants.kind === "hear") void hear(wants);
+    else if (wants.kind === "example") example = { ...wants, aloud: true };
+    else if (wants.kind === "said") over();
     else if (wants.kind === "empty") {
       typing += 1;
       void empty();
