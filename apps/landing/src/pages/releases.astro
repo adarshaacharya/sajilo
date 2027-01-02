@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import ReleaseCard from "../components/ReleaseCard.astro";
 import ReleasePager from "../components/ReleasePager.astro";
-import { releasesForPage, pageCount } from "../lib/releases";
+import { latestVersion, releasesForPage, pageCount } from "../lib/releases";
 
 const page = 1;
 const releases = releasesForPage(page);
@@ -20,7 +20,7 @@ const releases = releasesForPage(page);
     </p>
 
     <ol class="release-list">
-      {releases.map((r, i) => <ReleaseCard release={r} isLatest={page === 1 && i === 0} />)}
+      {releases.map((r) => <ReleaseCard release={r} isLatest={r.version === latestVersion()} />)}
     </ol>
 
     <ReleasePager page={page} pageCount={pageCount()} />

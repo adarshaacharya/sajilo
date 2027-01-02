@@ -51,10 +51,12 @@ async function main() {
     throw new Error(`GitHub API responded ${res.status}: ${await res.text()}`);
   }
 
-  const listed = await res.json();
+  const answer = await res.json();
+  // Signed in, as behind some proxies, GitHub lists the drafts too.
+  const listed = Array.isArray(answer) ? answer.filter((r) => !r.draft) : [];
   // GitHub has answered an empty list now and then for a repo with dozens of
   // releases. Taken at its word, that would publish a blank releases page.
-  if (!Array.isArray(listed) || listed.length === 0) {
+  if (listed.length === 0) {
     throw new Error("GitHub listed no releases");
   }
   const releases = listed.map((r) => ({
